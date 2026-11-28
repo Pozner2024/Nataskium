@@ -39,7 +39,7 @@
       <circle class="game-type-preview__dot" cx="92" cy="24" r="3.5" />
     </svg>
 
-    <svg v-else viewBox="0 0 160 120">
+    <svg v-else-if="kind === 'truefalse'" viewBox="0 0 160 120">
       <rect class="game-type-preview__box" x="12" y="12" width="136" height="54" rx="6" />
       <rect class="game-type-preview__bar" x="24" y="26" width="112" height="8" rx="4" />
       <rect class="game-type-preview__bar" x="24" y="42" width="76" height="8" rx="4" />
@@ -48,16 +48,48 @@
       <rect class="game-type-preview__no" x="84" y="74" width="64" height="34" rx="6" />
       <path class="game-type-preview__glyph" d="M110 85l12 12M122 85l-12 12" />
     </svg>
+
+    <svg v-else-if="kind === 'fillblanks'" viewBox="0 0 160 120">
+      <rect class="game-type-preview__box" x="12" y="12" width="136" height="62" rx="6" />
+      <rect class="game-type-preview__bar" x="22" y="27" width="38" height="8" rx="4" />
+      <rect class="game-type-preview__accent" x="66" y="25" width="32" height="12" rx="4" />
+      <rect class="game-type-preview__bar game-type-preview__bar--on" x="72" y="29" width="20" height="4" rx="2" />
+      <rect class="game-type-preview__bar" x="104" y="27" width="34" height="8" rx="4" />
+      <rect class="game-type-preview__bar" x="22" y="49" width="26" height="8" rx="4" />
+      <rect class="game-type-preview__accent" x="54" y="47" width="36" height="12" rx="4" />
+      <rect class="game-type-preview__bar game-type-preview__bar--on" x="60" y="51" width="24" height="4" rx="2" />
+      <rect class="game-type-preview__bar" x="96" y="49" width="36" height="8" rx="4" />
+      <rect class="game-type-preview__box" x="12" y="82" width="40" height="26" rx="6" />
+      <rect class="game-type-preview__bar" x="20" y="92" width="24" height="6" rx="3" />
+      <rect class="game-type-preview__box" x="60" y="82" width="40" height="26" rx="6" />
+      <rect class="game-type-preview__bar" x="68" y="92" width="24" height="6" rx="3" />
+      <rect class="game-type-preview__box" x="108" y="82" width="40" height="26" rx="6" />
+      <rect class="game-type-preview__bar" x="116" y="92" width="24" height="6" rx="3" />
+    </svg>
   </span>
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
+import { assertNever } from '@/shared'
 import type { ActivityType } from './types'
 
 // Схема игры без визуального стиля и без текста: плашки-заглушки из общего набора фигур. Рядом всегда стоит название типа
-defineProps<{
+const props = defineProps<{
   type: ActivityType
 }>()
+
+const kind = computed<ActivityType>(() => {
+  switch (props.type) {
+    case 'quiz':
+    case 'matching':
+    case 'truefalse':
+    case 'fillblanks':
+      return props.type
+    default:
+      return assertNever(props.type)
+  }
+})
 </script>
 
 <style scoped lang="scss">

@@ -1,19 +1,33 @@
 import { randomUUID } from 'node:crypto'
 import {
+  FILL_BLANKS_ACTIVITY,
+  type FillBlanksInput,
   MATCHING_ACTIVITY,
   MAX_QUIZZES_PER_TEACHER,
+  QUIZ_ACTIVITY,
   TRUE_FALSE_ACTIVITY,
   type LibraryTakeResponse,
   type MatchingInput,
   type QuizInput,
   type TrueFalseInput,
+  fillBlanksContentSchema,
+  fillBlanksInputSchema,
   matchingInputSchema,
   quizInputSchema,
   timerFromColumns,
   trueFalseInputSchema,
 } from '@nataskium/shared/schemas'
 import { ExternalServiceError, UnauthorizedError } from '../../../shared/errors'
-import type { LibraryCreateCopy, LibraryCreateMatchingCopy, LibraryCreateTrueFalseCopy, LibraryImageCopier, LibraryQuizCopyRow, LibraryRepository } from '../types'
+import { assertNever } from '../../../shared/utils'
+import type {
+  LibraryCreateCopy,
+  LibraryCreateFillBlanksCopy,
+  LibraryCreateMatchingCopy,
+  LibraryCreateTrueFalseCopy,
+  LibraryImageCopier,
+  LibraryQuizCopyRow,
+  LibraryRepository,
+} from '../types'
 import { imageStorageUnavailable, libraryNotFound, quizLimitReached } from './libraryErrors'
 
 // Не открываем сотни запросов к хранилищу разом: у задания бывает до ~350 картинок
@@ -27,6 +41,7 @@ export type TakeLibraryQuizDeps = {
   createQuiz: LibraryCreateCopy
   createMatching: LibraryCreateMatchingCopy
   createTrueFalse: LibraryCreateTrueFalseCopy
+  createFillBlanks: LibraryCreateFillBlanksCopy
   generateId?: () => string
 }
 
@@ -72,6 +87,24 @@ function parseTrueFalseCopySource(number: number, row: LibraryQuizCopyRow): True
     items: row.questions,
   })
   if (!parsed.success) throw new Error(`Library true-false ${number} does not match the true-false schema`)
+  return parsed.data
+}
+
+function parseFillBlanksCopySource(number: number, row: LibraryQuizCopyRow): FillBlanksInput {
+  const content = fillBlanksContentSchema.safeParse(row.questions)
+  if (!content.success) throw new Error(`Library fill-blanks ${number} does not match the fill-blanks schema`)
+
+  const parsed = fillBlanksInputSchema.safeParse({
+    title: row.title,
+    showAnswers: row.showAnswers,
+    gradingScale: row.gradingScale,
+    group: row.groupSlug,
+    timer: timerFromColumns(row.timerMode, row.timeLimitSeconds),
+    introTheme: row.introTheme,
+    segments: content.data.segments,
+    blanks: content.data.blanks,
+  })
+  if (!parsed.success) throw new Error(`Library fill-blanks ${number} does not match the fill-blanks schema`)
   return parsed.data
 }
 
@@ -168,11 +201,15 @@ export function makeTakeLibraryQuiz(deps: TakeLibraryQuizDeps) {
     return { quizId: trueFalse.id, type: TRUE_FALSE_ACTIVITY }
   }
 
-  return async function takeLibraryQuiz(teacherId: string, number: number): Promise<LibraryTakeResponse> {
-    const row = await deps.library.findForCopy(number)
-    if (row === null) throw libraryNotFound()
-    if (row.type === MATCHING_ACTIVITY) return takeMatching(teacherId, number, row)
-    if (row.type === TRUE_FALSE_ACTIVITY) return takeTrueFalse(teacherId, number, row)
+  // Картинок нет, сегменты и ответы копируются в непубличную копию учителя. Лимит общий и проверяется ещё раз в createFillBlanks
+  async function takeFillBlanks(teacherId: string, number: number, row: LibraryQuizCopyRow): Promise<LibraryTakeResponse> {
+    const source = parseFillBlanksCopySource(number, row)
+    if ((await deps.countQuizzes(teacherId)) >= MAX_QUIZZES_PER_TEACHER) throw quizLimitReached()
+    const fillBlanks = await deps.createFillBlanks(teacherId, source, { isPublic: false })
+    return { quizId: fillBlanks.id, type: FILL_BLANKS_ACTIVITY }
+  }
+
+  async function takeQuiz(teacherId: string, number: number, row: LibraryQuizCopyRow): Promise<LibraryTakeResponse> {
     const source = parseCopySource(number, row)
     // Раньше копирования файлов: сверх лимита копировать незачем. createQuiz проверит лимит ещё раз
     if ((await deps.countQuizzes(teacherId)) >= MAX_QUIZZES_PER_TEACHER) throw quizLimitReached()
@@ -189,6 +226,23 @@ export function makeTakeLibraryQuiz(deps: TakeLibraryQuizDeps) {
     } catch (error) {
       await discardCopies(imageCopier, newIds)
       throw error
+    }
+  }
+
+  return async function takeLibraryQuiz(teacherId: string, number: number): Promise<LibraryTakeResponse> {
+    const row = await deps.library.findForCopy(number)
+    if (row === null) throw libraryNotFound()
+    switch (row.type) {
+      case MATCHING_ACTIVITY:
+        return takeMatching(teacherId, number, row)
+      case TRUE_FALSE_ACTIVITY:
+        return takeTrueFalse(teacherId, number, row)
+      case FILL_BLANKS_ACTIVITY:
+        return takeFillBlanks(teacherId, number, row)
+      case QUIZ_ACTIVITY:
+        return takeQuiz(teacherId, number, row)
+      default:
+        return assertNever(row.type)
     }
   }
 }

@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { SUPPORTED_LOCALES } from '../locales'
-import { activityKindSchema } from './activity'
+import { type ActivityKind, activityKindSchema } from './activity'
 import { introThemeKeySchema } from './introTheme'
 import { hasNoUnsafeChars } from './textChars'
 
@@ -17,6 +17,7 @@ export const LIBRARY_THUMBNAIL_TEXT_MAX_LENGTH = 120
 export const LIBRARY_THUMBNAIL_OPTION_MAX_LENGTH = 40
 export const LIBRARY_THUMBNAIL_OPTIONS = 4
 export const LIBRARY_THUMBNAIL_DEFINITIONS = 3
+export const LIBRARY_THUMBNAIL_SEGMENTS = 3
 
 const ELLIPSIS = '…'
 
@@ -90,6 +91,11 @@ export const libraryThumbnailSchema = z.discriminatedUnion('type', [
   }),
   z.strictObject({ type: z.literal('truefalse'), statement: thumbnailText }),
   z.strictObject({ type: z.literal('matching'), definitions: z.array(thumbnailText).max(LIBRARY_THUMBNAIL_DEFINITIONS) }),
+  z.strictObject({
+    type: z.literal('fillblanks'),
+    segments: z.array(thumbnailText).min(1).max(LIBRARY_THUMBNAIL_SEGMENTS),
+    blankCount: z.number().int().min(1),
+  }),
 ])
 
 // null — в задании нет вопросов
@@ -118,3 +124,7 @@ export type LibraryThumbnail = z.infer<typeof libraryThumbnailSchema>
 export type LibraryListItem = z.infer<typeof libraryListItemSchema>
 export type LibraryListResponse = z.infer<typeof libraryListResponseSchema>
 export type LibraryTakeResponse = z.infer<typeof libraryTakeResponseSchema>
+
+type AssertEqual<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never
+const _libraryThumbnailKindsMatch: AssertEqual<LibraryThumbnail['type'], ActivityKind> = true
+void _libraryThumbnailKindsMatch

@@ -1,0 +1,303 @@
+import {
+  fillBlankKey,
+  fillBlanksInputSchema,
+  MAX_BLANK_WORD_LENGTH,
+  type FillBlanksInput,
+  type FillBlanksResponse,
+} from '@nataskium/shared/schemas'
+import { defineStore } from 'pinia'
+import { computed, ref } from 'vue'
+import { fillBlanksApi, newFillBlanks } from '@/entities/fill-blanks'
+import { authorizedRequest } from '@/features/auth'
+import { ApiError } from '@/shared'
+import { SYNTAX_ERROR_MESSAGES, type FieldError } from './fillBlanksErrors'
+import {
+  normalizeSegmentText,
+  parseFillBlanksText,
+  serializeFillBlanksText,
+  unmarkBlankInText,
+} from './fillBlanksParser'
+
+export type EditorView = 'text' | 'settings'
+export type LoadStatus = 'idle' | 'loading' | 'ready' | 'notFound' | 'error'
+export type SaveStatus = 'idle' | 'saving' | 'saved' | 'invalid' | 'limitReached' | 'failed'
+
+export type FillBlanksDraft = Omit<FillBlanksInput, 'segments' | 'blanks'> & { text: string }
+
+const BAD_REQUEST_STATUS = 400
+const NOT_FOUND_STATUS = 404
+const CONFLICT_STATUS = 409
+const DUPLICATE_MESSAGE = 'Duplicate text'
+
+function createDraft(): FillBlanksDraft {
+  const base = newFillBlanks()
+  return {
+    title: base.title,
+    showAnswers: base.showAnswers,
+    gradingScale: base.gradingScale,
+    group: base.group,
+    timer: base.timer,
+    introTheme: base.introTheme,
+    text: '',
+  }
+}
+
+function cloneInput(input: FillBlanksInput): FillBlanksInput {
+  return JSON.parse(JSON.stringify(input)) as FillBlanksInput
+}
+
+function issuesToFieldErrors(issues: readonly { path: readonly PropertyKey[]; message: string }[]): Record<string, FieldError> {
+  const errors: Record<string, FieldError> = {}
+  for (const issue of issues) {
+    const key = issue.path.map(String).join('.')
+    errors[key] ??= { message: issue.message }
+  }
+  return errors
+}
+
+function markDuplicateBlanks(blanks: readonly string[], errors: Record<string, FieldError>): Record<string, FieldError> {
+  const result = { ...errors }
+  const byKey = new Map<string, number[]>()
+  blanks.forEach((blank, index) => {
+    const key = fillBlankKey(blank)
+    if (key === '') return
+    byKey.set(key, [...(byKey.get(key) ?? []), index])
+  })
+  for (const indexes of byKey.values()) {
+    if (indexes.length < 2) continue
+    for (const index of indexes) {
+      const partner = indexes.find((other) => other !== index) ?? index
+      const path = `blanks.${index}`
+      if (result[path] && result[path].message !== DUPLICATE_MESSAGE) continue
+      result[path] = { message: DUPLICATE_MESSAGE, partner: partner + 1 }
+    }
+  }
+  return result
+}
+
+function toInputCandidate(draft: FillBlanksDraft, segments: string[], blanks: string[]): FillBlanksInput {
+  return {
+    title: draft.title,
+    showAnswers: draft.showAnswers,
+    gradingScale: draft.gradingScale,
+    group: draft.group,
+    timer: draft.timer,
+    introTheme: draft.introTheme,
+    segments,
+    blanks,
+  }
+}
+
+function snapshotOf(draft: FillBlanksDraft): string {
+  const parsedText = parseFillBlanksText(draft.text)
+  if (parsedText.syntaxErrors.length === 0) {
+    const parsed = fillBlanksInputSchema.safeParse(toInputCandidate(draft, parsedText.segments, parsedText.blanks))
+    if (parsed.success) return JSON.stringify(parsed.data)
+  }
+  return JSON.stringify(draft)
+}
+
+export const useFillBlanksEditorStore = defineStore('fill-blanks-editor', () => {
+  const fillBlanks = ref<FillBlanksDraft>(createDraft())
+  const id = ref<string | null>(null)
+  const shareToken = ref<string | null>(null)
+  const view = ref<EditorView>('text')
+  const loadStatus = ref<LoadStatus>('idle')
+  const saveStatus = ref<SaveStatus>('idle')
+  const fieldErrors = ref<Record<string, FieldError>>({})
+  const handoverId = ref<string | null>(null)
+  let epoch = 0
+  const savedSnapshot = ref(snapshotOf(fillBlanks.value))
+
+  const parsed = computed(() => parseFillBlanksText(fillBlanks.value.text))
+  const segments = computed(() => parsed.value.segments)
+  const blanks = computed(() => parsed.value.blanks)
+  const spans = computed(() => parsed.value.spans)
+  const syntaxErrors = computed(() => parsed.value.syntaxErrors)
+  const blanksCount = computed(() => spans.value.length)
+  const segmentsLength = computed(() =>
+    segments.value.reduce((sum, segment) => sum + normalizeSegmentText(segment).length, 0),
+  )
+
+  const duplicateBlankIndexes = computed(() => {
+    const counts = new Map<string, number>()
+    for (const span of spans.value) {
+      const key = fillBlankKey(span.word)
+      counts.set(key, (counts.get(key) ?? 0) + 1)
+    }
+    const duplicates = new Set<number>()
+    spans.value.forEach((span, index) => {
+      if ((counts.get(fillBlankKey(span.word)) ?? 0) > 1) duplicates.add(index)
+    })
+    return duplicates
+  })
+
+  const tooLongBlankIndexes = computed(() => {
+    const tooLong = new Set<number>()
+    spans.value.forEach((span, index) => {
+      if (span.word.length > MAX_BLANK_WORD_LENGTH) tooLong.add(index)
+    })
+    return tooLong
+  })
+
+  const isDirty = computed(() => snapshotOf(fillBlanks.value) !== savedSnapshot.value)
+
+  function clearContentErrors(): void {
+    const next: Record<string, FieldError> = {}
+    for (const [key, value] of Object.entries(fieldErrors.value)) {
+      if (key === 'text' || key === 'blanks' || key === 'segments' || key.startsWith('blanks.') || key.startsWith('segments.')) {
+        continue
+      }
+      next[key] = value
+    }
+    fieldErrors.value = next
+    if (saveStatus.value === 'invalid' && Object.keys(next).length === 0) {
+      saveStatus.value = 'idle'
+    }
+  }
+
+  function unmarkBlank(index: number): void {
+    const span = spans.value[index]
+    if (!span) return
+    fillBlanks.value.text = unmarkBlankInText(fillBlanks.value.text, span)
+    clearContentErrors()
+  }
+
+  function errorOf(path: string): FieldError | undefined {
+    return fieldErrors.value[path]
+  }
+
+  function firstErrorIn(prefix: string): { key: string; error: FieldError } | undefined {
+    const keys = Object.keys(fieldErrors.value)
+      .filter((key) => key.startsWith(prefix))
+      .sort((a, b) => Number(a.slice(prefix.length)) - Number(b.slice(prefix.length)))
+    const firstKey = keys[0]
+    if (firstKey === undefined) return undefined
+    const error = fieldErrors.value[firstKey]
+    return error === undefined ? undefined : { key: firstKey, error }
+  }
+
+  function apply(response: FillBlanksResponse): void {
+    const draft: FillBlanksDraft = {
+      title: response.title,
+      showAnswers: response.showAnswers,
+      gradingScale: response.gradingScale,
+      group: response.group,
+      timer: response.timer,
+      introTheme: response.introTheme,
+      text: serializeFillBlanksText(response.segments, response.blanks),
+    }
+    fillBlanks.value = draft
+    id.value = response.id
+    shareToken.value = response.shareToken
+    savedSnapshot.value = snapshotOf(draft)
+    loadStatus.value = 'ready'
+  }
+
+  async function load(fillBlanksId: string): Promise<void> {
+    loadStatus.value = 'loading'
+    const startedEpoch = epoch
+    try {
+      const response = await authorizedRequest((accessToken) => fillBlanksApi.get(fillBlanksId, accessToken))
+      if (startedEpoch !== epoch) return
+      apply(response)
+    } catch (error) {
+      if (startedEpoch !== epoch) return
+      loadStatus.value = error instanceof ApiError && error.status === NOT_FOUND_STATUS ? 'notFound' : 'error'
+    }
+  }
+
+  function showFieldErrors(errors: Record<string, FieldError>, currentBlanks: readonly string[] = blanks.value): void {
+    fieldErrors.value = markDuplicateBlanks(currentBlanks, errors)
+    saveStatus.value = 'invalid'
+  }
+
+  async function save(): Promise<boolean> {
+    if (saveStatus.value === 'saving') return false
+    const parsedText = parseFillBlanksText(fillBlanks.value.text)
+    const candidate = toInputCandidate(fillBlanks.value, parsedText.segments, parsedText.blanks)
+    const schemaResult = fillBlanksInputSchema.safeParse(candidate)
+
+    if (parsedText.syntaxErrors.length > 0 || !schemaResult.success) {
+      const errors = schemaResult.success ? {} : issuesToFieldErrors(schemaResult.error.issues)
+      if (parsedText.syntaxErrors.length > 0) {
+        errors.text ??= { message: SYNTAX_ERROR_MESSAGES[parsedText.syntaxErrors[0]!.code] }
+      }
+      showFieldErrors(errors, parsedText.blanks)
+      return false
+    }
+
+    fieldErrors.value = {}
+    saveStatus.value = 'saving'
+    const startedEpoch = epoch
+    const input = cloneInput(schemaResult.data)
+    try {
+      const currentId = id.value
+      const response = await authorizedRequest((accessToken) =>
+        currentId === null ? fillBlanksApi.create(input, accessToken) : fillBlanksApi.update(currentId, input, accessToken),
+      )
+      if (startedEpoch !== epoch) return false
+      id.value = response.id
+      shareToken.value = response.shareToken
+      fillBlanks.value.title = response.title
+      fillBlanks.value.text = serializeFillBlanksText(response.segments, response.blanks)
+      savedSnapshot.value = snapshotOf(fillBlanks.value)
+      loadStatus.value = 'ready'
+      saveStatus.value = 'saved'
+      return true
+    } catch (error) {
+      if (startedEpoch !== epoch) return false
+      handleSaveError(error)
+      return false
+    }
+  }
+
+  function handleSaveError(error: unknown): void {
+    if (!(error instanceof ApiError)) {
+      saveStatus.value = 'failed'
+      return
+    }
+    if (error.status === CONFLICT_STATUS) saveStatus.value = 'limitReached'
+    else if (error.status === BAD_REQUEST_STATUS && error.issues.length > 0) showFieldErrors(issuesToFieldErrors(error.issues))
+    else saveStatus.value = 'failed'
+  }
+
+  function reset(): void {
+    fillBlanks.value = createDraft()
+    id.value = null
+    shareToken.value = null
+    view.value = 'text'
+    loadStatus.value = 'idle'
+    saveStatus.value = 'idle'
+    fieldErrors.value = {}
+    handoverId.value = null
+    epoch++
+    savedSnapshot.value = snapshotOf(fillBlanks.value)
+  }
+
+  return {
+    fillBlanks,
+    id,
+    shareToken,
+    view,
+    loadStatus,
+    saveStatus,
+    fieldErrors,
+    handoverId,
+    segments,
+    blanks,
+    spans,
+    syntaxErrors,
+    blanksCount,
+    segmentsLength,
+    duplicateBlankIndexes,
+    tooLongBlankIndexes,
+    isDirty,
+    unmarkBlank,
+    errorOf,
+    firstErrorIn,
+    load,
+    save,
+    reset,
+  }
+})

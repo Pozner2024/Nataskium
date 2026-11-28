@@ -11,6 +11,7 @@ export const GAME_TYPE_SLUGS: Record<ActivityKind, string> = {
   quiz: 'quiz',
   matching: 'matching',
   truefalse: 'true-false',
+  fillblanks: 'fill-blanks',
 }
 
 export function gameTypePath(kind: ActivityKind): string {

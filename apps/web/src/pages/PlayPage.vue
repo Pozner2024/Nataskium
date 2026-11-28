@@ -23,6 +23,7 @@
       <QuizPlay v-if="view.kind === 'quiz'" :source="source" :initial="view.initial" />
       <MatchingPlay v-else-if="view.kind === 'matching' && source" :source="source" :initial="view.initial" />
       <TrueFalsePlay v-else-if="view.kind === 'truefalse' && source" :source="source" :initial="view.initial" />
+      <FillBlanksPlay v-else-if="view.kind === 'fillblanks' && source" :source="source" :initial="view.initial" />
       <section v-else-if="view.kind === 'notFound'" class="play-page">
         <div class="play-page__status">
           <p class="play-page__alert" role="alert">{{ t('play.notFound') }}</p>
@@ -45,15 +46,17 @@
 <script setup lang="ts">
 import { parseQuizSlug, slugifyTitle } from '@nataskium/shared/library'
 import { libraryQuizPath } from '@nataskium/shared/routes'
-import { DEFAULT_INTRO_THEME_KEY, type IntroThemeKey } from '@nataskium/shared/schemas'
+import { DEFAULT_INTRO_THEME_KEY, type ActivityKind, type IntroThemeKey } from '@nataskium/shared/schemas'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { navigateTo, useI18n, useLocalePath, useRoute, useSeoMeta } from '#imports'
+import type { PlayFillBlanksResponse } from '@/entities/fill-blanks'
 import type { PlayMatchingResponse } from '@/entities/matching'
 import type { PlayTrueFalseResponse } from '@/entities/true-false'
 import { type PlayQuizResponse, playApi, usePlayLocaleRedirect } from '@/entities/quiz'
-import { ApiError, isPlaySourceValid, type PlaySource } from '@/shared'
+import { ApiError, assertNever, isPlaySourceValid, type PlaySource } from '@/shared'
 import { IntroPlayer } from '@/widgets/intro-player'
 import { PlayPanel } from '@/widgets/play-panel'
+import { FillBlanksPlay } from '@/widgets/fill-blanks-play'
 import { MatchingPlay } from '@/widgets/matching-play'
 import { QuizPlay } from '@/widgets/quiz-play'
 import { TrueFalsePlay } from '@/widgets/true-false-play'
@@ -67,6 +70,7 @@ type PlayView =
   | { kind: 'quiz'; initial: PlayQuizResponse }
   | { kind: 'matching'; initial: PlayMatchingResponse }
   | { kind: 'truefalse'; initial: PlayTrueFalseResponse }
+  | { kind: 'fillblanks'; initial: PlayFillBlanksResponse }
 
 // Адрес страницы: ссылка учителя /play/<token> или задание библиотеки /library/quiz/<номер>-<slug>
 type PlayAddress = { kind: 'share'; token: string } | { kind: 'library'; slug: string }
@@ -93,24 +97,36 @@ const introTheme = ref<IntroThemeKey>(DEFAULT_INTRO_THEME_KEY)
 // Интро только у загруженного задания: у загрузки и ошибок нет названия, они показываются без интро
 const intro = computed(() => {
   const current = view.value
-  if (current.kind === 'quiz') {
-    return { typeLabel: t('play.intro.quizType'), title: current.initial.quiz.title, hint: t('play.intro.quizHint') }
+  switch (current.kind) {
+    case 'loading':
+    case 'notFound':
+    case 'failed':
+      return null
+    case 'quiz':
+      return { typeLabel: t('play.intro.quizType'), title: current.initial.quiz.title, hint: t('play.intro.quizHint') }
+    case 'matching':
+      return { typeLabel: t('play.intro.matchingType'), title: current.initial.matching.title, hint: t('play.intro.matchingHint') }
+    case 'truefalse':
+      return { typeLabel: t('play.intro.trueFalseType'), title: current.initial.trueFalse.title, hint: t('play.intro.trueFalseHint') }
+    case 'fillblanks':
+      return { typeLabel: t('play.intro.fillBlanksType'), title: current.initial.title, hint: t('play.intro.fillBlanksHint') }
+    default:
+      return assertNever(current)
   }
-  if (current.kind === 'matching') {
-    return { typeLabel: t('play.intro.matchingType'), title: current.initial.matching.title, hint: t('play.intro.matchingHint') }
-  }
-  if (current.kind === 'truefalse') {
-    return { typeLabel: t('play.intro.trueFalseType'), title: current.initial.trueFalse.title, hint: t('play.intro.trueFalseHint') }
-  }
-  return null
 })
 
 // Шаги «Как играть» для типа задания; у загрузки и ошибок правил нет
-const RULES_KEYS = { quiz: 'quiz', matching: 'matching', truefalse: 'trueFalse' } as const
+const RULES_KEYS = {
+  quiz: 'quiz',
+  matching: 'matching',
+  truefalse: 'trueFalse',
+  fillblanks: 'fillBlanks',
+} as const satisfies Record<ActivityKind, string>
+
 const rules = computed(() => {
-  const kind = view.value.kind
-  if (kind !== 'quiz' && kind !== 'matching' && kind !== 'truefalse') return []
-  const key = RULES_KEYS[kind]
+  const current = view.value
+  if (current.kind === 'loading' || current.kind === 'notFound' || current.kind === 'failed') return []
+  const key = RULES_KEYS[current.kind]
   return [t(`play.rules.${key}.step1`), t(`play.rules.${key}.step2`), t(`play.rules.${key}.step3`)]
 })
 
@@ -136,6 +152,10 @@ async function loadView(from: PlaySource | null): Promise<PlayView> {
         return { kind: 'matching', initial: response }
       case 'truefalse':
         return { kind: 'truefalse', initial: response }
+      case 'fillblanks':
+        return { kind: 'fillblanks', initial: response }
+      default:
+        return assertNever(response)
     }
   } catch (error) {
     if (error instanceof ApiError && error.status === NOT_FOUND_STATUS) return { kind: 'notFound' }
@@ -175,10 +195,22 @@ async function fixLibrarySlug(number: number, title: string): Promise<void> {
 }
 
 function teacherTheme(current: PlayView): IntroThemeKey {
-  if (current.kind === 'quiz') return current.initial.quiz.introTheme
-  if (current.kind === 'matching') return current.initial.matching.introTheme
-  if (current.kind === 'truefalse') return current.initial.trueFalse.introTheme
-  return DEFAULT_INTRO_THEME_KEY
+  switch (current.kind) {
+    case 'loading':
+    case 'notFound':
+    case 'failed':
+      return DEFAULT_INTRO_THEME_KEY
+    case 'quiz':
+      return current.initial.quiz.introTheme
+    case 'matching':
+      return current.initial.matching.introTheme
+    case 'truefalse':
+      return current.initial.trueFalse.introTheme
+    case 'fillblanks':
+      return current.initial.introTheme
+    default:
+      return assertNever(current)
+  }
 }
 </script>
 

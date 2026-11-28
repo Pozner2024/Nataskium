@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { ACTIVITY_KINDS } from '../schemas'
 import { GAME_TYPE_SLUGS, gameTypePath, parseGameTypeSlug } from './gamePages'
-import { newActivityPath } from './teacherPages'
+import { editActivityPath, newActivityPath } from './teacherPages'
 
 describe('gameTypePath', () => {
   it('ведёт на slug типа', () => {
     expect(gameTypePath('truefalse')).toBe('/games/true-false')
+    expect(gameTypePath('fillblanks')).toBe('/games/fill-blanks')
   })
 })
 
@@ -15,7 +16,7 @@ describe('parseGameTypeSlug', () => {
   })
 
   it('отклоняет чужие и служебные значения', () => {
-    for (const slug of ['truefalse', 'gaps', '', 'Quiz', '__proto__', 'toString']) {
+    for (const slug of ['truefalse', 'fillblanks', 'gaps', '', 'Quiz', '__proto__', 'toString']) {
       expect(parseGameTypeSlug(slug)).toBeNull()
     }
   })
@@ -23,6 +24,22 @@ describe('parseGameTypeSlug', () => {
 
 describe('newActivityPath', () => {
   it('ведёт в редактор нового задания каждого типа', () => {
-    expect(ACTIVITY_KINDS.map(newActivityPath)).toEqual(['/teacher/quiz/new', '/teacher/matching/new', '/teacher/true-false/new'])
+    expect(ACTIVITY_KINDS.map(newActivityPath)).toEqual([
+      '/teacher/quiz/new',
+      '/teacher/matching/new',
+      '/teacher/true-false/new',
+      '/teacher/fill-blanks/new',
+    ])
+  })
+})
+
+describe('editActivityPath', () => {
+  it('ведёт в редактор существующего задания каждого типа', () => {
+    expect(ACTIVITY_KINDS.map((kind) => editActivityPath(kind, 'abc-123'))).toEqual([
+      '/teacher/quiz/abc-123',
+      '/teacher/matching/abc-123',
+      '/teacher/true-false/abc-123',
+      '/teacher/fill-blanks/abc-123',
+    ])
   })
 })

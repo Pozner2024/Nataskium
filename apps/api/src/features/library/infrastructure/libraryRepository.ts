@@ -1,5 +1,12 @@
 import { z } from 'zod'
-import { DEFAULT_INTRO_THEME_KEY, LIBRARY_THUMBNAIL_DEFINITIONS, activityKindSchema, introThemeKeySchema } from '@nataskium/shared/schemas'
+import {
+  DEFAULT_INTRO_THEME_KEY,
+  FILL_BLANKS_ACTIVITY,
+  LIBRARY_THUMBNAIL_DEFINITIONS,
+  LIBRARY_THUMBNAIL_SEGMENTS,
+  activityKindSchema,
+  introThemeKeySchema,
+} from '@nataskium/shared/schemas'
 import { Prisma, type PrismaClient } from '../../../generated/prisma/client'
 import type { LibraryQuizListRow, LibraryRepository } from '../types'
 
@@ -71,8 +78,9 @@ export function makeLibraryRepository(prisma: PrismaClient): LibraryRepository {
     // Сначала страница (только id), затем количество вопросов для её строк: иначе база распаковывала бы jsonb
     // всех публичных заданий до сортировки
     async list({ group, q, type, offset, limit }) {
-      // Превью: только первые элементы содержимого — для сопоставления нужно до трёх определений, остальным хватает одного
+      // Превью: только первые элементы содержимого — для сопоставления и заполнения пропусков до трёх элементов, остальным хватает одного
       const headPath = `$[0 to ${LIBRARY_THUMBNAIL_DEFINITIONS - 1}]`
+      const segmentsPath = `$[0 to ${LIBRARY_THUMBNAIL_SEGMENTS - 1}]`
       const byGroup = group === undefined ? Prisma.empty : Prisma.sql`AND group_slug = ${group}`
       const byTitle = q === undefined ? Prisma.empty : Prisma.sql`AND title ILIKE ${`%${escapeLike(q)}%`}`
       const byType = type === undefined ? Prisma.empty : Prisma.sql`AND type = ${type}`
@@ -85,9 +93,25 @@ export function makeLibraryRepository(prisma: PrismaClient): LibraryRepository {
         )
         SELECT q.public_number AS number, q.type, q.title, q.group_slug AS "groupSlug",
           q.grading_scale IS NOT NULL AS graded, q.created_at AS "createdAt",
-          CASE WHEN jsonb_typeof(q.questions) = 'array' THEN jsonb_array_length(q.questions) END AS "questionCount",
+          CASE
+            WHEN q.type = ${FILL_BLANKS_ACTIVITY}
+              AND jsonb_typeof(q.questions) = 'object'
+              AND jsonb_typeof(q.questions->'blanks') = 'array'
+              THEN jsonb_array_length(q.questions->'blanks')
+            WHEN q.type <> ${FILL_BLANKS_ACTIVITY}
+              AND jsonb_typeof(q.questions) = 'array'
+              THEN jsonb_array_length(q.questions)
+          END AS "questionCount",
           q.intro_theme AS "introTheme",
-          CASE WHEN jsonb_typeof(q.questions) = 'array' THEN jsonb_path_query_array(q.questions, ${headPath}::jsonpath) END AS head
+          CASE
+            WHEN q.type = ${FILL_BLANKS_ACTIVITY}
+              AND jsonb_typeof(q.questions) = 'object'
+              AND jsonb_typeof(q.questions->'segments') = 'array'
+              THEN jsonb_path_query_array(q.questions->'segments', ${segmentsPath}::jsonpath)
+            WHEN q.type <> ${FILL_BLANKS_ACTIVITY}
+              AND jsonb_typeof(q.questions) = 'array'
+              THEN jsonb_path_query_array(q.questions, ${headPath}::jsonpath)
+          END AS head
         FROM quizzes q JOIN page USING (id)
         ORDER BY q.created_at DESC, q.id DESC
       `

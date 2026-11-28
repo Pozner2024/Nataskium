@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { parseQuizSlug } from '../library'
 import {
   LIBRARY_THUMBNAIL_OPTIONS,
+  LIBRARY_THUMBNAIL_SEGMENTS,
   LIBRARY_THUMBNAIL_TEXT_MAX_LENGTH,
   MAX_LIBRARY_NUMBER,
   clipThumbnailText,
@@ -66,6 +67,27 @@ describe('превью задания в списке', () => {
   it('ответ «да/нет» в превью не проходит', () => {
     expect(libraryThumbnailSchema.safeParse({ type: 'truefalse', statement: 'a' }).success).toBe(true)
     expect(libraryThumbnailSchema.safeParse({ type: 'truefalse', statement: 'a', answer: true }).success).toBe(false)
+  })
+
+  it('заполнение пропусков в превью: допускает пустой граничный сегмент, отклоняет ответы и >3 сегментов', () => {
+    expect(libraryThumbnailSchema.safeParse({ type: 'fillblanks', segments: ['', ' — столица ', ''], blankCount: 2 }).success).toBe(true)
+    expect(
+      libraryThumbnailSchema.safeParse({
+        type: 'fillblanks',
+        segments: Array.from({ length: LIBRARY_THUMBNAIL_SEGMENTS }, (_, i) => `s${i}`),
+        blankCount: 5,
+      }).success,
+    ).toBe(true)
+    expect(
+      libraryThumbnailSchema.safeParse({
+        type: 'fillblanks',
+        segments: Array.from({ length: LIBRARY_THUMBNAIL_SEGMENTS + 1 }, (_, i) => `s${i}`),
+        blankCount: 5,
+      }).success,
+    ).toBe(false)
+    expect(libraryThumbnailSchema.safeParse({ type: 'fillblanks', segments: [], blankCount: 2 }).success).toBe(false)
+    expect(libraryThumbnailSchema.safeParse({ type: 'fillblanks', segments: ['a', 'b'], blankCount: 0 }).success).toBe(false)
+    expect(libraryThumbnailSchema.safeParse({ type: 'fillblanks', segments: ['a', 'b'], blankCount: 2, blanks: ['x'] }).success).toBe(false)
   })
 
   it('адрес картинки в превью: https проходит, javascript: и data: — нет', () => {

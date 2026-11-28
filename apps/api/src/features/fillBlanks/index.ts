@@ -1,0 +1,8 @@
+export { makeCreateFillBlanks } from './application/createFillBlanks'
+export type { CreateFillBlanksOptions } from './application/createFillBlanks'
+export { makeDeleteFillBlanks } from './application/deleteFillBlanks'
+export { makeGetFillBlanks } from './application/getFillBlanks'
+export { makeUpdateFillBlanks } from './application/updateFillBlanks'
+export { makeFillBlanksRepository } from './infrastructure/fillBlanksRepository'
+export type { FillBlanksRepository, StoredFillBlanks } from './types'
+export { FILL_BLANKS_ROUTES_BASE_PATH, makeFillBlanksRouter } from './presentation/fillBlanksRoutes'

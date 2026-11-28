@@ -45,6 +45,15 @@ const TRUE_FALSE_INPUT = {
   timer: { mode: 'none' },
   items: [{ statement: 'Земля круглая', answer: true }, { statement: 'Солнце холодное', answer: false }],
 }
+const FILL_BLANKS_INPUT = {
+  title: 'Франция',
+  showAnswers: true,
+  gradingScale: null,
+  group: 'other',
+  timer: { mode: 'none' },
+  segments: ['Столица — ', ', река — ', '.'],
+  blanks: ['Париж', 'Сена'],
+}
 
 let prisma: PrismaClient
 
@@ -119,6 +128,84 @@ async function seedTrueFalse(teacherId: string) {
     },
   })
 }
+
+async function seedFillBlanks(teacherId: string, deletedAt: Date | null = null) {
+  return prisma.quiz.create({
+    data: {
+      teacherId,
+      type: 'fillblanks',
+      title: 'Франция',
+      shareToken: randomBytes(SHARE_TOKEN_BYTES).toString('base64url'),
+      questions: { segments: FILL_BLANKS_INPUT.segments, blanks: FILL_BLANKS_INPUT.blanks },
+      deletedAt,
+    },
+  })
+}
+
+describe('строка fillblanks и взаимная изоляция с другими типами', () => {
+  it('id fillblanks на /api/quizzes/:id, /api/matchings/:id и /api/true-false/:id — 404, строка не изменена', async () => {
+    const teacher = await createTeacher(prisma)
+    const fillBlanks = await seedFillBlanks(teacher.id)
+
+    const routes = [
+      ['/api/quizzes', QUIZ_INPUT],
+      ['/api/matchings', MATCHING_INPUT],
+      ['/api/true-false', TRUE_FALSE_INPUT],
+    ] as const
+    for (const [base, input] of routes) {
+      for (const [method, body] of [['GET', undefined], ['PATCH', input], ['DELETE', undefined]] as const) {
+        expect((await request(method, `${base}/${fillBlanks.id}`, { teacherId: teacher.id, body })).status, `${method} ${base}`).toBe(404)
+      }
+    }
+    expect(await prisma.quiz.findUniqueOrThrow({ where: { id: fillBlanks.id } })).toMatchObject({
+      type: 'fillblanks',
+      title: 'Франция',
+      deletedAt: null,
+    })
+  })
+
+  it('id quiz, matching и truefalse на /api/fill-blanks/:id — 404, строки не изменены', async () => {
+    const teacher = await createTeacher(prisma)
+    const quiz = await seedQuiz(teacher.id, null)
+    const matching = await seedMatching(teacher.id)
+    const trueFalse = await seedTrueFalse(teacher.id)
+
+    for (const id of [quiz.id, matching.id, trueFalse.id]) {
+      for (const [method, body] of [['GET', undefined], ['PATCH', FILL_BLANKS_INPUT], ['DELETE', undefined]] as const) {
+        expect((await request(method, `/api/fill-blanks/${id}`, { teacherId: teacher.id, body })).status, `${method} ${id}`).toBe(404)
+      }
+    }
+    expect(await prisma.quiz.count({ where: { teacherId: teacher.id, deletedAt: null } })).toBe(3)
+  })
+
+  it('маршруты игры чужих типов по токену fillblanks и /fill-blanks/finish по чужим токенам — 404', async () => {
+    const teacher = await createTeacher(prisma)
+    const quiz = await seedQuiz(teacher.id, null)
+    const matching = await seedMatching(teacher.id)
+    const trueFalse = await seedTrueFalse(teacher.id)
+    const fillBlanks = await seedFillBlanks(teacher.id)
+
+    for (const other of [quiz, matching, trueFalse]) {
+      expect((await request('POST', `/api/play/${other.shareToken}/fill-blanks/finish`, { body: { version: 'v1', answers: ['x'] } })).status).toBe(404)
+    }
+    expect((await request('POST', `/api/play/${fillBlanks.shareToken}/check`, { body: { version: 'v1', questionIndex: 0, selected: [0] } })).status).toBe(404)
+    expect((await request('POST', `/api/play/${fillBlanks.shareToken}/finish`, { body: { version: 'v1', answers: [[0]] } })).status).toBe(404)
+    expect((await request('POST', `/api/play/${fillBlanks.shareToken}/matching/finish`, { body: { version: 'v1', answers: ['x'] } })).status).toBe(404)
+    expect((await request('POST', `/api/play/${fillBlanks.shareToken}/true-false/finish`, { body: { version: 'v1', answers: [true] } })).status).toBe(404)
+  })
+
+  it('purge удаляет просроченные строки fillblanks вместе с остальными типами', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+    const teacher = await createTeacher(prisma)
+    await seedFillBlanks(teacher.id, fromNow(-days(31)))
+    await seedMatching(teacher.id, fromNow(-days(31)))
+    await seedQuiz(teacher.id, fromNow(-days(31)))
+
+    await createQuizCleanup(prisma)()
+
+    expect(await prisma.quiz.count()).toBe(0)
+  })
+})
 
 describe('строка truefalse и маршруты других типов', () => {
   it('id truefalse на /api/quizzes/:id и /api/matchings/:id — 404, строка не изменена', async () => {

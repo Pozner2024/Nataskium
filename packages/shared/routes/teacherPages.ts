@@ -15,14 +15,30 @@ export const TEACHER_PAGE_PATHS = {
   trueFalseNew: '/teacher/true-false/new',
   // К адресу добавляется /<id>
   trueFalseEdit: '/teacher/true-false',
+  fillblanks: {
+    new: '/teacher/fill-blanks/new',
+    edit: (id: string) => `/teacher/fill-blanks/${id}`,
+  },
 } as const
 
 const NEW_ACTIVITY_PATHS: Record<ActivityKind, string> = {
   quiz: TEACHER_PAGE_PATHS.quizNew,
   matching: TEACHER_PAGE_PATHS.matchingNew,
   truefalse: TEACHER_PAGE_PATHS.trueFalseNew,
+  fillblanks: TEACHER_PAGE_PATHS.fillblanks.new,
+}
+
+const EDIT_ACTIVITY_PATHS: Record<ActivityKind, (id: string) => string> = {
+  quiz: (id) => `${TEACHER_PAGE_PATHS.quizEdit}/${id}`,
+  matching: (id) => `${TEACHER_PAGE_PATHS.matchingEdit}/${id}`,
+  truefalse: (id) => `${TEACHER_PAGE_PATHS.trueFalseEdit}/${id}`,
+  fillblanks: TEACHER_PAGE_PATHS.fillblanks.edit,
 }
 
 export function newActivityPath(kind: ActivityKind): string {
   return NEW_ACTIVITY_PATHS[kind]
+}
+
+export function editActivityPath(kind: ActivityKind, id: string): string {
+  return EDIT_ACTIVITY_PATHS[kind](id)
 }

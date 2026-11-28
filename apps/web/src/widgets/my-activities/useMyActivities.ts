@@ -1,5 +1,6 @@
 import { onMounted, ref } from 'vue'
 import type { Activity, ActivityType } from '@/entities/activity'
+import { fillBlanksApi } from '@/entities/fill-blanks'
 import { matchingApi } from '@/entities/matching'
 import { quizApi } from '@/entities/quiz'
 import { trueFalseApi } from '@/entities/true-false'
@@ -10,6 +11,7 @@ const REMOVE_APIS: Record<ActivityType, { remove: (id: string, accessToken: stri
   quiz: quizApi,
   matching: matchingApi,
   truefalse: trueFalseApi,
+  fillblanks: fillBlanksApi,
 }
 
 // Список общий для всех типов (GET /api/quizzes), удаление — через API своего типа

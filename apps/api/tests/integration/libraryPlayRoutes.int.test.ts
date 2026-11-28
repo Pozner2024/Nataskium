@@ -4,6 +4,7 @@ import {
   libraryTakeResponseSchema,
   playActivityResponseSchema,
   playCheckResponseSchema,
+  playFillBlanksFinishResponseSchema,
   playFinishResponseSchema,
   playMatchingFinishResponseSchema,
   playTrueFalseCheckResponseSchema,
@@ -39,11 +40,15 @@ const ITEMS = [
   { statement: 'Земля круглая', answer: true },
   { statement: 'Солнце холодное', answer: false },
 ]
+const FILL_BLANKS = {
+  segments: ['Столица Франции — ', ', а река — ', '.'],
+  blanks: ['Париж', 'Сена'],
+}
 
-type Kind = 'quiz' | 'matching' | 'truefalse'
+type Kind = 'quiz' | 'matching' | 'truefalse' | 'fillblanks'
 type Seed = { kind?: Kind; isPublic?: boolean; moderationHiddenAt?: Date; deletedAt?: Date }
 
-const CONTENT: Record<Kind, unknown> = { quiz: QUESTIONS, matching: PAIRS, truefalse: ITEMS }
+const CONTENT: Record<Kind, unknown> = { quiz: QUESTIONS, matching: PAIRS, truefalse: ITEMS, fillblanks: FILL_BLANKS }
 
 let prisma: PrismaClient
 
@@ -80,10 +85,11 @@ async function versionOf(path: string): Promise<string> {
   const activity = playActivityResponseSchema.parse(await (await request('GET', path)).json())
   if (activity.type === 'quiz') return activity.quiz.version
   if (activity.type === 'matching') return activity.matching.version
-  return activity.trueFalse.version
+  if (activity.type === 'truefalse') return activity.trueFalse.version
+  return activity.version
 }
 
-// Все шесть маршрутов игры с валидными телами; тело без version не пройдёт схему раньше номера
+// Все семь маршрутов игры с валидными телами; тело без version не пройдёт схему раньше номера
 function allRoutes(version: string) {
   return [
     { method: 'GET', suffix: '', body: undefined },
@@ -92,6 +98,7 @@ function allRoutes(version: string) {
     { method: 'POST', suffix: '/matching/finish', body: { version, answers: PAIRS.map((pair) => pair.term) } },
     { method: 'POST', suffix: '/true-false/check', body: { version, index: 0, answer: true } },
     { method: 'POST', suffix: '/true-false/finish', body: { version, answers: ITEMS.map((item) => item.answer) } },
+    { method: 'POST', suffix: '/fill-blanks/finish', body: { version, answers: FILL_BLANKS.blanks } },
   ]
 }
 
@@ -100,6 +107,7 @@ const ROUTES_OF: Record<Kind, string[]> = {
   quiz: ['', '/check', '/finish'],
   matching: ['', '/matching/finish'],
   truefalse: ['', '/true-false/check', '/true-false/finish'],
+  fillblanks: ['', '/fill-blanks/finish'],
 }
 
 function routesOf(kind: Kind, version: string) {
@@ -184,12 +192,35 @@ describe('/api/library/play: тот же результат, что у /api/play
     expect(finished.result.correctCount).toBe(1)
   })
 
+  it('заполнение пропусков: GET (без ответов) и fill-blanks/finish по номеру совпадают с ответами по shareToken', async () => {
+    const row = await seed({ kind: 'fillblanks' })
+    const byNumber = `/api/library/play/${row.publicNumber}`
+    const byToken = `/api/play/${row.shareToken}`
+
+    const fromLibrary = playActivityResponseSchema.parse(await (await request('GET', byNumber)).json())
+    const fromPlay = playActivityResponseSchema.parse(await (await request('GET', byToken)).json())
+    if (fromLibrary.type !== 'fillblanks' || fromPlay.type !== 'fillblanks') throw new Error('expected fillblanks')
+    expect(fromLibrary.segments).toEqual(fromPlay.segments)
+    expect([...fromLibrary.words].sort()).toEqual([...fromPlay.words].sort())
+
+    const finish = { version: fromLibrary.version, answers: [FILL_BLANKS.blanks[0]!, null] }
+    const finished = playFillBlanksFinishResponseSchema.parse(await (await request('POST', `${byNumber}/fill-blanks/finish`, finish)).json())
+    expect(finished).toEqual(playFillBlanksFinishResponseSchema.parse(await (await request('POST', `${byToken}/fill-blanks/finish`, finish)).json()))
+    expect(finished.result.correctCount).toBe(1)
+  })
+
   it('устаревшая version по номеру — 409, как у /api/play', async () => {
     const quiz = await seed({ kind: 'quiz' })
     const matching = await seed({ kind: 'matching' })
     const trueFalse = await seed({ kind: 'truefalse' })
+    const fillBlanks = await seed({ kind: 'fillblanks' })
 
-    for (const [row, kind] of [[quiz, 'quiz'], [matching, 'matching'], [trueFalse, 'truefalse']] as const) {
+    for (const [row, kind] of [
+      [quiz, 'quiz'],
+      [matching, 'matching'],
+      [trueFalse, 'truefalse'],
+      [fillBlanks, 'fillblanks'],
+    ] as const) {
       for (const route of routesOf(kind, STALE_VERSION).filter((item) => item.method === 'POST')) {
         const response = await request('POST', `/api/library/play/${row.publicNumber}${route.suffix}`, route.body)
         expect(response.status).toBe(CONFLICT)
@@ -244,7 +275,12 @@ describe('/api/library/play: только опубликованные зада�
 
 describe('/api/library/play: shareToken и правильные ответы не уходят клиенту', () => {
   it('ни тело, ни заголовки ответов (200, 404 и 409) не содержат shareToken задания', async () => {
-    const rows = [await seed({ kind: 'quiz' }), await seed({ kind: 'matching' }), await seed({ kind: 'truefalse' })]
+    const rows = [
+      await seed({ kind: 'quiz' }),
+      await seed({ kind: 'matching' }),
+      await seed({ kind: 'truefalse' }),
+      await seed({ kind: 'fillblanks' }),
+    ]
 
     for (const row of rows) {
       const path = `/api/library/play/${row.publicNumber}`

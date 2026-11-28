@@ -19,10 +19,11 @@
 </template>
 
 <script setup lang="ts">
+import { editActivityPath } from '@nataskium/shared/routes'
 import { ref } from 'vue'
 import { navigateTo, useI18n, useLocalePath } from '#imports'
 import type { Activity } from '@/entities/activity'
-import { AppConfirmDialog, TEACHER_PATHS } from '@/shared'
+import { AppConfirmDialog } from '@/shared'
 import MyActivities from './MyActivities.vue'
 import { useMyActivities } from './useMyActivities'
 
@@ -30,17 +31,11 @@ const { t } = useI18n()
 const localePath = useLocalePath()
 const { activities, status, isRemoveFailed, load, remove } = useMyActivities()
 
-const EDIT_PATHS: Record<Activity['type'], string> = {
-  quiz: TEACHER_PATHS.quizEdit,
-  matching: TEACHER_PATHS.matchingEdit,
-  truefalse: TEACHER_PATHS.trueFalseEdit,
-}
-
 const isDeleteOpen = ref(false)
 const pendingDelete = ref<Activity | null>(null)
 
 async function edit(activity: Activity) {
-  await navigateTo(localePath(`${EDIT_PATHS[activity.type]}/${activity.id}`))
+  await navigateTo(localePath(editActivityPath(activity.type, activity.id)))
 }
 
 function askDelete(activity: Activity) {

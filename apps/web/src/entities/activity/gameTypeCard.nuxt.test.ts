@@ -36,4 +36,18 @@ describe('GameTypeCard', () => {
     expect(description).not.toBe('')
     expect(description).not.toContain('gameTypes.')
   })
+
+  it('у каждого типа своя непустая SVG-схема без текста', async () => {
+    const svgs = await Promise.all(
+      ACTIVITY_TYPE_ORDER.map(async (type) => {
+        const wrapper = await mountSuspended(GameTypeCard, { props: { type } })
+        const preview = wrapper.get('.game-type-preview')
+        expect(preview.text()).toBe('')
+        expect(preview.find('svg').exists()).toBe(true)
+        return preview.get('svg').html()
+      }),
+    )
+
+    expect(new Set(svgs).size).toBe(ACTIVITY_TYPE_ORDER.length)
+  })
 })

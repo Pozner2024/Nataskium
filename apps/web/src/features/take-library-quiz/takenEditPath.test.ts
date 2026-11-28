@@ -13,4 +13,8 @@ describe('takenEditPath', () => {
   it('да/нет — редактор да/нет', () => {
     expect(takenEditPath({ quizId: 't1', type: 'truefalse' })).toBe('/teacher/true-false/t1')
   })
+
+  it('заполнение пропусков — редактор заполнения пропусков', () => {
+    expect(takenEditPath({ quizId: 'f1', type: 'fillblanks' })).toBe('/teacher/fill-blanks/f1')
+  })
 })

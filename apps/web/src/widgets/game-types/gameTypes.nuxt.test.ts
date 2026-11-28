@@ -18,7 +18,7 @@ describe('GameTypes', () => {
       'Нажмите на игру: покажем, как она устроена, и примеры готовых заданий.',
     )
     const hrefs = wrapper.findAll('a').map((link) => link.attributes('href'))
-    expect(hrefs).toEqual(['/games/quiz', '/games/matching', '/games/true-false'])
+    expect(hrefs).toEqual(['/games/quiz', '/games/matching', '/games/true-false', '/games/fill-blanks'])
   })
 
   it('на английском: заголовок и адреса с префиксом /en', async () => {
@@ -26,6 +26,6 @@ describe('GameTypes', () => {
 
     expect(wrapper.get('h2').text()).toBe('Get to know our games')
     const hrefs = wrapper.findAll('a').map((link) => link.attributes('href'))
-    expect(hrefs).toEqual(['/en/games/quiz', '/en/games/matching', '/en/games/true-false'])
+    expect(hrefs).toEqual(['/en/games/quiz', '/en/games/matching', '/en/games/true-false', '/en/games/fill-blanks'])
   })
 })

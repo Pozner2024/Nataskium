@@ -178,6 +178,7 @@ const { t } = useI18n()
 const HINT_KEYS: Partial<Record<ActivityKind, { showAnswers: string; grading: string }>> = {
   matching: { showAnswers: 'teacher.matchingSettings.showAnswersHint', grading: 'teacher.matchingSettings.gradingHint' },
   truefalse: { showAnswers: 'teacher.trueFalseSettings.showAnswersHint', grading: 'teacher.trueFalseSettings.gradingHint' },
+  fillblanks: { showAnswers: 'teacher.fillBlanksSettings.showAnswersHint', grading: 'teacher.fillBlanksSettings.gradingHint' },
 }
 
 const hintKeys = computed(

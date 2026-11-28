@@ -57,6 +57,7 @@ import {
   PLAY_ROUTES_BASE_PATH,
   makeCheckAnswer,
   makeCheckTrueFalse,
+  makeFinishFillBlanks,
   makeFinishMatching,
   makeFinishTrueFalse,
   makeFinishQuiz,
@@ -106,6 +107,15 @@ import {
   makeTrueFalseRouter,
   makeUpdateTrueFalse,
 } from './features/trueFalse'
+import {
+  FILL_BLANKS_ROUTES_BASE_PATH,
+  makeCreateFillBlanks,
+  makeDeleteFillBlanks,
+  makeFillBlanksRepository,
+  makeFillBlanksRouter,
+  makeGetFillBlanks,
+  makeUpdateFillBlanks,
+} from './features/fillBlanks'
 import type { Env } from './shared/config'
 import { AppError } from './shared/errors'
 import type { ImageStorage } from './shared/infrastructure'
@@ -388,6 +398,20 @@ export function createApp({ env, prisma, limits, passwordHasher, emailSender, go
     }),
   )
 
+  // Заполнение пропусков: тот же кабинет, лимит 100 заданий и лимитеры общие с викторинами
+  const fillBlanks = makeFillBlanksRepository(prisma)
+  app.route(
+    FILL_BLANKS_ROUTES_BASE_PATH,
+    makeFillBlanksRouter({
+      getFillBlanks: makeGetFillBlanks({ fillBlanks }),
+      createFillBlanks: makeCreateFillBlanks({ fillBlanks }),
+      updateFillBlanks: makeUpdateFillBlanks({ fillBlanks }),
+      deleteFillBlanks: makeDeleteFillBlanks({ fillBlanks }),
+      requireAuth: makeRequireAuth(tokens.verifyAccessToken),
+      limiters: teacherActivityLimiters,
+    }),
+  )
+
   // Картинки викторин: загрузка учителем
   const uploadLimiter = (limit: { max: number; windowMs: number }) =>
     createRateLimiter({ ...limit, maxTrackedKeys: IMAGE_UPLOAD_LIMITS.maxTrackedKeys })
@@ -421,12 +445,13 @@ export function createApp({ env, prisma, limits, passwordHasher, emailSender, go
     finish: playLimiter(PLAY_LIMITS.finish),
   }
   const play = {
-    getPlayActivity: makeGetPlayActivity({ quizzes, matchings, trueFalses: trueFalse, imageUrl, shuffle: secureShuffle }),
+    getPlayActivity: makeGetPlayActivity({ quizzes, matchings, trueFalses: trueFalse, fillBlanks, imageUrl, shuffle: secureShuffle }),
     checkAnswer: makeCheckAnswer({ quizzes }),
     finishQuiz: makeFinishQuiz({ quizzes }),
     finishMatching: makeFinishMatching({ matchings }),
     checkTrueFalse: makeCheckTrueFalse({ trueFalses: trueFalse }),
     finishTrueFalse: makeFinishTrueFalse({ trueFalses: trueFalse }),
+    finishFillBlanks: makeFinishFillBlanks({ fillBlanks }),
   }
   app.route(
     PLAY_ROUTES_BASE_PATH,
@@ -470,6 +495,7 @@ export function createApp({ env, prisma, limits, passwordHasher, emailSender, go
         createQuiz: makeCreateQuiz(quizWriteDeps),
         createMatching: makeCreateMatching({ matchings }),
         createTrueFalse: makeCreateTrueFalse({ trueFalse }),
+        createFillBlanks: makeCreateFillBlanks({ fillBlanks }),
       }),
       requireAuth: makeRequireAuth(tokens.verifyAccessToken),
       clientIp: makeClientIpResolver(env.TRUSTED_PROXY_IPS),

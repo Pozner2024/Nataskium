@@ -80,7 +80,7 @@ import { type ActivityKind, LIBRARY_SEARCH_MAX_LENGTH, LIBRARY_SEARCH_MIN_LENGTH
 import { computed, onMounted, ref } from 'vue'
 import { NuxtLink } from '#components'
 import { navigateTo, useI18n, useLocalePath, useRoute } from '#imports'
-import { ActivityThumbnail } from '@/entities/activity'
+import { ACTIVITY_COUNT_KEYS, ActivityThumbnail } from '@/entities/activity'
 import { IntroThemePreview, findTheme } from '@/entities/intro-theme'
 import { type LibraryListItem, libraryApi, useLibraryGroups } from '@/entities/library'
 import { authorizedRequest, restoreSession, useAuthStore } from '@/features/auth'
@@ -98,15 +98,8 @@ const props = defineProps<{
 
 const { t } = useI18n()
 
-// У сопоставления в questionCount — число пар, у да/нет — число утверждений
-const COUNT_KEYS: Record<ActivityKind, string> = {
-  quiz: 'library.questions',
-  matching: 'teacher.activities.pairs',
-  truefalse: 'library.statements',
-}
-
 function countText(type: ActivityKind, count: number): string {
-  return t(COUNT_KEYS[type], { count })
+  return t(ACTIVITY_COUNT_KEYS[type].library, { count })
 }
 
 const localePath = useLocalePath()

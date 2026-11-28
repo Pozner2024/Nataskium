@@ -38,7 +38,15 @@ function setupTake(options: { row?: LibraryQuizCopyRow | null; count?: number } 
   const createQuiz = vi.fn(async () => ({ id: 'new-quiz-id' }))
   const createMatching = vi.fn(async () => ({ id: 'new-matching-id' }))
   const createTrueFalse: LibraryCreateTrueFalseCopy = vi.fn(async () => ({ id: 'new-truefalse-id' }))
-  const take = makeTakeLibraryQuiz({ library, countQuizzes: async () => options.count ?? 0, imageCopier: null, createQuiz, createMatching, createTrueFalse })
+  const take = makeTakeLibraryQuiz({
+    library,
+    countQuizzes: async () => options.count ?? 0,
+    imageCopier: null,
+    createQuiz,
+    createMatching,
+    createTrueFalse,
+    createFillBlanks: async () => ({ id: 'new-fillblanks-id' }),
+  })
   return { take, createQuiz, createMatching, createTrueFalse }
 }
 

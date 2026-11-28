@@ -73,4 +73,40 @@ describe('ActivityThumbnail', () => {
     expect(wrapper.findAll('.activity-thumbnail__definition')).toHaveLength(2)
     expect(wrapper.findAll('.activity-thumbnail__term')).toHaveLength(2)
   })
+
+  it('заполнение пропусков: текст с пропусками и пустые плашки банка слов без ответов', async () => {
+    const wrapper = await mountThumbnail({
+      type: 'fillblanks',
+      segments: ['Столица ', ' — это ', '.'],
+      blankCount: 4,
+    })
+
+    expect(wrapper.get('.activity-thumbnail__passage').text()).toBe('Столица  — это .')
+    const blanks = wrapper.findAll('.activity-thumbnail__blank')
+    expect(blanks).toHaveLength(2)
+    expect(blanks.every((blank) => blank.text() === '')).toBe(true)
+    const words = wrapper.findAll('.activity-thumbnail__word')
+    expect(words).toHaveLength(3)
+    expect(words.every((word) => word.text() === '')).toBe(true)
+  })
+
+  it('заполнение пропусков: граничные и смежные пустые сегменты сохраняют плашки пропусков', async () => {
+    const boundary = await mountThumbnail({ type: 'fillblanks', segments: ['', ' cat ', ''], blankCount: 2 })
+    expect(boundary.findAll('.activity-thumbnail__blank')).toHaveLength(2)
+    expect(boundary.get('.activity-thumbnail__passage').text().trim()).toBe('cat')
+    expect(boundary.findAll('.activity-thumbnail__word')).toHaveLength(2)
+
+    const adjacent = await mountThumbnail({ type: 'fillblanks', segments: ['', '', ''], blankCount: 3 })
+    expect(adjacent.findAll('.activity-thumbnail__blank')).toHaveLength(2)
+    expect(adjacent.findAll('.activity-thumbnail__word')).toHaveLength(3)
+  })
+
+  it('заполнение пропусков: HTML в сегментах выводится текстом', async () => {
+    const payload = '<img src=x onerror=alert(1)><b>жир</b>'
+    const wrapper = await mountThumbnail({ type: 'fillblanks', segments: [payload, '.'], blankCount: 2 })
+
+    expect(wrapper.get('.activity-thumbnail__passage').text()).toBe(`${payload}.`)
+    expect(wrapper.find('b').exists()).toBe(false)
+    expect(wrapper.find('img').exists()).toBe(false)
+  })
 })

@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { ACTIVITY_KINDS } from '@nataskium/shared/schemas'
 import { describe, expect, it } from 'vitest'
 
 const MIGRATIONS_DIR = fileURLToPath(new URL('../prisma/migrations', import.meta.url))
@@ -64,7 +65,7 @@ const MANUAL_CHECKS = [
     `CHECK ( ("timer_mode" = 'limit' AND "time_limit_seconds" IS NOT NULL AND "time_limit_seconds" BETWEEN 60 AND 10800) OR ("timer_mode" <> 'limit' AND "time_limit_seconds" IS NULL) )`,
   ],
   ['quizzes', 'quizzes_intro_theme_check', `CHECK ("intro_theme" IN ('nataskium-night', 'nataskium-day'))`],
-  ['quizzes', 'quizzes_type_check', `CHECK ("type" IN ('quiz', 'matching', 'truefalse'))`],
+  ['quizzes', 'quizzes_type_check', `CHECK ("type" IN ('quiz', 'matching', 'truefalse', 'fillblanks'))`],
   // CASE обязателен: в AND jsonb_array_length на не-массиве может вычислиться первым и бросить ошибку
   [
     'quizzes',
@@ -75,6 +76,11 @@ const MANUAL_CHECKS = [
     'quizzes',
     'quizzes_truefalse_items_check',
     `CHECK ( "type" <> 'truefalse' OR CASE WHEN jsonb_typeof("questions") = 'array' THEN jsonb_array_length("questions") BETWEEN 2 AND 30 ELSE false END )`,
+  ],
+  [
+    'quizzes',
+    'quizzes_fillblanks_questions_check',
+    `CHECK ( "type" <> 'fillblanks' OR CASE WHEN jsonb_typeof("questions") = 'object' AND "questions" ?& ARRAY['segments', 'blanks'] AND ("questions" - 'segments' - 'blanks') = '{}'::jsonb AND jsonb_typeof("questions" -> 'segments') = 'array' AND jsonb_typeof("questions" -> 'blanks') = 'array' THEN jsonb_array_length("questions" -> 'blanks') BETWEEN 2 AND 20 AND jsonb_array_length("questions" -> 'segments') = jsonb_array_length("questions" -> 'blanks') + 1 AND NOT jsonb_path_exists("questions" -> 'segments', '$[*] ? (@.type() != "string")') AND NOT jsonb_path_exists("questions" -> 'blanks', '$[*] ? (@.type() != "string" || @ == "")') AND jsonb_path_exists("questions" -> 'segments', '$[*] ? (@ != "")') ELSE false END )`,
   ],
   ['library_groups', 'library_groups_slug_format_check', `CHECK ("slug" ~ '^[a-z][a-z0-9-]{1,39}$' AND "slug" <> 'quiz')`],
   [
@@ -165,5 +171,12 @@ describe('миграции', () => {
 
   it('refresh-токены удаляются вместе с учителем', () => {
     expect(readAllMigrations()).toContain(REFRESH_TOKENS_CASCADE)
+  })
+
+  it('quizzes_type_check в точности соответствует ACTIVITY_KINDS (ADR-0017)', () => {
+    const entry = MANUAL_CHECKS.find(([, name]) => name === 'quizzes_type_check')
+    expect(entry).toBeDefined()
+    const inCheck = [...(entry?.[2].matchAll(/'([^']+)'/g) ?? [])].map((match) => match[1])
+    expect(inCheck).toEqual([...ACTIVITY_KINDS])
   })
 })

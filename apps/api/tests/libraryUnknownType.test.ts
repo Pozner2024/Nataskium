@@ -41,6 +41,7 @@ describe('библиотека: строка с неизвестным type', ()
     const createQuiz = vi.fn(async () => ({ id: 'copy-id' }))
     const createMatching: LibraryCreateMatchingCopy = vi.fn(async () => ({ id: 'copy-matching-id' }))
     const createTrueFalse = vi.fn(async () => ({ id: 'new-truefalse-id' }))
+    const createFillBlanks = vi.fn(async () => ({ id: 'new-fillblanks-id' }))
     const take = makeTakeLibraryQuiz({
       library,
       countQuizzes: async () => 0,
@@ -48,6 +49,7 @@ describe('библиотека: строка с неизвестным type', ()
       createQuiz,
       createMatching,
       createTrueFalse,
+      createFillBlanks,
     })
 
     const error = await errorOf(take('teacher-a', NUMBER))
@@ -58,5 +60,6 @@ describe('библиотека: строка с неизвестным type', ()
     expect(createQuiz).not.toHaveBeenCalled()
     expect(createMatching).not.toHaveBeenCalled()
     expect(createTrueFalse).not.toHaveBeenCalled()
+    expect(createFillBlanks).not.toHaveBeenCalled()
   })
 })

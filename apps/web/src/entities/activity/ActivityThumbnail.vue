@@ -1,6 +1,6 @@
 <template>
   <span class="activity-thumbnail">
-    <span class="activity-thumbnail__body" :class="`activity-thumbnail__body--${thumbnail.type}`">
+    <span class="activity-thumbnail__body" :class="`activity-thumbnail__body--${kind}`">
       <template v-if="thumbnail.type === 'quiz'">
         <img
           v-if="thumbnail.imageUrl && !isImageBroken"
@@ -24,7 +24,7 @@
         </span>
       </template>
 
-      <template v-else>
+      <template v-else-if="thumbnail.type === 'matching'">
         <!-- Слова не показываются: их связь с определениями — ответ (ADR-0013) -->
         <span class="activity-thumbnail__terms">
           <span v-for="position in thumbnail.definitions.length" :key="position" class="activity-thumbnail__term" />
@@ -33,23 +33,50 @@
           {{ definition }}
         </span>
       </template>
+
+      <template v-else-if="thumbnail.type === 'fillblanks'">
+        <!-- Ответы в миниатюру не приходят и не выводятся: только сегменты текста, пустые пропуски и заглушки банка слов -->
+        <span class="activity-thumbnail__passage">
+          <template v-for="(segment, position) in thumbnail.segments" :key="position">
+            <template v-if="segment">{{ segment }}</template>
+            <span v-if="position < thumbnail.segments.length - 1" class="activity-thumbnail__blank" />
+          </template>
+        </span>
+        <span class="activity-thumbnail__bank">
+          <span v-for="position in Math.min(thumbnail.blankCount, MAX_PREVIEW_BANK_CHIPS)" :key="position" class="activity-thumbnail__word" />
+        </span>
+      </template>
     </span>
   </span>
 </template>
 
 <script setup lang="ts">
 import type { LibraryThumbnail } from '@nataskium/shared/schemas'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from '#imports'
+import { assertNever } from '@/shared'
 
 // Рамку визуального стиля (IntroThemePreview) надевает виджет: сущности друг друга не импортируют
-defineProps<{
+const props = defineProps<{
   thumbnail: LibraryThumbnail
 }>()
 
 const { t } = useI18n()
 
+const MAX_PREVIEW_BANK_CHIPS = 3
 const isImageBroken = ref(false)
+
+const kind = computed(() => {
+  switch (props.thumbnail.type) {
+    case 'quiz':
+    case 'truefalse':
+    case 'matching':
+    case 'fillblanks':
+      return props.thumbnail.type
+    default:
+      return assertNever(props.thumbnail)
+  }
+})
 </script>
 
 <style scoped lang="scss">
@@ -168,5 +195,36 @@ $radius: 2cqw;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;
+}
+
+.activity-thumbnail__passage {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  font-size: $text-size;
+  line-height: 1.45;
+}
+
+.activity-thumbnail__blank {
+  @extend %plate;
+
+  display: inline-block;
+  width: 14cqw;
+  height: 6.5cqw;
+  margin-inline: 1cqw;
+  vertical-align: -1cqw;
+}
+
+.activity-thumbnail__bank {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(3, 1fr);
+  gap: $gap;
+}
+
+.activity-thumbnail__word {
+  @extend %plate;
+
+  height: 8cqw;
 }
 </style>

@@ -30,8 +30,9 @@
 import { computed, useId } from 'vue'
 import { NuxtLink } from '#components'
 import { useI18n } from '#imports'
+import { ACTIVITY_COUNT_KEYS } from './activityTypes'
 import ActivityTypeIcon from './ActivityTypeIcon.vue'
-import type { Activity, ActivityType } from './types'
+import type { Activity } from './types'
 
 const props = withDefaults(defineProps<{
   activity: Activity
@@ -43,13 +44,7 @@ const props = withDefaults(defineProps<{
 
 const { t } = useI18n()
 const titleId = useId()
-// У сопоставления в questionCount — число пар, у да/нет — число утверждений
-const COUNT_KEYS: Record<ActivityType, string> = {
-  quiz: 'teacher.activities.questions',
-  matching: 'teacher.activities.pairs',
-  truefalse: 'teacher.activities.statements',
-}
-const countKey = computed(() => COUNT_KEYS[props.activity.type])
+const countKey = computed(() => ACTIVITY_COUNT_KEYS[props.activity.type].teacher)
 </script>
 
 <style scoped lang="scss">

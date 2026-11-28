@@ -1,5 +1,5 @@
 import type { GradingScaleType } from '@nataskium/shared/grading'
-import type { MatchingInput, QuizInput, TrueFalseInput } from '@nataskium/shared/schemas'
+import type { FillBlanksInput, MatchingInput, QuizInput, TrueFalseInput } from '@nataskium/shared/schemas'
 
 // Только то, что нужно игре ученика. Фича не знает о репозитории викторин: связывание в app.ts
 export type PlayableQuiz = Pick<QuizInput, 'title' | 'showAnswers' | 'timer' | 'introTheme' | 'questions'> & {
@@ -30,6 +30,16 @@ export type PlayableTrueFalse = Pick<TrueFalseInput, 'title' | 'showAnswers' | '
 export type PlayTrueFalseSource = {
   // Только type = truefalse; удалённые не находятся
   findByShareToken(token: string): Promise<PlayableTrueFalse | null>
+}
+
+export type PlayableFillBlanks = Pick<FillBlanksInput, 'title' | 'showAnswers' | 'timer' | 'introTheme' | 'segments' | 'blanks'> & {
+  gradingScale: GradingScaleType | null
+  updatedAt: Date
+}
+
+export type PlayFillBlanksSource = {
+  // Только type = fillblanks; удалённые не находятся
+  findByShareToken(token: string): Promise<PlayableFillBlanks | null>
 }
 
 // Порядок слов для ученика; в app.ts — secureShuffle, в тестах — детерминированный

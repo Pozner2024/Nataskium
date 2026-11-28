@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { makeCheckAnswer, makeFinishQuiz, makeGetPlayActivity } from '../src/features/play'
-import type { PlayMatchingSource, PlayQuizSource, PlayTrueFalseSource, PlayableQuiz } from '../src/features/play'
+import type { PlayFillBlanksSource, PlayMatchingSource, PlayQuizSource, PlayTrueFalseSource, PlayableQuiz } from '../src/features/play'
 import { AppError, ValidationError } from '../src/shared/errors'
 
 const TOKEN = 'abcdefghijklmnopqrstuv'
@@ -38,10 +38,12 @@ function setup(overrides: Partial<PlayableQuiz> = {}) {
   }
   const emptyMatchings: PlayMatchingSource = { findByShareToken: async () => null }
   const emptyTrueFalses: PlayTrueFalseSource = { findByShareToken: async () => null }
+  const emptyFillBlanks: PlayFillBlanksSource = { findByShareToken: async () => null }
   const getPlayActivity = makeGetPlayActivity({
     quizzes,
     matchings: emptyMatchings,
     trueFalses: emptyTrueFalses,
+    fillBlanks: emptyFillBlanks,
     imageUrl,
     shuffle: (items) => [...items],
   })
@@ -134,6 +136,7 @@ describe('getPlayQuiz', () => {
       quizzes,
       matchings: { findByShareToken: async () => null },
       trueFalses: { findByShareToken: async () => null },
+      fillBlanks: { findByShareToken: async () => null },
       imageUrl: () => null,
       shuffle: (items) => [...items],
     })(TOKEN)

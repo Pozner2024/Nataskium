@@ -126,10 +126,12 @@ describe('GET /api/library: список', () => {
     await seed('Викторина Б')
     await seed('Пары', { type: 'matching', questions: [{ term: 'пёс', definition: 'лает' }, { term: 'кот', definition: 'мяукает' }] })
     await seed('Да или нет', { type: 'truefalse', questions: [{ statement: 'Земля круглая', answer: true }, { statement: 'Солнце холодное', answer: false }] })
+    await seed('Пропуски', { type: 'fillblanks', questions: { segments: ['А ', ' Б ', ' В'], blanks: ['слово1', 'слово2'] } })
     await seed('Скрытая', { isPublic: false })
 
     expect((await titles('?type=quiz')).sort()).toEqual(['Викторина А', 'Викторина Б'])
     expect(await titles('?type=matching')).toEqual(['Пары'])
+    expect(await titles('?type=fillblanks')).toEqual(['Пропуски'])
   })
 
   it('невалидный type — 400', async () => {
@@ -240,23 +242,30 @@ describe('GET /api/library: превью', () => {
     expect((await firstItem()).thumbnail).toEqual({ type: 'matching', definitions: ['лает', 'мяукает'] })
   })
 
-  it('все три типа: в сыром ответе нет ни id, ни shareToken, ни teacherId, ни ответов и слов', async () => {
+  it('все четыре типа: в сыром ответе нет ни id, ни shareToken, ни teacherId, ни ответов и слов', async () => {
     const quiz = await seed('Викторина', { createdAt: fromNow(-days(1)) })
     const matching = await seed('Пары', { type: 'matching', createdAt: fromNow(-days(2)), questions: [1, 2, 3].map((n) => ({ term: `СЛОВО-${n}`, definition: `определение ${n}` })) })
     const trueFalse = await seed('Да или нет', { type: 'truefalse', createdAt: fromNow(-days(3)), questions: [{ statement: 'Земля круглая', answer: true }, { statement: 'Луна квадратная', answer: false }] })
+    const fillBlanks = await seed('Пропуски', { type: 'fillblanks', createdAt: fromNow(-days(4)), questions: { segments: ['Столица — ', ', река — ', '.'], blanks: ['ПРОПУСК-1', 'ПРОПУСК-2'] } })
 
     const response = await list()
     const text = await response.text()
     expect(response.status).toBe(200)
     // Сначала — что превью есть у всех: иначе проверки «нет в ответе» прошли бы на пустых превью
-    expect(libraryListResponseSchema.parse(JSON.parse(text)).quizzes.map((item) => item.thumbnail?.type)).toEqual(['quiz', 'matching', 'truefalse'])
-    for (const row of [quiz, matching, trueFalse]) {
+    expect(libraryListResponseSchema.parse(JSON.parse(text)).quizzes.map((item) => item.thumbnail?.type)).toEqual([
+      'quiz',
+      'matching',
+      'truefalse',
+      'fillblanks',
+    ])
+    for (const row of [quiz, matching, trueFalse, fillBlanks]) {
       expect(text).not.toContain(row.id)
       expect(text).not.toContain(row.shareToken)
     }
     expect(text).not.toContain(teacherId)
-    for (const key of ['"isCorrect"', '"answer"', '"term"', '"terms"', '"imageId"', '"teacherId"', '"shareToken"', '"id"']) expect(text).not.toContain(key)
+    for (const key of ['"isCorrect"', '"answer"', '"term"', '"terms"', '"blanks"', '"imageId"', '"teacherId"', '"shareToken"', '"id"']) expect(text).not.toContain(key)
     expect(text).not.toContain('СЛОВО-')
+    expect(text).not.toContain('ПРОПУСК-')
   })
 
   it('картинка вопроса — адрес хранилища; id картинок вариантов в ответ не уходят', async () => {
@@ -295,6 +304,7 @@ describe('GET /api/library: превью', () => {
     await seed('Викторина', { createdAt: fromNow(-days(1)), questions: [{ text: long('я'), imageId: null, options: [{ text: long('б').slice(0, 60), isCorrect: true, imageId: null }, { text: 'Нет', isCorrect: false, imageId: null }] }] })
     await seed('Пары', { type: 'matching', createdAt: fromNow(-days(2)), questions: [{ term: 'пёс', definition: long('о') }, { term: 'кот', definition: 'мяукает' }] })
     await seed('Да или нет', { type: 'truefalse', createdAt: fromNow(-days(3)), questions: [{ statement: long('у'), answer: true }, { statement: 'Второе', answer: false }] })
+    await seed('Пропуски', { type: 'fillblanks', createdAt: fromNow(-days(4)), questions: { segments: [long('с'), ' и ', ' конец'], blanks: ['А', 'Б'] } })
 
     const response = await list()
     expect(response.status).toBe(200)
@@ -304,6 +314,7 @@ describe('GET /api/library: превью', () => {
       { type: 'quiz', text: clipped('я') },
       { type: 'matching', definitions: [clipped('о'), 'мяукает'] },
       { type: 'truefalse', statement: clipped('у') },
+      { type: 'fillblanks', segments: [clipped('с'), ' и ', ' конец'], blankCount: 2 },
     ])
   })
 })

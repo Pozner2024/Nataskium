@@ -49,6 +49,17 @@ const TRUE_FALSE = {
   },
 }
 
+const FILL_BLANKS = {
+  type: 'fillblanks' as const,
+  title: 'Домашние дела',
+  showAnswers: false,
+  version: 'v1',
+  introTheme: 'nataskium-night' as const,
+  timer: { mode: 'none' as const },
+  segments: ['Кот ', ', а собака ', '.'],
+  words: ['лает', 'мяукает'],
+}
+
 let wrapper: VueWrapper | undefined
 
 async function mountPage(route = `/play/${TOKEN}`) {
@@ -111,8 +122,31 @@ describe('PlayPage: да/нет', () => {
   })
 })
 
+describe('PlayPage: заполнение пропусков', () => {
+  it('стартовый экран интро: подписи типа, название (плоский DTO) и подсказка «Заполнение пропусков»', async () => {
+    vi.mocked(playApi.get).mockResolvedValue(FILL_BLANKS)
+    const page = await mountPage()
+
+    expect(page.find('.intro-player__type').text()).toBe('Заполнение пропусков')
+    expect(page.find('.intro-player__title').text()).toBe('Домашние дела')
+    expect(page.find('.intro-player__hint').text()).toBe('Вставьте слова из банка в пропуски в тексте')
+  })
+
+  it('после «Начать» показывается игра с пропусками и правилами, GET один', async () => {
+    vi.mocked(playApi.get).mockResolvedValue(FILL_BLANKS)
+    const page = await mountPage()
+    await pressStart(page)
+
+    expect(playApi.get).toHaveBeenCalledTimes(1)
+    expect(page.find('.fill-blanks-play').exists()).toBe(true)
+    expect(page.find('.quiz-play').exists()).toBe(false)
+    expect(page.find('.matching-play').exists()).toBe(false)
+    expect(page.get('.fill-blanks-board__passage-text').text()).toBe('Кот , а собака .')
+  })
+})
+
 describe('PlayPage: метаданные', () => {
-  it('викторина и заглушка сопоставления: страница закрыта от поисковиков', async () => {
+  it('викторина, сопоставление и заполнение пропусков: страница закрыта от поисковиков', async () => {
     vi.mocked(playApi.get).mockResolvedValue(QUIZ)
     await mountPage()
     expect(lastSeoRobots()).toContain('noindex')
@@ -120,6 +154,13 @@ describe('PlayPage: метаданные', () => {
     wrapper?.unmount()
     useSeoMetaMock.mockClear()
     vi.mocked(playApi.get).mockResolvedValue(MATCHING)
+    await mountPage()
+
+    expect(lastSeoRobots()).toContain('noindex')
+
+    wrapper?.unmount()
+    useSeoMetaMock.mockClear()
+    vi.mocked(playApi.get).mockResolvedValue(FILL_BLANKS)
     await mountPage()
 
     expect(lastSeoRobots()).toContain('noindex')

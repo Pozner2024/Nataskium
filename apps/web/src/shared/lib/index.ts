@@ -1,3 +1,4 @@
+export { assertNever } from './assertNever'
 export { createSeededRandom } from './random'
 export { useOffscreenPause } from './useOffscreenPause'
 export { initPcbGlow } from './pcbGlow'

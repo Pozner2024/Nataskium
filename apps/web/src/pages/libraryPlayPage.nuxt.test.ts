@@ -38,6 +38,17 @@ const TRUE_FALSE = {
   trueFalse: { title: 'Capitals', showAnswers: false, version: 'v1', introTheme: 'nataskium-night' as const, timer: { mode: 'none' as const }, statements: ['Земля круглая'] },
 }
 
+const FILL_BLANKS = {
+  type: 'fillblanks' as const,
+  title: 'Capitals',
+  showAnswers: false,
+  version: 'v1',
+  introTheme: 'nataskium-night' as const,
+  timer: { mode: 'none' as const },
+  segments: ['Кот ', ', а собака ', '.'],
+  words: ['лает', 'мяукает'],
+}
+
 let wrapper: VueWrapper | undefined
 
 async function mountLibrary(slug = '12-capitals', route = `/library/quiz/${slug}`) {
@@ -85,6 +96,7 @@ describe('PlayPage: задание библиотеки', () => {
   it.each([
     ['matching', MATCHING, '.matching-play'],
     ['truefalse', TRUE_FALSE, '.true-false-play'],
+    ['fillblanks', FILL_BLANKS, '.fill-blanks-play'],
   ] as const)('%s: показывается своя игра', async (_type, body, selector) => {
     vi.mocked(playApi.get).mockResolvedValue(body)
     const page = await mountLibrary()

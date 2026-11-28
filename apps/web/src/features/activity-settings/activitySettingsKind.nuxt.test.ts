@@ -1,3 +1,4 @@
+import type { ActivityKind } from '@nataskium/shared/schemas'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -7,7 +8,7 @@ import ActivitySettings from './ActivitySettings.vue'
 const SETTINGS = { group: '', showAnswers: true, gradingScale: null, introTheme: 'nataskium-night' as const, timer: { mode: 'none' as const } }
 const mounted: { unmount: () => void }[] = []
 
-async function mountKind(kind?: 'quiz' | 'matching' | 'truefalse') {
+async function mountKind(kind?: ActivityKind) {
   const wrapper = await mountSuspended(ActivitySettings, {
     props: { settings: SETTINGS, disabled: false, save: async () => true, ...(kind ? { kind } : {}) },
   })
@@ -49,5 +50,14 @@ describe('ActivitySettings: подсказки по типу задания', ()
       'Включено: после проверки ученик видит, какие ответы верные, и правильный ответ к каждому неверному. Выключено: только процент и оценка.',
     )
     expect(wrapper.get('#quiz-grading-hint').text()).toBe('Оценка считается только по проценту правильных ответов. Выберите шкалу.')
+  })
+
+  it('«заполнение пропусков» — подсказки про пропуски', async () => {
+    const wrapper = await mountKind('fillblanks')
+
+    expect(wrapper.get('#quiz-show-answers-hint').text()).toBe(
+      'Включено: после проверки ученик видит, какие пропуски заполнены верно, и правильное слово к каждому неверному. Выключено: только процент и оценка.',
+    )
+    expect(wrapper.get('#quiz-grading-hint').text()).toBe('Оценка считается только по проценту правильно заполненных пропусков. Выберите шкалу.')
   })
 })

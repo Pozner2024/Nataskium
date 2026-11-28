@@ -449,6 +449,52 @@ describe('quizzes.type', () => {
     })
   })
 
+  describe('fillblanks', () => {
+    const fillBlanksJson = (count: number) => {
+      const blanks = Array.from({ length: count }, (_, i) => `w${i}`)
+      const segments = ['start ', ...Array.from({ length: count - 1 }, () => ' mid '), ' end']
+      return `'${JSON.stringify({ segments, blanks })}'::jsonb`
+    }
+
+    it.each([2, 20])('заполнение пропусков с %i пропусками принимается', async (count) => {
+      await expect(prisma.$executeRawUnsafe(insertQuiz({ type: "'fillblanks'", questions: fillBlanksJson(count) }))).resolves.toBe(1)
+    })
+
+    it('принимает пустые граничные сегменты при наличии непустого сегмента', async () => {
+      const json = `'${JSON.stringify({ segments: ['', ' и ', ''], blanks: ['А', 'Б'] })}'::jsonb`
+      await expect(prisma.$executeRawUnsafe(insertQuiz({ type: "'fillblanks'", questions: json }))).resolves.toBe(1)
+    })
+
+    it.each([
+      ['массив вместо объекта', "'[]'::jsonb"],
+      ['строка', `'"text"'::jsonb`],
+      ['число', `'5'::jsonb`],
+      ['JSON null', `'null'::jsonb`],
+      ['отсутствует ключ blanks', `'{"segments":["a","b","c"]}'::jsonb`],
+      ['отсутствует ключ segments', `'{"blanks":["a","b"]}'::jsonb`],
+      ['лишний ключ', `'{"segments":["a","b","c"],"blanks":["x","y"],"extra":1}'::jsonb`],
+      ['segments не массив', `'{"segments":"text","blanks":["a","b"]}'::jsonb`],
+      ['blanks не массив', `'{"segments":["a","b","c"],"blanks":"text"}'::jsonb`],
+      ['1 пропуск', fillBlanksJson(1)],
+      ['21 пропуск', fillBlanksJson(21)],
+      ['segments.length !== blanks.length + 1', `'{"segments":["a","b"],"blanks":["x","y"]}'::jsonb`],
+      ['нестроковый элемент в segments', `'{"segments":["a",1,"c"],"blanks":["x","y"]}'::jsonb`],
+      ['нестроковый элемент в blanks', `'{"segments":["a","b","c"],"blanks":["x",2]}'::jsonb`],
+      ['пустая строка в blanks', `'{"segments":["a","b","c"],"blanks":["x",""]}'::jsonb`],
+      ['все сегменты пустые', `'{"segments":["","",""],"blanks":["x","y"]}'::jsonb`],
+    ])('%s отклоняется проверкой quizzes_fillblanks_questions_check', async (_name, questions) => {
+      expect(await violatedConstraint(insertQuiz({ type: "'fillblanks'", questions }))).toBe('quizzes_fillblanks_questions_check')
+    })
+
+    it('существующие типы по-прежнему вставляются', async () => {
+      await expect(prisma.$executeRawUnsafe(insertQuiz({ type: "'quiz'" }))).resolves.toBe(1)
+      await expect(prisma.$executeRawUnsafe(insertQuiz({ type: "'matching'", questions: pairsJson(2) }))).resolves.toBe(1)
+      await expect(
+        prisma.$executeRawUnsafe(insertQuiz({ type: "'truefalse'", questions: `'[{"statement":"a","answer":true},{"statement":"b","answer":false}]'::jsonb` })),
+      ).resolves.toBe(1)
+    })
+  })
+
   describe('intro_theme', () => {
     const QUIZ_ID = '00000000-0000-0000-0000-0000000000c1'
     const insertWithId = () => prisma.$executeRawUnsafe(insertQuiz({}).replace('gen_random_uuid()', `'${QUIZ_ID}'`))

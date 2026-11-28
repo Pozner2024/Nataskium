@@ -2,6 +2,7 @@ import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useAuthStore } from '@/features/auth'
+import { fillBlanksApi } from '@/entities/fill-blanks'
 import { matchingApi } from '@/entities/matching'
 import { quizApi } from '@/entities/quiz'
 import { trueFalseApi } from '@/entities/true-false'
@@ -206,5 +207,39 @@ describe('Мои задания: да/нет', () => {
     await flushPromises()
 
     expect(wrapper.get('.activity-card a').attributes('href')).toBe('/en/play/tok-1')
+  })
+})
+
+describe('Мои задания: заполнение пропусков', () => {
+  const FILL_BLANKS = { id: 'f1', type: 'fillblanks' as const, title: 'Реки', questionCount: 4, gradingScale: null, shareToken: 'tok-5', introTheme: 'nataskium-night' as const, thumbnail: null }
+
+  it('карточка подписана типом и числом пропусков', async () => {
+    vi.spyOn(quizApi, 'list').mockResolvedValue({ quizzes: [FILL_BLANKS] })
+    const wrapper = await mountPage()
+
+    expect(wrapper.find('.activity-card__meta').text()).toBe('Заполнение пропусков · Пропусков: 4')
+  })
+
+  it('«Изменить» ведёт на редактор заполнения пропусков', async () => {
+    vi.spyOn(quizApi, 'list').mockResolvedValue({ quizzes: [FILL_BLANKS] })
+    const wrapper = await mountPage()
+
+    await wrapper.findComponent({ name: 'MyActivities' }).vm.$emit('edit', FILL_BLANKS)
+
+    expect(navigateToMock).toHaveBeenCalledWith('/teacher/fill-blanks/f1')
+  })
+
+  it('удаление заполнения пропусков идёт через fillBlanksApi, а не quizApi', async () => {
+    vi.spyOn(quizApi, 'list').mockResolvedValue({ quizzes: [QUIZZES[0]!, FILL_BLANKS] })
+    const removeQuiz = vi.spyOn(quizApi, 'remove').mockResolvedValue(undefined)
+    const removeFillBlanks = vi.spyOn(fillBlanksApi, 'remove').mockResolvedValue(undefined)
+    const wrapper = await mountPage()
+
+    await wrapper.findComponent({ name: 'MyActivities' }).vm.$emit('delete', FILL_BLANKS)
+    await wrapper.find('.app-confirm-dialog__confirm').trigger('click')
+    await flushPromises()
+
+    expect(removeFillBlanks).toHaveBeenCalledWith('f1', 'access-1')
+    expect(removeQuiz).not.toHaveBeenCalled()
   })
 })

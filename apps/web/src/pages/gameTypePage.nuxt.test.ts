@@ -47,6 +47,15 @@ describe('GameTypePage', () => {
     expect(wrapper.find('a.game-type-page__create').exists()).toBe(true)
   })
 
+  it('«заполнение пропусков»: заголовок, кнопка «Создать» и примеры с type=fillblanks', async () => {
+    const wrapper = await mountSuspended(GameTypePage, { props: { slug: 'fill-blanks' } })
+    await flushPromises()
+
+    expect(wrapper.get('h1').text()).toBe('Заполнение пропусков')
+    expect(wrapper.get('a.game-type-page__create').attributes('href')).toBe('/teacher/fill-blanks/new')
+    expect(libraryApi.list).toHaveBeenCalledWith({ group: null, q: null, page: 1, type: 'fillblanks' })
+  })
+
   // Nuxt перехватывает ошибку из setup и кладёт её в общее состояние ошибки: по нему же сервер выбирает HTTP-статус
   it.each(['gaps', 'truefalse', '', 'Quiz'])('неизвестный адрес «%s» — ошибка 404', async (slug) => {
     await mountSuspended(GameTypePage, { props: { slug } })

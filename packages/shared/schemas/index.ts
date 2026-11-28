@@ -91,6 +91,7 @@ export {
   LIBRARY_THUMBNAIL_DEFINITIONS,
   LIBRARY_THUMBNAIL_OPTION_MAX_LENGTH,
   LIBRARY_THUMBNAIL_OPTIONS,
+  LIBRARY_THUMBNAIL_SEGMENTS,
   LIBRARY_THUMBNAIL_TEXT_MAX_LENGTH,
   clipThumbnailText,
   groupSlugSchema,
@@ -115,7 +116,7 @@ export type {
   LibraryTakeResponse,
   LibraryThumbnail,
 } from './library'
-export { ACTIVITY_KINDS, MATCHING_ACTIVITY, QUIZ_ACTIVITY, TRUE_FALSE_ACTIVITY, activityKindSchema } from './activity'
+export { ACTIVITY_KINDS, FILL_BLANKS_ACTIVITY, MATCHING_ACTIVITY, QUIZ_ACTIVITY, TRUE_FALSE_ACTIVITY, activityKindSchema } from './activity'
 export type { ActivityKind } from './activity'
 export {
   MATCHING_DEFINITION_MAX_LENGTH,
@@ -165,3 +166,24 @@ export type {
 } from './trueFalse'
 export { DEFAULT_INTRO_THEME_KEY, INTRO_THEME_KEYS, introThemeKeySchema } from './introTheme'
 export type { IntroThemeKey } from './introTheme'
+export {
+  MAX_BLANK_WORD_LENGTH,
+  MAX_FILL_BLANKS,
+  MAX_FILL_BLANKS_TEXT_LENGTH,
+  MIN_FILL_BLANKS,
+  fillBlankKey,
+  fillBlanksContentSchema,
+  fillBlanksInputSchema,
+  fillBlanksResponseSchema,
+  playFillBlanksFinishInputSchema,
+  playFillBlanksFinishResponseSchema,
+  playFillBlanksResponseSchema,
+} from './fillBlanks'
+export type {
+  FillBlanksContent,
+  FillBlanksInput,
+  FillBlanksResponse,
+  PlayFillBlanksFinishInput,
+  PlayFillBlanksFinishResponse,
+  PlayFillBlanksResponse,
+} from './fillBlanks'

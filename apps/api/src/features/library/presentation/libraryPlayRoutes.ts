@@ -5,6 +5,8 @@ import {
   type PlayActivityResponse,
   type PlayCheckInput,
   type PlayCheckResponse,
+  type PlayFillBlanksFinishInput,
+  type PlayFillBlanksFinishResponse,
   type PlayFinishInput,
   type PlayFinishResponse,
   type PlayMatchingFinishInput,
@@ -14,6 +16,7 @@ import {
   type PlayTrueFalseFinishInput,
   type PlayTrueFalseFinishResponse,
   playCheckInputSchema,
+  playFillBlanksFinishInputSchema,
   playFinishInputSchema,
   playMatchingFinishInputSchema,
   playTrueFalseCheckInputSchema,
@@ -36,6 +39,7 @@ export type LibraryPlayRouterDeps = {
   finishMatching: (shareToken: string, input: PlayMatchingFinishInput) => Promise<PlayMatchingFinishResponse>
   checkTrueFalse: (shareToken: string, input: PlayTrueFalseCheckInput) => Promise<PlayTrueFalseCheckResponse>
   finishTrueFalse: (shareToken: string, input: PlayTrueFalseFinishInput) => Promise<PlayTrueFalseFinishResponse>
+  finishFillBlanks: (shareToken: string, input: PlayFillBlanksFinishInput) => Promise<PlayFillBlanksFinishResponse>
   clientIp: (c: Context) => string
   // Те же экземпляры, что у /api/play: бюджет на IP общий
   limiters: { get: RateLimiter; check: RateLimiter; finish: RateLimiter }
@@ -72,6 +76,11 @@ export function makeLibraryPlayRouter(deps: LibraryPlayRouterDeps) {
   router.post('/:number/true-false/finish', deps.limiters.finish.middleware(byIp), async (c) => {
     const input = await readJsonBody(c, playTrueFalseFinishInputSchema)
     return c.json(await deps.finishTrueFalse(await shareTokenOf(c), input))
+  })
+
+  router.post('/:number/fill-blanks/finish', deps.limiters.finish.middleware(byIp), async (c) => {
+    const input = await readJsonBody(c, playFillBlanksFinishInputSchema)
+    return c.json(await deps.finishFillBlanks(await shareTokenOf(c), input))
   })
 
   return router

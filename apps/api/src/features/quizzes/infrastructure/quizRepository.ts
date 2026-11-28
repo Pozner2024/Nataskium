@@ -1,6 +1,8 @@
 import {
   DEFAULT_INTRO_THEME_KEY,
+  FILL_BLANKS_ACTIVITY,
   LIBRARY_THUMBNAIL_DEFINITIONS,
+  LIBRARY_THUMBNAIL_SEGMENTS,
   QUIZ_ACTIVITY,
   introThemeKeySchema,
   quizInputSchema,
@@ -72,11 +74,28 @@ export function makeQuizRepository(prisma: Prisma.TransactionClient): QuizReposi
     // Для превью — только первые элементы содержимого (как в библиотеке), а не все вопросы
     async listByTeacher(teacherId) {
       const headPath = `$[0 to ${LIBRARY_THUMBNAIL_DEFINITIONS - 1}]`
+      const segmentsPath = `$[0 to ${LIBRARY_THUMBNAIL_SEGMENTS - 1}]`
       const rows = await prisma.$queryRaw<unknown[]>`
         SELECT id::text AS id, type, title, share_token AS "shareToken", grading_scale AS "gradingScale",
-          CASE WHEN jsonb_typeof(questions) = 'array' THEN jsonb_array_length(questions) END AS "questionCount",
+          CASE
+            WHEN type = ${FILL_BLANKS_ACTIVITY}
+              AND jsonb_typeof(questions) = 'object'
+              AND jsonb_typeof(questions->'blanks') = 'array'
+              THEN jsonb_array_length(questions->'blanks')
+            WHEN type <> ${FILL_BLANKS_ACTIVITY}
+              AND jsonb_typeof(questions) = 'array'
+              THEN jsonb_array_length(questions)
+          END AS "questionCount",
           intro_theme AS "introTheme",
-          CASE WHEN jsonb_typeof(questions) = 'array' THEN jsonb_path_query_array(questions, ${headPath}::jsonpath) END AS head
+          CASE
+            WHEN type = ${FILL_BLANKS_ACTIVITY}
+              AND jsonb_typeof(questions) = 'object'
+              AND jsonb_typeof(questions->'segments') = 'array'
+              THEN jsonb_path_query_array(questions->'segments', ${segmentsPath}::jsonpath)
+            WHEN type <> ${FILL_BLANKS_ACTIVITY}
+              AND jsonb_typeof(questions) = 'array'
+              THEN jsonb_path_query_array(questions, ${headPath}::jsonpath)
+          END AS head
         FROM quizzes
         WHERE teacher_id = ${teacherId}::uuid AND deleted_at IS NULL
         ORDER BY created_at DESC

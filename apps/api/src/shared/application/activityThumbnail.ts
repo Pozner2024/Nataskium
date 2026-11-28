@@ -1,11 +1,14 @@
 import {
+  FILL_BLANKS_ACTIVITY,
   LIBRARY_THUMBNAIL_DEFINITIONS,
   LIBRARY_THUMBNAIL_OPTION_MAX_LENGTH,
   LIBRARY_THUMBNAIL_OPTIONS,
+  LIBRARY_THUMBNAIL_SEGMENTS,
   LIBRARY_THUMBNAIL_TEXT_MAX_LENGTH,
   type ActivityKind,
   type LibraryThumbnail,
   MATCHING_ACTIVITY,
+  QUIZ_ACTIVITY,
   TRUE_FALSE_ACTIVITY,
   clipThumbnailText,
   matchingPairSchema,
@@ -13,12 +16,15 @@ import {
   trueFalseItemSchema,
 } from '@nataskium/shared/schemas'
 import { z } from 'zod'
+import { assertNever } from '../utils'
 
 // Адрес картинки по id; null — хранилище не настроено. Связывание с хранилищем — в app.ts
 export type ImageUrl = (imageId: string) => string | null
 
-// Строка задания для превью: тип и первые элементы содержимого (head). Вопросы целиком не загружаются
-export type ThumbnailSource = { type: ActivityKind; head: unknown[] }
+// Строка задания для превью: тип, первые элементы содержимого (head) и число вопросов/пропусков. Вопросы целиком не загружаются
+export type ThumbnailSource = { type: ActivityKind; head: unknown[]; questionCount: number }
+
+const MIN_FILL_BLANKS_THUMBNAIL_SEGMENTS = 2
 
 const clipText = (text: string) => clipThumbnailText(text, LIBRARY_THUMBNAIL_TEXT_MAX_LENGTH)
 
@@ -31,27 +37,42 @@ function parseHead<T extends z.ZodType>(row: ThumbnailSource, element: T): z.inf
 
 // Превью одно для библиотеки и «Моих заданий». Поля собираются явно: правильные ответы и слова сопоставления
 // не должны попасть в публичный ответ ни при каких правках.
-// У сопоставления только определения: набор показанных слов выдал бы связь с ними (ADR-0013)
+// У сопоставления только определения, у заполнения пропусков — только первые сегменты текста (ADR-0013, ADR-0017)
 export function toActivityThumbnail(row: ThumbnailSource, imageUrl: ImageUrl): LibraryThumbnail | null {
   if (row.head.length === 0) return null
-  if (row.type === MATCHING_ACTIVITY) {
-    const pairs = parseHead(row, matchingPairSchema)
-    if (pairs === null) return null
-    return { type: MATCHING_ACTIVITY, definitions: pairs.slice(0, LIBRARY_THUMBNAIL_DEFINITIONS).map((pair) => clipText(pair.definition)) }
-  }
-  if (row.type === TRUE_FALSE_ACTIVITY) {
-    const item = parseHead(row, trueFalseItemSchema)?.[0]
-    if (item === undefined) return null
-    return { type: TRUE_FALSE_ACTIVITY, statement: clipText(item.statement) }
-  }
-  const question = parseHead(row, quizQuestionSchema)?.[0]
-  if (question === undefined) return null
-  return {
-    type: 'quiz',
-    text: clipText(question.text),
-    imageUrl: question.imageId === null ? null : imageUrl(question.imageId),
-    options: question.options
-      .slice(0, LIBRARY_THUMBNAIL_OPTIONS)
-      .map((option) => ({ text: clipThumbnailText(option.text, LIBRARY_THUMBNAIL_OPTION_MAX_LENGTH) })),
+  switch (row.type) {
+    case MATCHING_ACTIVITY: {
+      const pairs = parseHead(row, matchingPairSchema)
+      if (pairs === null) return null
+      return { type: MATCHING_ACTIVITY, definitions: pairs.slice(0, LIBRARY_THUMBNAIL_DEFINITIONS).map((pair) => clipText(pair.definition)) }
+    }
+    case TRUE_FALSE_ACTIVITY: {
+      const item = parseHead(row, trueFalseItemSchema)?.[0]
+      if (item === undefined) return null
+      return { type: TRUE_FALSE_ACTIVITY, statement: clipText(item.statement) }
+    }
+    case FILL_BLANKS_ACTIVITY: {
+      const segments = parseHead(row, z.string())
+      if (segments === null || segments.length < MIN_FILL_BLANKS_THUMBNAIL_SEGMENTS || row.questionCount < 1) return null
+      return {
+        type: FILL_BLANKS_ACTIVITY,
+        segments: segments.slice(0, LIBRARY_THUMBNAIL_SEGMENTS).map(clipText),
+        blankCount: row.questionCount,
+      }
+    }
+    case QUIZ_ACTIVITY: {
+      const question = parseHead(row, quizQuestionSchema)?.[0]
+      if (question === undefined) return null
+      return {
+        type: QUIZ_ACTIVITY,
+        text: clipText(question.text),
+        imageUrl: question.imageId === null ? null : imageUrl(question.imageId),
+        options: question.options
+          .slice(0, LIBRARY_THUMBNAIL_OPTIONS)
+          .map((option) => ({ text: clipThumbnailText(option.text, LIBRARY_THUMBNAIL_OPTION_MAX_LENGTH) })),
+      }
+    }
+    default:
+      return assertNever(row.type)
   }
 }

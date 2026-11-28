@@ -82,6 +82,36 @@ describe('превью задания в списке библиотеки', () 
     expect(JSON.stringify(item)).not.toContain('term')
   })
 
+  it('заполнение пропусков: до 3 сегментов и blankCount, без ответов', async () => {
+    const item = await listOne(
+      listRow({
+        type: 'fillblanks',
+        questionCount: 4,
+        head: ['Столица Франции — ', ', а река — ', '. Это ', ''],
+      }),
+    )
+    expect(item.thumbnail).toEqual({
+      type: 'fillblanks',
+      segments: ['Столица Франции — ', ', а река — ', '. Это '],
+      blankCount: 4,
+    })
+    expect(JSON.stringify(item)).not.toContain('"blanks"')
+  })
+
+  it('заполнение пропусков: длинные сегменты обрезаются, битый head даёт null', async () => {
+    const long = 'с'.repeat(LIBRARY_THUMBNAIL_TEXT_MAX_LENGTH + 20)
+    const clipped = await listOne(listRow({ type: 'fillblanks', questionCount: 2, head: [long, ' и ', ' конец'] }))
+    expect(clipped.thumbnail).toEqual({
+      type: 'fillblanks',
+      segments: ['с'.repeat(LIBRARY_THUMBNAIL_TEXT_MAX_LENGTH - 1) + '…', ' и ', ' конец'],
+      blankCount: 2,
+    })
+
+    const broken = await listOne(listRow({ type: 'fillblanks', questionCount: 2, head: [{ bad: SECRET_TEXT }] }))
+    expect(broken.thumbnail).toBeNull()
+    expect(JSON.stringify(broken)).not.toContain(SECRET_TEXT)
+  })
+
   it('задание без вопросов: превью null', async () => {
     const item = await listOne(listRow({ head: [] }))
     expect(item.thumbnail).toBeNull()

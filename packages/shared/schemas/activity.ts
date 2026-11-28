@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 // Типы заданий в колонке quizzes.type; дублируются в CHECK quizzes_type_check
-export const ACTIVITY_KINDS = ['quiz', 'matching', 'truefalse'] as const
+export const ACTIVITY_KINDS = ['quiz', 'matching', 'truefalse', 'fillblanks'] as const
 
 type ActivityKindLiteral = (typeof ACTIVITY_KINDS)[number]
 
@@ -9,6 +9,7 @@ type ActivityKindLiteral = (typeof ACTIVITY_KINDS)[number]
 export const QUIZ_ACTIVITY = 'quiz' satisfies ActivityKindLiteral
 export const MATCHING_ACTIVITY = 'matching' satisfies ActivityKindLiteral
 export const TRUE_FALSE_ACTIVITY = 'truefalse' satisfies ActivityKindLiteral
+export const FILL_BLANKS_ACTIVITY = 'fillblanks' satisfies ActivityKindLiteral
 
 export const activityKindSchema = z.enum(ACTIVITY_KINDS)
 

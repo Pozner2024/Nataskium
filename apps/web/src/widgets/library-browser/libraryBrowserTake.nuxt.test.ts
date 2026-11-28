@@ -36,7 +36,7 @@ function summary(number: number, type: LibraryListItem['type'] = 'quiz'): Librar
   }
 }
 
-const LIST = [summary(12, 'quiz'), summary(7, 'matching'), summary(3, 'truefalse')]
+const LIST = [summary(12, 'quiz'), summary(7, 'matching'), summary(3, 'truefalse'), summary(9, 'fillblanks')]
 
 let wrapper: VueWrapper
 
@@ -108,6 +108,7 @@ describe('LibraryBrowser: «Взять себе» на карточке', () => 
     [0, 12, '/teacher/quiz'],
     [1, 7, '/teacher/matching'],
     [2, 3, '/teacher/true-false'],
+    [3, 9, '/teacher/fill-blanks'],
   ])('учитель: карточка %i копирует номер %i и открывает редактор своего типа', async (index, number, editPrefix) => {
     signIn()
     const take = vi.spyOn(libraryApi, 'take').mockResolvedValue({ quizId: COPY_ID, type: LIST[index]!.type })

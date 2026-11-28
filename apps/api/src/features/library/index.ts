@@ -9,6 +9,7 @@ export type { LibraryPlayRouterDeps } from './presentation/libraryPlayRoutes'
 export { LIBRARY_ROUTES_BASE_PATH, makeLibraryRouter } from './presentation/libraryRoutes'
 export type {
   LibraryCreateCopy,
+  LibraryCreateFillBlanksCopy,
   LibraryCreateMatchingCopy,
   LibraryCreateTrueFalseCopy,
   LibraryImageCopier,

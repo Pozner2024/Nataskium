@@ -52,7 +52,8 @@
   --z-play-panel-menu: calc(var(--z-activity-menu) + 1);
   --z-player-more: calc(var(--z-play-panel-menu) + 1);
   --z-matching-tray: calc(var(--z-player-more) + 1);
-  --z-player-bar: calc(var(--z-matching-tray) + 1);
+  --z-fill-blanks-tray: calc(var(--z-matching-tray) + 1);
+  --z-player-bar: calc(var(--z-fill-blanks-tray) + 1);
   --z-player-rail: calc(var(--z-player-bar) + 1);
   --z-player-controls: calc(var(--z-player-rail) + 1);
   --z-header: calc(var(--z-player-controls) + 1);

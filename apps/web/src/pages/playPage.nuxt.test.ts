@@ -38,6 +38,17 @@ const TRUE_FALSE = {
   trueFalse: { title: 'Факты', showAnswers: false, version: 'v1', introTheme: 'nataskium-night' as const, timer: { mode: 'none' as const }, statements: ['Земля круглая', 'Солнце холодное'] },
 }
 
+const FILL_BLANKS = {
+  type: 'fillblanks' as const,
+  title: 'Пропуски',
+  showAnswers: false,
+  version: 'v1',
+  introTheme: 'nataskium-night' as const,
+  timer: { mode: 'none' as const },
+  segments: ['Кот ', ', а собака ', '.'],
+  words: ['лает', 'мяукает'],
+}
+
 let wrapper: VueWrapper
 
 async function mountPage(token = TOKEN, route = `/play/${token}`) {
@@ -102,6 +113,19 @@ describe('PlayPage: диспетчер по типу задания', () => {
     expect(wrapper.find('.true-false-play').exists()).toBe(true)
     expect(wrapper.find('.quiz-play').exists()).toBe(false)
     expect(wrapper.find('.matching-play').exists()).toBe(false)
+    expect(wrapper.find('.fill-blanks-play').exists()).toBe(false)
+  })
+
+  it('заполнение пропусков: показывается игра пропусков, остальные — нет, GET один', async () => {
+    vi.mocked(playApi.get).mockResolvedValue(FILL_BLANKS)
+    await mountPage()
+    await pressStart()
+
+    expect(playApi.get).toHaveBeenCalledTimes(1)
+    expect(wrapper.find('.fill-blanks-play').exists()).toBe(true)
+    expect(wrapper.find('.quiz-play').exists()).toBe(false)
+    expect(wrapper.find('.matching-play').exists()).toBe(false)
+    expect(wrapper.find('.true-false-play').exists()).toBe(false)
   })
 
   it('404 при загрузке: один запрос GET и «не найдено»', async () => {
@@ -140,6 +164,20 @@ describe('PlayPage: диспетчер по типу задания', () => {
 
     expect(playApi.get).toHaveBeenCalledTimes(2)
     expect(wrapper.find('.true-false-play').exists()).toBe(true)
+  })
+
+  it('сбой сети для заполнения пропусков: повтор загружает игру пропусков', async () => {
+    vi.mocked(playApi.get).mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    await mountPage()
+    expect(playApi.get).toHaveBeenCalledTimes(1)
+
+    vi.mocked(playApi.get).mockResolvedValueOnce(FILL_BLANKS)
+    await wrapper.find('.play-page__button').trigger('click')
+    await flushPromises()
+    await pressStart()
+
+    expect(playApi.get).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('.fill-blanks-play').exists()).toBe(true)
   })
 
   it('библиотека: уход со страницы до ответа API не вызывает navigateTo (fixLibrarySlug)', async () => {

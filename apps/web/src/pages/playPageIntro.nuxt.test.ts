@@ -29,6 +29,17 @@ const MATCHING = {
   matching: { title: 'Животные', showAnswers: false, version: 'v1', introTheme: 'nataskium-night' as const, timer: { mode: 'none' as const }, definitions: ['мяукает', 'лает'], terms: ['пёс', 'кот'] },
 }
 
+const FILL_BLANKS = {
+  type: 'fillblanks' as const,
+  title: 'Домашние дела',
+  showAnswers: false,
+  version: 'v1',
+  introTheme: 'nataskium-night' as const,
+  timer: { mode: 'none' as const },
+  segments: ['Кот ', ', а собака ', '.'],
+  words: ['лает', 'мяукает'],
+}
+
 let wrapper: VueWrapper | undefined
 
 async function mountPage(token = TOKEN, route = `/play/${token}`) {
@@ -71,6 +82,16 @@ describe('PlayPage: «Пропустить» у ученика', () => {
     await flushPromises()
 
     expect(page.find('.matching-play').exists()).toBe(true)
+  })
+
+  it('заполнение пропусков: «Пропустить заставку» ведёт сразу к игре', async () => {
+    vi.mocked(playApi.get).mockResolvedValue(FILL_BLANKS)
+    const page = await mountPage()
+
+    await page.get('.intro-player__skip').trigger('click')
+    await flushPromises()
+
+    expect(page.find('.fill-blanks-play').exists()).toBe(true)
   })
 })
 

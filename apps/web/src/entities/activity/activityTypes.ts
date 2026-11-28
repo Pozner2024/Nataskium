@@ -10,6 +10,15 @@ export const ACTIVITY_TYPES: Record<ActivityType, { icon: string; color: Activit
   matching: { icon: 'M3 5h6v4H3zM3 15h6v4H3zM15 5h6v4h-6zM15 15h6v4h-6zM9 7l6 10M9 17l6-10', color: 'night' },
   // Галочка и крестик
   truefalse: { icon: 'M3 8l3 3 5-6M13 5l7 7M20 5l-7 7M4 16h16M4 20h16', color: 'blue' },
+  // Две строки текста с выделенными рамками пропусков
+  fillblanks: { icon: 'M4 7h5M12 5h8v4h-8zM4 15h8v4H4zM15 17h5', color: 'green' },
+}
+
+export const ACTIVITY_COUNT_KEYS: Record<ActivityType, { teacher: string; library: string }> = {
+  quiz: { teacher: 'teacher.activities.questions', library: 'library.questions' },
+  matching: { teacher: 'teacher.activities.pairs', library: 'teacher.activities.pairs' },
+  truefalse: { teacher: 'teacher.activities.statements', library: 'library.statements' },
+  fillblanks: { teacher: 'teacher.activities.blanks', library: 'library.blanks' },
 }
 
 export const ACTIVITY_TYPE_ORDER: ActivityType[] = [...ACTIVITY_KINDS]

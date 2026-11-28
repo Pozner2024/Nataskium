@@ -1,5 +1,21 @@
-import type { PlayActivityResponse, PlayMatchingResponse, PlayTrueFalseResponse } from '@nataskium/shared/schemas'
-import type { PlayImageUrl, PlayMatchingSource, PlayQuizSource, PlayShuffle, PlayTrueFalseSource, PlayableMatching, PlayableTrueFalse } from '../types'
+import {
+  FILL_BLANKS_ACTIVITY,
+  type PlayActivityResponse,
+  type PlayFillBlanksResponse,
+  type PlayMatchingResponse,
+  type PlayTrueFalseResponse,
+} from '@nataskium/shared/schemas'
+import type {
+  PlayFillBlanksSource,
+  PlayImageUrl,
+  PlayMatchingSource,
+  PlayQuizSource,
+  PlayShuffle,
+  PlayTrueFalseSource,
+  PlayableFillBlanks,
+  PlayableMatching,
+  PlayableTrueFalse,
+} from '../types'
 import { toPlayQuizResponse } from './getPlayQuiz'
 import { isShareTokenFormat } from './loadPlayableQuiz'
 import { playQuizNotFound } from './playErrors'
@@ -36,16 +52,31 @@ export function toPlayTrueFalseResponse(trueFalse: PlayableTrueFalse): PlayTrueF
   }
 }
 
+// Правильных ответов в ответе нет: сегменты текста без пропусков, слова банка перемешаны сервером заново при каждом запросе
+export function toPlayFillBlanksResponse(fillBlanks: PlayableFillBlanks, shuffle: PlayShuffle): PlayFillBlanksResponse {
+  return {
+    type: FILL_BLANKS_ACTIVITY,
+    title: fillBlanks.title,
+    showAnswers: fillBlanks.showAnswers,
+    version: quizVersion(fillBlanks),
+    timer: fillBlanks.timer,
+    introTheme: fillBlanks.introTheme,
+    segments: [...fillBlanks.segments],
+    words: shuffle(fillBlanks.blanks),
+  }
+}
+
 type GetPlayActivityDeps = {
   quizzes: PlayQuizSource
   matchings: PlayMatchingSource
   trueFalses: PlayTrueFalseSource
+  fillBlanks: PlayFillBlanksSource
   imageUrl: PlayImageUrl
   shuffle: PlayShuffle
 }
 
 // Одна ссылка /play/<shareToken> для любого типа: токены уникальны на всю таблицу, источники не пересекаются.
-// Для токена сопоставления — один лишний индексный запрос, для «да/нет» — два
+// Для других типов — последовательные индексные запросы
 export function makeGetPlayActivity(deps: GetPlayActivityDeps) {
   return async function getPlayActivity(shareToken: string): Promise<PlayActivityResponse> {
     if (!isShareTokenFormat(shareToken)) throw playQuizNotFound()
@@ -55,6 +86,8 @@ export function makeGetPlayActivity(deps: GetPlayActivityDeps) {
     if (matching !== null) return toPlayMatchingResponse(matching, deps.shuffle)
     const trueFalse = await deps.trueFalses.findByShareToken(shareToken)
     if (trueFalse !== null) return toPlayTrueFalseResponse(trueFalse)
+    const fillBlanks = await deps.fillBlanks.findByShareToken(shareToken)
+    if (fillBlanks !== null) return toPlayFillBlanksResponse(fillBlanks, deps.shuffle)
     throw playQuizNotFound()
   }
 }

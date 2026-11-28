@@ -130,15 +130,28 @@ describe('LibraryBrowser', () => {
     expect(wrapper.find('.library-browser__grade').text()).toBe('С оценкой')
   })
 
-  it('в плитке — название типа; у сопоставления «Пары: N» вместо числа вопросов', async () => {
+  it('в плитке — название типа; у сопоставления «Пары: N», у заполнения пропусков «Пропусков: N»', async () => {
     vi.spyOn(libraryApi, 'list').mockResolvedValue(
-      listBody([summary(1, 'Столицы'), summary(2, 'Животные', { type: 'matching', questionCount: 8 })]),
+      listBody([
+        summary(1, 'Столицы'),
+        summary(2, 'Животные', { type: 'matching', questionCount: 8 }),
+        summary(3, 'Реки', {
+          type: 'fillblanks',
+          questionCount: 4,
+          thumbnail: { type: 'fillblanks', segments: ['Главная река — ', '.'], blankCount: 4 },
+        }),
+      ]),
     )
     await mountBrowser()
 
     const cards = wrapper.findAll('.library-browser__card')
-    expect(cards.map((card) => card.find('.library-browser__type').text())).toEqual(['Викторина', 'Сопоставление'])
-    expect(cards.map((card) => card.find('.library-browser__meta').text())).toEqual(['География · Вопросов: 3', 'География · Пары: 8'])
+    expect(cards.map((card) => card.find('.library-browser__type').text())).toEqual(['Викторина', 'Сопоставление', 'Заполнение пропусков'])
+    expect(cards.map((card) => card.find('.library-browser__meta').text())).toEqual([
+      'География · Вопросов: 3',
+      'География · Пары: 8',
+      'География · Пропусков: 4',
+    ])
+    expect(cards[2]!.findAll('.activity-thumbnail__blank')).toHaveLength(1)
   })
 
   it('пустой раздел — сообщение, без списка', async () => {

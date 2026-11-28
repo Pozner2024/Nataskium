@@ -5,6 +5,9 @@ import type { QuizRepository } from '../types'
 export function makeListQuizzes(deps: { quizzes: QuizRepository; imageUrl: ImageUrl }) {
   return async function listQuizzes(teacherId: string): Promise<QuizSummary[]> {
     const rows = await deps.quizzes.listByTeacher(teacherId)
-    return rows.map(({ head, ...summary }) => ({ ...summary, thumbnail: toActivityThumbnail({ type: summary.type, head }, deps.imageUrl) }))
+    return rows.map(({ head, ...summary }) => ({
+      ...summary,
+      thumbnail: toActivityThumbnail({ type: summary.type, head, questionCount: summary.questionCount }, deps.imageUrl),
+    }))
   }
 }

@@ -6,7 +6,11 @@
 import { useRoute } from '#imports'
 import PlayPage from '@/pages/PlayPage.vue'
 
-definePageMeta({ name: 'play-token', layout: 'play', key: (route) => String(route.params.token) })
+definePageMeta({
+  name: 'play-token',
+  layout: 'play',
+  key: (route) => `${String(route.name)}:${String(route.params.token)}`,
+})
 
 const route = useRoute()
 const token = String(route.params.token)

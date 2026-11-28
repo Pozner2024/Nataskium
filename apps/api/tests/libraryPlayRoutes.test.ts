@@ -22,6 +22,7 @@ const ROUTES = [
   { method: 'POST', suffix: '/matching/finish', body: { version: 'v1', answers: ['кот'] } },
   { method: 'POST', suffix: '/true-false/check', body: { version: 'v1', index: 0, answer: true } },
   { method: 'POST', suffix: '/true-false/finish', body: { version: 'v1', answers: [true] } },
+  { method: 'POST', suffix: '/fill-blanks/finish', body: { version: 'v1', answers: ['Париж'] } },
 ] as const
 
 const INVALID_NUMBERS = ['abc', '0', '-1', '2147483648', '12.5']
@@ -40,6 +41,7 @@ function setup(overrides: Partial<LibraryPlayRouterDeps> = {}) {
     finishMatching: vi.fn(async () => ({ result: RESULT })),
     checkTrueFalse: vi.fn(async () => ({ correct: true })),
     finishTrueFalse: vi.fn(async () => ({ result: RESULT })),
+    finishFillBlanks: vi.fn(async () => ({ result: RESULT })),
   }
   const deps: LibraryPlayRouterDeps = {
     ...fakes,
@@ -57,7 +59,15 @@ function setup(overrides: Partial<LibraryPlayRouterDeps> = {}) {
       body: body === undefined ? undefined : JSON.stringify(body),
     })
   const playCalls = () =>
-    [fakes.getPlayActivity, fakes.checkAnswer, fakes.finishQuiz, fakes.finishMatching, fakes.checkTrueFalse, fakes.finishTrueFalse].reduce(
+    [
+      fakes.getPlayActivity,
+      fakes.checkAnswer,
+      fakes.finishQuiz,
+      fakes.finishMatching,
+      fakes.checkTrueFalse,
+      fakes.finishTrueFalse,
+      fakes.finishFillBlanks,
+    ].reduce(
       (sum, fn) => sum + fn.mock.calls.length,
       0,
     )
@@ -91,6 +101,7 @@ describe('/api/library/play: номер', () => {
     expect(deps.finishMatching).toHaveBeenCalledWith(SHARE_TOKEN, ROUTES[3].body)
     expect(deps.checkTrueFalse).toHaveBeenCalledWith(SHARE_TOKEN, ROUTES[4].body)
     expect(deps.finishTrueFalse).toHaveBeenCalledWith(SHARE_TOKEN, ROUTES[5].body)
+    expect(deps.finishFillBlanks).toHaveBeenCalledWith(SHARE_TOKEN, ROUTES[6].body)
   })
 
   it('ответ игры отдаётся как есть, shareToken в него не добавляется', async () => {
@@ -133,5 +144,6 @@ describe('/api/library/play: лимиты', () => {
     expect((await call('POST', `/${NUMBER}/finish`, ROUTES[2].body)).status).toBe(200)
     expect((await call('POST', `/${NUMBER}/matching/finish`, ROUTES[3].body)).status).toBe(TOO_MANY_REQUESTS)
     expect((await call('POST', `/${NUMBER}/true-false/finish`, ROUTES[5].body)).status).toBe(TOO_MANY_REQUESTS)
+    expect((await call('POST', `/${NUMBER}/fill-blanks/finish`, ROUTES[6].body)).status).toBe(TOO_MANY_REQUESTS)
   })
 })
