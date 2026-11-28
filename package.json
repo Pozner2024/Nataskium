@@ -13,7 +13,8 @@
     "build": "npm run build -w apps/web",
     "lint": "npm run lint -w apps/web && eslint apps/api packages/shared",
     "typecheck": "npm run typecheck --workspaces",
-    "test": "npm run test --workspaces"
+    "test": "npm run test --workspaces",
+    "sync:agents": "node scripts/sync-agents.mjs"
   },
   "overrides": {
     "typescript": "$typescript"
