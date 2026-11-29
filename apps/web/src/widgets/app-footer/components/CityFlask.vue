@@ -76,7 +76,15 @@ const bubbles = Array.from({ length: BUBBLE_COUNT }, (_, index) => {
   aspect-ratio: 1;
   border-radius: 50%;
   background: radial-gradient(circle at 35% 35%, var(--color-white), rgb(var(--rgb-cool-light) / 0.85) 55%, rgb(var(--rgb-cool-light) / 0.3));
-  translate: -50% -50%;
+  transform: translate(-50%, -50%);
+
+  @supports not (aspect-ratio: 1) {
+    &::before {
+      content: '';
+      display: block;
+      padding-top: 100%;
+    }
+  }
 }
 
 @keyframes bubble-rise {

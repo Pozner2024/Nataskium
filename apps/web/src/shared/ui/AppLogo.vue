@@ -21,7 +21,8 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
+import { onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue'
+import { useOffscreenPause } from '../lib'
 
 defineProps<{
   onDark?: boolean
@@ -37,11 +38,15 @@ const HAPPY_DURATION_MS = 1500
 
 const root = useTemplateRef<SVGSVGElement>('root')
 const eyesOpen = useTemplateRef<SVGGElement>('eyesOpen')
+const { isPaused } = useOffscreenPause(root)
 
 let blinkTimer: ReturnType<typeof setTimeout> | undefined
 let doubleBlinkTimer: ReturnType<typeof setTimeout> | undefined
 let happyTimer: ReturnType<typeof setTimeout> | undefined
 let calmTimer: ReturnType<typeof setTimeout> | undefined
+let isReducedMotion = false
+let isMounted = false
+let isRunning = false
 
 // Классы ставятся напрямую, чтобы CSS-анимация перезапускалась при каждом вызове
 function restartClass(el: Element, className: string) {
@@ -73,19 +78,43 @@ function scheduleHappy() {
   }, HAPPY_MIN_DELAY_MS + Math.random() * HAPPY_RANDOM_DELAY_MS)
 }
 
-onMounted(() => {
-  // Смена глаз на улыбку — тоже резкое движение, поэтому при reduced motion лого стоит спокойно
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-  scheduleBlink()
-  scheduleHappy()
-})
-
-onBeforeUnmount(() => {
+function clearTimers() {
   clearTimeout(blinkTimer)
   clearTimeout(doubleBlinkTimer)
   clearTimeout(happyTimer)
   clearTimeout(calmTimer)
+  blinkTimer = undefined
+  doubleBlinkTimer = undefined
+  happyTimer = undefined
+  calmTimer = undefined
+}
+
+function startAnimations() {
+  if (!isMounted || isReducedMotion || isPaused.value || isRunning) return
+  isRunning = true
+  scheduleBlink()
+  scheduleHappy()
+}
+
+function stopAnimations() {
+  clearTimers()
+  isRunning = false
+  root.value?.classList.remove('app-logo--happy')
+}
+
+watch(isPaused, (paused) => {
+  if (paused) stopAnimations()
+  else startAnimations()
 })
+
+onMounted(() => {
+  isMounted = true
+  // Смена глаз на улыбку — тоже резкое движение, поэтому при reduced motion лого стоит спокойно
+  isReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  startAnimations()
+})
+
+onBeforeUnmount(stopAnimations)
 </script>
 
 <style scoped lang="scss">

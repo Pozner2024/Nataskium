@@ -29,6 +29,15 @@ const SOUNDS: Record<IntroSoundName, { url: string; volume: number }> = {
   wrong: { url: wrongUrl, volume: 0.5 },
 }
 
+function decodeAudio(audio: AudioContext, data: ArrayBuffer): Promise<AudioBuffer> {
+  return new Promise((resolve, reject) => {
+    const maybePromise = audio.decodeAudioData(data, resolve, reject) as Promise<AudioBuffer> | undefined
+    if (maybePromise && typeof maybePromise.then === 'function') {
+      void maybePromise.then(resolve, reject)
+    }
+  })
+}
+
 // Звуки темы через Web Audio: точный момент старта и общий выключатель.
 // unlock вызывается в обработчике нажатия «Начать»: браузеры разрешают звук только после жеста пользователя
 export function createNataskiumSound(): IntroSound {
@@ -36,31 +45,37 @@ export function createNataskiumSound(): IntroSound {
   let master: GainNode | null = null
   let enabled = true
   let muted = false
-  const buffers = new Map<IntroSoundName, AudioBuffer>()
+  const buffers = new Map<string, AudioBuffer>()
   const playing = new Set<AudioBufferSourceNode>()
 
-  async function load(name: IntroSoundName, audio: AudioContext): Promise<void> {
+  async function load(url: string, audio: AudioContext): Promise<void> {
     try {
-      const response = await fetch(SOUNDS[name].url)
-      buffers.set(name, await audio.decodeAudioData(await response.arrayBuffer()))
+      const response = await fetch(url)
+      buffers.set(url, await decodeAudio(audio, await response.arrayBuffer()))
     } catch {
       // Звук не загрузился — интро идёт без него
     }
   }
 
   function unlock(): void {
-    if (context || typeof AudioContext === 'undefined') return
-    context = new AudioContext()
+    const AudioCtx =
+      typeof AudioContext !== 'undefined'
+        ? AudioContext
+        : (globalThis as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+    if (context || !AudioCtx) return
+    context = new AudioCtx()
     master = context.createGain()
     master.gain.value = muted ? 0 : 1
     master.connect(context.destination)
     void context.resume()
-    for (const name of Object.keys(SOUNDS) as IntroSoundName[]) void load(name, context)
+    const urls = new Set(Object.values(SOUNDS).map(sound => sound.url))
+    for (const url of urls) void load(url, context)
   }
 
   function play(name: IntroSoundName): void {
-    const buffer = buffers.get(name)
+    const buffer = buffers.get(SOUNDS[name].url)
     if (!enabled || !context || !master || !buffer) return
+    if (context.state !== 'running') void context.resume().catch(() => {})
     const source = context.createBufferSource()
     const gain = context.createGain()
     gain.gain.value = SOUNDS[name].volume
@@ -78,7 +93,13 @@ export function createNataskiumSound(): IntroSound {
 
   // «Пропустить»: звучащее в интро обрывается; звуки игры (смена вопроса, ответы) дальше работают
   function stop(): void {
-    for (const source of playing) source.stop()
+    for (const source of playing) {
+      try {
+        source.stop()
+      } catch {
+        /* already stopped */
+      }
+    }
     playing.clear()
   }
 

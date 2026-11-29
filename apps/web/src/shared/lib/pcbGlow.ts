@@ -29,7 +29,7 @@ export function initPcbGlow(): () => void {
   let pointer: Point | null = null
   let lastMoveAt = 0
   let frameId = 0
-  const states = new Map<HTMLElement, ZoneState>()
+  const states = new WeakMap<HTMLElement, ZoneState>()
 
   function stateOf(el: HTMLElement): ZoneState {
     const existing = states.get(el)
@@ -40,21 +40,24 @@ export function initPcbGlow(): () => void {
     return created
   }
 
-  function writeTrail(el: HTMLElement, trail: Point[]) {
+  function writeTrail(targetEl: HTMLElement, trail: Point[]) {
     trail.forEach((point, index) => {
-      el.style.setProperty(`--pcb-trail-${index}-x`, `${point.x}px`)
-      el.style.setProperty(`--pcb-trail-${index}-y`, `${point.y}px`)
+      targetEl.style.setProperty(`--pcb-trail-${index}-x`, `${point.x}px`)
+      targetEl.style.setProperty(`--pcb-trail-${index}-y`, `${point.y}px`)
     })
   }
 
-  function updateZone(el: HTMLElement, now: number, isActive: boolean) {
-    const rect = el.getBoundingClientRect()
-    const state = stateOf(el)
+  function updateZone(el: HTMLElement, rect: DOMRect, now: number, isActive: boolean) {
     const inside = isActive && pointer !== null
       && pointer.x >= rect.left && pointer.x <= rect.right && pointer.y >= rect.top && pointer.y <= rect.bottom
+    const wasActive = el.hasAttribute('data-pcb-active')
+    if (!inside && !wasActive && states.has(el)) return
+
+    const state = stateOf(el)
+    const styleTarget = el.querySelector<HTMLElement>('.pcb-glow__trail') ?? el
     const target = pointer ? { x: pointer.x - rect.left, y: pointer.y - rect.top } : state.head
     // Появление — сразу под курсором, а не выезд с места, где пятно погасло в прошлый раз
-    if (inside && !el.hasAttribute('data-pcb-active')) {
+    if (inside && !wasActive) {
       state.head = target
       state.trail = state.trail.map(() => target)
     }
@@ -62,22 +65,26 @@ export function initPcbGlow(): () => void {
       x: state.head.x + (target.x - state.head.x) * FOLLOW_SPEED,
       y: state.head.y + (target.y - state.head.y) * FOLLOW_SPEED,
     }
-    el.style.setProperty('--pcb-x', `${state.head.x}px`)
-    el.style.setProperty('--pcb-y', `${state.head.y}px`)
-    el.style.setProperty('--pcb-glow-on', inside ? '1' : '0')
+    styleTarget.style.setProperty('--pcb-x', `${state.head.x}px`)
+    styleTarget.style.setProperty('--pcb-y', `${state.head.y}px`)
+    styleTarget.style.setProperty('--pcb-glow-on', inside ? '1' : '0')
     el.toggleAttribute('data-pcb-active', inside)
 
     if (now - state.lastSampleAt < TRAIL_SAMPLE_MS) return
     // Когда мышь стоит, в шлейф попадает одна и та же точка: след стягивается к пятну и растворяется вместе с ним
     state.trail = [state.head, ...state.trail.slice(0, -1)]
     state.lastSampleAt = now
-    writeTrail(el, state.trail)
+    writeTrail(styleTarget, state.trail)
   }
 
   function tick() {
     const now = performance.now()
     const isActive = pointer !== null && now - lastMoveAt < POINTER_IDLE_MS
-    for (const el of document.querySelectorAll<HTMLElement>(PCB_SELECTOR)) updateZone(el, now, isActive)
+    const zones = Array.from(document.querySelectorAll<HTMLElement>(PCB_SELECTOR), (el) => ({
+      el,
+      rect: el.getBoundingClientRect(),
+    }))
+    for (const { el, rect } of zones) updateZone(el, rect, now, isActive)
     // В простое цикл останавливается: последний кадр выключает пятно, погасание доигрывает CSS-переход
     frameId = isActive ? requestAnimationFrame(tick) : 0
   }
@@ -97,7 +104,7 @@ export function initPcbGlow(): () => void {
   }
 
   window.addEventListener('pointermove', onPointerMove, { passive: true })
-  document.documentElement.addEventListener('pointerleave', onPointerLeave)
+  document.documentElement.addEventListener('pointerleave', onPointerLeave, { passive: true })
 
   return () => {
     window.removeEventListener('pointermove', onPointerMove)

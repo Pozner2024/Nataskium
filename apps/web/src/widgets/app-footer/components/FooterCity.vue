@@ -2,11 +2,11 @@
   <div class="footer-city" aria-hidden="true">
     <!-- Слои идут снизу вверх: небо → облака → город с прозрачным небом → огни и транспорт → деревья → фонари -->
     <div class="footer-city__stage">
-      <img class="footer-city__layer" :src="skyImage" alt="" loading="lazy">
+      <img class="footer-city__layer" :src="skyImage" alt="" loading="lazy" decoding="async">
       <CityStars />
-      <img class="footer-city__cloud footer-city__cloud--left" :src="cloudsLeftImage" alt="" loading="lazy">
-      <img class="footer-city__cloud footer-city__cloud--right" :src="cloudsRightImage" alt="" loading="lazy">
-      <img class="footer-city__layer footer-city__layer--city" :src="cityImage" alt="" loading="lazy">
+      <img class="footer-city__cloud footer-city__cloud--left" :src="cloudsLeftImage" alt="" loading="lazy" decoding="async">
+      <img class="footer-city__cloud footer-city__cloud--right" :src="cloudsRightImage" alt="" loading="lazy" decoding="async">
+      <img class="footer-city__layer footer-city__layer--city" :src="cityImage" alt="" loading="lazy" decoding="async">
 
       <CityWater />
       <CityFlask />
@@ -20,7 +20,7 @@
         <div class="footer-city__heli">
           <div class="footer-city__heli-body">
             <div class="footer-city__heli-tilt">
-              <img class="footer-city__image" :src="heliImage" alt="" loading="lazy">
+              <img class="footer-city__image" :src="heliImage" alt="" loading="lazy" decoding="async">
               <span class="footer-city__rotor" />
             </div>
           </div>
@@ -35,13 +35,13 @@
         :class="`footer-city__truck-lane--${truck.modifier}`"
       >
         <div class="footer-city__truck">
-          <img class="footer-city__image" :src="truckImage" alt="" loading="lazy">
+          <img class="footer-city__image" :src="truckImage" alt="" loading="lazy" decoding="async">
         </div>
       </div>
 
       <!-- Деревья, вырезанные из фона: грузовички уезжают за них -->
-      <img class="footer-city__trees footer-city__trees--left" :src="treesLeftImage" alt="" loading="lazy">
-      <img class="footer-city__trees footer-city__trees--right" :src="treesRightImage" alt="" loading="lazy">
+      <img class="footer-city__trees footer-city__trees--left" :src="treesLeftImage" alt="" loading="lazy" decoding="async">
+      <img class="footer-city__trees footer-city__trees--right" :src="treesRightImage" alt="" loading="lazy" decoding="async">
 
       <CityLamps />
       <div class="footer-city__fade" />
@@ -77,6 +77,14 @@ $scene-min-width: 800px;
   margin-left: min(0px, calc((100% - #{$scene-min-width}) / 2));
   aspect-ratio: 2067 / 630;
   overflow: hidden;
+
+  @supports not (aspect-ratio: 1) {
+    &::before {
+      content: '';
+      display: block;
+      padding-top: 30.479%;
+    }
+  }
 }
 
 // Слои нарезаны из полной картинки 2078×757, обрезанная начинается с точки (11, 5)
@@ -86,6 +94,14 @@ $scene-min-width: 800px;
   left: -0.532%;
   width: 100.532%;
   aspect-ratio: 2078 / 757;
+
+  @supports not (aspect-ratio: 1) {
+    &::before {
+      content: '';
+      display: block;
+      padding-top: 36.429%;
+    }
+  }
 }
 
 .footer-city__layer {
@@ -216,8 +232,12 @@ $scene-min-width: 800px;
     width: 100%;
     aspect-ratio: 1;
     background: conic-gradient(transparent 0 290deg, rgb(var(--rgb-cool-light) / 0.75) 345deg, transparent 360deg);
-    translate: 0 -50%;
+    transform: translate(0, -50%);
     animation: spin 0.45s linear infinite;
+
+    @supports not (aspect-ratio: 1) {
+      padding-top: 100%;
+    }
   }
 }
 
@@ -232,12 +252,13 @@ $scene-min-width: 800px;
 }
 
 @keyframes hover {
-  from { translate: 0 -6%; }
-  to { translate: 0 6%; }
+  from { transform: translate(0, -6%); }
+  to { transform: translate(0, 6%); }
 }
 
 @keyframes spin {
-  to { rotate: 360deg; }
+  from { transform: translate(0, -50%) rotate(0deg); }
+  to { transform: translate(0, -50%) rotate(360deg); }
 }
 
 .footer-city__truck-lane--front {
@@ -284,13 +305,13 @@ $scene-min-width: 800px;
 }
 
 @keyframes bump {
-  from { translate: 0 0; }
-  to { translate: 0 -2.5%; }
+  from { transform: translate(0, 0); }
+  to { transform: translate(0, -2.5%); }
 }
 
 @keyframes bump-back {
-  from { translate: 0 0; rotate: 0deg; }
-  to { translate: 0 -2.5%; rotate: 0.6deg; }
+  from { transform: translate(0, 0) rotate(0deg) scaleX(-1); }
+  to { transform: translate(0, -2.5%) rotate(0.6deg) scaleX(-1); }
 }
 
 .footer-city__trees {

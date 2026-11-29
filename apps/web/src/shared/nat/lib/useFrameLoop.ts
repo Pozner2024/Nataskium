@@ -30,7 +30,7 @@ export function useFrameLoop(onFrame: (dt: number) => void, options: FrameLoopOp
     const dt = (now - lastFrame) / 1000
     lastFrame = now
     onFrame(dt)
-    if (isLooping() && isVisible) frameId = requestAnimationFrame(loop)
+    if (isLooping() && isVisible && !document.hidden) frameId = requestAnimationFrame(loop)
   }
 
   // Постоянный цикл пропускает слишком частые такты; разовый кадр из requestFrame() рисуется всегда
@@ -60,7 +60,7 @@ export function useFrameLoop(onFrame: (dt: number) => void, options: FrameLoopOp
   function onVisibilityChange([entry]: IntersectionObserverEntry[]) {
     if (!entry) return
     isVisible = entry.isIntersecting
-    if (!isVisible) {
+    if (!isVisible || document.hidden) {
       cancelAnimationFrame(frameId)
       return
     }
@@ -68,15 +68,24 @@ export function useFrameLoop(onFrame: (dt: number) => void, options: FrameLoopOp
     else requestFrame()
   }
 
+  function onDocumentVisibility() {
+    if (document.hidden) {
+      cancelAnimationFrame(frameId)
+      return
+    }
+    if (isVisible && isLooping()) start()
+  }
+
   if (still !== null) {
     watch(still.isAwake, (isAwake) => {
-      if (isAwake && isVisible) start()
+      if (isAwake && isVisible && !document.hidden) start()
     })
   }
 
   onMounted(() => {
     isReducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
-    start()
+    document.addEventListener('visibilitychange', onDocumentVisibility)
+    if (!document.hidden) start()
 
     const root: unknown = instance?.proxy?.$el
     if (!(root instanceof Element)) return
@@ -87,6 +96,7 @@ export function useFrameLoop(onFrame: (dt: number) => void, options: FrameLoopOp
   onUnmounted(() => {
     cancelAnimationFrame(frameId)
     observer?.disconnect()
+    document.removeEventListener('visibilitychange', onDocumentVisibility)
   })
 
   return {

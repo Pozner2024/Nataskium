@@ -89,7 +89,6 @@ $cycle: 12s;
   margin: calc(#{$pad-size} / -2) 0 0 calc(#{$pad-size} / -2);
   border-radius: 50%;
   opacity: 0;
-  will-change: opacity;
   animation: blinking-pad $cycle ease-in-out infinite;
   animation-delay: var(--pad-delay);
 }

@@ -67,4 +67,10 @@ $fade: 2.8s;
     display: none;
   }
 }
+
+@media (hover: none), (pointer: coarse) {
+  .pcb-glow {
+    display: none;
+  }
+}
 </style>

@@ -319,12 +319,23 @@ $backdrop-blur: 18px;
   border-radius: 18px;
   overflow: hidden;
   background: var(--g-surface);
+
+  @supports not (aspect-ratio: 1 / 1) {
+    &::before {
+      content: '';
+      display: block;
+      padding-top: 56.25%;
+    }
+  }
 }
 
 .play-question__image-img,
 .play-question__option-img {
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   display: block;
   width: 100%;
   height: 100%;
@@ -334,7 +345,10 @@ $backdrop-blur: 18px;
 // Картинка показывается целиком, пустые поля по краям закрывает её размытая затемнённая копия
 .play-question__backdrop {
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   display: block;
   width: 100%;
   height: 100%;
@@ -346,7 +360,10 @@ $backdrop-blur: 18px;
 .play-question__image-fallback,
 .play-question__option-fallback {
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   display: grid;
   place-items: center;
   width: 100%;
@@ -513,6 +530,14 @@ $backdrop-blur: 18px;
   border-radius: 12px;
   overflow: hidden;
   background: var(--g-surface);
+
+  @supports not (aspect-ratio: 1 / 1) {
+    &::before {
+      content: '';
+      display: block;
+      padding-top: 100%;
+    }
+  }
 }
 
 .play-question__option--image .play-question__option-text {

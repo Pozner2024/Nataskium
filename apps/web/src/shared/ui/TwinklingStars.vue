@@ -54,8 +54,7 @@ const stars = [
     linear-gradient(90deg, transparent, rgb(var(--rgb-star-light) / 0.6) 50%, transparent) center / 100% 5% no-repeat,
     linear-gradient(0deg, transparent, rgb(var(--rgb-star-light) / 0.6) 50%, transparent) center / 5% 100% no-repeat;
   opacity: 0.3;
-  translate: -50% -50%;
-  scale: 0.65;
+  transform: translate(-50%, -50%) scale(0.65);
   animation: twinkle linear infinite;
 }
 
@@ -66,20 +65,30 @@ const stars = [
   animation-name: twinkle-small;
 }
 
+@supports not (aspect-ratio: 1) {
+  .twinkling-stars__star {
+    padding-top: var(--star-size, 2.2%);
+  }
+
+  .twinkling-stars__star--small {
+    padding-top: var(--star-small-size, 0.8%);
+  }
+}
+
 @keyframes twinkle {
   0%,
-  70% { opacity: 0.3; scale: 0.65; rotate: 0deg; }
-  74% { opacity: 1; scale: 1.15; rotate: 10deg; }
+  70% { opacity: 0.3; transform: translate(-50%, -50%) scale(0.65) rotate(0deg); }
+  74% { opacity: 1; transform: translate(-50%, -50%) scale(1.15) rotate(10deg); }
   82%,
-  100% { opacity: 0.3; scale: 0.65; rotate: 0deg; }
+  100% { opacity: 0.3; transform: translate(-50%, -50%) scale(0.65) rotate(0deg); }
 }
 
 @keyframes twinkle-small {
   0%,
-  75% { opacity: 0.15; scale: 0.7; }
-  78% { opacity: 1; scale: 1.2; }
+  75% { opacity: 0.15; transform: translate(-50%, -50%) scale(0.7); }
+  78% { opacity: 1; transform: translate(-50%, -50%) scale(1.2); }
   84%,
-  100% { opacity: 0.15; scale: 0.7; }
+  100% { opacity: 0.15; transform: translate(-50%, -50%) scale(0.7); }
 }
 
 @media (prefers-reduced-motion: reduce) {

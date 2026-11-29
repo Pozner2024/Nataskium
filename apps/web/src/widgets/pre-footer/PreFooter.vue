@@ -1,5 +1,5 @@
 <template>
-  <section class="pre-footer" aria-labelledby="pre-footer-title">
+  <section ref="root" class="pre-footer" :class="{ 'pre-footer--paused': isPaused }" aria-labelledby="pre-footer-title">
     <div class="pre-footer__content">
       <p class="pre-footer__eyebrow">{{ t('preFooter.eyebrow') }}</p>
 
@@ -13,7 +13,7 @@
     </div>
 
     <div class="pre-footer__nat">
-      <div class="pre-footer__stars">
+      <div class="pre-footer__stars" :class="{ 'pre-footer__stars--loaded': isStarsLoaded }">
         <TwinklingStars :big-stars="BIG_STARS" :small-stars="SMALL_STARS" :seed="STARS_SEED" />
       </div>
       <NatBulb class="pre-footer__robot" />
@@ -22,12 +22,40 @@
 </template>
 
 <script setup lang="ts">
+import { onMounted, onUnmounted, ref, useTemplateRef } from 'vue'
 import { useI18n, useLocalePath } from '#imports'
-import { AppButton, NatBulb, TEACHER_PATHS, TwinklingStars } from '@/shared'
+import { AppButton, NatBulb, TEACHER_PATHS, TwinklingStars, useOffscreenPause } from '@/shared'
 import type { StarPoint } from '@/shared'
 
 const { t } = useI18n()
 const localePath = useLocalePath()
+const root = useTemplateRef<HTMLElement>('root')
+const { isPaused } = useOffscreenPause(root)
+
+const STARS_LOAD_MARGIN = '200px'
+const isStarsLoaded = ref(false)
+let starsObserver: IntersectionObserver | undefined
+
+onMounted(() => {
+  if (!root.value || typeof IntersectionObserver === 'undefined') {
+    isStarsLoaded.value = true
+    return
+  }
+  starsObserver = new IntersectionObserver(
+    ([entry]) => {
+      if (!entry?.isIntersecting) return
+      isStarsLoaded.value = true
+      starsObserver?.disconnect()
+      starsObserver = undefined
+    },
+    { rootMargin: STARS_LOAD_MARGIN },
+  )
+  starsObserver.observe(root.value)
+})
+
+onUnmounted(() => {
+  starsObserver?.disconnect()
+})
 
 const STARS_SEED = 23
 
@@ -84,6 +112,12 @@ const SMALL_STARS: StarPoint[] = [
       top / 100% calc(100% - var(--overlap)) no-repeat;
 }
 
+.pre-footer--paused :deep(*),
+.pre-footer--paused :deep(*::before),
+.pre-footer--paused :deep(*::after) {
+  animation-play-state: paused !important;
+}
+
 .pre-footer__eyebrow {
   margin: 0;
   // --color-blue на светлом верху градиента не дотягивает до контраста 4.5:1
@@ -131,10 +165,13 @@ const SMALL_STARS: StarPoint[] = [
 
   position: absolute;
   inset: calc(-1 * var(--nat-gap)) calc(-1 * var(--gutter)) calc(-1 * var(--padding-bottom));
-  background: url('./images/stars.webp') top center / 266px auto;
   mix-blend-mode: screen;
   mask-image: linear-gradient(to bottom, transparent, var(--color-white) 35%);
   pointer-events: none;
+
+  &--loaded {
+    background: url('./images/stars.webp') top center / 266px auto;
+  }
 }
 
 // Позиционирован, чтобы рисоваться поверх звёзд, которые идут раньше в разметке

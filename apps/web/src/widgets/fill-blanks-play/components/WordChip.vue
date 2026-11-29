@@ -154,7 +154,8 @@ defineProps<{
   background: var(--g-hand);
   box-shadow: 0 22px 40px rgb(0 0 0 / 0.45);
   color: #ffffff;
-  transform: rotate(-3deg) scale(1.06);
+  transform: translate3d(var(--lift-x, 0), var(--lift-y, 0), 0) rotate(-3deg) scale(1.06);
+  transition: none;
   cursor: grabbing;
   pointer-events: none;
 
@@ -169,7 +170,7 @@ defineProps<{
   }
 
   .word-chip--lifted {
-    transform: none;
+    transform: translate3d(var(--lift-x, 0), var(--lift-y, 0), 0);
   }
 }
 </style>

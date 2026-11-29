@@ -35,6 +35,7 @@ import { useFrameLoop } from './lib/useFrameLoop'
 
 const HEAD_CENTER = { x: 255, y: 288 }
 const GAZE_REACH = 260
+const GAZE_SETTLE_EPSILON = 0.001
 const HAPPY_DURATION_MS = 1500
 
 const props = withDefaults(
@@ -67,11 +68,13 @@ const still = inject(NAT_STILL, null)
 const isStill = computed(() => still !== null && !still.isAwake.value)
 
 if (props.followsCursor) {
-  const getPointer = useSvgPointer(svg)
+  const getPointer = useSvgPointer(svg, isPaused)
   const loop = useFrameLoop(() => {
     const pointer = getPointer()
     const goal = pointer ? aimAt(HEAD_CENTER, pointer, GAZE_REACH) : NO_GAZE
-    gaze.value = easeGaze(gaze.value, goal, loop.isReducedMotion())
+    const next = easeGaze(gaze.value, goal, loop.isReducedMotion())
+    if (Math.abs(next.x - gaze.value.x) < GAZE_SETTLE_EPSILON && Math.abs(next.y - gaze.value.y) < GAZE_SETTLE_EPSILON) return
+    gaze.value = next
   }, { isAlwaysOn: true })
 }
 

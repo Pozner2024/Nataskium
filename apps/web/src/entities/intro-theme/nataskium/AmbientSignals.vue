@@ -109,6 +109,17 @@ const FLASH_KEYFRAMES: Keyframe[] = [
 
 let unmounted = false
 
+function syncVisibility() {
+  for (const animation of animations) {
+    if (document.hidden) animation.pause?.()
+    else animation.play?.()
+  }
+}
+
+function onVisibilityChange() {
+  syncVisibility()
+}
+
 function stop() {
   for (const animation of animations) animation.cancel()
   animations = []
@@ -133,15 +144,20 @@ function start() {
     })
     animations.push(flash.animate(FLASH_KEYFRAMES, timing))
   })
+  if (document.hidden) syncVisibility()
 }
 
-onMounted(start)
+onMounted(() => {
+  start()
+  document.addEventListener('visibilitychange', onVisibilityChange)
+})
 watch(routes, async () => {
   await nextTick()
   if (!unmounted) start()
 })
 onBeforeUnmount(() => {
   unmounted = true
+  document.removeEventListener('visibilitychange', onVisibilityChange)
   stop()
 })
 </script>
@@ -189,7 +205,6 @@ $flash-size: 12px;
   border-radius: 50%;
   background: radial-gradient(closest-side, var(--pulse-core), var(--pulse-halo) 30%, transparent);
   opacity: 0;
-  will-change: transform, opacity;
 }
 
 .ambient-signals__flash {
@@ -201,7 +216,6 @@ $flash-size: 12px;
   background: var(--pulse-core);
   box-shadow: 0 0 10px var(--pulse-halo);
   opacity: 0;
-  will-change: transform, opacity;
 }
 
 @media (prefers-reduced-motion: reduce) {

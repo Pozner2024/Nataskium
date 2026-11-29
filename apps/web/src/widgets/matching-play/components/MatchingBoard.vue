@@ -166,9 +166,11 @@ const isReturning = computed(() => (drag.dragged.value?.from ?? null) !== null &
 const liftedStyle = computed(() => {
   const chip = drag.dragged.value
   if (!chip) return {}
+  const x = drag.pointer.value.x - chip.offset.x
+  const y = drag.pointer.value.y - chip.offset.y
   return {
-    left: `${drag.pointer.value.x - chip.offset.x}px`,
-    top: `${drag.pointer.value.y - chip.offset.y}px`,
+    '--lift-x': `${x}px`,
+    '--lift-y': `${y}px`,
     width: `${chip.width}px`,
   }
 })
@@ -515,6 +517,7 @@ $board-max-width: 1600px;
 
   @include tablet {
     top: $words-top;
+    max-height: calc(var(--player-slot-height, 100vh) - #{$words-top * 2} - #{$footer-height});
     max-height: calc(var(--player-slot-height, 100dvh) - #{$words-top * 2} - #{$footer-height});
     align-self: stretch;
     margin: 0;
@@ -752,7 +755,10 @@ $board-max-width: 1600px;
 
 .matching-board__lifted {
   position: fixed;
+  top: 0;
+  left: 0;
   z-index: var(--z-drag-chip);
   max-width: 280px;
+  will-change: transform;
 }
 </style>

@@ -1,4 +1,4 @@
-import { onScopeDispose, ref, watch, type Ref } from 'vue'
+import { nextTick, onScopeDispose, ref, watch, type Ref } from 'vue'
 import { autoScrollStep, exceedsThreshold, hitTarget, type Rect } from './dragGeometry'
 import type { DropTarget, Point } from './types'
 
@@ -37,7 +37,18 @@ type DragOptions = {
 }
 
 function rectOf(element: HTMLElement | null): Rect | null {
-  return element ? element.getBoundingClientRect() : null
+  if (!element) return null
+  const { top, right, bottom, left } = element.getBoundingClientRect()
+  return { top, right, bottom, left }
+}
+
+type CachedTargets = {
+  tray: Rect | null
+  definitions: (Rect | null)[]
+}
+
+function preventTouchScroll(event: TouchEvent): void {
+  if (event.cancelable) event.preventDefault()
 }
 
 // Перетаскивание на Pointer Events. Слушатели — на window: исходная плитка может исчезнуть из DOM посреди жеста
@@ -47,27 +58,55 @@ export function useMatchingDrag(options: DragOptions) {
   const over = ref<DropTarget | null>(null)
   let press: Press | null = null
   let frame: number | null = null
+  let cachedTargets: CachedTargets | null = null
+  let isAutoScrolling = false
   // После отпускания браузер шлёт click по плитке: это не тап, выбор не включаем
   let suppressClick = false
 
+  function measureTargets(): CachedTargets {
+    return {
+      tray: rectOf(options.tray.value),
+      definitions: options.definitions().map(rectOf),
+    }
+  }
+
   function updateOver(): void {
-    over.value = hitTarget(pointer.value, rectOf(options.tray.value), options.definitions().map(rectOf))
+    if (cachedTargets === null) return
+    over.value = hitTarget(pointer.value, cachedTargets.tray, cachedTargets.definitions)
+  }
+
+  function onViewportChange(): void {
+    if (isAutoScrolling || dragged.value === null) return
+    cachedTargets = measureTargets()
+    updateOver()
   }
 
   function defaultZone(container: HTMLElement | null): ScrollZone {
-    const top = options.tray.value?.getBoundingClientRect().bottom ?? 0
+    const top = cachedTargets?.tray?.bottom ?? options.tray.value?.getBoundingClientRect().bottom ?? 0
     return { top, bottom: container ? container.getBoundingClientRect().bottom : window.innerHeight }
   }
 
-  // Палец может стоять, пока страница едет: цель пересчитывается каждый кадр
+  // Палец может стоять, пока страница едет: при реальном скролле обновляем кэш и цель
   function scrollFrame(): void {
     frame = null
     if (dragged.value === null) return
     const container = options.scrollContainer?.value ?? null
     const zone = options.scrollZone?.() ?? defaultZone(container)
     const step = autoScrollStep(pointer.value.y, zone, AUTO_SCROLL_EDGE_PX, AUTO_SCROLL_MAX_STEP_PX)
-    if (step !== 0) (container ?? window).scrollBy(0, step)
-    updateOver()
+    if (step !== 0) {
+      isAutoScrolling = true
+      const before = container ? container.scrollTop : window.scrollY
+      try {
+        ;(container ?? window).scrollBy(0, step)
+      } finally {
+        isAutoScrolling = false
+      }
+      const after = container ? container.scrollTop : window.scrollY
+      if (after !== before) {
+        cachedTargets = measureTargets()
+        updateOver()
+      }
+    }
     frame = requestAnimationFrame(scrollFrame)
   }
 
@@ -77,12 +116,17 @@ export function useMatchingDrag(options: DragOptions) {
     window.removeEventListener('pointercancel', cancel)
     window.removeEventListener('blur', cancel)
     window.removeEventListener('keydown', onKeydown)
+    window.removeEventListener('touchmove', preventTouchScroll)
+    window.removeEventListener('scroll', onViewportChange, { capture: true })
+    window.removeEventListener('resize', onViewportChange)
   }
 
   function finish(): void {
     removeListeners()
     if (frame !== null) cancelAnimationFrame(frame)
     frame = null
+    isAutoScrolling = false
+    cachedTargets = null
     press = null
     dragged.value = null
     over.value = null
@@ -97,7 +141,16 @@ export function useMatchingDrag(options: DragOptions) {
     if (press === null) return
     dragged.value = { ...press.source, offset: press.offset, width: press.width }
     options.onLift(press.source)
+    cachedTargets = measureTargets()
+    window.addEventListener('touchmove', preventTouchScroll, { passive: false })
+    window.addEventListener('scroll', onViewportChange, { passive: true, capture: true })
+    window.addEventListener('resize', onViewportChange, { passive: true })
     updateOver()
+    void nextTick(() => {
+      if (dragged.value === null) return
+      cachedTargets = measureTargets()
+      updateOver()
+    })
     frame = requestAnimationFrame(scrollFrame)
   }
 

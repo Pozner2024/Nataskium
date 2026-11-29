@@ -29,12 +29,23 @@ const lamps = LAMPS.map(({ x, y, glowSize }) => {
 .city-lamps__glow {
   position: absolute;
   aspect-ratio: 1;
-  translate: -50% -50%;
+  transform: translate(-50%, -50%);
+
+  @supports not (aspect-ratio: 1) {
+    &::after {
+      content: '';
+      display: block;
+      padding-top: 100%;
+    }
+  }
 
   &::before {
     content: '';
     position: absolute;
-    inset: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
     border-radius: 50%;
     background: radial-gradient(
       circle,

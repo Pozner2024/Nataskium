@@ -34,8 +34,13 @@ function onBackdropClick(event: MouseEvent) {
 // showModal, а не атрибут open: только так страница за диалогом становится inert, а Esc закрывает его
 function sync(open: boolean) {
   if (!dialog.value) return
-  if (open && !dialog.value.open) dialog.value.showModal()
-  if (!open && dialog.value.open) dialog.value.close()
+  if (typeof dialog.value.showModal === 'function') {
+    if (open && !dialog.value.open) dialog.value.showModal()
+    if (!open && dialog.value.open) dialog.value.close()
+    return
+  }
+  if (open) dialog.value.setAttribute('open', '')
+  else dialog.value.removeAttribute('open')
 }
 
 watch(isOpen, sync)

@@ -1,7 +1,7 @@
 <template>
   <!-- Живой фон игры: блик по плате, мигающие площадки и импульсы по дорожкам.
        Лежит над затемнением проигрывателя, но под карточкой: иначе затемнение гасит цвета -->
-  <div ref="root" class="nataskium-ambience" :class="`nataskium-ambience--${tone}`" aria-hidden="true">
+  <div ref="root" class="nataskium-ambience" :class="[`nataskium-ambience--${tone}`, { 'nataskium-ambience--paused': isPaused }]" aria-hidden="true">
     <div class="nataskium-ambience__glint">
       <div class="nataskium-ambience__glint-band"><div class="nataskium-ambience__glint-board" /></div>
     </div>
@@ -24,7 +24,12 @@ defineProps<{
 
 const root = useTemplateRef<HTMLDivElement>('root')
 const size = ref<{ width: number; height: number } | null>(null)
+const isPaused = ref(false)
 let resizeObserver: ResizeObserver | null = null
+
+function onVisibilityChange() {
+  isPaused.value = document.hidden
+}
 
 function measure() {
   if (!root.value) return
@@ -33,13 +38,18 @@ function measure() {
 }
 
 onMounted(() => {
+  isPaused.value = document.hidden
+  document.addEventListener('visibilitychange', onVisibilityChange)
   measure()
   if (typeof ResizeObserver === 'undefined' || !root.value) return
   resizeObserver = new ResizeObserver(measure)
   resizeObserver.observe(root.value)
 })
 
-onBeforeUnmount(() => resizeObserver?.disconnect())
+onBeforeUnmount(() => {
+  document.removeEventListener('visibilitychange', onVisibilityChange)
+  resizeObserver?.disconnect()
+})
 </script>
 
 <style scoped lang="scss">
@@ -64,6 +74,14 @@ $glint-band-share: $glint-band-ratio * 100%;
   &--light {
     --ambience-glint-opacity: 0.3;
     --ambience-glint-brightness: 1;
+  }
+
+  &--paused {
+    :deep(*),
+    :deep(*::before),
+    :deep(*::after) {
+      animation-play-state: paused !important;
+    }
   }
 }
 

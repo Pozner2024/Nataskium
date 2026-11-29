@@ -38,7 +38,8 @@ const currentYear = useState('footer-year', () => new Date().getFullYear())
 }
 
 .app-footer--paused :deep(*),
-.app-footer--paused :deep(*::before) {
+.app-footer--paused :deep(*::before),
+.app-footer--paused :deep(*::after) {
   animation-play-state: paused !important;
 }
 
@@ -94,7 +95,8 @@ const currentYear = useState('footer-year', () => new Date().getFullYear())
 
 @media (prefers-reduced-motion: reduce) {
   .app-footer :deep(*),
-  .app-footer :deep(*::before) {
+  .app-footer :deep(*::before),
+  .app-footer :deep(*::after) {
     animation: none !important;
   }
 }

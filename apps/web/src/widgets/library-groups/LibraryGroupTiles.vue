@@ -201,7 +201,11 @@ $nat-viewbox-width: 710;
 
 // Нат живёт отдельно от ссылки: нажатие оживляет его, а не уводит со страницы
 .library-group-tiles__nat {
-  --nat-unit: calc(118cqi / #{$nat-viewbox-width});
+  --nat-unit: 0.34px;
+
+  @supports (width: 1cqi) {
+    --nat-unit: calc(118cqi / #{$nat-viewbox-width});
+  }
 
   position: relative;
   grid-area: nat;

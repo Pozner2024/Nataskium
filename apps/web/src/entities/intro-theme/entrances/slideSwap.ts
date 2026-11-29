@@ -5,7 +5,6 @@ import type { QuestionSwap } from '../types'
 const ENTER_MS = 260
 const FADE_MS = 150
 const SHIFT_PX = 40
-const BLUR_PX = 6
 
 export function createSlideSwap(reducedMotion: boolean): QuestionSwap {
   let active: Animation | null = null
@@ -21,8 +20,8 @@ export function createSlideSwap(reducedMotion: boolean): QuestionSwap {
     const frames = reducedMotion
       ? [{ opacity: 0 }, { opacity: 1 }]
       : [
-          { opacity: 0, transform: `translateX(${SHIFT_PX}px)`, filter: `blur(${BLUR_PX}px)` },
-          { opacity: 1, transform: 'translateX(0)', filter: 'blur(0)' },
+          { opacity: 0, transform: `translateX(${SHIFT_PX}px)` },
+          { opacity: 1, transform: 'translateX(0)' },
         ]
     const animation = card.animate(frames, { duration: reducedMotion ? FADE_MS : ENTER_MS, easing: 'ease-out' })
     active = animation

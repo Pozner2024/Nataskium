@@ -556,9 +556,11 @@ $controls-bottom-wide: 18px;
   --g-hand: #2549c5;
   --g-timer-track: rgb(255 255 255 / 0.12);
   --g-timer-fill: #ffffff;
+  --g-timer-fill-rgb: 255 255 255;
   --g-timer-text: #ffffff;
   --g-timer-tick: #171b3a;
   --g-timer-low: #e98d34;
+  --g-timer-low-rgb: 233 141 52;
   --g-focus: #ffffff;
   --g-scrim-top: rgb(23 27 58 / 0.65);
   --g-scrim-bottom: rgb(23 27 58 / 0.85);
@@ -570,6 +572,7 @@ $controls-bottom-wide: 18px;
   position: relative;
   display: flex;
   flex-direction: column;
+  height: calc(100vh - var(--header-height));
   height: calc(100dvh - var(--header-height));
   min-height: 420px;
   overflow: hidden;
@@ -579,6 +582,7 @@ $controls-bottom-wide: 18px;
   --focus-color: var(--g-focus);
 
   @include tablet {
+    width: min(100% - 32px, calc((100vh - var(--header-height) - #{$window-margin}) * 4 / 3));
     width: min(100% - 32px, calc((100dvh - var(--header-height) - #{$window-margin}) * 4 / 3));
     height: auto;
     min-height: 0;
@@ -589,6 +593,7 @@ $controls-bottom-wide: 18px;
   }
 
   @include desktop {
+    width: min(100% - #{$window-side-desktop * 2}, calc((100vh - var(--header-height) - #{$window-margin}) * 16 / 9));
     width: min(100% - #{$window-side-desktop * 2}, calc((100dvh - var(--header-height) - #{$window-margin}) * 16 / 9));
     margin: 24px auto;
     aspect-ratio: 16 / 9;
@@ -623,9 +628,11 @@ $controls-bottom-wide: 18px;
   --g-focus: #1a2140;
   --g-timer-track: rgb(69 115 244 / 0.12);
   --g-timer-fill: #4573f4;
+  --g-timer-fill-rgb: 69 115 244;
   --g-timer-text: #2549c5;
   --g-timer-tick: #2549c5;
   --g-timer-low: #a35a1a;
+  --g-timer-low-rgb: 163 90 26;
   --g-scrim-top: rgb(255 255 255 / 0.45);
   --g-scrim-bottom: rgb(255 255 255 / 0.72);
   --g-more: rgb(255 255 255 / 0.8);
@@ -1139,7 +1146,7 @@ $controls-bottom-wide: 18px;
     height: 10px;
     border-right: 3px solid var(--g-text);
     border-bottom: 3px solid var(--g-text);
-    rotate: 45deg;
+    transform: rotate(45deg);
   }
 
   &:focus-visible {

@@ -27,10 +27,11 @@ export function easeGaze(current: Point, goal: Point, isReducedMotion: boolean):
 }
 
 // Курсор в координатах SVG; null — курсор ушёл со страницы или окно потеряло фокус
-export function useSvgPointer(svg: Ref<SVGSVGElement | null>) {
+export function useSvgPointer(svg: Ref<SVGSVGElement | null>, isPaused?: Readonly<Ref<boolean>>) {
   let pointer: Point | null = null
 
   function onMove(event: PointerEvent) {
+    if (isPaused?.value) return
     const ctm = svg.value?.getScreenCTM()
     if (!ctm) return
     const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(ctm.inverse())
@@ -42,7 +43,7 @@ export function useSvgPointer(svg: Ref<SVGSVGElement | null>) {
   }
 
   onMounted(() => {
-    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointermove', onMove, { passive: true })
     window.addEventListener('blur', reset)
     document.documentElement.addEventListener('mouseleave', reset)
   })

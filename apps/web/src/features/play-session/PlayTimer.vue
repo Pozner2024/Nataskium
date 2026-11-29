@@ -22,7 +22,7 @@
 
 <script setup lang="ts">
 import type { QuizTimer } from '@nataskium/shared/schemas'
-import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, inject, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from '#imports'
 import { formatClock } from './formatClock'
 import { PLAYER_TIMER_SLOT_KEY } from './playerKeys'
@@ -38,6 +38,7 @@ const MS_PER_SECOND = 1000
 // Остаток лимита показывают цифры
 const TURN_SECONDS = 60
 const TICK_SECONDS = 1
+const TABLET_MEDIA_QUERY = '(min-width: 768px)'
 
 const { t } = useI18n()
 const timer = inject(PLAY_TIMER_KEY, null)
@@ -56,6 +57,9 @@ const limitSeconds = computed(() => {
 // При reduced-motion кадров нет: кольцо шагает раз в секунду вместе с цифрами
 const frameElapsed = ref<number | null>(null)
 const prefersReducedMotion = ref(false)
+const isTabletOrLarger = ref(false)
+const isDocumentHidden = ref(false)
+let tabletQuery: MediaQueryList | null = null
 let frame: number | null = null
 
 function drawFrame(): void {
@@ -70,16 +74,39 @@ function stopFrames(): void {
   frameElapsed.value = null
 }
 
-const isAnimated = computed(() => Boolean(timer?.isRunning?.value) && props.mode !== 'none' && !prefersReducedMotion.value)
+function onTabletChange(event: MediaQueryListEvent): void {
+  isTabletOrLarger.value = event.matches
+}
+
+function onVisibilityChange(): void {
+  isDocumentHidden.value = document.hidden
+}
+
+const isAnimated = computed(
+  () =>
+    Boolean(timer?.isRunning?.value) &&
+    props.mode !== 'none' &&
+    !prefersReducedMotion.value &&
+    isTabletOrLarger.value &&
+    !isDocumentHidden.value,
+)
 
 watch(isAnimated, (animated) => {
-  stopFrames()
-  if (animated) frame = requestAnimationFrame(drawFrame)
+  if (animated) {
+    if (frame === null) frame = requestAnimationFrame(drawFrame)
+  } else {
+    stopFrames()
+  }
 })
 
 onMounted(() => {
   prefersReducedMotion.value = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  if (isAnimated.value) frame = requestAnimationFrame(drawFrame)
+  tabletQuery = window.matchMedia(TABLET_MEDIA_QUERY)
+  isTabletOrLarger.value = tabletQuery.matches
+  tabletQuery.addEventListener?.('change', onTabletChange)
+  isDocumentHidden.value = document.hidden
+  document.addEventListener('visibilitychange', onVisibilityChange)
+  if (isAnimated.value && frame === null) frame = requestAnimationFrame(drawFrame)
 })
 
 const ringElapsed = computed(() => frameElapsed.value ?? timer?.elapsedSeconds.value ?? 0)
@@ -113,8 +140,10 @@ watch(
   { immediate: true },
 )
 
-onBeforeUnmount(() => {
+onUnmounted(() => {
   detach?.()
+  tabletQuery?.removeEventListener?.('change', onTabletChange)
+  document.removeEventListener('visibilitychange', onVisibilityChange)
   stopFrames()
 })
 </script>
@@ -133,6 +162,7 @@ $colon-em: 0.28;
 .play-timer {
   --size: 48px;
   --ring-color: var(--g-timer-fill, var(--color-blue));
+  --ring-rgb: var(--g-timer-fill-rgb, var(--rgb-blue));
 
   display: inline-flex;
   flex-direction: column;
@@ -157,11 +187,12 @@ $colon-em: 0.28;
 
 .play-timer--low {
   --ring-color: var(--g-timer-low, var(--color-orange-dark));
+  --ring-rgb: var(--g-timer-low-rgb, 198 113 39);
 }
 
 .play-timer__dial {
   --r: 45;
-  --length: calc(2 * pi * var(--r));
+  --length: calc(2 * 3.14159265 * var(--r));
 
   position: relative;
   display: grid;
@@ -179,15 +210,30 @@ $colon-em: 0.28;
       background 0.2s ease,
       filter 0.2s ease;
 
+    &::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      border-radius: 50%;
+      border: 2px solid rgb(var(--ring-rgb) / 1);
+      opacity: 0;
+      pointer-events: none;
+    }
+
     .play-timer:not(.play-timer--active) &:hover {
-      background: color-mix(in srgb, var(--ring-color) 10%, transparent);
-      filter: drop-shadow(0 0 22px color-mix(in srgb, var(--ring-color) 60%, transparent));
+      background: rgb(var(--ring-rgb) / 0.1);
+      filter: drop-shadow(0 0 22px rgb(var(--ring-rgb) / 0.6));
     }
 
     .play-timer--active & {
-      animation:
-        play-timer-pulse 1s infinite linear,
-        play-timer-wave 1s infinite ease-out;
+      animation: play-timer-pulse 1s infinite linear;
+
+      &::after {
+        animation: play-timer-wave 1s infinite ease-out;
+      }
     }
   }
 }
@@ -213,7 +259,7 @@ $colon-em: 0.28;
 
 // Дорожка — едва заметный круг цвета полосы, 5% как в исходнике
 .play-timer__track {
-  stroke: color-mix(in srgb, var(--ring-color) 5%, transparent);
+  stroke: rgb(var(--ring-rgb) / 0.05);
 }
 
 .play-timer__fill {
@@ -232,7 +278,7 @@ $colon-em: 0.28;
   stroke: rgb(255 255 255 / 1);
   stroke-width: 3px;
   stroke-dasharray: calc(var(--width) * 1px) calc(var(--gap) * 1px);
-  rotate: calc(var(--width) * -90deg / var(--r) / pi);
+  transform: rotate(calc(var(--width) * -90deg / var(--r) / 3.14159265));
   transform-origin: center center;
   mix-blend-mode: difference;
 }
@@ -240,7 +286,7 @@ $colon-em: 0.28;
 .play-timer__time {
   grid-area: 1 / 1 / -1 / -1;
   font-size: 22px;
-  align-content: center;
+  align-self: center;
   color: var(--g-timer-text, var(--color-blue-dark));
   font-family: var(--font-body);
   font-variant-numeric: tabular-nums;
@@ -264,21 +310,24 @@ $colon-em: 0.28;
 
 @keyframes play-timer-wave {
   0% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--ring-color) 60%, transparent);
+    transform: scale(1);
+    opacity: 0.6;
   }
 
-  70% {
-    box-shadow: 0 0 0 calc(var(--size) * 0.1) color-mix(in srgb, var(--ring-color) 0%, transparent);
+  70%,
+  100% {
+    transform: scale(1.2);
+    opacity: 0;
   }
 }
 
 @keyframes play-timer-pulse {
   5% {
-    scale: 1.01;
+    transform: scale(1.01);
   }
 
   20% {
-    scale: 1;
+    transform: scale(1);
   }
 }
 
@@ -287,7 +336,8 @@ $colon-em: 0.28;
     transition: none;
   }
 
-  .play-timer--active .play-timer__dial {
+  .play-timer--active .play-timer__dial,
+  .play-timer--active .play-timer__dial::after {
     animation: none;
   }
 }

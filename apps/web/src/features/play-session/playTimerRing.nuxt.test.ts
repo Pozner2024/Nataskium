@@ -14,9 +14,14 @@ const TURN_LENGTH = 2 * Math.PI * 45
 
 const mounted: { unmount: () => void }[] = []
 
-function stubReducedMotion(reduced: boolean): void {
+function stubReducedMotion(reduced: boolean, isDesktop = true): void {
   vi.spyOn(window, 'matchMedia').mockImplementation(
-    (query: string) => ({ matches: reduced && query.includes('reduce'), media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() }) as unknown as MediaQueryList,
+    (query: string) => ({
+      matches: query.includes('reduce') ? reduced : query.includes('min-width') ? isDesktop : false,
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }) as unknown as MediaQueryList,
   )
 }
 

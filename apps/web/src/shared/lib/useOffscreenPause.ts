@@ -1,6 +1,6 @@
 import { onMounted, onUnmounted, ref, type Ref } from 'vue'
 
-export function useOffscreenPause(target: Readonly<Ref<HTMLElement | null>>) {
+export function useOffscreenPause(target: Readonly<Ref<Element | null>>) {
   const isPaused = ref(false)
   let observer: IntersectionObserver | undefined
 

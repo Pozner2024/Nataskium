@@ -57,8 +57,12 @@ let clickBuffer: AudioBuffer | null = null
 let whooshBuffer: AudioBuffer | null = null
 
 function getContext() {
-  if (typeof window === 'undefined' || !('AudioContext' in window)) return null
-  context ??= new AudioContext()
+  if (typeof window === 'undefined') return null
+  const AudioCtx =
+    window.AudioContext ??
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+  if (!AudioCtx) return null
+  context ??= new AudioCtx()
   // Браузер разрешает звук только после действия пользователя — все звуки Ната играют по нажатию.
   // Кроме suspended бывает interrupted (iOS Safari после звонка); без звука Нат просто молчит
   if (context.state !== 'running') context.resume().catch(() => {})

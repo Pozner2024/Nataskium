@@ -1,6 +1,8 @@
 <template>
-  <div v-for="wave in waves" :key="wave.index" class="city-water__wave" :style="wave.style">
-    <img class="city-water__wave-image" :src="waterImage" alt="" loading="lazy" :style="{ top: `${-wave.index * 100}%` }">
+  <div class="city-water__waves">
+    <div v-for="wave in waves" :key="wave.index" class="city-water__wave" :style="wave.style">
+      <img class="city-water__wave-image" :src="waterImage" alt="" loading="lazy" decoding="async" :style="{ top: `${-wave.index * 100}%` }">
+    </div>
   </div>
   <div class="city-water__ripple" />
   <span v-for="glint in glints" :key="glint.index" class="city-water__glint" :style="glint.style" />
@@ -18,8 +20,6 @@ const WAVE_AMPLITUDE_STEP = 0.04
 const GLINT_COUNT = 16
 const GLINT_SPREAD_X = 1.2
 const GLINT_TOP: [number, number] = [80.3, 83.3]
-// Нижний край каждой полосы воды «дышит»: граница с футером слегка колышется
-const WAVE_BOTTOM_BOB_MAX = 70
 
 const between = createRandomBetween(RANDOM_SEED)
 const sliceHeight = WATER_HEIGHT / WAVE_SLICES
@@ -30,7 +30,6 @@ const waves = Array.from({ length: WAVE_SLICES }, (_, index) => ({
     top: `${WATER_TOP + index * sliceHeight}%`,
     height: `${sliceHeight}%`,
     '--amplitude': `${WAVE_BASE_AMPLITUDE + index * WAVE_AMPLITUDE_STEP}%`,
-    '--bob': `${((index * 37) % WAVE_BOTTOM_BOB_MAX) + 10}%`,
     animationDuration: `${1.4 + (index % 3) * 0.35}s`,
     animationDelay: `${-index * 0.3}s`,
   },
@@ -52,19 +51,22 @@ const glints = Array.from({ length: GLINT_COUNT }, (_, index) => {
 </script>
 
 <style scoped lang="scss">
+.city-water__waves {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  // Границы привязаны к кустам и фонарям на картинке: они стоят в воде и качаться не должны
+  mask-image: linear-gradient(90deg, transparent 17%, #000 21%, #000 83%, transparent 87%);
+}
+
 .city-water__wave {
   position: absolute;
   left: 0;
   width: 100%;
   overflow: hidden;
-  // Границы привязаны к кустам и фонарям на картинке: они стоят в воде и качаться не должны
-  mask-image: linear-gradient(90deg, transparent 17%, #000 21%, #000 83%, transparent 87%);
-  animation: wave ease-in-out infinite alternate, wave-bottom ease-in-out infinite alternate;
-}
-
-@keyframes wave-bottom {
-  from { clip-path: inset(0 0 0 0); }
-  to { clip-path: inset(0 0 var(--bob) 0); }
+  animation: wave ease-in-out infinite alternate;
 }
 
 .city-water__wave-image {
@@ -110,13 +112,13 @@ const glints = Array.from({ length: GLINT_COUNT }, (_, index) => {
   border-radius: 50%;
   background: radial-gradient(ellipse, rgb(var(--rgb-star-light) / 0.95), rgb(var(--rgb-lamp-light) / 0.4) 45%, transparent 75%);
   opacity: 0;
-  translate: -50% -50%;
+  transform: translate(-50%, -50%);
   animation: glint ease-in-out infinite;
 }
 
 @keyframes glint {
   0%,
-  100% { opacity: 0; scale: 0.3 1; }
-  50% { opacity: 1; scale: 1.2 1; }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(0.3, 1); }
+  50% { opacity: 1; transform: translate(-50%, -50%) scale(1.2, 1); }
 }
 </style>
