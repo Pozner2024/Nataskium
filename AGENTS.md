@@ -195,7 +195,8 @@ shared/
   - после правки локалей (`apps/web/src/shared/i18n/locales/*.ts`) нужен `docker restart nataskium-web-1` (HMR их не подхватывает);
   - `db-test` (`127.0.0.1:5433`) общий — интеграционные тесты не запускать параллельно из нескольких агентов;
   - «Google сейчас недоступен» локально = 403 на `https://www.googleapis.com/oauth2/v3/certs` через VPN (сначала проверить `curl`, код проверки `id_token` не ослаблять);
-  - **Hyperframes** установлен только в Docker-образе `hyperframes-lab` (`~/Projects/hyperframes-lab`), а не в Nataskium/на хосте. Превью слушает `127.0.0.1` внутри контейнера, поэтому запускается через TCP-прокси `0.0.0.0:3003 → 127.0.0.1:3002` и `-p 127.0.0.1:3002:3003`. `npx skills add heygen-com/hyperframes` **не ставить** (тянет облачный CLI мимо Docker); локальная справка лежит в `~/Projects/hyperframes-lab/docs/hyperframes`.
+  - **Hyperframes** установлен только в Docker-образе `hyperframes-lab` (`~/Projects/hyperframes-lab`), а не в Nataskium/на хосте. Превью слушает `127.0.0.1` внутри контейнера, поэтому запускается через TCP-прокси `0.0.0.0:3003 → 127.0.0.1:3002` и `-p 127.0.0.1:3002:3003`. `npx skills add heygen-com/hyperframes` **не ставить** (тянет облачный CLI мимо Docker); локальная справка лежит в `~/Projects/hyperframes-lab/docs/hyperframes`;
+  - **LM Studio (`qwen3-14b-mlx`):** рабочая локальная модель на Mac 24 ГБ (`qwen/qwen3.8-27b` не помещается в RAM). `input_files`/`output_file` работают только внутри `/Users/natalliapazniak/Projects`. Чтобы экономить токены и сохранять точность, передавать по 1 файлу за раз (до ~10–12k токенов) напрямую через `input_files`/`output_file` — на ~25k+ токенов у 14B плывёт внимание. Подходит для выжимок, черновых переводов и шаблонного кода; тонкое ревью и вычитку на 14B не делегировать.
 
 ## CRITICAL RULES — ОБЯЗАТЕЛЬНО
 
