@@ -12,14 +12,19 @@ let scheduledNodes: FakeScheduledNode[]
 let oscillators: FakeOscillator[]
 
 class FakeParam {
+  value = 0
+
   setValueAtTime() {}
 
   exponentialRampToValueAtTime() {}
 }
 
 class FakeNode {
+  type = ''
+  buffer: unknown = null
   gain = new FakeParam()
   frequency = new FakeParam()
+  Q = new FakeParam()
 
   connect<T>(target: T) {
     return target
@@ -45,12 +50,13 @@ class FakeScheduledNode extends FakeNode {
 }
 
 class FakeOscillator extends FakeScheduledNode {
-  frequencyHz: number
-
-  constructor(_ctx?: unknown, options?: { frequency?: number }) {
+  constructor() {
     super()
-    this.frequencyHz = options?.frequency ?? 0
     oscillators.push(this)
+  }
+
+  get frequencyHz() {
+    return this.frequency.value
   }
 }
 
@@ -69,15 +75,27 @@ class FakeAudioContext {
     const data = new Float32Array(length)
     return { getChannelData: () => data }
   }
+
+  createGain() {
+    return new FakeNode()
+  }
+
+  createBiquadFilter() {
+    return new FakeNode()
+  }
+
+  createOscillator() {
+    return new FakeOscillator()
+  }
+
+  createBufferSource() {
+    return new FakeScheduledNode()
+  }
 }
 
 function stubAudioApis() {
   vi.stubGlobal('window', { AudioContext: FakeAudioContext })
   vi.stubGlobal('AudioContext', FakeAudioContext)
-  vi.stubGlobal('GainNode', FakeNode)
-  vi.stubGlobal('BiquadFilterNode', FakeNode)
-  vi.stubGlobal('OscillatorNode', FakeOscillator)
-  vi.stubGlobal('AudioBufferSourceNode', FakeScheduledNode)
 }
 
 // Контекст кэшируется в модуле, поэтому каждый тест берёт свежую копию модуля

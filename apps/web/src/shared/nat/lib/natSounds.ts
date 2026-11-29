@@ -70,7 +70,8 @@ function getContext() {
 }
 
 function createMaster(ctx: AudioContext) {
-  const master = new GainNode(ctx, { gain: MASTER_VOLUME })
+  const master = ctx.createGain()
+  master.gain.value = MASTER_VOLUME
   master.connect(ctx.destination)
   return master
 }
@@ -100,9 +101,14 @@ function playWhoosh(ctx: AudioContext, output: AudioNode, start: number) {
   const peak = start + STUDY_ORBIT_DURATION_S * STUDY_WHOOSH_PEAK_RATIO
   const end = start + STUDY_ORBIT_DURATION_S
 
-  const source = new AudioBufferSourceNode(ctx, { buffer: whooshBuffer })
-  const filter = new BiquadFilterNode(ctx, { type: 'bandpass', frequency: STUDY_WHOOSH_LOW_HZ, Q: STUDY_WHOOSH_Q })
-  const gain = new GainNode(ctx, { gain: SILENCE })
+  const source = ctx.createBufferSource()
+  source.buffer = whooshBuffer
+  const filter = ctx.createBiquadFilter()
+  filter.type = 'bandpass'
+  filter.frequency.value = STUDY_WHOOSH_LOW_HZ
+  filter.Q.value = STUDY_WHOOSH_Q
+  const gain = ctx.createGain()
+  gain.gain.value = SILENCE
 
   filter.frequency.setValueAtTime(STUDY_WHOOSH_LOW_HZ, start)
   filter.frequency.exponentialRampToValueAtTime(STUDY_WHOOSH_PEAK_HZ, peak)
@@ -119,16 +125,21 @@ function playWhoosh(ctx: AudioContext, output: AudioNode, start: number) {
 
 function playClick(ctx: AudioContext, output: AudioNode, time: number, volume: number) {
   clickBuffer ??= createClickBuffer(ctx)
-  const source = new AudioBufferSourceNode(ctx, { buffer: clickBuffer })
-  const gain = new GainNode(ctx, { gain: volume })
+  const source = ctx.createBufferSource()
+  source.buffer = clickBuffer
+  const gain = ctx.createGain()
+  gain.gain.value = volume
   source.connect(gain).connect(output)
   source.start(time)
 }
 
 function playTone(ctx: AudioContext, output: AudioNode, start: number, duration: number, from: number, to: number, volume: number) {
   const end = start + duration
-  const oscillator = new OscillatorNode(ctx, { type: 'sine', frequency: from })
-  const gain = new GainNode(ctx, { gain: SILENCE })
+  const oscillator = ctx.createOscillator()
+  oscillator.type = 'sine'
+  oscillator.frequency.value = from
+  const gain = ctx.createGain()
+  gain.gain.value = SILENCE
 
   oscillator.frequency.setValueAtTime(from, start)
   oscillator.frequency.exponentialRampToValueAtTime(to, end)
@@ -141,13 +152,17 @@ function playTone(ctx: AudioContext, output: AudioNode, start: number, duration:
 }
 
 function playSwitchClick(ctx: AudioContext, output: AudioNode, time: number) {
-  const filter = new BiquadFilterNode(ctx, { type: 'bandpass', frequency: SWITCH_FILTER_HZ })
+  const filter = ctx.createBiquadFilter()
+  filter.type = 'bandpass'
+  filter.frequency.value = SWITCH_FILTER_HZ
   filter.connect(output)
   playClick(ctx, filter, time, SWITCH_VOLUME)
 }
 
 function playRatchet(ctx: AudioContext, output: AudioNode, start: number) {
-  const filter = new BiquadFilterNode(ctx, { type: 'bandpass', frequency: GEAR_CLICK_FILTER_HZ })
+  const filter = ctx.createBiquadFilter()
+  filter.type = 'bandpass'
+  filter.frequency.value = GEAR_CLICK_FILTER_HZ
   filter.connect(output)
 
   let time = 0
@@ -161,9 +176,14 @@ function playRatchet(ctx: AudioContext, output: AudioNode, start: number) {
 
 function playWhirr(ctx: AudioContext, output: AudioNode, start: number) {
   const end = start + GEAR_DURATION_S
-  const oscillator = new OscillatorNode(ctx, { type: 'sawtooth', frequency: WHIRR_START_HZ })
-  const filter = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: WHIRR_FILTER_HZ })
-  const gain = new GainNode(ctx, { gain: WHIRR_VOLUME })
+  const oscillator = ctx.createOscillator()
+  oscillator.type = 'sawtooth'
+  oscillator.frequency.value = WHIRR_START_HZ
+  const filter = ctx.createBiquadFilter()
+  filter.type = 'lowpass'
+  filter.frequency.value = WHIRR_FILTER_HZ
+  const gain = ctx.createGain()
+  gain.gain.value = WHIRR_VOLUME
 
   oscillator.frequency.exponentialRampToValueAtTime(WHIRR_END_HZ, end)
   gain.gain.setValueAtTime(WHIRR_VOLUME, start)
