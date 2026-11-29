@@ -39,8 +39,22 @@ const CHIRP_END_HZ = 2100
 const CHIRP_DURATION_S = 0.12
 const CHIRP_VOLUME = 0.15
 
+// Воздушный «вжух» и 4 переливающиеся нотки под оборот иконок Ната-выпускника
+export const STUDY_ORBIT_DURATION_S = 1.65
+const STUDY_WHOOSH_PEAK_RATIO = 0.45
+const STUDY_WHOOSH_LOW_HZ = 320
+const STUDY_WHOOSH_PEAK_HZ = 1450
+const STUDY_WHOOSH_Q = 1.8
+const STUDY_WHOOSH_VOLUME = 0.22
+const STUDY_CHIME_NOTES_HZ = [523.25, 659.25, 783.99, 1046.5]
+const STUDY_CHIME_FIRST_DELAY_S = 0.16
+const STUDY_CHIME_GAP_S = 0.32
+const STUDY_CHIME_DURATION_S = 0.42
+const STUDY_CHIME_VOLUME = 0.11
+
 let context: AudioContext | null = null
 let clickBuffer: AudioBuffer | null = null
+let whooshBuffer: AudioBuffer | null = null
 
 function getContext() {
   if (typeof window === 'undefined' || !('AudioContext' in window)) return null
@@ -65,6 +79,38 @@ function createClickBuffer(ctx: AudioContext) {
     data[i] = (Math.random() * 2 - 1) * (1 - i / length) ** 2
   }
   return buffer
+}
+
+function createWhooshBuffer(ctx: AudioContext) {
+  const length = Math.round(ctx.sampleRate * STUDY_ORBIT_DURATION_S)
+  const buffer = ctx.createBuffer(1, length, ctx.sampleRate)
+  const data = buffer.getChannelData(0)
+  for (let i = 0; i < length; i++) {
+    data[i] = Math.random() * 2 - 1
+  }
+  return buffer
+}
+
+function playWhoosh(ctx: AudioContext, output: AudioNode, start: number) {
+  whooshBuffer ??= createWhooshBuffer(ctx)
+  const peak = start + STUDY_ORBIT_DURATION_S * STUDY_WHOOSH_PEAK_RATIO
+  const end = start + STUDY_ORBIT_DURATION_S
+
+  const source = new AudioBufferSourceNode(ctx, { buffer: whooshBuffer })
+  const filter = new BiquadFilterNode(ctx, { type: 'bandpass', frequency: STUDY_WHOOSH_LOW_HZ, Q: STUDY_WHOOSH_Q })
+  const gain = new GainNode(ctx, { gain: SILENCE })
+
+  filter.frequency.setValueAtTime(STUDY_WHOOSH_LOW_HZ, start)
+  filter.frequency.exponentialRampToValueAtTime(STUDY_WHOOSH_PEAK_HZ, peak)
+  filter.frequency.exponentialRampToValueAtTime(STUDY_WHOOSH_LOW_HZ, end)
+
+  gain.gain.setValueAtTime(SILENCE, start)
+  gain.gain.exponentialRampToValueAtTime(STUDY_WHOOSH_VOLUME, peak)
+  gain.gain.exponentialRampToValueAtTime(SILENCE, end)
+
+  source.connect(filter).connect(gain).connect(output)
+  source.start(start)
+  source.stop(end)
 }
 
 function playClick(ctx: AudioContext, output: AudioNode, time: number, volume: number) {
@@ -163,4 +209,19 @@ export function playGreetingSound() {
   const start = ctx.currentTime
   playTone(ctx, master, start, POP_DURATION_S, POP_START_HZ, POP_END_HZ, POP_VOLUME)
   playTone(ctx, master, start + CHIRP_DELAY_S, CHIRP_DURATION_S, CHIRP_START_HZ, CHIRP_END_HZ, CHIRP_VOLUME)
+}
+
+export function playStudyOrbitSound(direction: 1 | -1 = 1) {
+  const ctx = getContext()
+  if (!ctx) return
+
+  const master = createMaster(ctx)
+  const start = ctx.currentTime
+  playWhoosh(ctx, master, start)
+
+  const notes = direction === 1 ? STUDY_CHIME_NOTES_HZ : [...STUDY_CHIME_NOTES_HZ].reverse()
+  notes.forEach((frequencyHz, index) => {
+    const delayS = STUDY_CHIME_FIRST_DELAY_S + index * STUDY_CHIME_GAP_S
+    playTone(ctx, master, start + delayS, STUDY_CHIME_DURATION_S, frequencyHz, frequencyHz, STUDY_CHIME_VOLUME)
+  })
 }

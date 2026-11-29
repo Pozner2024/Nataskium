@@ -18,7 +18,7 @@
 <script setup lang="ts">
 import type { Component } from 'vue'
 import { useSeoMeta } from '#imports'
-import { NatAtom, NatBrain, NatBulb, NatCards, NatGalaxy, NatGear, NatGeometry, NatLetters, NatMusic, NatSaturn, NatStudents, NatTeacher } from '@/shared'
+import { NatAtom, NatBrain, NatBulb, NatCards, NatGalaxy, NatGear, NatGeometry, NatLetters, NatMusic, NatSaturn, NatStudents, NatStudy, NatTeacher } from '@/shared'
 
 useSeoMeta({ robots: 'noindex, nofollow' })
 
@@ -41,6 +41,7 @@ const SCENES: PreviewScene[] = [
   { name: 'Мозг', component: NatBrain },
   { name: 'Учитель', component: NatTeacher },
   { name: 'Студенты', component: NatStudents },
+  { name: 'Обучение', component: NatStudy },
 ]
 </script>
 

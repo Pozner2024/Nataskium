@@ -1,14 +1,16 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import type { VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { NatBulb, NatCards, NatGear } from '@/shared'
-import { playBulbOffSound, playBulbOnSound, playGearSound, playGreetingSound } from '../lib/natSounds'
+import { NatBulb, NatCards, NatGear, NatStudy } from '@/shared'
+import { playBulbOffSound, playBulbOnSound, playGearSound, playGreetingSound, playStudyOrbitSound } from '../lib/natSounds'
 
 vi.mock('../lib/natSounds', () => ({
+  STUDY_ORBIT_DURATION_S: 1.65,
   playGearSound: vi.fn(),
   playBulbOnSound: vi.fn(),
   playBulbOffSound: vi.fn(),
   playGreetingSound: vi.fn(),
+  playStudyOrbitSound: vi.fn(),
 }))
 
 let wrapper: VueWrapper
@@ -73,6 +75,50 @@ describe('звуки сцен Ната', () => {
       expect(wrapper.find('.nat-robot').attributes('aria-pressed')).toBe('false')
       expect(playBulbOnSound).toHaveBeenCalledOnce()
       expect(playBulbOffSound).toHaveBeenCalledOnce()
+    })
+  })
+
+  describe('выпускник (NatStudy)', () => {
+    it('не играет звук без нажатия', async () => {
+      vi.stubGlobal('matchMedia', () => ({ matches: false }))
+      wrapper = await mountSuspended(NatStudy)
+
+      expect(playStudyOrbitSound).not.toHaveBeenCalled()
+    })
+
+    it('при prefers-reduced-motion: reduce не запускает орбиту и не играет звук', async () => {
+      wrapper = await mountSuspended(NatStudy)
+      await press()
+
+      expect(playStudyOrbitSound).not.toHaveBeenCalled()
+    })
+
+    it('при reduced-motion: false играет звук орбиты, игнорирует клик во время оборота и чередует направление после завершения', async () => {
+      vi.stubGlobal('matchMedia', () => ({ matches: false }))
+      const frameQueue: FrameRequestCallback[] = []
+      vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
+        frameQueue.push(cb)
+        return frameQueue.length
+      })
+
+      wrapper = await mountSuspended(NatStudy)
+      await press()
+
+      expect(playStudyOrbitSound).toHaveBeenCalledTimes(1)
+      expect(playStudyOrbitSound).toHaveBeenLastCalledWith(1)
+
+      await press()
+      expect(playStudyOrbitSound).toHaveBeenCalledTimes(1)
+
+      let now = performance.now()
+      for (let i = 0; i < 55; i++) {
+        now += 40
+        frameQueue.shift()?.(now)
+      }
+
+      await press()
+      expect(playStudyOrbitSound).toHaveBeenCalledTimes(2)
+      expect(playStudyOrbitSound).toHaveBeenLastCalledWith(-1)
     })
   })
 })

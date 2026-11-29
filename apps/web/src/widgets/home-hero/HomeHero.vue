@@ -13,7 +13,7 @@
     </h1>
 
     <div class="home-hero__nat">
-      <NatCards compact />
+      <NatStudy />
     </div>
 
     <ul class="home-hero__points">
@@ -56,7 +56,7 @@
 
 <script setup lang="ts">
 import { useI18n, useLocalePath } from '#imports'
-import { AppButton, NatCards, PcbGlow, TEACHER_PATHS } from '@/shared'
+import { AppButton, NatStudy, PcbGlow, TEACHER_PATHS } from '@/shared'
 
 const { t } = useI18n()
 const localePath = useLocalePath()

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 type NatSounds = typeof import('./natSounds')
 
-const SOUNDS: (keyof NatSounds)[] = ['playGearSound', 'playBulbOnSound', 'playBulbOffSound', 'playGreetingSound']
+const SOUNDS = ['playGearSound', 'playBulbOnSound', 'playBulbOffSound', 'playGreetingSound', 'playStudyOrbitSound'] as const
 const SAMPLE_RATE = 48000
 const CURRENT_TIME_S = 2
 
@@ -45,8 +45,11 @@ class FakeScheduledNode extends FakeNode {
 }
 
 class FakeOscillator extends FakeScheduledNode {
-  constructor() {
+  frequencyHz: number
+
+  constructor(_ctx?: unknown, options?: { frequency?: number }) {
     super()
+    this.frequencyHz = options?.frequency ?? 0
     oscillators.push(this)
   }
 }
@@ -165,6 +168,35 @@ describe('natSounds', () => {
       for (const oscillator of oscillators) {
         expect(oscillator.stopTime).toBeGreaterThan(oscillator.startTime ?? Infinity)
       }
+    })
+
+    describe('playStudyOrbitSound', () => {
+      it('останавливает буферный звук «вжуха» и играет 4 ноты по возрастанию при direction = 1', async () => {
+        const sounds = await loadSounds()
+
+        sounds.playStudyOrbitSound(1)
+
+        const whoosh = scheduledNodes[0]
+        expect(whoosh?.stopTime).toBeGreaterThan(whoosh?.startTime ?? Infinity)
+        expect(oscillators).toHaveLength(4)
+        const frequencies = oscillators.map(osc => osc.frequencyHz)
+        for (let i = 0; i < frequencies.length - 1; i++) {
+          expect(frequencies[i]).toBeLessThan(frequencies[i + 1]!)
+        }
+      })
+
+      it('инвертирует порядок нот при direction = -1', async () => {
+        const sounds = await loadSounds()
+
+        sounds.playStudyOrbitSound(1)
+        const forward = oscillators.map(osc => osc.frequencyHz)
+
+        oscillators = []
+        sounds.playStudyOrbitSound(-1)
+        const backward = oscillators.map(osc => osc.frequencyHz)
+
+        expect(backward).toEqual([...forward].reverse())
+      })
     })
   })
 })
