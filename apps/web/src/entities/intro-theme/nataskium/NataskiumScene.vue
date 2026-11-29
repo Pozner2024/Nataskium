@@ -188,6 +188,10 @@ function measure() {
 
 onMounted(() => {
   measure()
+  if (state !== 'assembled' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    void loadGsap().catch(() => {})
+    sound?.preload?.()
+  }
   if (typeof ResizeObserver === 'undefined' || !root.value) return
   resizeObserver = new ResizeObserver(measure)
   resizeObserver.observe(root.value)

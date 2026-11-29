@@ -67,7 +67,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, useId } from 'vue'
-import bodyImage from './images/body-front.png'
+import bodyImage from './images/body-front.webp'
 import { NO_GAZE, type Point } from './lib/gaze'
 
 const BLINK_MIN_DELAY_MS = 1800
@@ -89,7 +89,7 @@ const props = withDefaults(
     glowColor?: string
     bodyFilter?: string
   }>(),
-  { gaze: () => NO_GAZE, glowColor: '#4FA3FF' },
+  { gaze: () => NO_GAZE, eyeColor: undefined, glowColor: '#4FA3FF', bodyFilter: undefined },
 )
 
 const root = ref<SVGGElement | null>(null)

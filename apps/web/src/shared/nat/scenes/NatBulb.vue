@@ -1,5 +1,6 @@
 <template>
   <NatRobot
+    ref="robot"
     label="Нат-лампочка. Нажми, чтобы включить или выключить свет"
     follows-cursor
     manual-joy
@@ -7,7 +8,6 @@
     :eye-color="look.eyeColor"
     :glow-color="look.glowColor"
     :body-filter="look.bodyFilter"
-    ref="robot"
     @press="onPress"
   >
     <template #defs>

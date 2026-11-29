@@ -198,6 +198,47 @@ describe('PlayTimer: кольцо и reduced-motion', () => {
     await vi.advanceTimersByTimeAsync(SECOND)
     expect(dashOffset(wrapper)).toBeCloseTo(TURN_LENGTH)
   })
+
+  it('мобильная ширина (min-width: 768px = false): rAF не запускается, кольцо шагает раз в секунду', async () => {
+    stubReducedMotion(false, false)
+    const raf = vi.spyOn(window, 'requestAnimationFrame')
+    const { wrapper } = await mountLive({ mode: 'stopwatch' })
+    const start = dashOffset(wrapper)
+
+    await vi.advanceTimersByTimeAsync(500)
+    expect(raf).not.toHaveBeenCalled()
+    expect(dashOffset(wrapper)).toBe(start)
+
+    await vi.advanceTimersByTimeAsync(500)
+    expect(raf).not.toHaveBeenCalled()
+    expect(dashOffset(wrapper)).toBeLessThan(start)
+  })
+
+  it('скрытая вкладка останавливает rAF, при возвращении цикл возобновляется', async () => {
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(false)
+    const raf = vi.spyOn(window, 'requestAnimationFrame')
+    const cancel = vi.spyOn(window, 'cancelAnimationFrame')
+    const { wrapper } = await mountLive({ mode: 'stopwatch' })
+    expect(raf).toHaveBeenCalled()
+
+    hidden.mockReturnValue(true)
+    document.dispatchEvent(new Event('visibilitychange'))
+    await nextTick()
+    expect(cancel).toHaveBeenCalled()
+
+    const callsWhileHidden = raf.mock.calls.length
+    await vi.advanceTimersByTimeAsync(500)
+    expect(raf).toHaveBeenCalledTimes(callsWhileHidden)
+
+    hidden.mockReturnValue(false)
+    document.dispatchEvent(new Event('visibilitychange'))
+    await nextTick()
+    const before = dashOffset(wrapper)
+    await vi.advanceTimersByTimeAsync(100)
+
+    expect(raf.mock.calls.length).toBeGreaterThan(callsWhileHidden)
+    expect(dashOffset(wrapper)).toBeLessThan(before)
+  })
 })
 
 describe('PlayTimer: колонка проигрывателя', () => {

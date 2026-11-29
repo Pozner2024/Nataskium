@@ -2,11 +2,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { createNataskiumSound } from './sound'
 
+// 12 звуков темы, dot и correct используют один и тот же файл
+const UNIQUE_SOUNDS_COUNT = 11
+
 // Подмена Web Audio: проверяется, когда звук играет, а не сам звук
 function fakeAudio() {
   const started: number[] = []
   const stopped: number[] = []
   const gains: Array<{ gain: { value: number } }> = []
+  const decode = vi.fn(async () => ({}))
   let created = 0
   class FakeAudioContext {
     destination = {}
@@ -15,7 +19,7 @@ function fakeAudio() {
     }
     resume = vi.fn(async () => {})
     close = vi.fn(async () => {})
-    decodeAudioData = vi.fn(async () => ({}))
+    decodeAudioData = decode
     createGain() {
       const node = { gain: { value: 1 }, connect: (target: unknown) => target }
       gains.push(node)
@@ -32,16 +36,18 @@ function fakeAudio() {
       }
     }
   }
-  return { FakeAudioContext, started, stopped, gains, created: () => created }
+  return { FakeAudioContext, started, stopped, gains, decode, created: () => created }
 }
 
 describe('звуки темы Nataskium', () => {
   let audio: ReturnType<typeof fakeAudio>
+  let fetchMock: ReturnType<typeof vi.fn<(url: string) => Promise<{ ok: boolean; arrayBuffer: () => Promise<ArrayBuffer> }>>>
 
   beforeEach(() => {
     audio = fakeAudio()
+    fetchMock = vi.fn(async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(8) }))
     vi.stubGlobal('AudioContext', audio.FakeAudioContext)
-    vi.stubGlobal('fetch', vi.fn(async () => ({ arrayBuffer: async () => new ArrayBuffer(8) })))
+    vi.stubGlobal('fetch', fetchMock)
   })
 
   afterEach(() => vi.unstubAllGlobals())
@@ -87,6 +93,94 @@ describe('звуки темы Nataskium', () => {
     await flushPromises()
     sound.dispose()
     sound.play('frame')
+    expect(audio.started).toHaveLength(0)
+  })
+
+  it('preload() загружает уникальные аудио-URL без создания AudioContext и не дублирует запросы при повторе', async () => {
+    const sound = createNataskiumSound()
+
+    sound.preload?.()
+
+    expect(audio.created()).toBe(0)
+    const urls = fetchMock.mock.calls.map(([url]) => url)
+    expect(urls).toHaveLength(UNIQUE_SOUNDS_COUNT)
+    expect(new Set(urls).size).toBe(UNIQUE_SOUNDS_COUNT)
+
+    sound.preload?.()
+    await flushPromises()
+
+    expect(fetchMock).toHaveBeenCalledTimes(UNIQUE_SOUNDS_COUNT)
+    expect(audio.created()).toBe(0)
+  })
+
+  it('preload() → unlock() переиспользует кэшированные промисы без повторного fetch и проигрывает звук', async () => {
+    const sound = createNataskiumSound()
+
+    sound.preload?.()
+    await flushPromises()
+    expect(fetchMock).toHaveBeenCalledTimes(UNIQUE_SOUNDS_COUNT)
+
+    sound.unlock()
+    await flushPromises()
+
+    expect(fetchMock).toHaveBeenCalledTimes(UNIQUE_SOUNDS_COUNT)
+    expect(audio.decode).toHaveBeenCalledTimes(UNIQUE_SOUNDS_COUNT)
+    sound.play('head')
+    expect(audio.started).toHaveLength(1)
+  })
+
+  it('при сбое fetch (ok: false или reject) кэш для URL очищается и unlock() повторяет запрос', async () => {
+    fetchMock
+      .mockImplementationOnce(async () => ({ ok: false, arrayBuffer: async () => new ArrayBuffer(8) }))
+      .mockImplementationOnce(async () => Promise.reject(new Error('network')))
+
+    const sound = createNataskiumSound()
+    sound.preload?.()
+    await flushPromises()
+    expect(fetchMock).toHaveBeenCalledTimes(UNIQUE_SOUNDS_COUNT)
+
+    sound.unlock()
+    await flushPromises()
+
+    expect(fetchMock).toHaveBeenCalledTimes(UNIQUE_SOUNDS_COUNT + 2)
+    sound.play('head')
+    sound.play('antenna')
+    expect(audio.started).toHaveLength(2)
+  })
+
+  it('вызов dispose() во время незавершённого preload()/load() не проигрывает звук и не оставляет данных в кэше', async () => {
+    let resolveFetch!: (value: { ok: boolean; arrayBuffer: () => Promise<ArrayBuffer> }) => void
+    const pendingFetch = new Promise<{ ok: boolean; arrayBuffer: () => Promise<ArrayBuffer> }>((resolve) => {
+      resolveFetch = resolve
+    })
+    fetchMock.mockImplementation(() => pendingFetch)
+
+    const preloadingSound = createNataskiumSound()
+    preloadingSound.preload?.()
+    preloadingSound.unlock()
+    preloadingSound.dispose()
+    resolveFetch({ ok: true, arrayBuffer: async () => new ArrayBuffer(8) })
+    await flushPromises()
+
+    expect(audio.decode).not.toHaveBeenCalled()
+    preloadingSound.play('head')
+    expect(audio.started).toHaveLength(0)
+
+    fetchMock.mockImplementation(async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(8) }))
+    let resolveDecode!: (value: Record<string, never>) => void
+    const pendingDecode = new Promise<Record<string, never>>((resolve) => {
+      resolveDecode = resolve
+    })
+    audio.decode.mockImplementation(() => pendingDecode)
+
+    const decodingSound = createNataskiumSound()
+    decodingSound.unlock()
+    await flushPromises()
+    decodingSound.dispose()
+    resolveDecode({})
+    await flushPromises()
+
+    decodingSound.play('head')
     expect(audio.started).toHaveLength(0)
   })
 })

@@ -26,6 +26,7 @@ export type IntroSoundName = 'head' | 'antenna' | 'eye' | 'letter' | 'dot' | 'si
 export type GameSoundName = 'select' | 'correct' | 'wrong'
 
 export type IntroSound = {
+  preload?: () => void
   unlock: () => void
   play: (name: IntroSoundName) => void
   setMuted: (muted: boolean) => void

@@ -49,7 +49,7 @@ const props = withDefaults(
     glowColor?: string
     bodyFilter?: string
   }>(),
-  { viewBox: '0 0 520 520', joyDurationMs: HAPPY_DURATION_MS },
+  { viewBox: '0 0 520 520', joyDurationMs: HAPPY_DURATION_MS, eyeColor: undefined, glowColor: undefined, bodyFilter: undefined },
 )
 
 const emit = defineEmits<{

@@ -46,12 +46,47 @@ export function createNataskiumSound(): IntroSound {
   let enabled = true
   let muted = false
   const buffers = new Map<string, AudioBuffer>()
+  const rawBuffers = new Map<string, Promise<ArrayBuffer | null>>()
   const playing = new Set<AudioBufferSourceNode>()
+
+  function uniqueUrls(): string[] {
+    return [...new Set(Object.values(SOUNDS).map(sound => sound.url))]
+  }
+
+  async function download(url: string): Promise<ArrayBuffer | null> {
+    try {
+      const response = await fetch(url)
+      if (!response.ok) {
+        rawBuffers.delete(url)
+        return null
+      }
+      return await response.arrayBuffer()
+    } catch {
+      rawBuffers.delete(url)
+      return null
+    }
+  }
+
+  function fetchRaw(url: string): Promise<ArrayBuffer | null> {
+    const existing = rawBuffers.get(url)
+    if (existing) return existing
+    const pending = download(url)
+    rawBuffers.set(url, pending)
+    return pending
+  }
+
+  function preload(): void {
+    if (!enabled) return
+    for (const url of uniqueUrls()) void fetchRaw(url)
+  }
 
   async function load(url: string, audio: AudioContext): Promise<void> {
     try {
-      const response = await fetch(url)
-      buffers.set(url, await decodeAudio(audio, await response.arrayBuffer()))
+      const raw = await fetchRaw(url)
+      if (!raw || !enabled || context !== audio) return
+      const decoded = await decodeAudio(audio, raw.slice(0))
+      if (!enabled || context !== audio) return
+      buffers.set(url, decoded)
     } catch {
       // Звук не загрузился — интро идёт без него
     }
@@ -62,14 +97,13 @@ export function createNataskiumSound(): IntroSound {
       typeof AudioContext !== 'undefined'
         ? AudioContext
         : (globalThis as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
-    if (context || !AudioCtx) return
+    if (!enabled || context || !AudioCtx) return
     context = new AudioCtx()
     master = context.createGain()
     master.gain.value = muted ? 0 : 1
     master.connect(context.destination)
     void context.resume()
-    const urls = new Set(Object.values(SOUNDS).map(sound => sound.url))
-    for (const url of urls) void load(url, context)
+    for (const url of uniqueUrls()) void load(url, context)
   }
 
   function play(name: IntroSoundName): void {
@@ -107,9 +141,12 @@ export function createNataskiumSound(): IntroSound {
   function dispose(): void {
     stop()
     enabled = false
-    void context?.close()
+    rawBuffers.clear()
+    buffers.clear()
+    void context?.close().catch(() => {})
     context = null
+    master = null
   }
 
-  return { unlock, play, setMuted, stop, dispose }
+  return { preload, unlock, play, setMuted, stop, dispose }
 }
