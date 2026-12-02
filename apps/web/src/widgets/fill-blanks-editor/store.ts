@@ -18,7 +18,6 @@ import {
   unmarkBlankInText,
 } from './fillBlanksParser'
 
-export type EditorView = 'text' | 'settings'
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'notFound' | 'error'
 export type SaveStatus = 'idle' | 'saving' | 'saved' | 'invalid' | 'limitReached' | 'failed'
 
@@ -101,7 +100,6 @@ export const useFillBlanksEditorStore = defineStore('fill-blanks-editor', () => 
   const fillBlanks = ref<FillBlanksDraft>(createDraft())
   const id = ref<string | null>(null)
   const shareToken = ref<string | null>(null)
-  const view = ref<EditorView>('text')
   const loadStatus = ref<LoadStatus>('idle')
   const saveStatus = ref<SaveStatus>('idle')
   const fieldErrors = ref<Record<string, FieldError>>({})
@@ -212,6 +210,23 @@ export const useFillBlanksEditorStore = defineStore('fill-blanks-editor', () => 
     saveStatus.value = 'invalid'
   }
 
+  function validate(): boolean {
+    const parsedText = parseFillBlanksText(fillBlanks.value.text)
+    const candidate = toInputCandidate(fillBlanks.value, parsedText.segments, parsedText.blanks)
+    const schemaResult = fillBlanksInputSchema.safeParse(candidate)
+
+    if (parsedText.syntaxErrors.length > 0 || !schemaResult.success) {
+      const errors = schemaResult.success ? {} : issuesToFieldErrors(schemaResult.error.issues)
+      if (parsedText.syntaxErrors.length > 0) {
+        errors.text ??= { message: SYNTAX_ERROR_MESSAGES[parsedText.syntaxErrors[0]!.code] }
+      }
+      showFieldErrors(errors, parsedText.blanks)
+      return false
+    }
+    fieldErrors.value = {}
+    return true
+  }
+
   async function save(): Promise<boolean> {
     if (saveStatus.value === 'saving') return false
     const parsedText = parseFillBlanksText(fillBlanks.value.text)
@@ -266,7 +281,6 @@ export const useFillBlanksEditorStore = defineStore('fill-blanks-editor', () => 
     fillBlanks.value = createDraft()
     id.value = null
     shareToken.value = null
-    view.value = 'text'
     loadStatus.value = 'idle'
     saveStatus.value = 'idle'
     fieldErrors.value = {}
@@ -279,7 +293,6 @@ export const useFillBlanksEditorStore = defineStore('fill-blanks-editor', () => 
     fillBlanks,
     id,
     shareToken,
-    view,
     loadStatus,
     saveStatus,
     fieldErrors,
@@ -297,6 +310,7 @@ export const useFillBlanksEditorStore = defineStore('fill-blanks-editor', () => 
     errorOf,
     firstErrorIn,
     load,
+    validate,
     save,
     reset,
   }

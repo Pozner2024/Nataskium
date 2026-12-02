@@ -14,14 +14,7 @@
       <button class="true-false-editor__soft-button" type="button" @click="start">{{ t('teacher.trueFalseEditor.retry') }}</button>
     </div>
 
-    <template v-else-if="store.view === 'settings'">
-      <button class="true-false-editor__back" type="button" @click="store.view = 'items'">
-        {{ t('teacher.trueFalseEditor.backToItems') }}
-      </button>
-      <TrueFalseSettings />
-    </template>
-
-    <form v-else ref="form" class="true-false-editor__form" novalidate @submit.prevent="save()">
+    <form v-else ref="form" class="true-false-editor__form" novalidate @submit.prevent="save">
       <div role="status">
         <div v-if="isSavedNoticeShown" ref="savedNotice" class="true-false-editor__saved">
           <p class="true-false-editor__saved-title">{{ t('teacher.trueFalseEditor.saved') }}</p>
@@ -86,6 +79,17 @@
         {{ t('teacher.trueFalseEditor.maxReached', { max: MAX_TRUE_FALSE_ITEMS }) }}
       </p>
 
+      <section class="true-false-editor__settings-section" aria-labelledby="true-false-settings-heading">
+        <h2 id="true-false-settings-heading" class="true-false-editor__settings-title">{{ t('teacher.quizEditor.settings.title') }}</h2>
+        <ActivitySettings
+          ref="settings"
+          :settings="store.trueFalse"
+          :disabled="isSaving"
+          kind="truefalse"
+          @update="updateSettings"
+        />
+      </section>
+
       <p v-if="errorMessage" class="true-false-editor__error-text" role="alert">{{ errorMessage }}</p>
 
       <p v-if="store.isDirty && !isSaving" class="true-false-editor__unsaved">{{ t('teacher.trueFalseEditor.unsaved') }}</p>
@@ -93,9 +97,6 @@
       <div class="true-false-editor__actions">
         <button class="true-false-editor__save" type="submit" :disabled="isSaving">
           {{ isSaving ? t('teacher.trueFalseEditor.saving') : t('teacher.trueFalseEditor.save') }}
-        </button>
-        <button class="true-false-editor__settings" type="button" :disabled="isSaving" @click="openSettings">
-          {{ t('teacher.trueFalseEditor.settingsButton') }}
         </button>
       </div>
     </form>
@@ -117,9 +118,8 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, toRaw, useTemplate
 import { NuxtLink } from '#components'
 import { navigateTo, onBeforeRouteLeave, useI18n, useLocalePath } from '#imports'
 import { playUrl } from '@/entities/quiz'
-import { GroupSelect } from '@/features/activity-settings'
+import { ActivitySettings, GroupSelect, type ActivitySettingsValue } from '@/features/activity-settings'
 import { AppConfirmDialog, TEACHER_PATHS } from '@/shared'
-import TrueFalseSettings from './components/TrueFalseSettings.vue'
 import StatementCard from './components/StatementCard.vue'
 import { useTrueFalseEditorStore } from './store'
 import { issueText } from './trueFalseErrors'
@@ -134,6 +134,7 @@ const localePath = useLocalePath()
 const store = useTrueFalseEditorStore()
 const form = useTemplateRef<HTMLFormElement>('form')
 const savedNotice = useTemplateRef<HTMLElement>('savedNotice')
+const settings = useTemplateRef<{ validate: () => boolean }>('settings')
 
 const isSaving = computed(() => store.saveStatus === 'saving')
 const titleError = computed(() => fieldError('title'))
@@ -211,15 +212,24 @@ async function start(): Promise<void> {
   await store.load(props.trueFalseId)
 }
 
-// beforeNavigate — действие до перехода на адрес созданного задания: после него старая страница уже не живёт
-async function save(beforeNavigate?: () => void): Promise<boolean> {
+function updateSettings(patch: Partial<ActivitySettingsValue>): void {
+  Object.assign(store.trueFalse, patch)
+}
+
+async function save(): Promise<boolean> {
+  const isContentValid = store.validate()
+  const isSettingsValid = settings.value?.validate() ?? true
+  if (!isContentValid || !isSettingsValid) {
+    store.saveStatus = 'invalid'
+    await focusFirstError()
+    return false
+  }
   const isNew = store.id === null
   const isSaved = await store.save()
   if (!isSaved) {
     if (store.saveStatus === 'invalid') await focusFirstError()
     return false
   }
-  beforeNavigate?.()
   if (isNew && store.id !== null) {
     isHandingOver = true
     store.handoverId = store.id
@@ -232,12 +242,6 @@ async function save(beforeNavigate?: () => void): Promise<boolean> {
     }
   }
   return true
-}
-
-async function openSettings(): Promise<void> {
-  await save(() => {
-    store.view = 'settings'
-  })
 }
 
 // «Пройти задание»: учитель проходит своё задание так, как его увидят ученики (результаты не сохраняются)
@@ -419,14 +423,6 @@ onBeforeUnmount(() => {
 
 .true-false-editor__soft-button {
   @extend %soft-button;
-}
-
-.true-false-editor__back {
-  @extend %soft-button;
-
-  align-self: flex-start;
-  margin-left: -8px;
-  background: none;
 }
 
 .true-false-editor__form {
@@ -628,6 +624,22 @@ onBeforeUnmount(() => {
   }
 }
 
+.true-false-editor__settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 2px solid rgb(var(--rgb-blue) / 0.13);
+}
+
+.true-false-editor__settings-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
 .true-false-editor__error-text {
   @extend %error;
 
@@ -651,20 +663,6 @@ onBeforeUnmount(() => {
   margin-top: 20px;
 }
 
-.true-false-editor__settings {
-  @extend %pill-button;
-
-  background: var(--color-blue-dark);
-  box-shadow: 0 10px 24px rgb(var(--rgb-blue) / 0.35);
-  color: var(--color-white);
-
-  @media (hover: hover) {
-    &:hover:not(:disabled) {
-      box-shadow: 0 14px 28px rgb(var(--rgb-blue) / 0.45);
-    }
-  }
-}
-
 .true-false-editor__save {
   @extend %pill-button;
 
@@ -684,17 +682,14 @@ onBeforeUnmount(() => {
 
 @media (prefers-reduced-motion: reduce) {
   .true-false-editor__soft-button,
-  .true-false-editor__back,
   .true-false-editor__title-input,
   .true-false-editor__add,
-  .true-false-editor__settings,
   .true-false-editor__save,
   .true-false-editor__saved-copy,
   .true-false-editor__saved-link {
     transition: none;
   }
 
-  .true-false-editor__settings:active,
   .true-false-editor__save:active,
   .true-false-editor__saved-copy:active,
   .true-false-editor__saved-link:active {

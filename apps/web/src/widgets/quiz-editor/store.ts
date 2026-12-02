@@ -5,7 +5,6 @@ import { newQuestion, newQuiz, quizApi, type QuizInput, type QuizResponse, type 
 import { authorizedRequest } from '@/features/auth'
 import { ApiError } from '@/shared'
 
-export type EditorView = 'questions' | 'settings'
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'notFound' | 'error'
 export type SaveStatus = 'idle' | 'saving' | 'saved' | 'invalid' | 'tooLarge' | 'limitReached' | 'imageUnavailable' | 'failed'
 
@@ -74,7 +73,6 @@ export const useQuizEditorStore = defineStore('quiz-editor', () => {
   const id = ref<string | null>(null)
   const shareToken = ref<string | null>(null)
   const expandedIndex = ref<number | null>(0)
-  const view = ref<EditorView>('questions')
   const loadStatus = ref<LoadStatus>('idle')
   const saveStatus = ref<SaveStatus>('idle')
   const fieldErrors = ref<Record<string, string>>({})
@@ -213,6 +211,16 @@ export const useQuizEditorStore = defineStore('quiz-editor', () => {
     }
   }
 
+  function validate(): boolean {
+    const parsed = quizInputSchema.safeParse(quiz.value)
+    if (!parsed.success) {
+      showFieldErrors(issuesToFieldErrors(parsed.error.issues))
+      return false
+    }
+    fieldErrors.value = {}
+    return true
+  }
+
   // true — сохранено. Ошибки показываются у полей, expandedIndex переходит на первый неверный вопрос
   async function save(): Promise<boolean> {
     if (saveStatus.value === 'saving') return false
@@ -270,7 +278,6 @@ export const useQuizEditorStore = defineStore('quiz-editor', () => {
     id.value = null
     shareToken.value = null
     expandedIndex.value = 0
-    view.value = 'questions'
     loadStatus.value = 'idle'
     saveStatus.value = 'idle'
     fieldErrors.value = {}
@@ -286,7 +293,6 @@ export const useQuizEditorStore = defineStore('quiz-editor', () => {
     id,
     shareToken,
     expandedIndex,
-    view,
     loadStatus,
     saveStatus,
     fieldErrors,
@@ -305,6 +311,7 @@ export const useQuizEditorStore = defineStore('quiz-editor', () => {
     questionImageSource,
     optionImageSource,
     load,
+    validate,
     save,
     reset,
   }

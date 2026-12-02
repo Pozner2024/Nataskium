@@ -1,7 +1,5 @@
 <template>
-  <div ref="root" class="activity-settings">
-    <GroupSelect :model-value="settings.group" :disabled="disabled" @change="chooseGroup" />
-
+  <div class="activity-settings">
     <div class="activity-settings__row">
       <label class="activity-settings__switch-label" for="quiz-show-answers">
         {{ t('teacher.quizEditor.settings.showAnswers') }}
@@ -93,8 +91,8 @@
           :disabled="disabled"
           :aria-invalid="minutesError !== ''"
           :aria-describedby="minutesError ? `${timerHintId} quiz-time-limit-error` : timerHintId"
-          @input="minutesText = ($event.target as HTMLInputElement).value"
-          @change="commitMinutes"
+          @input="onMinutesInput(($event.target as HTMLInputElement).value)"
+          @change="validate"
         >
         <p v-if="minutesError" id="quiz-time-limit-error" class="activity-settings__error" role="alert">{{ minutesError }}</p>
       </div>
@@ -136,11 +134,10 @@ import {
   type IntroThemeKey,
   type QuizTimer,
 } from '@nataskium/shared/schemas'
-import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from '#imports'
 import { IntroThemePreview, findTheme } from '@/entities/intro-theme'
-import GroupSelect from './GroupSelect.vue'
-import type { ActivitySettingsValue, SaveActivitySettings } from './types'
+import type { ActivitySettingsValue } from './types'
 
 const SECONDS_PER_MINUTE = 60
 const MIN_TIME_LIMIT_MINUTES = MIN_TIME_LIMIT_SECONDS / SECONDS_PER_MINUTE
@@ -166,12 +163,15 @@ const props = withDefaults(
   defineProps<{
     settings: ActivitySettingsValue
     disabled: boolean
-    save: SaveActivitySettings
     // Подсказки зависят от типа: у викторины проверка после каждого ответа, у сопоставления — одна в конце
     kind?: ActivityKind
   }>(),
   { kind: 'quiz' },
 )
+
+const emit = defineEmits<{
+  update: [patch: Partial<ActivitySettingsValue>]
+}>()
 
 const { t } = useI18n()
 
@@ -190,88 +190,87 @@ const isGradingOpen = ref(props.settings.gradingScale !== null)
 const styles = INTRO_THEME_KEYS.map((key) => findTheme(key))
 const minutesText = ref('')
 const minutesError = ref('')
-const root = useTemplateRef<HTMLElement>('root')
 
-// При неудаче props могут остаться прежними, и Vue не перерисует поле, которое учитель уже изменил в DOM:
-// возвращаем поля к значениям из props сами, не полагаясь на родителя. Переключатель оценки ведёт isGradingOpen
-async function restoreFields(): Promise<void> {
-  await nextTick()
-  const element = root.value
-  if (!element) return
-  const showAnswers = element.querySelector<HTMLInputElement>('#quiz-show-answers')
-  if (showAnswers) showAnswers.checked = props.settings.showAnswers
-  const group = element.querySelector<HTMLSelectElement>('#quiz-group')
-  if (group) group.value = props.settings.group
-  for (const radio of element.querySelectorAll<HTMLInputElement>('input[name="quiz-scale"]')) {
-    radio.checked = radio.value === props.settings.gradingScale
-  }
-  for (const radio of element.querySelectorAll<HTMLInputElement>('input[name="quiz-timer"]')) {
-    radio.checked = radio.value === props.settings.timer.mode
-  }
-  for (const radio of element.querySelectorAll<HTMLInputElement>('input[name="quiz-style"]')) {
-    radio.checked = radio.value === props.settings.introTheme
-  }
-  const { timer } = props.settings
-  if (timer.mode === 'limit') minutesText.value = secondsToMinutes(timer.seconds)
+function formatMinutesError(error: 'range' | 'integer'): string {
+  return error === 'integer'
+    ? t('teacher.quizEditor.settings.timer.minutesInteger')
+    : t('teacher.quizEditor.settings.timer.minutesRange', { min: MIN_TIME_LIMIT_MINUTES, max: MAX_TIME_LIMIT_MINUTES })
 }
 
-async function saveOrRestore(patch: Partial<ActivitySettingsValue>): Promise<boolean> {
-  if (await props.save(patch)) return true
-  await restoreFields()
-  return false
+function setShowAnswers(event: Event): void {
+  emit('update', { showAnswers: (event.target as HTMLInputElement).checked })
 }
 
-async function setShowAnswers(event: Event): Promise<void> {
-  await saveOrRestore({ showAnswers: (event.target as HTMLInputElement).checked })
-}
-
-async function toggleGrading(event: Event): Promise<void> {
+function toggleGrading(event: Event): void {
   isGradingOpen.value = (event.target as HTMLInputElement).checked
-  if (isGradingOpen.value) return
-  if (await saveOrRestore({ gradingScale: null })) return
-  isGradingOpen.value = props.settings.gradingScale !== null
+  if (isGradingOpen.value || props.settings.gradingScale === null) return
+  emit('update', { gradingScale: null })
 }
 
-async function chooseGroup(slug: string): Promise<void> {
-  await saveOrRestore({ group: slug })
+function chooseScale(scale: GradingScaleType): void {
+  emit('update', { gradingScale: scale })
 }
 
-async function chooseScale(scale: GradingScaleType): Promise<void> {
-  await saveOrRestore({ gradingScale: scale })
-}
+watch(
+  () => props.settings.gradingScale,
+  (scale) => {
+    isGradingOpen.value = scale !== null
+  },
+)
 
 watch(
   () => props.settings.timer,
   (timer) => {
     minutesError.value = ''
-    if (timer.mode === 'limit') minutesText.value = secondsToMinutes(timer.seconds)
+    if (timer.mode !== 'limit') return
+    const parsed = minutesToSeconds(minutesText.value)
+    if (!('seconds' in parsed) || parsed.seconds !== timer.seconds) {
+      minutesText.value = secondsToMinutes(timer.seconds)
+    }
   },
   { immediate: true },
 )
 
-async function chooseTimerMode(mode: QuizTimer['mode']): Promise<void> {
+function chooseTimerMode(mode: QuizTimer['mode']): void {
   if (props.settings.timer.mode === mode) return
-  await saveOrRestore({ timer: mode === 'limit' ? { mode, seconds: DEFAULT_TIME_LIMIT_SECONDS } : { mode } })
+  emit('update', { timer: mode === 'limit' ? { mode, seconds: DEFAULT_TIME_LIMIT_SECONDS } : { mode } })
 }
 
-async function chooseStyle(introTheme: IntroThemeKey): Promise<void> {
+function chooseStyle(introTheme: IntroThemeKey): void {
   if (props.settings.introTheme === introTheme) return
-  await saveOrRestore({ introTheme })
+  emit('update', { introTheme })
 }
 
-async function commitMinutes(): Promise<void> {
-  const parsed = minutesToSeconds(minutesText.value)
+function onMinutesInput(value: string): void {
+  minutesText.value = value
+  const parsed = minutesToSeconds(value)
   if ('error' in parsed) {
-    minutesError.value =
-      parsed.error === 'integer'
-        ? t('teacher.quizEditor.settings.timer.minutesInteger')
-        : t('teacher.quizEditor.settings.timer.minutesRange', { min: MIN_TIME_LIMIT_MINUTES, max: MAX_TIME_LIMIT_MINUTES })
+    if (minutesError.value !== '') minutesError.value = formatMinutesError(parsed.error)
     return
   }
   minutesError.value = ''
   if (props.settings.timer.mode === 'limit' && props.settings.timer.seconds === parsed.seconds) return
-  await saveOrRestore({ timer: { mode: 'limit', seconds: parsed.seconds } })
+  emit('update', { timer: { mode: 'limit', seconds: parsed.seconds } })
 }
+
+function validate(): boolean {
+  if (props.settings.timer.mode !== 'limit') {
+    minutesError.value = ''
+    return true
+  }
+  const parsed = minutesToSeconds(minutesText.value)
+  if ('error' in parsed) {
+    minutesError.value = formatMinutesError(parsed.error)
+    return false
+  }
+  minutesError.value = ''
+  if (props.settings.timer.seconds !== parsed.seconds) {
+    emit('update', { timer: { mode: 'limit', seconds: parsed.seconds } })
+  }
+  return true
+}
+
+defineExpose({ validate })
 </script>
 
 <style scoped lang="scss">

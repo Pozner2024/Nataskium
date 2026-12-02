@@ -126,7 +126,7 @@ describe('Редактор викторины: загрузка', () => {
     expect(wrapper.find('.quiz-editor__back-link').attributes('href')).toBe('/teacher')
   })
 
-  it('«Настройки и ссылка» сохраняет и показывает ссылку ученика', async () => {
+  it('сохранение показывает плашку со ссылкой «Пройти задание», настройки видны прямо в форме', async () => {
     const quiz = saved({ title: 'Дроби', showAnswers: true, gradingScale: null, introTheme: 'nataskium-night' as const, group: 'other', timer: { mode: 'none' }, questions: [{ text: 'Q', imageId: null, options: [{ text: 'a', isCorrect: true, imageId: null }, { text: 'b', isCorrect: false, imageId: null }] }] })
     vi.spyOn(quizApi, 'get').mockResolvedValue(quiz)
     const update = vi.spyOn(quizApi, 'update').mockResolvedValue(quiz)
@@ -134,13 +134,13 @@ describe('Редактор викторины: загрузка', () => {
     mounted.push(wrapper)
     await flushPromises()
 
-    await wrapper.find('.quiz-editor__settings').trigger('click')
+    expect(wrapper.find('.activity-settings').exists()).toBe(true)
+
+    await wrapper.find('.quiz-editor__form').trigger('submit')
     await flushPromises()
 
     expect(update).toHaveBeenCalled()
-    const link = wrapper.find<HTMLInputElement>('.quiz-settings__link-input').element.value
-    expect(link).toBe(`${window.location.origin}/play/${SHARE_TOKEN}`)
-    expect(wrapper.find('.quiz-settings__preview').attributes('href')).toBe(`/play/${SHARE_TOKEN}`)
+    expect(wrapper.find('.quiz-editor__saved-try').attributes('href')).toBe(`/play/${SHARE_TOKEN}`)
   })
 })
 
@@ -155,7 +155,7 @@ const FETCHED = saved({
 })
 
 describe('Редактор викторины: состояние между заходами', () => {
-  it('переход после создания не сбрасывает store и не грузит заново: остаёмся на настройках', async () => {
+  it('переход после создания не сбрасывает store и не грузит заново', async () => {
     vi.spyOn(quizApi, 'create').mockImplementation(async (input) => saved(input))
     const get = vi.spyOn(quizApi, 'get')
     const wrapper = await mountNew()
@@ -163,9 +163,8 @@ describe('Редактор викторины: состояние между з�
     // Как в роутере: navigateTo завершается, когда новая страница уже показана
     let finishNavigation: () => void = () => undefined
     navigateToMock.mockReturnValue(new Promise<void>((resolve) => (finishNavigation = resolve)))
-    await wrapper.find('.quiz-editor__settings').trigger('click')
+    await wrapper.find('.quiz-editor__form').trigger('submit')
     await flushPromises()
-    expect(useQuizEditorStore().view).toBe('settings')
 
     const next = await mountSuspended(QuizEditorPage, { props: { quizId: ID } })
     mounted.push(next)
@@ -175,8 +174,8 @@ describe('Редактор викторины: состояние между з�
     await flushPromises()
 
     expect(get).not.toHaveBeenCalled()
-    expect(useQuizEditorStore().view).toBe('settings')
-    expect(next.find('.quiz-settings').exists()).toBe(true)
+    expect(useQuizEditorStore().id).toBe(ID)
+    expect(next.find('.activity-settings').exists()).toBe(true)
   })
 
   it('уход из редактора сбрасывает правки: повторный заход берёт данные с сервера', async () => {
@@ -249,22 +248,26 @@ describe('Редактор викторины: передача после со�
   })
 })
 
-describe('Редактор викторины: сбой сохранения переключателя', () => {
-  it('«Показывать ответы» возвращается к сохранённому значению', async () => {
+describe('Редактор викторины: встроенные настройки', () => {
+  it('переключение «Показывать ответы» помечает форму изменённой и сохраняется только по «Сохранить»', async () => {
     vi.spyOn(quizApi, 'get').mockResolvedValue(FETCHED)
-    const update = vi.spyOn(quizApi, 'update').mockResolvedValue(FETCHED)
+    const update = vi.spyOn(quizApi, 'update').mockImplementation(async (_id, input) => saved(input))
     const wrapper = await mountSuspended(QuizEditorPage, { props: { quizId: ID } })
     mounted.push(wrapper)
     await flushPromises()
-    await wrapper.find('.quiz-editor__settings').trigger('click')
-    await flushPromises()
 
-    update.mockRejectedValue(new ApiError(500))
     await wrapper.find<HTMLInputElement>('#quiz-show-answers').setValue(false)
     await flushPromises()
 
-    expect(useQuizEditorStore().quiz.showAnswers).toBe(true)
-    expect(wrapper.find<HTMLInputElement>('#quiz-show-answers').element.checked).toBe(true)
+    expect(useQuizEditorStore().quiz.showAnswers).toBe(false)
+    expect(useQuizEditorStore().isDirty).toBe(true)
+    expect(update).not.toHaveBeenCalled()
+
+    await wrapper.find('.quiz-editor__form').trigger('submit')
+    await flushPromises()
+
+    expect(update).toHaveBeenCalledWith(ID, expect.objectContaining({ showAnswers: false }), 'access-1')
+    expect(useQuizEditorStore().isDirty).toBe(false)
   })
 })
 
@@ -281,16 +284,13 @@ describe('Редактор викторины: таймер в настройк�
     })
   }
 
-  async function openSettings(timer: Parameters<typeof saved>[0]['timer']) {
+  async function mountLoaded(timer: Parameters<typeof saved>[0]['timer'], attachTo?: HTMLElement) {
     const quiz = withTimer(timer)
     vi.spyOn(quizApi, 'get').mockResolvedValue(quiz)
     const update = vi.spyOn(quizApi, 'update').mockImplementation(async (_id, input) => saved(input))
-    const wrapper = await mountSuspended(QuizEditorPage, { props: { quizId: ID } })
+    const wrapper = await mountSuspended(QuizEditorPage, { props: { quizId: ID }, attachTo })
     mounted.push(wrapper)
     await flushPromises()
-    await wrapper.find('.quiz-editor__settings').trigger('click')
-    await flushPromises()
-    update.mockClear()
     return { wrapper, update }
   }
 
@@ -309,104 +309,122 @@ describe('Редактор викторины: таймер в настройк�
     await flushPromises()
   }
 
+  async function submit(wrapper: Awaited<ReturnType<typeof mountNew>>) {
+    await wrapper.find('.quiz-editor__form').trigger('submit')
+    await flushPromises()
+  }
+
   it('три режима в группе, выбран сохранённый, поле минут скрыто', async () => {
-    const { wrapper } = await openSettings({ mode: 'none' })
+    const { wrapper } = await mountLoaded({ mode: 'none' })
     expect(wrapper.findAll('input[name="quiz-timer"]')).toHaveLength(3)
     expect(modeInput(wrapper, NONE).element.checked).toBe(true)
     expect(minutesInput(wrapper).exists()).toBe(false)
   })
 
-  it('«Секундомер» сохраняет { mode: "stopwatch" }, поле минут не появляется', async () => {
-    const { wrapper, update } = await openSettings({ mode: 'none' })
+  it('«Секундомер» обновляет store, помечает isDirty и сохраняется по «Сохранить»', async () => {
+    const { wrapper, update } = await mountLoaded({ mode: 'none' })
     await modeInput(wrapper, STOPWATCH).setValue(true)
     await flushPromises()
-    expect(update).toHaveBeenCalledWith(ID, expect.objectContaining({ timer: { mode: 'stopwatch' } }), 'access-1')
+    expect(update).not.toHaveBeenCalled()
+    expect(useQuizEditorStore().isDirty).toBe(true)
     expect(minutesInput(wrapper).exists()).toBe(false)
+
+    await submit(wrapper)
+    expect(update).toHaveBeenCalledWith(ID, expect.objectContaining({ timer: { mode: 'stopwatch' } }), 'access-1')
   })
 
-  it('«Лимит» сохраняет 600 с по умолчанию и показывает поле с 10 минутами', async () => {
-    const { wrapper, update } = await openSettings({ mode: 'none' })
+  it('«Лимит» ставит 600 с по умолчанию, показывает поле с 10 минутами и сохраняется по «Сохранить»', async () => {
+    const { wrapper, update } = await mountLoaded({ mode: 'none' })
     await modeInput(wrapper, LIMIT).setValue(true)
     await flushPromises()
-    expect(update).toHaveBeenCalledWith(ID, expect.objectContaining({ timer: { mode: 'limit', seconds: 600 } }), 'access-1')
+    expect(update).not.toHaveBeenCalled()
     expect(minutesInput(wrapper).element.value).toBe('10')
+
+    await submit(wrapper)
+    expect(update).toHaveBeenCalledWith(ID, expect.objectContaining({ timer: { mode: 'limit', seconds: 600 } }), 'access-1')
   })
 
-  it('возврат на «Без таймера» сохраняет { mode: "none" } без seconds и прячет поле', async () => {
-    const { wrapper, update } = await openSettings({ mode: 'limit', seconds: 600 })
+  it('возврат на «Без таймера» прячет поле и сохраняет { mode: "none" } без seconds', async () => {
+    const { wrapper, update } = await mountLoaded({ mode: 'limit', seconds: 600 })
     await modeInput(wrapper, NONE).setValue(true)
     await flushPromises()
-    expect(update).toHaveBeenCalledWith(ID, expect.objectContaining({ timer: { mode: 'none' } }), 'access-1')
+    expect(update).not.toHaveBeenCalled()
     expect(minutesInput(wrapper).exists()).toBe(false)
+
+    await submit(wrapper)
+    expect(update).toHaveBeenCalledWith(ID, expect.objectContaining({ timer: { mode: 'none' } }), 'access-1')
   })
 
   it('загруженный лимит 900 с показан как «15» минут', async () => {
-    const { wrapper } = await openSettings({ mode: 'limit', seconds: 900 })
+    const { wrapper } = await mountLoaded({ mode: 'limit', seconds: 900 })
     expect(modeInput(wrapper, LIMIT).element.checked).toBe(true)
     expect(minutesInput(wrapper).element.value).toBe('15')
   })
 
-  it.each([['0'], ['181'], [''], ['5.5']])('значение «%s» не сохраняется и показывает ошибку', async (text) => {
-    const { wrapper, update } = await openSettings({ mode: 'limit', seconds: 900 })
+  it.each([['0'], ['181'], [''], ['5.5']])('значение «%s» блокирует «Сохранить», показывает ошибку и переводит фокус', async (text) => {
+    const { wrapper, update } = await mountLoaded({ mode: 'limit', seconds: 900 }, document.body)
     await typeMinutes(wrapper, text)
+    await submit(wrapper)
+
     expect(update).not.toHaveBeenCalled()
     expect(wrapper.find('#quiz-time-limit-error').attributes('role')).toBe('alert')
     expect(wrapper.find('#quiz-time-limit-error').text()).not.toBe('')
     expect(minutesInput(wrapper).attributes('aria-invalid')).toBe('true')
     expect(minutesInput(wrapper).attributes('aria-describedby')).toContain('quiz-time-limit-error')
+    expect(document.activeElement?.id).toBe('quiz-time-limit')
     expect(useQuizEditorStore().quiz.timer).toEqual({ mode: 'limit', seconds: 900 })
   })
 
   it('дробное значение — ошибка про целое число, выход за границы — про диапазон', async () => {
-    const { wrapper } = await openSettings({ mode: 'limit', seconds: 900 })
+    const { wrapper } = await mountLoaded({ mode: 'limit', seconds: 900 })
     await typeMinutes(wrapper, '5.5')
     expect(wrapper.find('#quiz-time-limit-error').text()).toBe('Введите целое число минут')
     await typeMinutes(wrapper, '181')
     expect(wrapper.find('#quiz-time-limit-error').text()).toBe('Введите число от 1 до 180')
   })
 
-  it('корректное значение по change сохраняется как минуты × 60, ошибка пропадает', async () => {
-    const { wrapper, update } = await openSettings({ mode: 'limit', seconds: 900 })
+  it('корректное значение обновляет минуты × 60, убирает ошибку и сохраняется по «Сохранить»', async () => {
+    const { wrapper, update } = await mountLoaded({ mode: 'limit', seconds: 900 })
     await typeMinutes(wrapper, '0')
     expect(wrapper.find('#quiz-time-limit-error').exists()).toBe(true)
 
     await typeMinutes(wrapper, '20')
-    expect(update).toHaveBeenCalledTimes(1)
-    expect(update).toHaveBeenCalledWith(ID, expect.objectContaining({ timer: { mode: 'limit', seconds: 1200 } }), 'access-1')
+    expect(update).not.toHaveBeenCalled()
     expect(wrapper.find('#quiz-time-limit-error').exists()).toBe(false)
     expect(minutesInput(wrapper).attributes('aria-invalid')).toBe('false')
+
+    await submit(wrapper)
+    expect(update).toHaveBeenCalledTimes(1)
+    expect(update).toHaveBeenCalledWith(ID, expect.objectContaining({ timer: { mode: 'limit', seconds: 1200 } }), 'access-1')
   })
 
   it('границы 1 и 180 минут допустимы', async () => {
-    const { wrapper, update } = await openSettings({ mode: 'limit', seconds: 900 })
+    const { wrapper, update } = await mountLoaded({ mode: 'limit', seconds: 900 })
     await typeMinutes(wrapper, '1')
+    await submit(wrapper)
     await typeMinutes(wrapper, '180')
+    await submit(wrapper)
     expect(update).toHaveBeenNthCalledWith(1, ID, expect.objectContaining({ timer: { mode: 'limit', seconds: 60 } }), 'access-1')
     expect(update).toHaveBeenNthCalledWith(2, ID, expect.objectContaining({ timer: { mode: 'limit', seconds: 10800 } }), 'access-1')
   })
 
-  it('то же значение не вызывает повторное сохранение', async () => {
-    const { wrapper, update } = await openSettings({ mode: 'limit', seconds: 900 })
-    await typeMinutes(wrapper, '15')
+  it('совместная валидация: показывает ошибки контента и минут вместе, а после исправления контента снимает старые fieldErrors и фокусирует минуты', async () => {
+    const { wrapper, update } = await mountLoaded({ mode: 'limit', seconds: 900 }, document.body)
+    await wrapper.find('.quiz-editor__title-input').setValue('')
+    await typeMinutes(wrapper, '0')
+
+    await submit(wrapper)
     expect(update).not.toHaveBeenCalled()
-  })
+    expect(wrapper.find('.quiz-editor__field-error').exists()).toBe(true)
+    expect(wrapper.find('#quiz-time-limit-error').exists()).toBe(true)
+    expect(document.activeElement?.id).toBe('quiz-title')
 
-  it('неудачное сохранение режима откатывает выбор', async () => {
-    const { wrapper, update } = await openSettings({ mode: 'none' })
-    update.mockRejectedValue(new ApiError(500))
-    await modeInput(wrapper, LIMIT).setValue(true)
-    await flushPromises()
-    expect(useQuizEditorStore().quiz.timer).toEqual({ mode: 'none' })
-    expect(modeInput(wrapper, NONE).element.checked).toBe(true)
-    expect(minutesInput(wrapper).exists()).toBe(false)
-  })
-
-  it('неудачное сохранение минут возвращает прежнее значение в поле', async () => {
-    const { wrapper, update } = await openSettings({ mode: 'limit', seconds: 900 })
-    update.mockRejectedValue(new ApiError(500))
-    await typeMinutes(wrapper, '20')
-    expect(useQuizEditorStore().quiz.timer).toEqual({ mode: 'limit', seconds: 900 })
-    expect(minutesInput(wrapper).element.value).toBe('15')
+    await wrapper.find('.quiz-editor__title-input').setValue('Дроби')
+    await submit(wrapper)
+    expect(update).not.toHaveBeenCalled()
+    expect(useQuizEditorStore().fieldErrors).toEqual({})
+    expect(wrapper.find('#quiz-time-limit-error').exists()).toBe(true)
+    expect(document.activeElement?.id).toBe('quiz-time-limit')
   })
 
   it('toQuizInput переносит timer: загрузка с сервера кладёт его в форму и в отправляемые данные', async () => {

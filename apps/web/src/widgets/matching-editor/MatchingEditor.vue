@@ -14,14 +14,7 @@
       <button class="matching-editor__soft-button" type="button" @click="start">{{ t('teacher.matchingEditor.retry') }}</button>
     </div>
 
-    <template v-else-if="store.view === 'settings'">
-      <button class="matching-editor__back" type="button" @click="store.view = 'pairs'">
-        {{ t('teacher.matchingEditor.backToPairs') }}
-      </button>
-      <MatchingSettings />
-    </template>
-
-    <form v-else ref="form" class="matching-editor__form" novalidate @submit.prevent="save()">
+    <form v-else ref="form" class="matching-editor__form" novalidate @submit.prevent="save">
       <div role="status">
         <div v-if="isSavedNoticeShown" ref="savedNotice" class="matching-editor__saved">
           <p class="matching-editor__saved-title">{{ t('teacher.matchingEditor.saved') }}</p>
@@ -92,6 +85,17 @@
         {{ t('teacher.matchingEditor.maxReached', { max: MAX_MATCHING_PAIRS }) }}
       </p>
 
+      <section class="matching-editor__settings-section" aria-labelledby="matching-settings-heading">
+        <h2 id="matching-settings-heading" class="matching-editor__settings-title">{{ t('teacher.quizEditor.settings.title') }}</h2>
+        <ActivitySettings
+          ref="settings"
+          :settings="store.matching"
+          :disabled="isSaving"
+          kind="matching"
+          @update="updateSettings"
+        />
+      </section>
+
       <p v-if="errorMessage" class="matching-editor__error-text" role="alert">{{ errorMessage }}</p>
 
       <p v-if="store.isDirty && !isSaving" class="matching-editor__unsaved">{{ t('teacher.matchingEditor.unsaved') }}</p>
@@ -99,9 +103,6 @@
       <div class="matching-editor__actions">
         <button class="matching-editor__save" type="submit" :disabled="isSaving">
           {{ isSaving ? t('teacher.matchingEditor.saving') : t('teacher.matchingEditor.save') }}
-        </button>
-        <button class="matching-editor__settings" type="button" :disabled="isSaving" @click="openSettings">
-          {{ t('teacher.matchingEditor.settingsButton') }}
         </button>
       </div>
     </form>
@@ -123,9 +124,8 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, toRaw, useTemplate
 import { NuxtLink } from '#components'
 import { navigateTo, onBeforeRouteLeave, useI18n, useLocalePath } from '#imports'
 import { playUrl } from '@/entities/quiz'
-import { GroupSelect } from '@/features/activity-settings'
+import { ActivitySettings, GroupSelect, type ActivitySettingsValue } from '@/features/activity-settings'
 import { AppConfirmDialog, TEACHER_PATHS } from '@/shared'
-import MatchingSettings from './components/MatchingSettings.vue'
 import PairCard from './components/PairCard.vue'
 import { issueText } from './matchingErrors'
 import { useMatchingEditorStore } from './store'
@@ -140,6 +140,7 @@ const localePath = useLocalePath()
 const store = useMatchingEditorStore()
 const form = useTemplateRef<HTMLFormElement>('form')
 const savedNotice = useTemplateRef<HTMLElement>('savedNotice')
+const settings = useTemplateRef<{ validate: () => boolean }>('settings')
 
 const isSaving = computed(() => store.saveStatus === 'saving')
 const titleError = computed(() => fieldError('title'))
@@ -217,15 +218,24 @@ async function start(): Promise<void> {
   await store.load(props.matchingId)
 }
 
-// beforeNavigate — действие до перехода на адрес созданного задания: после него старая страница уже не живёт
-async function save(beforeNavigate?: () => void): Promise<boolean> {
+function updateSettings(patch: Partial<ActivitySettingsValue>): void {
+  Object.assign(store.matching, patch)
+}
+
+async function save(): Promise<boolean> {
+  const isContentValid = store.validate()
+  const isSettingsValid = settings.value?.validate() ?? true
+  if (!isContentValid || !isSettingsValid) {
+    store.saveStatus = 'invalid'
+    await focusFirstError()
+    return false
+  }
   const isNew = store.id === null
   const isSaved = await store.save()
   if (!isSaved) {
     if (store.saveStatus === 'invalid') await focusFirstError()
     return false
   }
-  beforeNavigate?.()
   if (isNew && store.id !== null) {
     isHandingOver = true
     store.handoverId = store.id
@@ -238,12 +248,6 @@ async function save(beforeNavigate?: () => void): Promise<boolean> {
     }
   }
   return true
-}
-
-async function openSettings(): Promise<void> {
-  await save(() => {
-    store.view = 'settings'
-  })
 }
 
 // «Пройти задание»: учитель проходит своё задание так, как его увидят ученики (результаты не сохраняются)
@@ -425,14 +429,6 @@ onBeforeUnmount(() => {
 
 .matching-editor__soft-button {
   @extend %soft-button;
-}
-
-.matching-editor__back {
-  @extend %soft-button;
-
-  align-self: flex-start;
-  margin-left: -8px;
-  background: none;
 }
 
 .matching-editor__form {
@@ -634,6 +630,22 @@ onBeforeUnmount(() => {
   }
 }
 
+.matching-editor__settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 2px solid rgb(var(--rgb-blue) / 0.13);
+}
+
+.matching-editor__settings-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
 .matching-editor__error-text {
   @extend %error;
 
@@ -657,20 +669,6 @@ onBeforeUnmount(() => {
   margin-top: 20px;
 }
 
-.matching-editor__settings {
-  @extend %pill-button;
-
-  background: var(--color-blue-dark);
-  box-shadow: 0 10px 24px rgb(var(--rgb-blue) / 0.35);
-  color: var(--color-white);
-
-  @media (hover: hover) {
-    &:hover:not(:disabled) {
-      box-shadow: 0 14px 28px rgb(var(--rgb-blue) / 0.45);
-    }
-  }
-}
-
 .matching-editor__save {
   @extend %pill-button;
 
@@ -690,17 +688,14 @@ onBeforeUnmount(() => {
 
 @media (prefers-reduced-motion: reduce) {
   .matching-editor__soft-button,
-  .matching-editor__back,
   .matching-editor__title-input,
   .matching-editor__add,
-  .matching-editor__settings,
   .matching-editor__save,
   .matching-editor__saved-copy,
   .matching-editor__saved-link {
     transition: none;
   }
 
-  .matching-editor__settings:active,
   .matching-editor__save:active,
   .matching-editor__saved-copy:active,
   .matching-editor__saved-link:active {

@@ -234,25 +234,58 @@ describe('Редактор сопоставления: несохранённы�
   })
 })
 
-describe('Редактор сопоставления: откат настроек', () => {
-  it('неудачное сохранение переключателя «показывать ответы» возвращает прежнее значение в store', async () => {
-    vi.spyOn(matchingApi, 'create').mockImplementation(async (input) => saved(input))
+describe('Редактор сопоставления: встроенные настройки', () => {
+  it('изменение настройки помечает форму как изменённую и сохраняется только по «Сохранить»', async () => {
+    const create = vi.spyOn(matchingApi, 'create').mockImplementation(async (input) => saved(input))
+    const update = vi.spyOn(matchingApi, 'update').mockImplementation(async (_id, input) => saved(input))
     const wrapper = await mountEditor()
     fillTitleAndGroup()
     setPairs(VALID_PAIRS)
     await flushPromises()
-    // Первое сохранение создаёт задание и открывает настройки; дальше настройки идут через update
-    await wrapper.find('.matching-editor__settings').trigger('click')
-    await flushPromises()
+    await submit(wrapper)
+    expect(create).toHaveBeenCalledTimes(1)
+
     const store = useMatchingEditorStore()
-    expect(store.view).toBe('settings')
-    vi.spyOn(matchingApi, 'update').mockRejectedValue(new ApiError(500))
+    expect(store.isDirty).toBe(false)
 
     const checkbox = wrapper.find<HTMLInputElement>('#quiz-show-answers')
     await checkbox.setValue(false)
     await flushPromises()
 
-    expect(store.matching.showAnswers).toBe(true)
-    expect(checkbox.element.checked).toBe(true)
+    expect(store.matching.showAnswers).toBe(false)
+    expect(store.isDirty).toBe(true)
+    expect(update).not.toHaveBeenCalled()
+
+    await submit(wrapper)
+
+    expect(update).toHaveBeenCalledWith(ID, expect.objectContaining({ showAnswers: false }), 'access-1')
+    expect(store.isDirty).toBe(false)
+  })
+
+  it('невалидные минуты блокируют «Сохранить», очищают старые ошибки пар и переводят фокус на #quiz-time-limit', async () => {
+    const create = vi.spyOn(matchingApi, 'create')
+    const wrapper = await mountSuspended(MatchingEditor, { props: {}, attachTo: document.body })
+    mounted.push(wrapper)
+    await flushPromises()
+    fillTitleAndGroup()
+    setPairs([{ term: '', definition: 'Деление клетки' }, VALID_PAIRS[1]!])
+    await flushPromises()
+
+    await submit(wrapper)
+    expect(wrapper.find('#pair-0-term-error').exists()).toBe(true)
+
+    setPairs(VALID_PAIRS)
+    useMatchingEditorStore().matching.timer = { mode: 'limit', seconds: 600 }
+    await flushPromises()
+    const minutes = wrapper.find<HTMLInputElement>('#quiz-time-limit')
+    minutes.element.value = '0'
+    await minutes.trigger('input')
+    await flushPromises()
+
+    await submit(wrapper)
+    expect(create).not.toHaveBeenCalled()
+    expect(useMatchingEditorStore().fieldErrors).toEqual({})
+    expect(wrapper.find('#quiz-time-limit-error').exists()).toBe(true)
+    expect(document.activeElement?.id).toBe('quiz-time-limit')
   })
 })

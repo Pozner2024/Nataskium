@@ -5,7 +5,6 @@ import { matchingApi, newMatching, newPair, type MatchingInput, type MatchingRes
 import { authorizedRequest } from '@/features/auth'
 import { ApiError } from '@/shared'
 
-export type EditorView = 'pairs' | 'settings'
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'notFound' | 'error'
 export type SaveStatus = 'idle' | 'saving' | 'saved' | 'invalid' | 'limitReached' | 'failed'
 export type PairField = 'term' | 'definition'
@@ -78,7 +77,6 @@ export const useMatchingEditorStore = defineStore('matching-editor', () => {
   const matching = ref<MatchingInput>(newMatching())
   const id = ref<string | null>(null)
   const shareToken = ref<string | null>(null)
-  const view = ref<EditorView>('pairs')
   const loadStatus = ref<LoadStatus>('idle')
   const saveStatus = ref<SaveStatus>('idle')
   const fieldErrors = ref<Record<string, FieldError>>({})
@@ -139,6 +137,16 @@ export const useMatchingEditorStore = defineStore('matching-editor', () => {
     }
   }
 
+  function validate(): boolean {
+    const parsed = matchingInputSchema.safeParse(matching.value)
+    if (!parsed.success) {
+      showFieldErrors(issuesToFieldErrors(parsed.error.issues))
+      return false
+    }
+    fieldErrors.value = {}
+    return true
+  }
+
   // true — сохранено. Ошибки показываются у полей
   async function save(): Promise<boolean> {
     if (saveStatus.value === 'saving') return false
@@ -189,7 +197,6 @@ export const useMatchingEditorStore = defineStore('matching-editor', () => {
     matching.value = newMatching()
     id.value = null
     shareToken.value = null
-    view.value = 'pairs'
     loadStatus.value = 'idle'
     saveStatus.value = 'idle'
     fieldErrors.value = {}
@@ -202,7 +209,6 @@ export const useMatchingEditorStore = defineStore('matching-editor', () => {
     matching,
     id,
     shareToken,
-    view,
     loadStatus,
     saveStatus,
     fieldErrors,
@@ -215,6 +221,7 @@ export const useMatchingEditorStore = defineStore('matching-editor', () => {
     removePair,
     errorOf,
     load,
+    validate,
     save,
     reset,
   }

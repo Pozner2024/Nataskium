@@ -5,7 +5,6 @@ import { newItem, newTrueFalse, trueFalseApi, type TrueFalseDraft, type TrueFals
 import { authorizedRequest } from '@/features/auth'
 import { ApiError } from '@/shared'
 
-export type EditorView = 'items' | 'settings'
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'notFound' | 'error'
 export type SaveStatus = 'idle' | 'saving' | 'saved' | 'invalid' | 'limitReached' | 'failed'
 
@@ -86,7 +85,6 @@ export const useTrueFalseEditorStore = defineStore('true-false-editor', () => {
   const trueFalse = ref<TrueFalseDraft>(newTrueFalse())
   const id = ref<string | null>(null)
   const shareToken = ref<string | null>(null)
-  const view = ref<EditorView>('items')
   const loadStatus = ref<LoadStatus>('idle')
   const saveStatus = ref<SaveStatus>('idle')
   const fieldErrors = ref<Record<string, FieldError>>({})
@@ -159,6 +157,18 @@ export const useTrueFalseEditorStore = defineStore('true-false-editor', () => {
     }
   }
 
+  function validate(): boolean {
+    const parsed = trueFalseInputSchema.safeParse(trueFalse.value)
+    const missingAnswers = missingAnswerErrors(trueFalse.value.items)
+    if (!parsed.success || Object.keys(missingAnswers).length > 0) {
+      const issues = parsed.success ? {} : issuesToFieldErrors(parsed.error.issues)
+      showFieldErrors({ ...issues, ...missingAnswers })
+      return false
+    }
+    fieldErrors.value = {}
+    return true
+  }
+
   // true — сохранено. Ошибки показываются у полей
   async function save(): Promise<boolean> {
     if (saveStatus.value === 'saving') return false
@@ -211,7 +221,6 @@ export const useTrueFalseEditorStore = defineStore('true-false-editor', () => {
     trueFalse.value = newTrueFalse()
     id.value = null
     shareToken.value = null
-    view.value = 'items'
     loadStatus.value = 'idle'
     saveStatus.value = 'idle'
     fieldErrors.value = {}
@@ -225,7 +234,6 @@ export const useTrueFalseEditorStore = defineStore('true-false-editor', () => {
     items,
     id,
     shareToken,
-    view,
     loadStatus,
     saveStatus,
     fieldErrors,
@@ -239,6 +247,7 @@ export const useTrueFalseEditorStore = defineStore('true-false-editor', () => {
     setAnswer,
     errorOf,
     load,
+    validate,
     save,
     reset,
   }

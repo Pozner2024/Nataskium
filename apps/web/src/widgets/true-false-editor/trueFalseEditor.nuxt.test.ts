@@ -294,23 +294,49 @@ describe('Редактор «да/нет»: сохранение и загруз
     expect(wrapper.find('.true-false-editor__unsaved').exists()).toBe(true)
   })
 
-  it('неудачное сохранение переключателя «показывать ответы» возвращает прежнее значение', async () => {
-    vi.spyOn(trueFalseApi, 'create').mockImplementation(async (input) => saved(input))
+  it('изменение настройки в форме помечает её изменённой и сохраняется по «Сохранить»', async () => {
+    const create = vi.spyOn(trueFalseApi, 'create').mockImplementation(async (input) => saved(input))
+    const update = vi.spyOn(trueFalseApi, 'update').mockImplementation(async (_id, input) => saved(input))
     const wrapper = await mountEditor()
     fillTitleAndGroup()
     setItems(VALID_ITEMS)
     await flushPromises()
-    await wrapper.find('.true-false-editor__settings').trigger('click')
-    await flushPromises()
+
+    await submit(wrapper)
+    expect(create).toHaveBeenCalledTimes(1)
     const store = useTrueFalseEditorStore()
-    expect(store.view).toBe('settings')
-    vi.spyOn(trueFalseApi, 'update').mockRejectedValue(new ApiError(500))
+    expect(store.isDirty).toBe(false)
 
     const checkbox = wrapper.find<HTMLInputElement>('#quiz-show-answers')
     await checkbox.setValue(false)
     await flushPromises()
 
-    expect(store.trueFalse.showAnswers).toBe(true)
-    expect(checkbox.element.checked).toBe(true)
+    expect(store.trueFalse.showAnswers).toBe(false)
+    expect(store.isDirty).toBe(true)
+    expect(update).not.toHaveBeenCalled()
+
+    await submit(wrapper)
+
+    expect(update).toHaveBeenCalledWith(ID, expect.objectContaining({ showAnswers: false }), 'access-1')
+    expect(store.isDirty).toBe(false)
+  })
+
+  it('невалидные минуты блокируют «Сохранить» и переводят фокус на #quiz-time-limit', async () => {
+    const create = vi.spyOn(trueFalseApi, 'create')
+    const wrapper = await mountEditor(undefined, document.body)
+    fillTitleAndGroup()
+    setItems(VALID_ITEMS)
+    useTrueFalseEditorStore().trueFalse.timer = { mode: 'limit', seconds: 600 }
+    await flushPromises()
+
+    const minutes = wrapper.find<HTMLInputElement>('#quiz-time-limit')
+    minutes.element.value = '0'
+    await minutes.trigger('input')
+    await flushPromises()
+
+    await submit(wrapper)
+    expect(create).not.toHaveBeenCalled()
+    expect(wrapper.find('#quiz-time-limit-error').exists()).toBe(true)
+    expect(document.activeElement?.id).toBe('quiz-time-limit')
   })
 })

@@ -14,14 +14,7 @@
       <button class="quiz-editor__retry" type="button" @click="start">{{ t('teacher.activities.retry') }}</button>
     </div>
 
-    <template v-else-if="store.view === 'settings'">
-      <button class="quiz-editor__back" type="button" @click="store.view = 'questions'">
-        {{ t('teacher.quizEditor.backToQuestions') }}
-      </button>
-      <QuizSettings />
-    </template>
-
-    <form v-else class="quiz-editor__form" novalidate @submit.prevent="save()">
+    <form v-else ref="form" class="quiz-editor__form" novalidate @submit.prevent="save">
       <div role="status">
         <div v-if="isSavedNoticeShown" ref="savedNotice" class="quiz-editor__saved">
           <p class="quiz-editor__saved-title">{{ t('teacher.quizEditor.saved') }}</p>
@@ -88,6 +81,16 @@
         {{ t('teacher.quizEditor.addQuestion') }}
       </button>
 
+      <section class="quiz-editor__settings-section" aria-labelledby="quiz-settings-heading">
+        <h2 id="quiz-settings-heading" class="quiz-editor__settings-title">{{ t('teacher.quizEditor.settings.title') }}</h2>
+        <ActivitySettings
+          ref="settings"
+          :settings="store.quiz"
+          :disabled="store.saveStatus === 'saving'"
+          @update="updateSettings"
+        />
+      </section>
+
       <p v-if="errorMessage" class="quiz-editor__error-text" role="alert">{{ errorMessage }}</p>
 
       <p v-if="store.isDirty && store.saveStatus !== 'saving'" class="quiz-editor__unsaved">{{ t('teacher.quizEditor.unsaved') }}</p>
@@ -95,9 +98,6 @@
       <div class="quiz-editor__actions">
         <button class="quiz-editor__save" type="submit" :disabled="store.saveStatus === 'saving'">
           {{ store.saveStatus === 'saving' ? t('teacher.quizEditor.saving') : t('teacher.quizEditor.save') }}
-        </button>
-        <button class="quiz-editor__settings" type="button" :disabled="store.saveStatus === 'saving'" @click="openSettings">
-          {{ t('teacher.quizEditor.settingsButton') }}
         </button>
       </div>
     </form>
@@ -115,14 +115,13 @@
 
 <script setup lang="ts">
 import { MAX_QUESTIONS, MAX_QUIZZES_PER_TEACHER, QUIZ_TITLE_MAX_LENGTH } from '@nataskium/shared/schemas'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { NuxtLink } from '#components'
 import { navigateTo, onBeforeRouteLeave, useI18n, useLocalePath } from '#imports'
 import { playUrl } from '@/entities/quiz'
-import { GroupSelect } from '@/features/activity-settings'
+import { ActivitySettings, GroupSelect, type ActivitySettingsValue } from '@/features/activity-settings'
 import { AppConfirmDialog, TEACHER_PATHS } from '@/shared'
 import QuestionCard from './components/QuestionCard.vue'
-import QuizSettings from './components/QuizSettings.vue'
 import { issueText } from './quizErrors'
 import { useQuizEditorStore } from './store'
 
@@ -141,6 +140,8 @@ const questionsError = computed(() => fieldError('questions'))
 // После правки задание снова «не сохранено»: плашка пропадает, пока учитель не нажмёт «Сохранить»
 const isSavedNoticeShown = computed(() => store.saveStatus === 'saved' && !store.isDirty)
 const savedNotice = ref<HTMLElement | null>(null)
+const form = useTemplateRef<HTMLFormElement>('form')
+const settings = useTemplateRef<{ validate: () => boolean }>('settings')
 const copyMessage = ref('')
 const isLeaveOpen = ref(false)
 
@@ -185,12 +186,30 @@ async function start(): Promise<void> {
   await store.load(props.quizId)
 }
 
-// beforeNavigate — действие до перехода на адрес созданной викторины: после него старая страница уже не живёт
-async function save(beforeNavigate?: () => void): Promise<boolean> {
+function updateSettings(patch: Partial<ActivitySettingsValue>): void {
+  Object.assign(store.quiz, patch)
+}
+
+async function focusFirstError(): Promise<void> {
+  await nextTick()
+  form.value?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+}
+
+async function save(): Promise<boolean> {
+  const isContentValid = store.validate()
+  const isSettingsValid = settings.value?.validate() ?? true
+  if (!isContentValid || !isSettingsValid) {
+    store.saveStatus = 'invalid'
+    await focusFirstError()
+    return false
+  }
   const isNew = store.id === null
   const isSaved = await store.save()
-  if (isSaved) beforeNavigate?.()
-  if (isSaved && isNew && store.id !== null) {
+  if (!isSaved) {
+    if (store.saveStatus === 'invalid') await focusFirstError()
+    return false
+  }
+  if (isNew && store.id !== null) {
     isHandingOver = true
     store.handoverId = store.id
     try {
@@ -202,12 +221,6 @@ async function save(beforeNavigate?: () => void): Promise<boolean> {
     }
   }
   return isSaved
-}
-
-async function openSettings(): Promise<void> {
-  await save(() => {
-    store.view = 'settings'
-  })
 }
 
 // «Пройти задание»: учитель проходит своё задание так, как его увидят ученики (результаты не сохраняются)
@@ -385,14 +398,6 @@ onBeforeUnmount(() => {
 .quiz-editor__back-link,
 .quiz-editor__retry {
   @extend %soft-button;
-}
-
-.quiz-editor__back {
-  @extend %soft-button;
-
-  align-self: flex-start;
-  margin-left: -4px;
-  background: none;
 }
 
 .quiz-editor__form {
@@ -579,6 +584,22 @@ onBeforeUnmount(() => {
   }
 }
 
+.quiz-editor__settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 2px solid rgb(var(--rgb-blue) / 0.13);
+}
+
+.quiz-editor__settings-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
 .quiz-editor__error-text {
   @extend %error;
 
@@ -602,20 +623,6 @@ onBeforeUnmount(() => {
   margin-top: 20px;
 }
 
-.quiz-editor__settings {
-  @extend %pill-button;
-
-  background: var(--color-blue-dark);
-  box-shadow: 0 10px 24px rgb(var(--rgb-blue) / 0.35);
-  color: var(--color-white);
-
-  @media (hover: hover) {
-    &:hover:not(:disabled) {
-      box-shadow: 0 14px 28px rgb(var(--rgb-blue) / 0.45);
-    }
-  }
-}
-
 .quiz-editor__save {
   @extend %pill-button;
 
@@ -636,17 +643,14 @@ onBeforeUnmount(() => {
 @media (prefers-reduced-motion: reduce) {
   .quiz-editor__back-link,
   .quiz-editor__retry,
-  .quiz-editor__back,
   .quiz-editor__title-input,
   .quiz-editor__add,
-  .quiz-editor__settings,
   .quiz-editor__saved-copy,
   .quiz-editor__saved-link,
   .quiz-editor__save {
     transition: none;
   }
 
-  .quiz-editor__settings:active,
   .quiz-editor__save:active {
     transform: none;
   }

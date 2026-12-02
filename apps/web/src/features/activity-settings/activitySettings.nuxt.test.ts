@@ -2,17 +2,10 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_TIME_LIMIT_SECONDS } from '@nataskium/shared/schemas'
-import { libraryApi } from '@/entities/library'
 import ActivitySettings from './ActivitySettings.vue'
 import type { ActivitySettingsValue } from './types'
 
-const GROUPS = [
-  { slug: 'other', names: { ru: 'Разное', en: 'Other', de: 'Anderes', fr: 'Autre' } },
-  { slug: 'exact', names: { ru: 'Точные науки', en: 'Exact', de: 'Exakt', fr: 'Exactes' } },
-]
-
 const BASE: ActivitySettingsValue = {
-  group: 'other',
   showAnswers: true,
   gradingScale: null,
   introTheme: 'nataskium-night' as const,
@@ -23,7 +16,6 @@ const mounted: { unmount: () => void }[] = []
 
 beforeEach(() => {
   vi.restoreAllMocks()
-  vi.spyOn(libraryApi, 'groups').mockResolvedValue({ groups: GROUPS } as never)
 })
 
 afterEach(() => {
@@ -32,118 +24,134 @@ afterEach(() => {
 
 async function mountSettings(
   settings: ActivitySettingsValue = BASE,
-  options: { disabled?: boolean; save?: (patch: Partial<ActivitySettingsValue>) => Promise<boolean> } = {},
+  options: { disabled?: boolean } = {},
 ) {
-  const save = vi.fn(options.save ?? (async () => true))
   const wrapper = await mountSuspended(ActivitySettings, {
-    props: { settings, disabled: options.disabled ?? false, save },
+    props: { settings, disabled: options.disabled ?? false },
   })
   mounted.push(wrapper)
   await flushPromises()
-  return { wrapper, save }
+  return wrapper
 }
 
-function switchOf(wrapper: Awaited<ReturnType<typeof mountSettings>>['wrapper'], id: string) {
+function switchOf(wrapper: Awaited<ReturnType<typeof mountSettings>>, id: string) {
   return wrapper.find(`#${id}`)
 }
 
-describe('ActivitySettings: сохранение изменений', () => {
-  it('переключатель «показывать ответы» отправляет patch только с showAnswers', async () => {
-    const { wrapper, save } = await mountSettings()
+function lastUpdate(wrapper: Awaited<ReturnType<typeof mountSettings>>): Partial<ActivitySettingsValue> | undefined {
+  const events = wrapper.emitted('update')
+  return events?.[events.length - 1]?.[0] as Partial<ActivitySettingsValue> | undefined
+}
+
+describe('ActivitySettings: события update и валидация', () => {
+  it('не рендерит выбор раздела (#quiz-group)', async () => {
+    const wrapper = await mountSettings()
+
+    expect(wrapper.find('#quiz-group').exists()).toBe(false)
+  })
+
+  it('переключатель «показывать ответы» эмитит patch только с showAnswers', async () => {
+    const wrapper = await mountSettings()
 
     await switchOf(wrapper, 'quiz-show-answers').setValue(false)
 
-    expect(save).toHaveBeenCalledWith({ showAnswers: false })
+    expect(lastUpdate(wrapper)).toEqual({ showAnswers: false })
   })
 
-  it('смена группы отправляет patch с group', async () => {
-    const { wrapper, save } = await mountSettings()
+  it('оценка: включение открывает шкалы без update, выбор шкалы и выключение эмитят gradingScale', async () => {
+    const wrapper = await mountSettings()
 
-    await wrapper.find('#quiz-group').setValue('exact')
+    await switchOf(wrapper, 'quiz-grading').setValue(true)
+    expect(wrapper.emitted('update')).toBeUndefined()
+    expect(wrapper.find('input[name="quiz-scale"]').exists()).toBe(true)
 
-    expect(save).toHaveBeenCalledWith({ group: 'exact' })
+    await switchOf(wrapper, 'quiz-grading').setValue(false)
+    expect(wrapper.emitted('update')).toBeUndefined()
+
+    await switchOf(wrapper, 'quiz-grading').setValue(true)
+    await wrapper.find('input[name="quiz-scale"][value="five"]').setValue(true)
+    expect(lastUpdate(wrapper)).toEqual({ gradingScale: 'five' })
+
+    await wrapper.setProps({ settings: { ...BASE, gradingScale: 'five' } })
+    await switchOf(wrapper, 'quiz-grading').setValue(false)
+    expect(lastUpdate(wrapper)).toEqual({ gradingScale: null })
   })
 
-  it('таймер: none → stopwatch отправляет patch с mode stopwatch', async () => {
-    const { wrapper, save } = await mountSettings()
+  it('оценка: внешняя смена props.settings.gradingScale синхронизирует состояние свитча', async () => {
+    const wrapper = await mountSettings()
+    expect((switchOf(wrapper, 'quiz-grading').element as HTMLInputElement).checked).toBe(false)
+
+    await wrapper.setProps({ settings: { ...BASE, gradingScale: 'ten' } })
+    expect((switchOf(wrapper, 'quiz-grading').element as HTMLInputElement).checked).toBe(true)
+    expect(wrapper.find('input[name="quiz-scale"]').exists()).toBe(true)
+
+    await wrapper.setProps({ settings: { ...BASE, gradingScale: null } })
+    expect((switchOf(wrapper, 'quiz-grading').element as HTMLInputElement).checked).toBe(false)
+    expect(wrapper.find('input[name="quiz-scale"]').exists()).toBe(false)
+  })
+
+  it('таймер: none → stopwatch эмитит patch с mode stopwatch', async () => {
+    const wrapper = await mountSettings()
 
     await wrapper.find('input[name="quiz-timer"][value="stopwatch"]').trigger('change')
 
-    expect(save).toHaveBeenCalledWith({ timer: { mode: 'stopwatch' } })
+    expect(lastUpdate(wrapper)).toEqual({ timer: { mode: 'stopwatch' } })
   })
 
-  it('таймер: none → limit отправляет лимит по умолчанию', async () => {
-    const { wrapper, save } = await mountSettings()
+  it('таймер: none → limit эмитит лимит по умолчанию', async () => {
+    const wrapper = await mountSettings()
 
     await wrapper.find('input[name="quiz-timer"][value="limit"]').trigger('change')
 
-    expect(save).toHaveBeenCalledWith({ timer: { mode: 'limit', seconds: DEFAULT_TIME_LIMIT_SECONDS } })
+    expect(lastUpdate(wrapper)).toEqual({ timer: { mode: 'limit', seconds: DEFAULT_TIME_LIMIT_SECONDS } })
   })
 
-  it('таймер: limit → none отправляет mode none без секунд', async () => {
-    const { wrapper, save } = await mountSettings({ ...BASE, timer: { mode: 'limit', seconds: 600 } })
+  it('таймер: limit → none эмитит mode none без секунд', async () => {
+    const wrapper = await mountSettings({ ...BASE, timer: { mode: 'limit', seconds: 600 } })
 
     await wrapper.find('input[name="quiz-timer"][value="none"]').trigger('change')
 
-    expect(save).toHaveBeenCalledWith({ timer: { mode: 'none' } })
+    expect(lastUpdate(wrapper)).toEqual({ timer: { mode: 'none' } })
   })
 
-  it('минуты лимита: 5 → 300 секунд; 0 и дробное — ошибка без сохранения', async () => {
-    const { wrapper, save } = await mountSettings({ ...BASE, timer: { mode: 'limit', seconds: 600 } })
+  it('минуты лимита: 5 → 300 секунд; 0 и дробное — ошибка в validate() без update', async () => {
+    const wrapper = await mountSettings({ ...BASE, timer: { mode: 'limit', seconds: 600 } })
     const minutes = wrapper.find('#quiz-time-limit')
+    const vm = wrapper.vm as unknown as { validate: () => boolean }
 
     await minutes.setValue('5')
-    await minutes.trigger('change')
-    expect(save).toHaveBeenLastCalledWith({ timer: { mode: 'limit', seconds: 300 } })
+    expect(lastUpdate(wrapper)).toEqual({ timer: { mode: 'limit', seconds: 300 } })
+    expect(vm.validate()).toBe(true)
+    expect(wrapper.find('#quiz-time-limit-error').exists()).toBe(false)
 
-    save.mockClear()
+    const countBefore = wrapper.emitted('update')?.length ?? 0
     await minutes.setValue('0')
-    await minutes.trigger('change')
-    expect(save).not.toHaveBeenCalled()
+    expect(wrapper.emitted('update')?.length ?? 0).toBe(countBefore)
+    expect(vm.validate()).toBe(false)
+    await flushPromises()
     expect(wrapper.find('#quiz-time-limit-error').exists()).toBe(true)
 
     await minutes.setValue('2.5')
-    await minutes.trigger('change')
-    expect(save).not.toHaveBeenCalled()
+    expect(wrapper.emitted('update')?.length ?? 0).toBe(countBefore)
+    expect(vm.validate()).toBe(false)
+    await flushPromises()
+    expect(wrapper.find('#quiz-time-limit-error').exists()).toBe(true)
   })
 })
 
 describe('ActivitySettings: отключённое состояние', () => {
-  it('disabled — все поля заблокированы и не отправляют изменения', async () => {
-    const { wrapper, save } = await mountSettings({ ...BASE, timer: { mode: 'limit', seconds: 600 } }, { disabled: true })
+  it('disabled — все поля заблокированы', async () => {
+    const wrapper = await mountSettings({ ...BASE, timer: { mode: 'limit', seconds: 600 } }, { disabled: true })
 
-    for (const selector of ['#quiz-show-answers', '#quiz-grading', '#quiz-group', 'input[name="quiz-timer"]', '#quiz-time-limit']) {
+    for (const selector of ['#quiz-show-answers', '#quiz-grading', 'input[name="quiz-timer"]', '#quiz-time-limit']) {
       for (const element of wrapper.findAll(selector)) expect(element.attributes('disabled'), selector).toBeDefined()
     }
-
-    await switchOf(wrapper, 'quiz-show-answers').trigger('change')
-    expect(save).not.toHaveBeenCalled()
-  })
-})
-
-describe('ActivitySettings: откат при неудачном сохранении', () => {
-  it('оценка: закрытие шкалы при неудаче возвращает переключатель в «открыто»', async () => {
-    const { wrapper } = await mountSettings({ ...BASE, gradingScale: 'five' }, { save: async () => false })
-
-    await switchOf(wrapper, 'quiz-grading').setValue(false)
-    await flushPromises()
-
-    expect((switchOf(wrapper, 'quiz-grading').element as HTMLInputElement).checked).toBe(true)
-  })
-
-  it('«показывать ответы»: при неудаче переключатель возвращается в прежнее положение', async () => {
-    const { wrapper } = await mountSettings(BASE, { save: async () => false })
-
-    await switchOf(wrapper, 'quiz-show-answers').setValue(false)
-    await flushPromises()
-
-    expect((switchOf(wrapper, 'quiz-show-answers').element as HTMLInputElement).checked).toBe(true)
   })
 })
 
 describe('ActivitySettings: визуальный стиль', () => {
   it('у каждого стиля превью экрана вопроса с тоном темы, скрытое от скринридера, и название', async () => {
-    const { wrapper } = await mountSettings()
+    const wrapper = await mountSettings()
     const styles = wrapper.findAll('.activity-settings__style')
     expect(styles.map((style) => style.get('.activity-settings__style-name').text())).toEqual(['Nataskium: ночь', 'Nataskium: день'])
     const previews = styles.map((style) => style.get('.intro-theme-preview'))
@@ -152,29 +160,18 @@ describe('ActivitySettings: визуальный стиль', () => {
     for (const preview of previews) expect(preview.attributes('aria-hidden')).toBe('true')
   })
 
-  it('текущий стиль отмечен; выбор другого отправляет patch только с introTheme', async () => {
-    const { wrapper, save } = await mountSettings()
+  it('текущий стиль отмечен; выбор другого эмитит patch только с introTheme', async () => {
+    const wrapper = await mountSettings()
     const radios = wrapper.findAll<HTMLInputElement>('input[name="quiz-style"]')
     expect(radios.map((radio) => radio.element.checked)).toEqual([true, false])
 
     await radios[1]!.setValue(true)
 
-    expect(save).toHaveBeenCalledWith({ introTheme: 'nataskium-day' })
-  })
-
-  it('сохранить не удалось — отметка возвращается на прежний стиль', async () => {
-    const { wrapper, save } = await mountSettings(BASE, { save: async () => false })
-    const radios = wrapper.findAll<HTMLInputElement>('input[name="quiz-style"]')
-
-    await radios[1]!.setValue(true)
-    await flushPromises()
-
-    expect(save).toHaveBeenCalledOnce()
-    expect(radios.map((radio) => radio.element.checked)).toEqual([true, false])
+    expect(lastUpdate(wrapper)).toEqual({ introTheme: 'nataskium-day' })
   })
 
   it('disabled — стили не выбрать', async () => {
-    const { wrapper } = await mountSettings(BASE, { disabled: true })
+    const wrapper = await mountSettings(BASE, { disabled: true })
     for (const radio of wrapper.findAll('input[name="quiz-style"]')) expect(radio.attributes('disabled')).toBeDefined()
   })
 })

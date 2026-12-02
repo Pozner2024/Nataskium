@@ -212,25 +212,52 @@ describe('Редактор «Заполнение пропусков»: сохр
     expect(useFillBlanksEditorStore().id).toBeNull()
   })
 
-  it('переключение на настройки и откат при неудачном update', async () => {
-    vi.spyOn(fillBlanksApi, 'create').mockImplementation(async (input) => saved(input))
+  it('встроенные настройки показывают подсказку fillblanks и сохраняются по «Сохранить»', async () => {
+    const create = vi.spyOn(fillBlanksApi, 'create').mockImplementation(async (input) => saved(input))
+    const update = vi.spyOn(fillBlanksApi, 'update').mockImplementation(async (_id, input) => saved(input))
     const wrapper = await mountEditor()
     fillTitleAndGroup()
     useFillBlanksEditorStore().fillBlanks.text = 'Столица [Париж] и река [Сена].'
     await flushPromises()
 
-    await wrapper.get('.fill-blanks-editor__settings').trigger('click')
-    await flushPromises()
-    const store = useFillBlanksEditorStore()
-    expect(store.view).toBe('settings')
     expect(wrapper.get('#quiz-show-answers-hint').text()).toContain('какие пропуски заполнены верно')
 
-    vi.spyOn(fillBlanksApi, 'update').mockRejectedValue(new ApiError(500))
+    await submit(wrapper)
+    expect(create).toHaveBeenCalledTimes(1)
+    const store = useFillBlanksEditorStore()
+    expect(store.isDirty).toBe(false)
+
     const checkbox = wrapper.get<HTMLInputElement>('#quiz-show-answers')
     await checkbox.setValue(false)
     await flushPromises()
 
-    expect(store.fillBlanks.showAnswers).toBe(true)
-    expect(checkbox.element.checked).toBe(true)
+    expect(store.fillBlanks.showAnswers).toBe(false)
+    expect(store.isDirty).toBe(true)
+    expect(update).not.toHaveBeenCalled()
+
+    await submit(wrapper)
+
+    expect(update).toHaveBeenCalledWith(ID, expect.objectContaining({ showAnswers: false }), 'access-1')
+    expect(store.isDirty).toBe(false)
+  })
+
+  it('невалидные минуты блокируют «Сохранить» и переводят фокус на #quiz-time-limit', async () => {
+    const create = vi.spyOn(fillBlanksApi, 'create')
+    const wrapper = await mountEditor(undefined, document.body)
+    fillTitleAndGroup()
+    const store = useFillBlanksEditorStore()
+    store.fillBlanks.text = 'Столица [Париж] и река [Сена].'
+    store.fillBlanks.timer = { mode: 'limit', seconds: 600 }
+    await flushPromises()
+
+    const minutes = wrapper.get<HTMLInputElement>('#quiz-time-limit')
+    minutes.element.value = '0'
+    await minutes.trigger('input')
+    await flushPromises()
+
+    await submit(wrapper)
+    expect(create).not.toHaveBeenCalled()
+    expect(wrapper.find('#quiz-time-limit-error').exists()).toBe(true)
+    expect(document.activeElement?.id).toBe('quiz-time-limit')
   })
 })

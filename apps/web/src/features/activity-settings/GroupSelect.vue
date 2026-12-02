@@ -1,18 +1,23 @@
 <template>
   <div v-if="groups.length > 0" class="group-select">
     <label class="group-select__label" for="quiz-group">{{ t('teacher.quizEditor.settings.group') }}</label>
-    <select
-      id="quiz-group"
-      class="group-select__input"
-      :value="modelValue"
-      :disabled="disabled"
-      :aria-invalid="invalid"
-      :aria-describedby="invalid ? 'quiz-group-error' : undefined"
-      @change="emit('change', ($event.target as HTMLSelectElement).value)"
-    >
-      <option v-if="modelValue === ''" value="" disabled>{{ t('teacher.quizEditor.settings.groupPlaceholder') }}</option>
-      <option v-for="group in groups" :key="group.slug" :value="group.slug">{{ group.name }}</option>
-    </select>
+    <div class="group-select__control">
+      <select
+        id="quiz-group"
+        class="group-select__input"
+        :value="modelValue"
+        :disabled="disabled"
+        :aria-invalid="invalid"
+        :aria-describedby="invalid ? 'quiz-group-error' : undefined"
+        @change="emit('change', ($event.target as HTMLSelectElement).value)"
+      >
+        <option v-if="modelValue === ''" value="" disabled>{{ t('teacher.quizEditor.settings.groupPlaceholder') }}</option>
+        <option v-for="group in groups" :key="group.slug" :value="group.slug">{{ group.name }}</option>
+      </select>
+      <svg class="group-select__chevron" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M6 9l6 6 6-6" />
+      </svg>
+    </div>
   </div>
   <div v-else-if="modelValue === '' && isFailed" class="group-select">
     <p class="group-select__error" role="alert">{{ t('teacher.quizEditor.settings.groupLoadFailed') }}</p>
@@ -81,12 +86,19 @@ onMounted(load)
   cursor: pointer;
 }
 
+.group-select__control {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
 .group-select__input {
   width: 100%;
   min-height: 48px;
-  padding: 10px 14px;
+  padding: 10px 44px 10px 14px;
   border: 2px solid var(--color-text-muted);
   border-radius: 14px;
+  appearance: none;
   background: var(--color-white);
   color: var(--color-text);
   font: inherit;
@@ -100,6 +112,34 @@ onMounted(load)
 
   &:disabled {
     cursor: progress;
+    opacity: 0.6;
+  }
+}
+
+.group-select__chevron {
+  position: absolute;
+  right: 14px;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: var(--color-text-muted);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+  transition: stroke 0.15s ease;
+
+  .group-select__input:focus + & {
+    stroke: var(--color-blue-dark);
+  }
+
+  @media (hover: hover) {
+    .group-select__input:hover:not(:disabled) + & {
+      stroke: var(--color-blue-dark);
+    }
+  }
+
+  .group-select__input:disabled + & {
     opacity: 0.6;
   }
 }

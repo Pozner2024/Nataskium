@@ -14,14 +14,7 @@
       <button class="fill-blanks-editor__soft-button" type="button" @click="start">{{ t('teacher.fillBlanksEditor.retry') }}</button>
     </div>
 
-    <template v-else-if="store.view === 'settings'">
-      <button class="fill-blanks-editor__back" type="button" @click="store.view = 'text'">
-        {{ t('teacher.fillBlanksEditor.backToText') }}
-      </button>
-      <FillBlanksSettings />
-    </template>
-
-    <form v-else ref="form" class="fill-blanks-editor__form" novalidate @submit.prevent="save()">
+    <form v-else ref="form" class="fill-blanks-editor__form" novalidate @submit.prevent="save">
       <div role="status">
         <div v-if="isSavedNoticeShown" ref="savedNotice" class="fill-blanks-editor__saved">
           <p class="fill-blanks-editor__saved-title">{{ t('teacher.fillBlanksEditor.saved') }}</p>
@@ -163,6 +156,17 @@
         </p>
       </section>
 
+      <section class="fill-blanks-editor__settings-section" aria-labelledby="fill-blanks-settings-heading">
+        <h2 id="fill-blanks-settings-heading" class="fill-blanks-editor__settings-title">{{ t('teacher.quizEditor.settings.title') }}</h2>
+        <ActivitySettings
+          ref="settings"
+          :settings="store.fillBlanks"
+          :disabled="isSaving"
+          kind="fillblanks"
+          @update="updateSettings"
+        />
+      </section>
+
       <p v-if="errorMessage" class="fill-blanks-editor__error-text" role="alert">{{ errorMessage }}</p>
 
       <p v-if="store.isDirty && !isSaving" class="fill-blanks-editor__unsaved">{{ t('teacher.fillBlanksEditor.unsaved') }}</p>
@@ -170,9 +174,6 @@
       <div class="fill-blanks-editor__actions">
         <button class="fill-blanks-editor__save" type="submit" :disabled="isSaving">
           {{ isSaving ? t('teacher.fillBlanksEditor.saving') : t('teacher.fillBlanksEditor.save') }}
-        </button>
-        <button class="fill-blanks-editor__settings" type="button" :disabled="isSaving" @click="openSettings">
-          {{ t('teacher.fillBlanksEditor.settingsButton') }}
         </button>
       </div>
     </form>
@@ -200,9 +201,8 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, wa
 import { NuxtLink } from '#components'
 import { navigateTo, onBeforeRouteLeave, useI18n, useLocalePath } from '#imports'
 import { playUrl } from '@/entities/quiz'
-import { GroupSelect } from '@/features/activity-settings'
+import { ActivitySettings, GroupSelect, type ActivitySettingsValue } from '@/features/activity-settings'
 import { AppConfirmDialog, TEACHER_PATHS } from '@/shared'
-import FillBlanksSettings from './components/FillBlanksSettings.vue'
 import { issueText } from './fillBlanksErrors'
 import { wrapSelectionAsBlank } from './fillBlanksParser'
 import { useFillBlanksEditorStore } from './store'
@@ -221,6 +221,7 @@ const store = useFillBlanksEditorStore()
 const form = useTemplateRef<HTMLFormElement>('form')
 const savedNotice = useTemplateRef<HTMLElement>('savedNotice')
 const textArea = useTemplateRef<HTMLTextAreaElement>('textArea')
+const settings = useTemplateRef<{ validate: () => boolean }>('settings')
 
 const selection = ref({ start: 0, end: 0 })
 const copyMessage = ref('')
@@ -335,14 +336,24 @@ async function start(): Promise<void> {
   await store.load(props.fillBlanksId)
 }
 
-async function save(beforeNavigate?: () => void): Promise<boolean> {
+function updateSettings(patch: Partial<ActivitySettingsValue>): void {
+  Object.assign(store.fillBlanks, patch)
+}
+
+async function save(): Promise<boolean> {
+  const isContentValid = store.validate()
+  const isSettingsValid = settings.value?.validate() ?? true
+  if (!isContentValid || !isSettingsValid) {
+    store.saveStatus = 'invalid'
+    await focusFirstError()
+    return false
+  }
   const isNew = store.id === null
   const isSaved = await store.save()
   if (!isSaved) {
     if (store.saveStatus === 'invalid') await focusFirstError()
     return false
   }
-  beforeNavigate?.()
   if (isNew && store.id !== null) {
     isHandingOver = true
     store.handoverId = store.id
@@ -354,12 +365,6 @@ async function save(beforeNavigate?: () => void): Promise<boolean> {
     }
   }
   return true
-}
-
-async function openSettings(): Promise<void> {
-  await save(() => {
-    store.view = 'settings'
-  })
 }
 
 const previewPath = computed(() => (store.shareToken === null ? '' : localePath(`/play/${encodeURIComponent(store.shareToken)}`)))
@@ -538,14 +543,6 @@ onBeforeUnmount(() => {
 
 .fill-blanks-editor__soft-button {
   @extend %soft-button;
-}
-
-.fill-blanks-editor__back {
-  @extend %soft-button;
-
-  align-self: flex-start;
-  margin-left: -8px;
-  background: none;
 }
 
 .fill-blanks-editor__form {
@@ -884,6 +881,22 @@ onBeforeUnmount(() => {
   }
 }
 
+.fill-blanks-editor__settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 2px solid rgb(var(--rgb-blue) / 0.13);
+}
+
+.fill-blanks-editor__settings-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
 .fill-blanks-editor__error-text {
   @extend %error;
 
@@ -905,20 +918,6 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: 10px;
   margin-top: 20px;
-}
-
-.fill-blanks-editor__settings {
-  @extend %pill-button;
-
-  background: var(--color-blue-dark);
-  box-shadow: 0 10px 24px rgb(var(--rgb-blue) / 0.35);
-  color: var(--color-white);
-
-  @media (hover: hover) {
-    &:hover:not(:disabled) {
-      box-shadow: 0 14px 28px rgb(var(--rgb-blue) / 0.45);
-    }
-  }
 }
 
 .fill-blanks-editor__save {
@@ -949,19 +948,16 @@ onBeforeUnmount(() => {
 
 @media (prefers-reduced-motion: reduce) {
   .fill-blanks-editor__soft-button,
-  .fill-blanks-editor__back,
   .fill-blanks-editor__title-input,
   .fill-blanks-editor__textarea,
   .fill-blanks-editor__mark-blank,
   .fill-blanks-editor__blank-chip,
-  .fill-blanks-editor__settings,
   .fill-blanks-editor__save,
   .fill-blanks-editor__saved-copy,
   .fill-blanks-editor__saved-link {
     transition: none;
   }
 
-  .fill-blanks-editor__settings:active,
   .fill-blanks-editor__save:active,
   .fill-blanks-editor__saved-copy:active,
   .fill-blanks-editor__saved-link:active {
