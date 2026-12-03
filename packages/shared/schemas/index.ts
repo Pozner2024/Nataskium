@@ -187,3 +187,16 @@ export type {
   PlayFillBlanksFinishResponse,
   PlayFillBlanksResponse,
 } from './fillBlanks'
+export {
+  AI_AGE_RANGES,
+  AI_DEFAULT_ITEM_COUNT,
+  AI_ITEM_COUNT_BOUNDS,
+  AI_PROMPT_MAX_LENGTH,
+  AI_QUIZ_MAX_QUESTIONS,
+  AI_TRUE_FALSE_MAX_ITEMS,
+  aiGenerateInputSchema,
+  aiGenerateResponseSchema,
+  aiQuizQuestionSchema,
+  aiQuizResponseSchema,
+} from './ai'
+export type { AiAgeRange, AiGenerateInput, AiGenerateResponse, AiQuizQuestion, AiQuizResponse } from './ai'

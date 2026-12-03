@@ -913,7 +913,18 @@ const messages: Messages = {
     languageLabel: 'Langue de l’activité',
     advancedToggle: 'Paramètres avancés',
     submit: 'Générer l’activité',
-    comingSoon: 'Bientôt disponible\u00a0: le formulaire est prêt pour la génération par IA',
+    generating: 'Génération en cours…',
+    generatingHint: 'L’IA prépare votre activité, cela prend généralement quelques secondes',
+    limitReached: 'Taille maximale atteinte — supprimez des questions pour en générer de nouvelles',
+    errors: {
+      invalidInput: 'Veuillez vérifier les champs et réessayer',
+      rateLimited: 'Trop de générations. Veuillez réessayer plus tard',
+      unsupportedKind: 'La génération par IA est pour l’instant disponible uniquement pour les quiz — les autres types arrivent bientôt',
+      invalidOutput: 'L’IA n’a pas pu créer une activité valide. Précisez le sujet et réessayez',
+      busy: 'L’IA traite déjà une autre demande. Patientez quelques secondes et réessayez',
+      unavailable: 'La génération par IA est temporairement indisponible. Veuillez réessayer plus tard',
+      network: 'Impossible de joindre le serveur. Vérifiez votre connexion et réessayez',
+    },
   },
 }
 

@@ -1,28 +1,17 @@
 import type { Locale } from '@nataskium/shared/locales'
 import {
-  MAX_FILL_BLANKS,
-  MAX_MATCHING_PAIRS,
-  MAX_QUESTIONS,
-  MAX_TRUE_FALSE_ITEMS,
-  MIN_FILL_BLANKS,
-  MIN_MATCHING_PAIRS,
-  MIN_QUESTIONS,
-  MIN_TRUE_FALSE_ITEMS,
-  type ActivityKind,
+  AI_AGE_RANGES,
+  AI_DEFAULT_ITEM_COUNT,
+  AI_ITEM_COUNT_BOUNDS,
+  AI_PROMPT_MAX_LENGTH,
+  type AiAgeRange,
 } from '@nataskium/shared/schemas'
 
-export const MAX_PROMPT_LENGTH = 4000
-export const DEFAULT_ITEM_COUNT = 10
-
-export const AGE_RANGES = ['3-5', '6-8', '9-11', '12-14', '15-17', 'university', 'professional', 'other'] as const
-export type AgeRange = (typeof AGE_RANGES)[number]
-
-export const COUNT_BOUNDS: Record<ActivityKind, { min: number; max: number }> = {
-  quiz: { min: MIN_QUESTIONS, max: MAX_QUESTIONS },
-  matching: { min: MIN_MATCHING_PAIRS, max: MAX_MATCHING_PAIRS },
-  truefalse: { min: MIN_TRUE_FALSE_ITEMS, max: MAX_TRUE_FALSE_ITEMS },
-  fillblanks: { min: MIN_FILL_BLANKS, max: MAX_FILL_BLANKS },
-}
+export const MAX_PROMPT_LENGTH = AI_PROMPT_MAX_LENGTH
+export const DEFAULT_ITEM_COUNT = AI_DEFAULT_ITEM_COUNT
+export const AGE_RANGES = AI_AGE_RANGES
+export type AgeRange = AiAgeRange
+export const COUNT_BOUNDS = AI_ITEM_COUNT_BOUNDS
 
 export const LOCALE_LABELS: Record<Locale, string> = {
   ru: 'Русский',

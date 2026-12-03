@@ -83,6 +83,7 @@ const DEFAULT_ENV = {
   YANDEX_S3_SECRET_KEY: TEST_S3_SECRET_KEY,
   IMAGES_PUBLIC_BASE_URL: TEST_IMAGES_PUBLIC_BASE_URL,
   IMAGE_STORAGE_RECONCILE: false,
+  AI_TIMEOUT_MS: 60_000,
 }
 const DATABASE_URL_REQUIRED = '  DATABASE_URL: is required'
 const DATABASE_URL_PROBLEM = '  DATABASE_URL: must be a postgresql:// or postgres:// URL'
@@ -183,6 +184,7 @@ describe('parseEnv: допустимые значения', () => {
       WEB_ORIGIN: DEV_ORIGIN,
       TRUSTED_PROXY_IPS: [],
       IMAGE_STORAGE_RECONCILE: false,
+      AI_TIMEOUT_MS: 60_000,
     })
   })
 

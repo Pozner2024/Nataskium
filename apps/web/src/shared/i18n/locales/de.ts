@@ -912,7 +912,18 @@ const messages: Messages = {
     languageLabel: 'Sprache der Aufgabe',
     advancedToggle: 'Erweiterte Einstellungen',
     submit: 'Aufgabe erstellen',
-    comingSoon: 'Bald verfügbar: Das Formular ist bereit für die KI-Generierung',
+    generating: 'Wird erstellt…',
+    generatingHint: 'Die KI erstellt Ihre Aufgabe, das dauert normalerweise einige Sekunden',
+    limitReached: 'Maximale Aufgabengröße erreicht — entfernen Sie einige Fragen, um neue zu erstellen',
+    errors: {
+      invalidInput: 'Bitte prüfen Sie die Eingaben und versuchen Sie es erneut',
+      rateLimited: 'Zu viele Generierungen. Bitte versuchen Sie es später erneut',
+      unsupportedKind: 'Die KI-Generierung ist derzeit nur für Quizze verfügbar — weitere Typen folgen bald',
+      invalidOutput: 'Die KI konnte keine gültige Aufgabe erstellen. Präzisieren Sie das Thema und versuchen Sie es erneut',
+      busy: 'Die KI bearbeitet gerade eine andere Anfrage. Warten Sie kurz und versuchen Sie es erneut',
+      unavailable: 'Die KI-Generierung ist vorübergehend nicht verfügbar. Bitte versuchen Sie es später erneut',
+      network: 'Server nicht erreichbar. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut',
+    },
   },
 }
 

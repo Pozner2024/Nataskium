@@ -13,7 +13,7 @@ import {
   startCleanupSchedule,
 } from './features/auth'
 import { parseEnv, type Env } from './shared/config'
-import { createImageStorage, createPrismaClient } from './shared/infrastructure'
+import { createAiProvider, createImageStorage, createPrismaClient } from './shared/infrastructure'
 
 const MS_PER_HOUR = 60 * 60 * 1000
 const SHUTDOWN_TIMEOUT_MS = 10_000
@@ -66,8 +66,9 @@ function makeGoogleIdentity(): GoogleIdentityProvider | null {
 
 const googleIdentity = makeGoogleIdentity()
 const imageStorage = createImageStorage(env)
+const aiProvider = createAiProvider(env)
 // Всегда PRODUCTION_LIMITS, независимо от NODE_ENV: ослабленные лимиты передают только тесты через createApp
-const app = createApp({ env, prisma, limits: PRODUCTION_LIMITS, passwordHasher, emailSender, googleIdentity, imageStorage })
+const app = createApp({ env, prisma, limits: PRODUCTION_LIMITS, passwordHasher, emailSender, googleIdentity, imageStorage, aiProvider })
 
 const schedules: Array<{ stop: () => void }> = []
 

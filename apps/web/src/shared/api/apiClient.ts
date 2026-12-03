@@ -46,6 +46,8 @@ type RequestOptions = {
   // Для запросов, которые сервер выполняет заведомо дольше обычного (копирование задания с картинками);
   // без неё — REQUEST_TIMEOUT_MS, а для FormData — UPLOAD_TIMEOUT_MS
   timeoutMs?: number
+  // Позволяет прервать долгий запрос при уходе со страницы (объединяется с таймаутом)
+  signal?: AbortSignal
 }
 
 function retryAfter(response: Response): number | null {
@@ -65,11 +67,29 @@ function requestBody(body: unknown): BodyInit | undefined {
   return JSON.stringify(body)
 }
 
+function combineAbortSignals(signal: AbortSignal, timeoutSignal: AbortSignal): AbortSignal {
+  if (typeof AbortSignal.any === 'function') {
+    return AbortSignal.any([signal, timeoutSignal])
+  }
+  const controller = new AbortController()
+  const abort = () => controller.abort()
+  if (signal.aborted || timeoutSignal.aborted) {
+    controller.abort()
+    return controller.signal
+  }
+  signal.addEventListener('abort', abort, { once: true })
+  timeoutSignal.addEventListener('abort', abort, { once: true })
+  return controller.signal
+}
+
 async function send(path: string, options: RequestOptions): Promise<Response> {
   const isFormData = options.body instanceof FormData
   const headers: Record<string, string> = {}
   if (options.body !== undefined && !isFormData) headers['Content-Type'] = 'application/json'
   if (options.accessToken) headers.Authorization = `Bearer ${options.accessToken}`
+
+  const timeoutSignal = AbortSignal.timeout(options.timeoutMs ?? (isFormData ? UPLOAD_TIMEOUT_MS : REQUEST_TIMEOUT_MS))
+  const signal = options.signal ? combineAbortSignals(options.signal, timeoutSignal) : timeoutSignal
 
   let response: Response
   try {
@@ -79,7 +99,7 @@ async function send(path: string, options: RequestOptions): Promise<Response> {
       body: requestBody(options.body),
       // refresh-cookie (HttpOnly, Path=/api/auth) браузер подставит сам
       credentials: 'include',
-      signal: AbortSignal.timeout(options.timeoutMs ?? (isFormData ? UPLOAD_TIMEOUT_MS : REQUEST_TIMEOUT_MS)),
+      signal,
     })
   } catch {
     // Сеть или таймаут — для страницы одно и то же: «нет связи, попробуйте ещё раз»

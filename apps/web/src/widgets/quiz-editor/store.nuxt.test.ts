@@ -315,3 +315,69 @@ describe('useQuizEditorStore: исходные файлы картинок', () 
     expect(store.saveStatus).toBe('idle')
   })
 })
+
+describe('useQuizEditorStore: AI-генерация', () => {
+  const GENERATED_QUESTIONS = [
+    {
+      text: 'Вопрос 1',
+      imageId: null,
+      options: [
+        { text: 'Да', isCorrect: true, imageId: null },
+        { text: 'Нет', isCorrect: false, imageId: null },
+      ],
+    },
+    {
+      text: 'Вопрос 2',
+      imageId: null,
+      options: [
+        { text: 'А', isCorrect: true, imageId: null },
+        { text: 'Б', isCorrect: false, imageId: null },
+      ],
+    },
+  ]
+
+  it('applyGeneratedDraft сбрасывает старое состояние, заполняет черновик и помечает isDirty', () => {
+    const store = useQuizEditorStore()
+    store.applyGeneratedDraft({
+      title: 'Фотосинтез',
+      showAnswers: false,
+      gradingScale: 'five',
+      timer: { mode: 'stopwatch' },
+      introTheme: 'nataskium-day',
+      questions: GENERATED_QUESTIONS,
+    })
+
+    expect(store.id).toBeNull()
+    expect(store.quiz.title).toBe('Фотосинтез')
+    expect(store.quiz.group).toBe('')
+    expect(store.quiz.showAnswers).toBe(false)
+    expect(store.quiz.gradingScale).toBe('five')
+    expect(store.quiz.timer).toEqual({ mode: 'stopwatch' })
+    expect(store.quiz.introTheme).toBe('nataskium-day')
+    expect(store.quiz.questions).toHaveLength(2)
+    expect(store.isDirty).toBe(true)
+  })
+
+  it('applyInlineGenerated заменяет единственный пустой стартовый вопрос и заполняет пустой заголовок', () => {
+    const store = useQuizEditorStore()
+    const result = store.applyInlineGenerated({ title: 'Фотосинтез', questions: GENERATED_QUESTIONS })
+
+    expect(result.added).toBe(2)
+    expect(store.quiz.title).toBe('Фотосинтез')
+    expect(store.quiz.questions).toHaveLength(2)
+    expect(store.expandedIndex).toBe(0)
+  })
+
+  it('applyInlineGenerated дописывает вопросы к существующим, не перезаписывая заголовок', () => {
+    const store = useQuizEditorStore()
+    store.quiz.title = 'Моя тема'
+    store.quiz.questions[0]!.text = 'Мой вопрос'
+
+    const result = store.applyInlineGenerated({ title: 'Чужая тема', questions: GENERATED_QUESTIONS })
+
+    expect(result.added).toBe(2)
+    expect(store.quiz.title).toBe('Моя тема')
+    expect(store.quiz.questions).toHaveLength(3)
+    expect(store.expandedIndex).toBe(1)
+  })
+})

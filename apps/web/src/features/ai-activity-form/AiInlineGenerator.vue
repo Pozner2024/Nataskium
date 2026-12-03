@@ -1,9 +1,9 @@
 <template>
-  <section class="ai-inline-generator" :aria-label="t(`aiForm.inlineToggle.${kind}`)">
+  <section class="ai-inline-generator" data-ai-inline :aria-label="t(`aiForm.inlineToggle.${kind}`)">
     <button
       type="button"
       class="ai-inline-generator__toggle"
-      :disabled="disabled"
+      :disabled="isDisabled || (isLimitReached && !isOpen)"
       :aria-expanded="isOpen"
       aria-controls="ai-inline-panel"
       @click="isOpen = !isOpen"
@@ -19,7 +19,7 @@
       </svg>
     </button>
 
-    <div v-if="isOpen" id="ai-inline-panel" class="ai-inline-generator__panel">
+    <div v-if="isOpen" id="ai-inline-panel" class="ai-inline-generator__panel" :aria-busy="isGenerating">
       <div class="ai-inline-generator__field">
         <div class="ai-inline-generator__field-head">
           <label class="ai-inline-generator__label" for="ai-inline-prompt">
@@ -36,7 +36,7 @@
           class="ai-inline-generator__textarea"
           rows="3"
           :maxlength="MAX_PROMPT_LENGTH"
-          :disabled="disabled"
+          :disabled="isDisabled"
           :placeholder="t('aiForm.promptPlaceholder')"
           :aria-invalid="promptError !== ''"
           :aria-describedby="promptError ? 'ai-inline-prompt-error' : undefined"
@@ -68,7 +68,7 @@
               name="ai-inline-age"
               :value="age"
               :checked="ageRange === age"
-              :disabled="disabled"
+              :disabled="isDisabled"
               @change="chooseAgeRange(age)"
             >
             <span class="ai-inline-generator__chip">{{ t(`aiForm.ageOptions.${age}`) }}</span>
@@ -91,11 +91,12 @@
             :min="countBounds.min"
             :max="countBounds.max"
             step="1"
-            :disabled="disabled"
+            :disabled="isDisabled"
             :aria-invalid="countError !== ''"
             :aria-describedby="countError ? 'ai-inline-count-hint ai-inline-count-error' : 'ai-inline-count-hint'"
             @input="onCountInput(($event.target as HTMLInputElement).value)"
             @change="validateCount"
+            @keydown.enter.prevent="onGenerate"
           >
           <span id="ai-inline-count-hint" class="ai-inline-generator__count-hint">
             {{ t('aiForm.countHint', { min: countBounds.min, max: countBounds.max }) }}
@@ -120,7 +121,7 @@
             id="ai-inline-language"
             v-model="language"
             class="ai-inline-generator__select"
-            :disabled="disabled"
+            :disabled="isDisabled"
             @change="clearStatus"
           >
             <option v-for="code in SUPPORTED_LOCALES" :key="code" :value="code">
@@ -136,26 +137,32 @@
       <button
         type="button"
         class="ai-inline-generator__submit"
-        :disabled="disabled"
+        :disabled="isDisabled || isLimitReached"
         @click="onGenerate"
       >
-        <span>{{ t('aiForm.submit') }}</span>
-        <svg class="ai-inline-generator__submit-arrow" viewBox="0 0 24 24" aria-hidden="true">
+        <span>{{ isGenerating ? t('aiForm.generating') : t('aiForm.submit') }}</span>
+        <svg v-if="!isGenerating" class="ai-inline-generator__submit-arrow" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M4 12h15M13 6l6 6-6 6" />
         </svg>
       </button>
 
-      <p v-if="statusMessage" class="ai-inline-generator__status" role="status">
-        {{ statusMessage }}
+      <p v-if="activeError" class="ai-inline-generator__error" role="alert">
+        {{ activeError }}
       </p>
+
+      <div role="status">
+        <p v-if="isGenerating" class="ai-inline-generator__status">
+          {{ t('aiForm.generatingHint') }}
+        </p>
+      </div>
     </div>
   </section>
 </template>
 
 <script setup lang="ts">
 import { DEFAULT_LOCALE, SUPPORTED_LOCALES, isLocale, type Locale } from '@nataskium/shared/locales'
-import type { ActivityKind } from '@nataskium/shared/schemas'
-import { computed, ref } from 'vue'
+import type { ActivityKind, AiGenerateResponse } from '@nataskium/shared/schemas'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from '#imports'
 import {
   AGE_RANGES,
@@ -166,16 +173,31 @@ import {
   parseIntegerInRange,
   type AgeRange,
 } from './constants'
+import type { AiAuthorizedRunner } from './types'
+import { useAiGenerate } from './useAiGenerate'
 
 const props = withDefaults(
   defineProps<{
     kind: ActivityKind
     disabled?: boolean
+    runAuthorized?: AiAuthorizedRunner
+    maxCount?: number
   }>(),
-  { disabled: false },
+  { disabled: false, runAuthorized: undefined, maxCount: undefined },
 )
 
+const emit = defineEmits<{
+  generated: [result: AiGenerateResponse]
+}>()
+
 const { t, locale } = useI18n()
+
+const fallbackRunner: AiAuthorizedRunner = async () => {
+  throw new Error('runAuthorized not provided')
+}
+const { isGenerating, errorMessage, clearError, generate } = useAiGenerate(props.runAuthorized ?? fallbackRunner)
+const localError = ref('')
+const activeError = computed(() => localError.value || errorMessage.value)
 
 const isOpen = ref(false)
 const prompt = ref('')
@@ -183,18 +205,33 @@ const promptError = ref('')
 const promptRef = ref<HTMLTextAreaElement | null>(null)
 
 const ageRange = ref<AgeRange>('other')
-const countBounds = computed(() => COUNT_BOUNDS[props.kind])
-const initialCount = Math.min(COUNT_BOUNDS[props.kind].max, DEFAULT_ITEM_COUNT)
+const isLimitReached = computed(() => props.maxCount !== undefined && props.maxCount < COUNT_BOUNDS[props.kind].min)
+const countBounds = computed(() => {
+  const base = COUNT_BOUNDS[props.kind]
+  if (props.maxCount === undefined) return base
+  return { min: base.min, max: Math.max(base.min, Math.min(base.max, props.maxCount)) }
+})
+const initialCount = Math.min(countBounds.value.max, Math.max(countBounds.value.min, DEFAULT_ITEM_COUNT))
 const itemCount = ref(initialCount)
 const countText = ref(String(initialCount))
 const countError = ref('')
 const countRef = ref<HTMLInputElement | null>(null)
 
 const language = ref<Locale>(isLocale(locale.value) ? locale.value : DEFAULT_LOCALE)
-const statusMessage = ref('')
+const isDisabled = computed(() => props.disabled || isGenerating.value)
+
+watch(countBounds, ({ min, max }) => {
+  const clamped = Math.min(max, Math.max(min, itemCount.value))
+  if (clamped !== itemCount.value) {
+    itemCount.value = clamped
+    countText.value = String(clamped)
+    countError.value = ''
+  }
+})
 
 function clearStatus(): void {
-  statusMessage.value = ''
+  localError.value = ''
+  clearError()
 }
 
 function onPromptInput(): void {
@@ -241,8 +278,12 @@ function validateCount(): boolean {
   return true
 }
 
-function onGenerate(): void {
+async function onGenerate(): Promise<void> {
   clearStatus()
+  if (isLimitReached.value) {
+    localError.value = t('aiForm.limitReached')
+    return
+  }
 
   const isPromptValid = prompt.value.trim() !== ''
   promptError.value = isPromptValid ? '' : t('aiForm.promptRequired')
@@ -257,7 +298,22 @@ function onGenerate(): void {
     return
   }
 
-  statusMessage.value = t('aiForm.comingSoon')
+  if (props.runAuthorized === undefined) {
+    localError.value = t('aiForm.errors.unsupportedKind')
+    return
+  }
+
+  const result = await generate({
+    kind: props.kind,
+    prompt: prompt.value.trim(),
+    ageRange: ageRange.value,
+    count: itemCount.value,
+    language: language.value,
+  })
+  if (result === null) return
+
+  isOpen.value = false
+  emit('generated', result)
 }
 </script>
 

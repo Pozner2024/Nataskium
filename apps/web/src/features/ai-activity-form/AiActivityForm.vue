@@ -2,6 +2,7 @@
   <form
     class="ai-activity-form"
     :aria-label="t('aiForm.ariaLabel')"
+    :aria-busy="isGenerating"
     novalidate
     @submit.prevent="onSubmit"
   >
@@ -327,16 +328,22 @@
     </div>
 
     <div class="ai-activity-form__footer">
-      <button type="submit" class="ai-activity-form__submit">
-        <span>{{ t('aiForm.submit') }}</span>
-        <svg class="ai-activity-form__submit-arrow" viewBox="0 0 24 24" aria-hidden="true">
+      <button type="submit" class="ai-activity-form__submit" :disabled="isGenerating">
+        <span>{{ isGenerating ? t('aiForm.generating') : t('aiForm.submit') }}</span>
+        <svg v-if="!isGenerating" class="ai-activity-form__submit-arrow" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M4 12h15M13 6l6 6-6 6" />
         </svg>
       </button>
 
-      <p v-if="statusMessage" class="ai-activity-form__status" role="status">
-        {{ statusMessage }}
+      <p v-if="errorMessage" class="ai-activity-form__error" role="alert">
+        {{ errorMessage }}
       </p>
+
+      <div role="status">
+        <p v-if="isGenerating" class="ai-activity-form__status">
+          {{ t('aiForm.generatingHint') }}
+        </p>
+      </div>
     </div>
   </form>
 </template>
@@ -367,6 +374,16 @@ import {
   parseIntegerInRange,
   type AgeRange,
 } from './constants'
+import type { AiAuthorizedRunner, AiFormGeneratedPayload } from './types'
+import { useAiGenerate } from './useAiGenerate'
+
+const props = defineProps<{
+  runAuthorized: AiAuthorizedRunner
+}>()
+
+const emit = defineEmits<{
+  generated: [payload: AiFormGeneratedPayload]
+}>()
 
 const DEFAULT_INTRO_THEME: IntroThemeKey = 'nataskium-night'
 const SECONDS_PER_MINUTE = 60
@@ -402,10 +419,10 @@ const minutesText = ref(String(DEFAULT_TIME_LIMIT_SECONDS / SECONDS_PER_MINUTE))
 const minutesError = ref('')
 const minutesRef = ref<HTMLInputElement | null>(null)
 
-const statusMessage = ref('')
+const { isGenerating, errorMessage, clearError, generate } = useAiGenerate(props.runAuthorized)
 
 function clearStatus(): void {
-  statusMessage.value = ''
+  clearError()
 }
 
 function chooseActivityKind(kind: ActivityKind): void {
@@ -556,7 +573,26 @@ async function onSubmit(): Promise<void> {
     return
   }
 
-  statusMessage.value = t('aiForm.comingSoon')
+  const snapshotSettings = {
+    showAnswers: showAnswers.value,
+    gradingScale: gradingScale.value,
+    timer: { ...timer.value },
+    introTheme: introTheme.value,
+  }
+
+  const result = await generate({
+    kind: activityKind.value,
+    prompt: prompt.value.trim(),
+    ageRange: ageRange.value,
+    count: itemCount.value,
+    language: language.value,
+  })
+  if (result === null) return
+
+  emit('generated', {
+    result,
+    settings: snapshotSettings,
+  })
 }
 </script>
 
@@ -778,6 +814,11 @@ $switch-knob: 26px;
     outline: 3px solid var(--focus-color);
     outline-offset: 2px;
   }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
 }
 
 .ai-activity-form__chevron {
@@ -899,6 +940,11 @@ $switch-knob: 26px;
     outline: 3px solid var(--focus-color);
     outline-offset: 2px;
   }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
 }
 
 .ai-activity-form__advanced-chevron {
@@ -981,6 +1027,11 @@ $switch-knob: 26px;
   &:focus-visible {
     outline: 3px solid var(--focus-color);
     outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
   }
 }
 
@@ -1207,6 +1258,11 @@ $switch-knob: 26px;
   &:focus-visible {
     outline: 3px solid var(--focus-color);
     outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
   }
 }
 

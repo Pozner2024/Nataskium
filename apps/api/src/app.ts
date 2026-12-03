@@ -4,6 +4,12 @@ import { cors } from 'hono/cors'
 import { secureHeaders } from 'hono/secure-headers'
 import type { PrismaClient } from './generated/prisma/client'
 import {
+  AI_LIMITS,
+  AI_ROUTES_BASE_PATH,
+  makeAiRouter,
+  makeGenerateActivity,
+} from './features/ai'
+import {
   AUTH_ROUTES_BASE_PATH,
   type AuthLimits,
   type EmailSender,
@@ -118,7 +124,7 @@ import {
 } from './features/fillBlanks'
 import type { Env } from './shared/config'
 import { AppError } from './shared/errors'
-import type { ImageStorage } from './shared/infrastructure'
+import type { AiProvider, ImageStorage } from './shared/infrastructure'
 import { secureShuffle } from './shared/utils'
 import {
   createRateLimiter,
@@ -151,6 +157,8 @@ export type AppDeps = {
   googleIdentity: GoogleIdentityProvider | null
   // null — хранилище картинок не настроено (только вне production); параметром, чтобы тесты подставляли фейк
   imageStorage: ImageStorage | null
+  // null / не передано — ИИ-провайдер не настроен (/api/ai/generate отвечает 503); параметром, чтобы тесты подставляли фейк
+  aiProvider?: AiProvider | null
 }
 
 function limitBody(maxSize: number) {
@@ -204,7 +212,7 @@ export function createQuizCleanup(prisma: PrismaClient): () => Promise<void> {
 }
 
 // Composition root: единственное место, где application связывается с infrastructure
-export function createApp({ env, prisma, limits, passwordHasher, emailSender, googleIdentity, imageStorage }: AppDeps) {
+export function createApp({ env, prisma, limits, passwordHasher, emailSender, googleIdentity, imageStorage, aiProvider = null }: AppDeps) {
   const app = new Hono()
 
   // Первым: ответ на preflight и заголовки CORS нужны даже на ошибках. Только origin фронтенда, без '*'
@@ -506,6 +514,23 @@ export function createApp({ env, prisma, limits, passwordHasher, emailSender, go
         takePerIp: libraryLimiter(LIBRARY_LIMITS.take.perIp),
         takePerTeacher: libraryLimiter(LIBRARY_LIMITS.take.perTeacher),
       },
+    }),
+  )
+
+  const aiLimiter = (limit: { max: number; windowMs: number }) =>
+    createRateLimiter({ ...limit, maxTrackedKeys: AI_LIMITS.maxTrackedKeys })
+  app.route(
+    AI_ROUTES_BASE_PATH,
+    makeAiRouter({
+      generateActivity: makeGenerateActivity({ provider: aiProvider }),
+      requireAuth: makeRequireAuth(tokens.verifyAccessToken),
+      limiters: {
+        perTeacherMinute: aiLimiter(AI_LIMITS.perTeacherMinute),
+        perTeacherDay: aiLimiter(AI_LIMITS.perTeacherDay),
+        globalDay: aiLimiter(AI_LIMITS.globalDay),
+      },
+      slotLimits: AI_LIMITS.concurrent,
+      busyRetryAfterSeconds: AI_LIMITS.busyRetryAfterSeconds,
     }),
   )
 

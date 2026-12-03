@@ -912,7 +912,18 @@ const messages: Messages = {
     languageLabel: 'Activity language',
     advancedToggle: 'Advanced settings',
     submit: 'Generate activity',
-    comingSoon: 'Coming soon: the form is ready for AI generation',
+    generating: 'Generating…',
+    generatingHint: 'AI is creating your activity, this usually takes a few seconds',
+    limitReached: 'Maximum activity size reached — remove some questions to generate new ones',
+    errors: {
+      invalidInput: 'Please check the fields and try again',
+      rateLimited: 'Too many generations. Please try again later',
+      unsupportedKind: 'AI generation is currently available for quizzes only — other types are coming soon',
+      invalidOutput: 'AI could not build a valid activity. Try refining the topic and retry',
+      busy: 'AI is busy with another request. Wait a few seconds and try again',
+      unavailable: 'AI generation is temporarily unavailable. Please try again later',
+      network: 'Could not reach the server. Check your connection and try again',
+    },
   },
 }
 

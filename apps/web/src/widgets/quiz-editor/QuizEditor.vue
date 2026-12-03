@@ -56,7 +56,13 @@
       />
       <p v-if="groupError" id="quiz-group-error" class="quiz-editor__field-error" role="alert">{{ groupError }}</p>
 
-      <AiInlineGenerator kind="quiz" :disabled="store.saveStatus === 'saving'" />
+      <AiInlineGenerator
+        kind="quiz"
+        :disabled="store.saveStatus === 'saving'"
+        :run-authorized="authorizedRequest"
+        :max-count="remainingQuestionsForAi"
+        @generated="onAiGenerated"
+      />
 
       <div class="quiz-editor__questions-head">
         <h2 id="quiz-questions-heading" class="quiz-editor__questions-title">{{ t('teacher.quizEditor.questionsHeading') }}</h2>
@@ -116,13 +122,14 @@
 </template>
 
 <script setup lang="ts">
-import { MAX_QUESTIONS, MAX_QUIZZES_PER_TEACHER, QUIZ_TITLE_MAX_LENGTH } from '@nataskium/shared/schemas'
+import { MAX_QUESTIONS, MAX_QUIZZES_PER_TEACHER, QUIZ_TITLE_MAX_LENGTH, QUIZ_ACTIVITY, type AiGenerateResponse } from '@nataskium/shared/schemas'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { NuxtLink } from '#components'
 import { navigateTo, onBeforeRouteLeave, useI18n, useLocalePath } from '#imports'
 import { playUrl } from '@/entities/quiz'
 import { ActivitySettings, GroupSelect, type ActivitySettingsValue } from '@/features/activity-settings'
 import { AiInlineGenerator } from '@/features/ai-activity-form'
+import { authorizedRequest } from '@/features/auth'
 import { AppConfirmDialog, TEACHER_PATHS } from '@/shared'
 import QuestionCard from './components/QuestionCard.vue'
 import { issueText } from './quizErrors'
@@ -189,13 +196,38 @@ async function start(): Promise<void> {
   await store.load(props.quizId)
 }
 
+const remainingQuestionsForAi = computed(() => {
+  const questions = store.quiz.questions
+  if (
+    questions.length === 1 &&
+    questions[0]!.text.trim() === '' &&
+    questions[0]!.imageId === null &&
+    questions[0]!.options.every((option) => option.text.trim() === '' && option.imageId === null)
+  ) {
+    return MAX_QUESTIONS
+  }
+  return Math.max(0, MAX_QUESTIONS - questions.length)
+})
+
+function onAiGenerated(result: AiGenerateResponse): void {
+  if (result.kind !== QUIZ_ACTIVITY) return
+  store.applyInlineGenerated({ title: result.title, questions: result.questions })
+}
+
 function updateSettings(patch: Partial<ActivitySettingsValue>): void {
   Object.assign(store.quiz, patch)
 }
 
 async function focusFirstError(): Promise<void> {
   await nextTick()
-  form.value?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+  const invalid = form.value?.querySelectorAll<HTMLElement>('[aria-invalid="true"]')
+  if (!invalid) return
+  for (const element of invalid) {
+    if (element.closest('[data-ai-inline]') === null) {
+      element.focus()
+      return
+    }
+  }
 }
 
 async function save(): Promise<boolean> {

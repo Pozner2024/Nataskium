@@ -2,7 +2,7 @@ import { createApp } from '../../src/app'
 import { type AuthLimits, type EmailSender, type GoogleIdentityProvider, PRODUCTION_LIMITS, makePasswordHasher } from '../../src/features/auth'
 import type { PrismaClient } from '../../src/generated/prisma/client'
 import { type Env, parseEnv } from '../../src/shared/config'
-import { type ImageStorage, createPrismaClient } from '../../src/shared/infrastructure'
+import { type AiProvider, type ImageStorage, createPrismaClient } from '../../src/shared/infrastructure'
 import { makeRecordingEmailSender } from './recordingEmailSender'
 
 export const TEST_WEB_ORIGIN = 'http://localhost:3000'
@@ -34,6 +34,8 @@ export type TestAppOptions = {
   googleIdentity?: GoogleIdentityProvider | null
   // null — хранилище картинок не настроено: загрузка отвечает 503
   imageStorage?: ImageStorage | null
+  // null — ИИ не настроен: /api/ai/generate отвечает 503
+  aiProvider?: AiProvider | null
 }
 
 export function createTestApp(options: TestAppOptions = {}) {
@@ -47,6 +49,7 @@ export function createTestApp(options: TestAppOptions = {}) {
     emailSender: options.emailSender ?? makeRecordingEmailSender().sender,
     googleIdentity: options.googleIdentity ?? null,
     imageStorage: options.imageStorage ?? null,
+    aiProvider: options.aiProvider ?? null,
   })
 }
 

@@ -1,4 +1,4 @@
-import { MAX_OPTIONS, MAX_QUESTIONS, MIN_OPTIONS, MIN_QUESTIONS, quizInputSchema, UNKNOWN_IMAGE_REASON } from '@nataskium/shared/schemas'
+import { MAX_OPTIONS, MAX_QUESTIONS, MIN_OPTIONS, MIN_QUESTIONS, quizInputSchema, UNKNOWN_IMAGE_REASON, type QuizQuestion } from '@nataskium/shared/schemas'
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { newQuestion, newQuiz, quizApi, type QuizInput, type QuizResponse, type UploadedImage } from '@/entities/quiz'
@@ -57,6 +57,11 @@ function collectImageUrls(quiz: QuizResponse['quiz']): Record<string, string> {
 function snapshotOf(quiz: QuizInput): string {
   const parsed = quizInputSchema.safeParse(quiz)
   return JSON.stringify(parsed.success ? parsed.data : quiz)
+}
+
+function isBlankQuestion(question: QuizQuestion): boolean {
+  if (question.text.trim() !== '' || question.imageId !== null) return false
+  return question.options.every((option) => option.text.trim() === '' && option.imageId === null)
 }
 
 function firstInvalidQuestion(errors: Record<string, string>): number | null {
@@ -273,6 +278,44 @@ export const useQuizEditorStore = defineStore('quiz-editor', () => {
     else saveStatus.value = 'failed'
   }
 
+  function applyGeneratedDraft(draft: Omit<QuizInput, 'group'>): void {
+    reset()
+    const cloned = cloneQuiz({ ...draft, group: '' })
+    quiz.value = {
+      ...cloned,
+      questions: cloned.questions.slice(0, MAX_QUESTIONS),
+    }
+    expandedIndex.value = null
+  }
+
+  function applyInlineGenerated(payload: { title: string; questions: QuizQuestion[] }): { added: number } {
+    const incoming = payload.questions.map((question) => ({
+      text: question.text,
+      imageId: null,
+      options: question.options.map((option) => ({ text: option.text, isCorrect: option.isCorrect, imageId: null })),
+    }))
+    if (incoming.length === 0) return { added: 0 }
+    const isSingleBlank = quiz.value.questions.length === 1 && isBlankQuestion(quiz.value.questions[0]!)
+    if (isSingleBlank) {
+      const nextQuestions = incoming.slice(0, MAX_QUESTIONS)
+      quiz.value.questions = nextQuestions
+      if (quiz.value.title.trim() === '') quiz.value.title = payload.title
+      fieldErrors.value = {}
+      expandedIndex.value = 0
+      return { added: nextQuestions.length }
+    }
+
+    const remaining = Math.max(0, MAX_QUESTIONS - quiz.value.questions.length)
+    const toAppend = incoming.slice(0, remaining)
+    const firstAddedIndex = quiz.value.questions.length
+    if (toAppend.length > 0) {
+      quiz.value.questions.push(...toAppend)
+      fieldErrors.value = {}
+      expandedIndex.value = firstAddedIndex
+    }
+    return { added: toAppend.length }
+  }
+
   function reset(): void {
     quiz.value = newQuiz()
     id.value = null
@@ -313,6 +356,8 @@ export const useQuizEditorStore = defineStore('quiz-editor', () => {
     load,
     validate,
     save,
+    applyGeneratedDraft,
+    applyInlineGenerated,
     reset,
   }
 })

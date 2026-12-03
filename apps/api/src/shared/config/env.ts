@@ -75,6 +75,25 @@ function isImageStorageUnset(env: ImageStorageSettings): boolean {
 }
 
 const IMAGE_STORAGE_NAMES = 'YANDEX_S3_ENDPOINT, YANDEX_S3_BUCKET, YANDEX_S3_ACCESS_KEY, YANDEX_S3_SECRET_KEY and IMAGES_PUBLIC_BASE_URL'
+const AI_PROVIDER_NAMES = 'AI_BASE_URL, AI_API_KEY and AI_MODEL'
+const DEFAULT_AI_TIMEOUT_MS = 60_000
+const MIN_AI_TIMEOUT_MS = 5_000
+const MAX_AI_TIMEOUT_MS = 180_000
+const AI_TIMEOUT_ERROR = `must be an integer from ${MIN_AI_TIMEOUT_MS} to ${MAX_AI_TIMEOUT_MS}`
+
+type AiSettings = { AI_BASE_URL?: string; AI_API_KEY?: string; AI_MODEL?: string }
+
+function aiValues(env: AiSettings) {
+  return [env.AI_BASE_URL, env.AI_API_KEY, env.AI_MODEL]
+}
+
+function isAiConfigured(env: AiSettings): boolean {
+  return aiValues(env).every((value) => value !== undefined)
+}
+
+function isAiUnset(env: AiSettings): boolean {
+  return aiValues(env).every((value) => value === undefined)
+}
 
 // Публичный адрес картинки — база + '/' + ключ: без слэша в конце, query, якоря и логина в адресе
 function isPublicBaseUrl(url: string): boolean {
@@ -262,6 +281,30 @@ const envFieldsSchema = z.object({
   IMAGE_STORAGE_RECONCILE: z
     .preprocess(emptyAsUndefined, z.enum(['true', 'false'], { error: "must be 'true' or 'false'" }).optional())
     .transform((value) => (value === undefined ? undefined : value === 'true')),
+  // OpenAI-совместимый ИИ-провайдер (LM Studio в dev, Alibaba DashScope / OpenRouter в prod). Необязателен: без него /api/ai/generate отвечает 503
+  AI_BASE_URL: z.preprocess(
+    emptyAsUndefined,
+    z
+      .url({
+        protocol: WEB_ORIGIN_PROTOCOL,
+        hostname: /.+/,
+        abort: true,
+        error: 'must be an http:// or https:// URL without trailing slash, query or credentials',
+      })
+      .refine(isPublicBaseUrl, { error: 'must be an http:// or https:// URL without trailing slash, query or credentials' })
+      .optional(),
+  ),
+  AI_API_KEY: trimmedOptionalSchema,
+  AI_MODEL: trimmedOptionalSchema,
+  AI_TIMEOUT_MS: z.preprocess(
+    emptyAsUndefined,
+    z
+      .string()
+      .regex(/^\d+$/, { error: AI_TIMEOUT_ERROR })
+      .transform(Number)
+      .pipe(z.number().min(MIN_AI_TIMEOUT_MS, { error: AI_TIMEOUT_ERROR }).max(MAX_AI_TIMEOUT_MS, { error: AI_TIMEOUT_ERROR }))
+      .default(DEFAULT_AI_TIMEOUT_MS),
+  ),
 })
 
 // Проверки между полями — только когда сами поля верны (onlyIfValid), иначе к ошибке поля добавилась бы вторая
@@ -352,6 +395,16 @@ const envSchema = envFieldsSchema
   .refine((env) => env.NODE_ENV !== 'production' || env.IMAGE_STORAGE_RECONCILE !== undefined, {
     path: ['IMAGE_STORAGE_RECONCILE'],
     error: 'is required in production',
+    ...onlyIfValid,
+  })
+  .refine((env) => isAiConfigured(env) || isAiUnset(env), {
+    path: ['AI_BASE_URL'],
+    error: `${AI_PROVIDER_NAMES} must be set together`,
+    ...onlyIfValid,
+  })
+  .refine((env) => env.NODE_ENV !== 'production' || env.AI_BASE_URL === undefined || env.AI_BASE_URL.startsWith(HTTPS_PREFIX), {
+    path: ['AI_BASE_URL'],
+    error: 'must use https:// in production',
     ...onlyIfValid,
   })
   .transform((env) => ({ ...env, IMAGE_STORAGE_RECONCILE: env.IMAGE_STORAGE_RECONCILE ?? false }))
