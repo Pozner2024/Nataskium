@@ -56,6 +56,8 @@
       />
       <p v-if="groupError" id="quiz-group-error" class="fill-blanks-editor__field-error" role="alert">{{ groupError }}</p>
 
+      <AiInlineGenerator kind="fillblanks" :disabled="isSaving" />
+
       <div class="fill-blanks-editor__text-head">
         <h2 id="fill-blanks-text-heading" class="fill-blanks-editor__text-title">{{ t('teacher.fillBlanksEditor.textHeading') }}</h2>
         <p class="fill-blanks-editor__blanks-count">
@@ -202,6 +204,7 @@ import { NuxtLink } from '#components'
 import { navigateTo, onBeforeRouteLeave, useI18n, useLocalePath } from '#imports'
 import { playUrl } from '@/entities/quiz'
 import { ActivitySettings, GroupSelect, type ActivitySettingsValue } from '@/features/activity-settings'
+import { AiInlineGenerator } from '@/features/ai-activity-form'
 import { AppConfirmDialog, TEACHER_PATHS } from '@/shared'
 import { issueText } from './fillBlanksErrors'
 import { wrapSelectionAsBlank } from './fillBlanksParser'

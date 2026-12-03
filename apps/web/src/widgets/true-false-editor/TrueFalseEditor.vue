@@ -56,6 +56,8 @@
       />
       <p v-if="groupError" id="quiz-group-error" class="true-false-editor__field-error" role="alert">{{ groupError }}</p>
 
+      <AiInlineGenerator kind="truefalse" :disabled="isSaving" />
+
       <div class="true-false-editor__items-head">
         <h2 id="true-false-items-heading" class="true-false-editor__items-title">{{ t('teacher.trueFalseEditor.itemsHeading') }}</h2>
         <p class="true-false-editor__items-count">
@@ -119,6 +121,7 @@ import { NuxtLink } from '#components'
 import { navigateTo, onBeforeRouteLeave, useI18n, useLocalePath } from '#imports'
 import { playUrl } from '@/entities/quiz'
 import { ActivitySettings, GroupSelect, type ActivitySettingsValue } from '@/features/activity-settings'
+import { AiInlineGenerator } from '@/features/ai-activity-form'
 import { AppConfirmDialog, TEACHER_PATHS } from '@/shared'
 import StatementCard from './components/StatementCard.vue'
 import { useTrueFalseEditorStore } from './store'

@@ -49,14 +49,22 @@
       </li>
     </ul>
 
-    <AppButton class="home-hero__button" :to="localePath(TEACHER_PATHS.create)">{{ t('home.hero.cta') }}</AppButton>
-    
+    <div class="home-hero__actions">
+      <NuxtLink class="home-hero__action home-hero__action--active" :to="localePath(TEACHER_PATHS.create)">
+        {{ t('home.hero.cta') }}
+      </NuxtLink>
+
+      <NuxtLink class="home-hero__action home-hero__action--inactive" :to="localePath(TEACHER_PATHS.ai)">
+        {{ t('home.hero.ctaAi') }}
+      </NuxtLink>
+    </div>
   </section>
 </template>
 
 <script setup lang="ts">
+import { NuxtLink } from '#components'
 import { useI18n, useLocalePath } from '#imports'
-import { AppButton, NatStudy, PcbGlow, TEACHER_PATHS } from '@/shared'
+import { NatStudy, PcbGlow, TEACHER_PATHS } from '@/shared'
 
 const { t } = useI18n()
 const localePath = useLocalePath()
@@ -161,8 +169,83 @@ const localePath = useLocalePath()
   @include body-text;
 }
 
-.home-hero__button {
-  margin-inline: auto;
+.home-hero__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  padding: 6px;
+  border: 1px solid rgb(var(--rgb-blue) / 0.14);
+  border-radius: 26px;
+  background: rgb(var(--rgb-blue) / 0.08);
+}
+
+.home-hero__action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 16px;
+  border: 2px solid transparent;
+  border-radius: 20px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    color 0.2s ease,
+    transform 0.2s ease;
+
+  &:active {
+    transform: scale(0.985);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--focus-color);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+
+    &:active {
+      transform: none;
+    }
+  }
+}
+
+.home-hero__action--active {
+  border-color: var(--color-blue);
+  background: var(--color-white);
+  color: var(--color-text);
+  box-shadow: 0 4px 12px rgb(var(--rgb-blue) / 0.14);
+
+  @media (hover: hover) {
+    &:hover {
+      border-color: var(--color-blue-dark);
+      box-shadow: 0 6px 16px rgb(var(--rgb-blue) / 0.22);
+    }
+  }
+}
+
+.home-hero__action--inactive {
+  background: transparent;
+  color: var(--color-text-muted);
+
+  @media (hover: hover) {
+    &:hover {
+      background: rgb(var(--rgb-white) / 0.72);
+      color: var(--color-text);
+    }
+  }
 }
 
 .home-hero__nat {

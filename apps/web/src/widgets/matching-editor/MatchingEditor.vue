@@ -56,6 +56,8 @@
       />
       <p v-if="groupError" id="quiz-group-error" class="matching-editor__field-error" role="alert">{{ groupError }}</p>
 
+      <AiInlineGenerator kind="matching" :disabled="isSaving" />
+
       <div class="matching-editor__pairs-head">
         <h2 id="matching-pairs-heading" class="matching-editor__pairs-title">{{ t('teacher.matchingEditor.pairsHeading') }}</h2>
         <p class="matching-editor__pairs-count">
@@ -125,6 +127,7 @@ import { NuxtLink } from '#components'
 import { navigateTo, onBeforeRouteLeave, useI18n, useLocalePath } from '#imports'
 import { playUrl } from '@/entities/quiz'
 import { ActivitySettings, GroupSelect, type ActivitySettingsValue } from '@/features/activity-settings'
+import { AiInlineGenerator } from '@/features/ai-activity-form'
 import { AppConfirmDialog, TEACHER_PATHS } from '@/shared'
 import PairCard from './components/PairCard.vue'
 import { issueText } from './matchingErrors'

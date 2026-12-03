@@ -56,6 +56,8 @@
       />
       <p v-if="groupError" id="quiz-group-error" class="quiz-editor__field-error" role="alert">{{ groupError }}</p>
 
+      <AiInlineGenerator kind="quiz" :disabled="store.saveStatus === 'saving'" />
+
       <div class="quiz-editor__questions-head">
         <h2 id="quiz-questions-heading" class="quiz-editor__questions-title">{{ t('teacher.quizEditor.questionsHeading') }}</h2>
         <p class="quiz-editor__questions-count">
@@ -120,6 +122,7 @@ import { NuxtLink } from '#components'
 import { navigateTo, onBeforeRouteLeave, useI18n, useLocalePath } from '#imports'
 import { playUrl } from '@/entities/quiz'
 import { ActivitySettings, GroupSelect, type ActivitySettingsValue } from '@/features/activity-settings'
+import { AiInlineGenerator } from '@/features/ai-activity-form'
 import { AppConfirmDialog, TEACHER_PATHS } from '@/shared'
 import QuestionCard from './components/QuestionCard.vue'
 import { issueText } from './quizErrors'

@@ -1,11 +1,13 @@
 <template>
   <h1 class="teacher-create-page__title">{{ t('teacher.create.title') }}</h1>
+  <CreateModeSwitch mode="manual" />
   <ActivityTypePicker @select="select" />
 </template>
 
 <script setup lang="ts">
 import { navigateTo, useI18n, useLocalePath, useSeoMeta } from '#imports'
 import type { ActivityType } from '@/entities/activity'
+import { CreateModeSwitch } from '@/features/ai-activity-form'
 import { newActivityPath } from '@nataskium/shared/routes'
 import { ActivityTypePicker } from '@/widgets/activity-type-picker'
 
