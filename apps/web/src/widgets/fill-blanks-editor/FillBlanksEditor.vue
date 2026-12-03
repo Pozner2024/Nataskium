@@ -56,7 +56,12 @@
       />
       <p v-if="groupError" id="quiz-group-error" class="fill-blanks-editor__field-error" role="alert">{{ groupError }}</p>
 
-      <AiInlineGenerator kind="fillblanks" :disabled="isSaving" />
+      <AiInlineGenerator
+        kind="fillblanks"
+        :disabled="isSaving"
+        :run-authorized="authorizedRequest"
+        @generated="onAiGenerated"
+      />
 
       <div class="fill-blanks-editor__text-head">
         <h2 id="fill-blanks-text-heading" class="fill-blanks-editor__text-title">{{ t('teacher.fillBlanksEditor.textHeading') }}</h2>
@@ -193,11 +198,13 @@
 
 <script setup lang="ts">
 import {
+  FILL_BLANKS_ACTIVITY,
   MAX_ACTIVITIES_PER_TEACHER,
   MAX_FILL_BLANKS,
   MAX_FILL_BLANKS_TEXT_LENGTH,
   MIN_FILL_BLANKS,
   QUIZ_TITLE_MAX_LENGTH,
+  type AiGenerateResponse,
 } from '@nataskium/shared/schemas'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { NuxtLink } from '#components'
@@ -205,6 +212,7 @@ import { navigateTo, onBeforeRouteLeave, useI18n, useLocalePath } from '#imports
 import { playUrl } from '@/entities/quiz'
 import { ActivitySettings, GroupSelect, type ActivitySettingsValue } from '@/features/activity-settings'
 import { AiInlineGenerator } from '@/features/ai-activity-form'
+import { authorizedRequest } from '@/features/auth'
 import { AppConfirmDialog, TEACHER_PATHS } from '@/shared'
 import { issueText } from './fillBlanksErrors'
 import { wrapSelectionAsBlank } from './fillBlanksParser'
@@ -319,9 +327,25 @@ async function markSelection(): Promise<void> {
   el.setSelectionRange(result.selectionStart, result.selectionEnd)
 }
 
+function onAiGenerated(result: AiGenerateResponse): void {
+  if (result.kind !== FILL_BLANKS_ACTIVITY) return
+  store.applyInlineGenerated({
+    title: result.title,
+    segments: result.content.segments,
+    blanks: result.content.blanks,
+  })
+}
+
 async function focusFirstError(): Promise<void> {
   await nextTick()
-  form.value?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+  const invalid = form.value?.querySelectorAll<HTMLElement>('[aria-invalid="true"]')
+  if (!invalid) return
+  for (const element of invalid) {
+    if (element.closest('[data-ai-inline]') === null) {
+      element.focus()
+      return
+    }
+  }
 }
 
 let isHandingOver = false

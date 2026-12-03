@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { aiGenerateResponseSchema } from '@nataskium/shared/schemas'
 import { Hono } from 'hono'
 import { describe, expect, it, vi } from 'vitest'
-import { buildQuizPrompt, makeAiRouter, makeGenerateActivity, parseQuizOutput } from '../src/features/ai'
+import { buildActivityPrompt, buildQuizPrompt, makeAiRouter, makeGenerateActivity, parseActivityOutput, parseQuizOutput } from '../src/features/ai'
 import { makeTokenService } from '../src/features/auth'
 import { ExternalServiceError } from '../src/shared/errors'
 import type { AiProvider } from '../src/shared/infrastructure'
@@ -156,18 +156,93 @@ describe('POST /api/ai/generate', () => {
     expect(res.status).toBe(503)
   })
 
-  it('для неподдерживаемого типа (matching) отвечает 501', async () => {
-    const app = createTestApp({ aiProvider: { complete: async () => VALID_QUIZ_JSON } })
+  it('для matching, truefalse и fillblanks генерирует валидные ответы и дедуплицирует повторы', async () => {
+    const matchingRaw = JSON.stringify({
+      title: 'Клетка',
+      pairs: [
+        { term: 'Митоз', definition: 'Деление клетки' },
+        { term: 'митоз', definition: 'Повтор термина' },
+        { term: 'Ядро', definition: 'Хранит ДНК' },
+      ],
+    })
+    const matchingInput = { kind: 'matching' as const, prompt: 'Клетка', ageRange: '12-14' as const, count: 2, language: 'ru' as const }
+    expect(buildActivityPrompt(matchingInput)[1]!.content).toContain('<teacher_topic>')
+    const parsedMatching = parseActivityOutput(matchingRaw, matchingInput)
+    expect(parsedMatching.ok).toBe(true)
+    if (parsedMatching.ok && parsedMatching.data.kind === 'matching') {
+      expect(parsedMatching.data.pairs).toHaveLength(2)
+    }
+
+    const tfRaw = JSON.stringify({
+      title: 'Космос',
+      items: [
+        { statement: 'Марс — четвёртая планета от Солнца', answer: true },
+        { statement: 'марс — четвёртая планета от солнца', answer: false },
+        { statement: 'Луна — звезда', answer: false },
+      ],
+    })
+    const tfInput = { kind: 'truefalse' as const, prompt: 'Космос', ageRange: '9-11' as const, count: 2, language: 'ru' as const }
+    const parsedTf = parseActivityOutput(tfRaw, tfInput)
+    expect(parsedTf.ok).toBe(true)
+    if (parsedTf.ok && parsedTf.data.kind === 'truefalse') {
+      expect(parsedTf.data.items).toHaveLength(2)
+    }
+
+    const fbRaw = JSON.stringify({
+      title: 'Франция',
+      text: 'Столица Франции — [Париж], река — [Сена], снова [париж].',
+    })
+    const fbInput = { kind: 'fillblanks' as const, prompt: 'Франция', ageRange: '9-11' as const, count: 2, language: 'ru' as const }
+    const parsedFb = parseActivityOutput(fbRaw, fbInput)
+    expect(parsedFb.ok).toBe(true)
+    if (parsedFb.ok && parsedFb.data.kind === 'fillblanks') {
+      expect(parsedFb.data.content.blanks).toEqual(['Париж', 'Сена'])
+      expect(parsedFb.data.content.segments).toEqual(['Столица Франции — ', ', река — ', ', снова париж.'])
+    }
+
+    const app = createTestApp({ aiProvider: { complete: async () => matchingRaw } })
     const res = await app.request(
       '/api/ai/generate',
-      {
-        method: 'POST',
-        headers: await authHeaders(),
-        body: JSON.stringify({ kind: 'matching', prompt: 'Клетка', ageRange: '12-14', count: 5, language: 'ru' }),
-      },
+      { method: 'POST', headers: await authHeaders(), body: JSON.stringify(matchingInput) },
       fromIp(),
     )
-    expect(res.status).toBe(501)
+    expect(res.status).toBe(200)
+    expect(aiGenerateResponseSchema.parse(await res.json()).kind).toBe('matching')
+  })
+
+  it('отклоняет граничные невалидные ответы для matching, truefalse и fillblanks (дубли определений, < min, непарные скобки)', () => {
+    const matchingInput = { kind: 'matching' as const, prompt: 'Клетка', ageRange: '12-14' as const, count: 2, language: 'ru' as const }
+    const dupDef = JSON.stringify({
+      title: 'Клетка',
+      pairs: [
+        { term: 'Митоз', definition: 'Деление' },
+        { term: 'Мейоз', definition: 'деление' },
+      ],
+    })
+    expect(parseActivityOutput(dupDef, matchingInput)).toEqual({ ok: false })
+
+    const tfInput = { kind: 'truefalse' as const, prompt: 'Космос', ageRange: '9-11' as const, count: 2, language: 'ru' as const }
+    const badTf = JSON.stringify({
+      title: 'Космос',
+      items: [
+        { statement: 'Марс — планета', answer: 'yes' },
+        { statement: 'Луна — спутник', answer: true },
+      ],
+    })
+    expect(parseActivityOutput(badTf, tfInput)).toEqual({ ok: false })
+
+    const fbInput = { kind: 'fillblanks' as const, prompt: 'Франция', ageRange: '9-11' as const, count: 2, language: 'ru' as const }
+    const strayBrackets = JSON.stringify({
+      title: 'Франция',
+      text: 'Столица [Париж], река [Сена] и [] лишняя скобка.',
+    })
+    expect(parseActivityOutput(strayBrackets, fbInput)).toEqual({ ok: false })
+
+    const tooFewBlanks = JSON.stringify({
+      title: 'Франция',
+      text: 'Столица [Париж].',
+    })
+    expect(parseActivityOutput(tooFewBlanks, fbInput)).toEqual({ ok: false })
   })
 
   it('при валидном запросе возвращает 200 и ответ, проходящий aiGenerateResponseSchema', async () => {
@@ -248,8 +323,7 @@ describe('POST /api/ai/generate', () => {
     const send = (body: object) =>
       app.request('/api/ai/generate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
 
-    // 501 и 503 не сжигают дневную квоту
-    expect((await send({ kind: 'matching', prompt: 'Клетка', ageRange: '12-14', count: 5, language: 'ru' })).status).toBe(501)
+    // 503 не сжигает дневную квоту
     expect((await send(VALID_REQUEST)).status).toBe(503)
 
     // После восстановления провайдера тот же учитель успешно проходит

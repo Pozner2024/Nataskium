@@ -1,31 +1,28 @@
-import { QUIZ_ACTIVITY, type AiGenerateInput, type AiGenerateResponse } from '@nataskium/shared/schemas'
+import type { AiGenerateInput, AiGenerateResponse } from '@nataskium/shared/schemas'
 import { ExternalServiceError } from '../../../shared/errors'
 import type { AiProvider } from '../../../shared/infrastructure'
 import type { AiGenerateUseCase } from '../types'
-import { aiInvalidOutput, aiUnavailable, aiUnsupportedKind } from './aiErrors'
-import { buildQuizPrompt } from './buildQuizPrompt'
-import { parseQuizOutput } from './parseQuizOutput'
+import { aiInvalidOutput, aiUnavailable } from './aiErrors'
+import { buildActivityPrompt } from './buildActivityPrompt'
+import { parseActivityOutput } from './parseActivityOutput'
 
 const PRIMARY_TEMPERATURE = 0.7
 const RETRY_TEMPERATURE = 0.2
 const BASE_MAX_TOKENS = 1024
-const TOKENS_PER_QUESTION = 220
+const TOKENS_PER_ITEM = 220
 const MAX_COMPLETION_TOKENS = 6144
 
-function maxTokensForQuiz(questionCount: number): number {
-  return Math.min(MAX_COMPLETION_TOKENS, BASE_MAX_TOKENS + questionCount * TOKENS_PER_QUESTION)
+function maxTokensFor(count: number): number {
+  return Math.min(MAX_COMPLETION_TOKENS, BASE_MAX_TOKENS + count * TOKENS_PER_ITEM)
 }
 
 export function makeGenerateActivity({ provider }: { provider: AiProvider | null }): AiGenerateUseCase {
   return async (input: AiGenerateInput): Promise<AiGenerateResponse> => {
-    if (input.kind !== QUIZ_ACTIVITY) {
-      throw aiUnsupportedKind()
-    }
     if (provider === null) {
       throw aiUnavailable()
     }
 
-    const maxTokens = maxTokensForQuiz(input.count)
+    const maxTokens = maxTokensFor(input.count)
     const attempts = [
       { temperature: PRIMARY_TEMPERATURE, isRetry: false },
       { temperature: RETRY_TEMPERATURE, isRetry: true },
@@ -35,7 +32,7 @@ export function makeGenerateActivity({ provider }: { provider: AiProvider | null
       let raw: string
       try {
         raw = await provider.complete({
-          messages: buildQuizPrompt(input, attempt.isRetry),
+          messages: buildActivityPrompt(input, attempt.isRetry),
           temperature: attempt.temperature,
           maxTokens,
         })
@@ -47,7 +44,7 @@ export function makeGenerateActivity({ provider }: { provider: AiProvider | null
         throw error
       }
 
-      const parsed = parseQuizOutput(raw, input.count)
+      const parsed = parseActivityOutput(raw, input)
       if (parsed.ok) return parsed.data
     }
 

@@ -217,6 +217,47 @@ export const useTrueFalseEditorStore = defineStore('true-false-editor', () => {
     else saveStatus.value = 'failed'
   }
 
+  function applyGeneratedDraft(draft: Omit<TrueFalseInput, 'group'>): void {
+    reset()
+    const cloned = cloneTrueFalse({ ...draft, group: '' })
+    trueFalse.value = {
+      ...cloned,
+      items: cloned.items.slice(0, MAX_TRUE_FALSE_ITEMS),
+    }
+  }
+
+  function applyInlineGenerated(payload: { title: string; items: TrueFalseInput['items'] }): { added: number } {
+    const incoming = payload.items.map((item) => ({ statement: item.statement, answer: item.answer }))
+    if (incoming.length === 0) return { added: 0 }
+
+    const isAllBlank = trueFalse.value.items.every((item) => item.statement.trim() === '' && item.answer === null)
+    if (isAllBlank) {
+      const next = incoming.slice(0, MAX_TRUE_FALSE_ITEMS)
+      trueFalse.value.items = next
+      if (trueFalse.value.title.trim() === '') trueFalse.value.title = payload.title
+      fieldErrors.value = {}
+      if (saveStatus.value === 'invalid') saveStatus.value = 'idle'
+      return { added: next.length }
+    }
+
+    const seen = new Set(trueFalse.value.items.map((item) => matchingKey(item.statement)).filter(Boolean))
+    const remaining = Math.max(0, MAX_TRUE_FALSE_ITEMS - trueFalse.value.items.length)
+    const toAppend: TrueFalseInput['items'] = []
+    for (const item of incoming) {
+      if (toAppend.length >= remaining) break
+      const key = matchingKey(item.statement)
+      if (seen.has(key)) continue
+      seen.add(key)
+      toAppend.push(item)
+    }
+    if (toAppend.length > 0) {
+      trueFalse.value.items.push(...toAppend)
+      fieldErrors.value = {}
+      if (saveStatus.value === 'invalid') saveStatus.value = 'idle'
+    }
+    return { added: toAppend.length }
+  }
+
   function reset(): void {
     trueFalse.value = newTrueFalse()
     id.value = null
@@ -249,6 +290,8 @@ export const useTrueFalseEditorStore = defineStore('true-false-editor', () => {
     load,
     validate,
     save,
+    applyGeneratedDraft,
+    applyInlineGenerated,
     reset,
   }
 })

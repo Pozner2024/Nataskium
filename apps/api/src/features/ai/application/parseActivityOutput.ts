@@ -1,0 +1,129 @@
+import {
+  FILL_BLANKS_ACTIVITY,
+  MATCHING_ACTIVITY,
+  QUIZ_ACTIVITY,
+  TRUE_FALSE_ACTIVITY,
+  aiGenerateResponseSchema,
+  fillBlankKey,
+  matchingKey,
+  type AiGenerateInput,
+  type AiGenerateResponse,
+} from '@nataskium/shared/schemas'
+import { parseQuizOutput } from './parseQuizOutput'
+import { extractJsonRecord } from './promptHelpers'
+
+export type ActivityParseResult = { ok: true; data: AiGenerateResponse } | { ok: false }
+
+const BLANK_PATTERN = /\[([^[\]\r\n]+)\]/g
+const STRAY_BRACKET_PATTERN = /[[\]]/
+
+function parseMatchingOutput(raw: string, requestedCount: number): ActivityParseResult {
+  const record = extractJsonRecord(raw)
+  if (record === null || !Array.isArray(record.pairs)) return { ok: false }
+
+  const seenTerms = new Set<string>()
+  const seenDefinitions = new Set<string>()
+  const uniquePairs: unknown[] = []
+
+  for (const item of record.pairs) {
+    if (uniquePairs.length >= requestedCount) break
+    if (typeof item !== 'object' || item === null) continue
+    const pair = item as Record<string, unknown>
+    if (typeof pair.term !== 'string' || typeof pair.definition !== 'string') continue
+    const termKey = matchingKey(pair.term)
+    const defKey = matchingKey(pair.definition)
+    if (termKey === '' || defKey === '' || seenTerms.has(termKey) || seenDefinitions.has(defKey)) continue
+    seenTerms.add(termKey)
+    seenDefinitions.add(defKey)
+    uniquePairs.push({ term: pair.term, definition: pair.definition })
+  }
+
+  const validated = aiGenerateResponseSchema.safeParse({
+    kind: MATCHING_ACTIVITY,
+    title: record.title,
+    pairs: uniquePairs,
+  })
+  return validated.success ? { ok: true, data: validated.data } : { ok: false }
+}
+
+function parseTrueFalseOutput(raw: string, requestedCount: number): ActivityParseResult {
+  const record = extractJsonRecord(raw)
+  if (record === null || !Array.isArray(record.items)) return { ok: false }
+
+  const seen = new Set<string>()
+  const uniqueItems: unknown[] = []
+
+  for (const entry of record.items) {
+    if (uniqueItems.length >= requestedCount) break
+    if (typeof entry !== 'object' || entry === null) continue
+    const item = entry as Record<string, unknown>
+    if (typeof item.statement !== 'string' || typeof item.answer !== 'boolean') continue
+    const key = matchingKey(item.statement)
+    if (key === '' || seen.has(key)) continue
+    seen.add(key)
+    uniqueItems.push({ statement: item.statement, answer: item.answer })
+  }
+
+  const validated = aiGenerateResponseSchema.safeParse({
+    kind: TRUE_FALSE_ACTIVITY,
+    title: record.title,
+    items: uniqueItems,
+  })
+  return validated.success ? { ok: true, data: validated.data } : { ok: false }
+}
+
+function splitBracketedText(text: string, maxBlanks: number): { segments: string[]; blanks: string[] } {
+  const segments: string[] = []
+  const blanks: string[] = []
+  const seen = new Set<string>()
+  let cursor = 0
+  let currentSegment = ''
+
+  for (const match of text.matchAll(BLANK_PATTERN)) {
+    const matchIndex = match.index ?? 0
+    const rawWord = match[1] ?? ''
+    const trimmedWord = rawWord.trim()
+    const key = fillBlankKey(trimmedWord)
+
+    currentSegment += text.slice(cursor, matchIndex)
+    cursor = matchIndex + match[0].length
+
+    // Дубликат или сверх requestedCount — разворачиваем обратно в обычный текст вместо сбоя
+    if (key === '' || seen.has(key) || blanks.length >= maxBlanks) {
+      currentSegment += trimmedWord
+      continue
+    }
+
+    seen.add(key)
+    segments.push(currentSegment)
+    blanks.push(trimmedWord)
+    currentSegment = ''
+  }
+
+  currentSegment += text.slice(cursor)
+  segments.push(currentSegment)
+  return { segments, blanks }
+}
+
+function parseFillBlanksOutput(raw: string, requestedCount: number): ActivityParseResult {
+  const record = extractJsonRecord(raw)
+  if (record === null || typeof record.text !== 'string') return { ok: false }
+
+  const content = splitBracketedText(record.text, requestedCount)
+  if (content.segments.some((segment) => STRAY_BRACKET_PATTERN.test(segment))) {
+    return { ok: false }
+  }
+  const validated = aiGenerateResponseSchema.safeParse({
+    kind: FILL_BLANKS_ACTIVITY,
+    title: record.title,
+    content,
+  })
+  return validated.success ? { ok: true, data: validated.data } : { ok: false }
+}
+
+export function parseActivityOutput(raw: string, input: AiGenerateInput): ActivityParseResult {
+  if (input.kind === QUIZ_ACTIVITY) return parseQuizOutput(raw, input.count)
+  if (input.kind === MATCHING_ACTIVITY) return parseMatchingOutput(raw, input.count)
+  if (input.kind === TRUE_FALSE_ACTIVITY) return parseTrueFalseOutput(raw, input.count)
+  return parseFillBlanksOutput(raw, input.count)
+}

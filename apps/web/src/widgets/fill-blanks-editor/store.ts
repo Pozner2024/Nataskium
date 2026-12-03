@@ -277,6 +277,27 @@ export const useFillBlanksEditorStore = defineStore('fill-blanks-editor', () => 
     else saveStatus.value = 'failed'
   }
 
+  function applyGeneratedDraft(draft: Omit<FillBlanksInput, 'group'>): void {
+    reset()
+    const cloned = cloneInput({ ...draft, group: '' })
+    fillBlanks.value = {
+      title: cloned.title,
+      showAnswers: cloned.showAnswers,
+      gradingScale: cloned.gradingScale,
+      group: '',
+      timer: cloned.timer,
+      introTheme: cloned.introTheme,
+      text: serializeFillBlanksText(cloned.segments, cloned.blanks),
+    }
+  }
+
+  function applyInlineGenerated(payload: { title: string; segments: string[]; blanks: string[] }): void {
+    fillBlanks.value.text = serializeFillBlanksText(payload.segments, payload.blanks)
+    if (fillBlanks.value.title.trim() === '') fillBlanks.value.title = payload.title
+    fieldErrors.value = {}
+    if (saveStatus.value === 'invalid') saveStatus.value = 'idle'
+  }
+
   function reset(): void {
     fillBlanks.value = createDraft()
     id.value = null
@@ -312,6 +333,8 @@ export const useFillBlanksEditorStore = defineStore('fill-blanks-editor', () => 
     load,
     validate,
     save,
+    applyGeneratedDraft,
+    applyInlineGenerated,
     reset,
   }
 })

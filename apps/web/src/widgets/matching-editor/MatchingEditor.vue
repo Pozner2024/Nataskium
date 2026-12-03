@@ -56,7 +56,13 @@
       />
       <p v-if="groupError" id="quiz-group-error" class="matching-editor__field-error" role="alert">{{ groupError }}</p>
 
-      <AiInlineGenerator kind="matching" :disabled="isSaving" />
+      <AiInlineGenerator
+        kind="matching"
+        :disabled="isSaving"
+        :run-authorized="authorizedRequest"
+        :max-count="remainingPairsForAi"
+        @generated="onAiGenerated"
+      />
 
       <div class="matching-editor__pairs-head">
         <h2 id="matching-pairs-heading" class="matching-editor__pairs-title">{{ t('teacher.matchingEditor.pairsHeading') }}</h2>
@@ -121,13 +127,14 @@
 </template>
 
 <script setup lang="ts">
-import { MAX_ACTIVITIES_PER_TEACHER, MAX_MATCHING_PAIRS, MIN_MATCHING_PAIRS, QUIZ_TITLE_MAX_LENGTH } from '@nataskium/shared/schemas'
+import { MATCHING_ACTIVITY, MAX_ACTIVITIES_PER_TEACHER, MAX_MATCHING_PAIRS, MIN_MATCHING_PAIRS, QUIZ_TITLE_MAX_LENGTH, type AiGenerateResponse } from '@nataskium/shared/schemas'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, toRaw, useTemplateRef, watch } from 'vue'
 import { NuxtLink } from '#components'
 import { navigateTo, onBeforeRouteLeave, useI18n, useLocalePath } from '#imports'
 import { playUrl } from '@/entities/quiz'
 import { ActivitySettings, GroupSelect, type ActivitySettingsValue } from '@/features/activity-settings'
 import { AiInlineGenerator } from '@/features/ai-activity-form'
+import { authorizedRequest } from '@/features/auth'
 import { AppConfirmDialog, TEACHER_PATHS } from '@/shared'
 import PairCard from './components/PairCard.vue'
 import { issueText } from './matchingErrors'
@@ -199,9 +206,26 @@ async function addPair(): Promise<void> {
   form.value?.querySelector<HTMLInputElement>(`#pair-${store.matching.pairs.length - 1}-term`)?.focus()
 }
 
+const remainingPairsForAi = computed(() => {
+  const isAllBlank = store.matching.pairs.every((pair) => pair.term.trim() === '' && pair.definition.trim() === '')
+  return isAllBlank ? MAX_MATCHING_PAIRS : Math.max(0, MAX_MATCHING_PAIRS - store.matching.pairs.length)
+})
+
+function onAiGenerated(result: AiGenerateResponse): void {
+  if (result.kind !== MATCHING_ACTIVITY) return
+  store.applyInlineGenerated({ title: result.title, pairs: result.pairs })
+}
+
 async function focusFirstError(): Promise<void> {
   await nextTick()
-  form.value?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+  const invalid = form.value?.querySelectorAll<HTMLElement>('[aria-invalid="true"]')
+  if (!invalid) return
+  for (const element of invalid) {
+    if (element.closest('[data-ai-inline]') === null) {
+      element.focus()
+      return
+    }
+  }
 }
 
 // После создания страница меняется на /teacher/matching/<id>, и store уже хранит это задание: заново его не грузим.

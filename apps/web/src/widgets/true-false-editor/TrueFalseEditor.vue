@@ -56,7 +56,13 @@
       />
       <p v-if="groupError" id="quiz-group-error" class="true-false-editor__field-error" role="alert">{{ groupError }}</p>
 
-      <AiInlineGenerator kind="truefalse" :disabled="isSaving" />
+      <AiInlineGenerator
+        kind="truefalse"
+        :disabled="isSaving"
+        :run-authorized="authorizedRequest"
+        :max-count="remainingItemsForAi"
+        @generated="onAiGenerated"
+      />
 
       <div class="true-false-editor__items-head">
         <h2 id="true-false-items-heading" class="true-false-editor__items-title">{{ t('teacher.trueFalseEditor.itemsHeading') }}</h2>
@@ -115,13 +121,14 @@
 </template>
 
 <script setup lang="ts">
-import { MAX_ACTIVITIES_PER_TEACHER, MAX_TRUE_FALSE_ITEMS, MIN_TRUE_FALSE_ITEMS, QUIZ_TITLE_MAX_LENGTH } from '@nataskium/shared/schemas'
+import { MAX_ACTIVITIES_PER_TEACHER, MAX_TRUE_FALSE_ITEMS, MIN_TRUE_FALSE_ITEMS, QUIZ_TITLE_MAX_LENGTH, TRUE_FALSE_ACTIVITY, type AiGenerateResponse } from '@nataskium/shared/schemas'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, toRaw, useTemplateRef, watch } from 'vue'
 import { NuxtLink } from '#components'
 import { navigateTo, onBeforeRouteLeave, useI18n, useLocalePath } from '#imports'
 import { playUrl } from '@/entities/quiz'
 import { ActivitySettings, GroupSelect, type ActivitySettingsValue } from '@/features/activity-settings'
 import { AiInlineGenerator } from '@/features/ai-activity-form'
+import { authorizedRequest } from '@/features/auth'
 import { AppConfirmDialog, TEACHER_PATHS } from '@/shared'
 import StatementCard from './components/StatementCard.vue'
 import { useTrueFalseEditorStore } from './store'
@@ -193,9 +200,26 @@ async function addItem(): Promise<void> {
   form.value?.querySelector<HTMLTextAreaElement>(`#item-${store.items.length - 1}-statement`)?.focus()
 }
 
+const remainingItemsForAi = computed(() => {
+  const isAllBlank = store.items.every((item) => item.statement.trim() === '' && item.answer === null)
+  return isAllBlank ? MAX_TRUE_FALSE_ITEMS : Math.max(0, MAX_TRUE_FALSE_ITEMS - store.items.length)
+})
+
+function onAiGenerated(result: AiGenerateResponse): void {
+  if (result.kind !== TRUE_FALSE_ACTIVITY) return
+  store.applyInlineGenerated({ title: result.title, items: result.items })
+}
+
 async function focusFirstError(): Promise<void> {
   await nextTick()
-  form.value?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+  const invalid = form.value?.querySelectorAll<HTMLElement>('[aria-invalid="true"]')
+  if (!invalid) return
+  for (const element of invalid) {
+    if (element.closest('[data-ai-inline]') === null) {
+      element.focus()
+      return
+    }
+  }
 }
 
 // После создания страница меняется на /teacher/true-false/<id>, и store уже хранит это задание: заново его не грузим.

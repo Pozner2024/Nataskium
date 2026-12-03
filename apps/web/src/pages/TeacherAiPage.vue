@@ -5,30 +5,49 @@
 </template>
 
 <script setup lang="ts">
-import { QUIZ_ACTIVITY } from '@nataskium/shared/schemas'
+import { newActivityPath } from '@nataskium/shared/routes'
+import { FILL_BLANKS_ACTIVITY, MATCHING_ACTIVITY, QUIZ_ACTIVITY, TRUE_FALSE_ACTIVITY } from '@nataskium/shared/schemas'
 import { navigateTo, useI18n, useLocalePath, useSeoMeta } from '#imports'
 import { AiActivityForm, CreateModeSwitch, type AiFormGeneratedPayload } from '@/features/ai-activity-form'
 import { authorizedRequest } from '@/features/auth'
-import { TEACHER_PATHS } from '@/shared'
+import { useFillBlanksEditorStore } from '@/widgets/fill-blanks-editor'
+import { useMatchingEditorStore } from '@/widgets/matching-editor'
 import { useQuizEditorStore } from '@/widgets/quiz-editor'
+import { useTrueFalseEditorStore } from '@/widgets/true-false-editor'
 
 const { t } = useI18n()
 const localePath = useLocalePath()
 const quizEditorStore = useQuizEditorStore()
+const matchingEditorStore = useMatchingEditorStore()
+const trueFalseEditorStore = useTrueFalseEditorStore()
+const fillBlanksEditorStore = useFillBlanksEditorStore()
 
 useSeoMeta({ title: () => t('aiForm.pageTitle'), robots: 'noindex, nofollow' })
 
 async function onGenerated({ result, settings }: AiFormGeneratedPayload): Promise<void> {
-  if (result.kind !== QUIZ_ACTIVITY) return
-  quizEditorStore.applyGeneratedDraft({
+  const sharedSettings = {
     title: result.title,
-    questions: result.questions,
     showAnswers: settings.showAnswers,
     gradingScale: settings.gradingScale,
     timer: settings.timer,
     introTheme: settings.introTheme,
-  })
-  await navigateTo(localePath(TEACHER_PATHS.quizNew))
+  }
+
+  if (result.kind === QUIZ_ACTIVITY) {
+    quizEditorStore.applyGeneratedDraft({ ...sharedSettings, questions: result.questions })
+  } else if (result.kind === MATCHING_ACTIVITY) {
+    matchingEditorStore.applyGeneratedDraft({ ...sharedSettings, pairs: result.pairs })
+  } else if (result.kind === TRUE_FALSE_ACTIVITY) {
+    trueFalseEditorStore.applyGeneratedDraft({ ...sharedSettings, items: result.items })
+  } else if (result.kind === FILL_BLANKS_ACTIVITY) {
+    fillBlanksEditorStore.applyGeneratedDraft({
+      ...sharedSettings,
+      segments: result.content.segments,
+      blanks: result.content.blanks,
+    })
+  }
+
+  await navigateTo(localePath(newActivityPath(result.kind)))
 }
 </script>
 

@@ -193,6 +193,50 @@ export const useMatchingEditorStore = defineStore('matching-editor', () => {
     else saveStatus.value = 'failed'
   }
 
+  function applyGeneratedDraft(draft: Omit<MatchingInput, 'group'>): void {
+    reset()
+    const cloned = cloneMatching({ ...draft, group: '' })
+    matching.value = {
+      ...cloned,
+      pairs: cloned.pairs.slice(0, MAX_MATCHING_PAIRS),
+    }
+  }
+
+  function applyInlineGenerated(payload: { title: string; pairs: MatchingInput['pairs'] }): { added: number } {
+    const incoming = payload.pairs.map((pair) => ({ term: pair.term, definition: pair.definition }))
+    if (incoming.length === 0) return { added: 0 }
+
+    const isAllBlank = matching.value.pairs.every((pair) => pair.term.trim() === '' && pair.definition.trim() === '')
+    if (isAllBlank) {
+      const next = incoming.slice(0, MAX_MATCHING_PAIRS)
+      matching.value.pairs = next
+      if (matching.value.title.trim() === '') matching.value.title = payload.title
+      fieldErrors.value = {}
+      if (saveStatus.value === 'invalid') saveStatus.value = 'idle'
+      return { added: next.length }
+    }
+
+    const seenTerms = new Set(matching.value.pairs.map((pair) => matchingKey(pair.term)).filter(Boolean))
+    const seenDefs = new Set(matching.value.pairs.map((pair) => matchingKey(pair.definition)).filter(Boolean))
+    const remaining = Math.max(0, MAX_MATCHING_PAIRS - matching.value.pairs.length)
+    const toAppend: MatchingInput['pairs'] = []
+    for (const pair of incoming) {
+      if (toAppend.length >= remaining) break
+      const tKey = matchingKey(pair.term)
+      const dKey = matchingKey(pair.definition)
+      if (seenTerms.has(tKey) || seenDefs.has(dKey)) continue
+      seenTerms.add(tKey)
+      seenDefs.add(dKey)
+      toAppend.push(pair)
+    }
+    if (toAppend.length > 0) {
+      matching.value.pairs.push(...toAppend)
+      fieldErrors.value = {}
+      if (saveStatus.value === 'invalid') saveStatus.value = 'idle'
+    }
+    return { added: toAppend.length }
+  }
+
   function reset(): void {
     matching.value = newMatching()
     id.value = null
@@ -223,6 +267,8 @@ export const useMatchingEditorStore = defineStore('matching-editor', () => {
     load,
     validate,
     save,
+    applyGeneratedDraft,
+    applyInlineGenerated,
     reset,
   }
 })

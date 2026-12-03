@@ -1,5 +1,7 @@
-export { makeGenerateActivity } from './application/generateActivity'
+export { buildActivityPrompt } from './application/buildActivityPrompt'
 export { buildQuizPrompt } from './application/buildQuizPrompt'
+export { makeGenerateActivity } from './application/generateActivity'
+export { parseActivityOutput } from './application/parseActivityOutput'
 export { parseQuizOutput } from './application/parseQuizOutput'
 export { AI_LIMITS } from './limits'
 export { AI_ROUTES_BASE_PATH, makeAiRouter } from './presentation/aiRoutes'
