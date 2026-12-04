@@ -328,22 +328,22 @@
     </div>
 
     <div class="ai-activity-form__footer">
-      <button type="submit" class="ai-activity-form__submit" :disabled="isGenerating">
-        <span>{{ isGenerating ? t('aiForm.generating') : t('aiForm.submit') }}</span>
-        <svg v-if="!isGenerating" class="ai-activity-form__submit-arrow" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M4 12h15M13 6l6 6-6 6" />
-        </svg>
+      <button type="submit" class="ai-activity-form__submit" :disabled="isGenerating" :aria-busy="isGenerating">
+        <span v-if="isGenerating" class="ai-activity-form__submit-busy" role="status">
+          <span>{{ t('aiForm.generating') }}</span>
+          <span class="ai-activity-form__submit-hint">{{ t('aiForm.generatingHint') }}</span>
+        </span>
+        <template v-else>
+          <span>{{ t('aiForm.submit') }}</span>
+          <svg class="ai-activity-form__submit-arrow" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 12h15M13 6l6 6-6 6" />
+          </svg>
+        </template>
       </button>
 
       <p v-if="errorMessage" class="ai-activity-form__error" role="alert">
         {{ errorMessage }}
       </p>
-
-      <div role="status">
-        <p v-if="isGenerating" class="ai-activity-form__status">
-          {{ t('aiForm.generatingHint') }}
-        </p>
-      </div>
     </div>
   </form>
 </template>
@@ -1284,17 +1284,19 @@ $switch-knob: 26px;
   }
 }
 
-.ai-activity-form__status {
-  margin: 0;
-  padding: 12px 14px;
-  border: 1px solid rgb(var(--rgb-blue) / 0.22);
-  border-radius: 16px;
-  background: rgb(var(--rgb-blue) / 0.08);
-  color: var(--color-text);
-  font-size: 15px;
-  font-weight: 500;
-  line-height: 1.4;
+.ai-activity-form__submit-busy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
   text-align: center;
+}
+
+.ai-activity-form__submit-hint {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  opacity: 0.92;
 }
 
 @media (prefers-reduced-motion: reduce) {

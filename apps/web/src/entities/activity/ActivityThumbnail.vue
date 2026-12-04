@@ -46,6 +46,16 @@
           <span v-for="position in Math.min(thumbnail.blankCount, MAX_PREVIEW_BANK_CHIPS)" :key="position" class="activity-thumbnail__word" />
         </span>
       </template>
+
+      <template v-else-if="thumbnail.type === 'groupsort'">
+        <!-- Карточки в миниатюру не приходят: только заглушка текущей карточки и названия групп -->
+        <span class="activity-thumbnail__sort-card" />
+        <span class="activity-thumbnail__options">
+          <span v-for="(groupName, position) in thumbnail.groups" :key="position" class="activity-thumbnail__option">
+            {{ groupName }}
+          </span>
+        </span>
+      </template>
     </span>
   </span>
 </template>
@@ -72,6 +82,7 @@ const kind = computed(() => {
     case 'truefalse':
     case 'matching':
     case 'fillblanks':
+    case 'groupsort':
       return props.thumbnail.type
     default:
       return assertNever(props.thumbnail)
@@ -226,5 +237,14 @@ $radius: 2cqw;
   @extend %plate;
 
   height: 8cqw;
+}
+
+.activity-thumbnail__sort-card {
+  @extend %plate;
+
+  flex: none;
+  width: 64%;
+  height: 12cqw;
+  margin-inline: auto;
 }
 </style>

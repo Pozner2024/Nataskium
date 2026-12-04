@@ -138,13 +138,14 @@ model Quiz {
   shareToken         String    @unique @map("share_token")
   showAnswers        Boolean   @default(true) @map("show_answers")
   gradingScale       String?   @map("grading_scale")
-  // Тип задания: quiz | matching | truefalse | fillblanks (ADR-0013, ADR-0016, ADR-0017). CHECK quizzes_type_check и
+  // Тип задания: quiz | matching | truefalse | fillblanks | groupsort (ADR-0013, ADR-0016, ADR-0017). CHECK quizzes_type_check и
   // quizzes_matching_pairs_check добавлены вручную в add_quiz_type, quizzes_truefalse_items_check — в add_truefalse_type,
-  // quizzes_fillblanks_questions_check — в add_fillblanks_type
+  // quizzes_fillblanks_questions_check — в add_fillblanks_type, quizzes_groupsort_questions_check — в add_groupsort_type
   type               String    @default("quiz")
   // Содержимое задания по типу: quiz — массив вопросов, matching — массив пар { term, definition } (2–10),
   // truefalse — массив утверждений { statement, answer } (2–30),
-  // fillblanks — объект { segments: string[], blanks: string[] } (2–20 пропусков, segments = blanks + 1).
+  // fillblanks — объект { segments: string[], blanks: string[] } (2–20 пропусков, segments = blanks + 1),
+  // groupsort — массив групп { name: string, items: string[] } (2–4 группы, 1–15 в группе, 4–30 всего).
   // Имя колонки историческое, переименование отложено (ADR-0013)
   questions          Json
   createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz

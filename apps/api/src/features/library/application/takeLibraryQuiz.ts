@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto'
 import {
   FILL_BLANKS_ACTIVITY,
   type FillBlanksInput,
+  GROUP_SORT_ACTIVITY,
+  type GroupSortInput,
   MATCHING_ACTIVITY,
   MAX_QUIZZES_PER_TEACHER,
   QUIZ_ACTIVITY,
@@ -12,6 +14,7 @@ import {
   type TrueFalseInput,
   fillBlanksContentSchema,
   fillBlanksInputSchema,
+  groupSortInputSchema,
   matchingInputSchema,
   quizInputSchema,
   timerFromColumns,
@@ -22,6 +25,7 @@ import { assertNever } from '../../../shared/utils'
 import type {
   LibraryCreateCopy,
   LibraryCreateFillBlanksCopy,
+  LibraryCreateGroupSortCopy,
   LibraryCreateMatchingCopy,
   LibraryCreateTrueFalseCopy,
   LibraryImageCopier,
@@ -42,6 +46,7 @@ export type TakeLibraryQuizDeps = {
   createMatching: LibraryCreateMatchingCopy
   createTrueFalse: LibraryCreateTrueFalseCopy
   createFillBlanks: LibraryCreateFillBlanksCopy
+  createGroupSort: LibraryCreateGroupSortCopy
   generateId?: () => string
 }
 
@@ -105,6 +110,20 @@ function parseFillBlanksCopySource(number: number, row: LibraryQuizCopyRow): Fil
     blanks: content.data.blanks,
   })
   if (!parsed.success) throw new Error(`Library fill-blanks ${number} does not match the fill-blanks schema`)
+  return parsed.data
+}
+
+function parseGroupSortCopySource(number: number, row: LibraryQuizCopyRow): GroupSortInput {
+  const parsed = groupSortInputSchema.safeParse({
+    title: row.title,
+    showAnswers: row.showAnswers,
+    gradingScale: row.gradingScale,
+    group: row.groupSlug,
+    timer: timerFromColumns(row.timerMode, row.timeLimitSeconds),
+    introTheme: row.introTheme,
+    groups: row.questions,
+  })
+  if (!parsed.success) throw new Error(`Library group-sort ${number} does not match the group-sort schema`)
   return parsed.data
 }
 
@@ -209,6 +228,13 @@ export function makeTakeLibraryQuiz(deps: TakeLibraryQuizDeps) {
     return { quizId: fillBlanks.id, type: FILL_BLANKS_ACTIVITY }
   }
 
+  async function takeGroupSort(teacherId: string, number: number, row: LibraryQuizCopyRow): Promise<LibraryTakeResponse> {
+    const source = parseGroupSortCopySource(number, row)
+    if ((await deps.countQuizzes(teacherId)) >= MAX_QUIZZES_PER_TEACHER) throw quizLimitReached()
+    const groupSort = await deps.createGroupSort(teacherId, source, { isPublic: false })
+    return { quizId: groupSort.id, type: GROUP_SORT_ACTIVITY }
+  }
+
   async function takeQuiz(teacherId: string, number: number, row: LibraryQuizCopyRow): Promise<LibraryTakeResponse> {
     const source = parseCopySource(number, row)
     // Раньше копирования файлов: сверх лимита копировать незачем. createQuiz проверит лимит ещё раз
@@ -239,6 +265,8 @@ export function makeTakeLibraryQuiz(deps: TakeLibraryQuizDeps) {
         return takeTrueFalse(teacherId, number, row)
       case FILL_BLANKS_ACTIVITY:
         return takeFillBlanks(teacherId, number, row)
+      case GROUP_SORT_ACTIVITY:
+        return takeGroupSort(teacherId, number, row)
       case QUIZ_ACTIVITY:
         return takeQuiz(teacherId, number, row)
       default:

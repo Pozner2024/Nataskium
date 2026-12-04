@@ -245,6 +245,31 @@ describe('POST /api/ai/generate', () => {
     expect(parseActivityOutput(tooFewBlanks, fbInput)).toEqual({ ok: false })
   })
 
+  it('парсит и дедуплицирует groupsort, балансируя обрезку сверх requestedCount', () => {
+    const gsInput = { kind: 'groupsort' as const, prompt: 'Фрукты и овощи', ageRange: '6-8' as const, count: 4, language: 'ru' as const }
+    const gsRaw = JSON.stringify({
+      title: 'Фрукты и овощи',
+      groups: [
+        { name: 'Фрукты', items: ['Яблоко', 'Груша', 'Слива'] },
+        { name: 'Овощи', items: ['яблоко', 'Морковь', 'Огурец'] },
+      ],
+    })
+    const parsed = parseActivityOutput(gsRaw, gsInput)
+    expect(parsed.ok).toBe(true)
+    if (parsed.ok && parsed.data.kind === 'groupsort') {
+      expect(parsed.data.groups).toHaveLength(2)
+      const total = parsed.data.groups.reduce((sum, g) => sum + g.items.length, 0)
+      expect(total).toBe(4)
+      expect(parsed.data.groups.every((g) => g.items.length >= 1)).toBe(true)
+    }
+
+    const tooFewGroups = JSON.stringify({
+      title: 'Только одна группа',
+      groups: [{ name: 'Фрукты', items: ['Яблоко', 'Груша', 'Слива', 'Банан'] }],
+    })
+    expect(parseActivityOutput(tooFewGroups, gsInput)).toEqual({ ok: false })
+  })
+
   it('при валидном запросе возвращает 200 и ответ, проходящий aiGenerateResponseSchema', async () => {
     const app = createTestApp({ aiProvider: { complete: async () => VALID_QUIZ_JSON } })
     const res = await app.request(

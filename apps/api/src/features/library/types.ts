@@ -1,4 +1,4 @@
-import type { ActivityKind, FillBlanksInput, IntroThemeKey, MatchingInput, QuizInput, TrueFalseInput } from '@nataskium/shared/schemas'
+import type { ActivityKind, FillBlanksInput, GroupSortInput, IntroThemeKey, MatchingInput, QuizInput, TrueFalseInput } from '@nataskium/shared/schemas'
 
 export type LibraryGroupRow = { slug: string; names: unknown }
 
@@ -67,3 +67,6 @@ export type LibraryCreateTrueFalseCopy = (teacherId: string, input: TrueFalseInp
 
 // То же для «заполнения пропусков»; в app.ts — createFillBlanks из features/fillBlanks
 export type LibraryCreateFillBlanksCopy = (teacherId: string, input: FillBlanksInput, options: { isPublic: boolean }) => Promise<{ id: string }>
+
+// То же для «сортировки по группам»; в app.ts — createGroupSort из features/groupSort
+export type LibraryCreateGroupSortCopy = (teacherId: string, input: GroupSortInput, options: { isPublic: boolean }) => Promise<{ id: string }>

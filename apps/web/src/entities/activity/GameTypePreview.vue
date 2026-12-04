@@ -66,6 +66,19 @@
       <rect class="game-type-preview__box" x="108" y="82" width="40" height="26" rx="6" />
       <rect class="game-type-preview__bar" x="116" y="92" width="24" height="6" rx="3" />
     </svg>
+
+    <svg v-else-if="kind === 'groupsort'" viewBox="0 0 160 120">
+      <rect class="game-type-preview__box" x="34" y="12" width="92" height="28" rx="6" />
+      <rect class="game-type-preview__bar" x="48" y="22" width="64" height="8" rx="4" />
+      <rect class="game-type-preview__accent" x="12" y="48" width="64" height="26" rx="6" />
+      <rect class="game-type-preview__bar game-type-preview__bar--on" x="22" y="58" width="40" height="6" rx="3" />
+      <rect class="game-type-preview__box" x="84" y="48" width="64" height="26" rx="6" />
+      <rect class="game-type-preview__bar" x="94" y="58" width="38" height="6" rx="3" />
+      <rect class="game-type-preview__box" x="12" y="82" width="64" height="26" rx="6" />
+      <rect class="game-type-preview__bar" x="22" y="92" width="36" height="6" rx="3" />
+      <rect class="game-type-preview__box" x="84" y="82" width="64" height="26" rx="6" />
+      <rect class="game-type-preview__bar" x="94" y="92" width="44" height="6" rx="3" />
+    </svg>
   </span>
 </template>
 
@@ -85,6 +98,7 @@ const kind = computed<ActivityType>(() => {
     case 'matching':
     case 'truefalse':
     case 'fillblanks':
+    case 'groupsort':
       return props.type
     default:
       return assertNever(props.type)

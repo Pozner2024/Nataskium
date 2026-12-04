@@ -20,6 +20,10 @@ export const TEACHER_PAGE_PATHS = {
     new: '/teacher/fill-blanks/new',
     edit: (id: string) => `/teacher/fill-blanks/${id}`,
   },
+  groupsort: {
+    new: '/teacher/group-sort/new',
+    edit: (id: string) => `/teacher/group-sort/${id}`,
+  },
 } as const
 
 const NEW_ACTIVITY_PATHS: Record<ActivityKind, string> = {
@@ -27,6 +31,7 @@ const NEW_ACTIVITY_PATHS: Record<ActivityKind, string> = {
   matching: TEACHER_PAGE_PATHS.matchingNew,
   truefalse: TEACHER_PAGE_PATHS.trueFalseNew,
   fillblanks: TEACHER_PAGE_PATHS.fillblanks.new,
+  groupsort: TEACHER_PAGE_PATHS.groupsort.new,
 }
 
 const EDIT_ACTIVITY_PATHS: Record<ActivityKind, (id: string) => string> = {
@@ -34,6 +39,7 @@ const EDIT_ACTIVITY_PATHS: Record<ActivityKind, (id: string) => string> = {
   matching: (id) => `${TEACHER_PAGE_PATHS.matchingEdit}/${id}`,
   truefalse: (id) => `${TEACHER_PAGE_PATHS.trueFalseEdit}/${id}`,
   fillblanks: TEACHER_PAGE_PATHS.fillblanks.edit,
+  groupsort: TEACHER_PAGE_PATHS.groupsort.edit,
 }
 
 export function newActivityPath(kind: ActivityKind): string {

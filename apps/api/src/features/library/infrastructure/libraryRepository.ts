@@ -2,7 +2,9 @@ import { z } from 'zod'
 import {
   DEFAULT_INTRO_THEME_KEY,
   FILL_BLANKS_ACTIVITY,
+  GROUP_SORT_ACTIVITY,
   LIBRARY_THUMBNAIL_DEFINITIONS,
+  LIBRARY_THUMBNAIL_GROUPS,
   LIBRARY_THUMBNAIL_SEGMENTS,
   activityKindSchema,
   introThemeKeySchema,
@@ -81,6 +83,7 @@ export function makeLibraryRepository(prisma: PrismaClient): LibraryRepository {
       // Превью: только первые элементы содержимого — для сопоставления и заполнения пропусков до трёх элементов, остальным хватает одного
       const headPath = `$[0 to ${LIBRARY_THUMBNAIL_DEFINITIONS - 1}]`
       const segmentsPath = `$[0 to ${LIBRARY_THUMBNAIL_SEGMENTS - 1}]`
+      const groupsPath = `$[0 to ${LIBRARY_THUMBNAIL_GROUPS - 1}]`
       const byGroup = group === undefined ? Prisma.empty : Prisma.sql`AND group_slug = ${group}`
       const byTitle = q === undefined ? Prisma.empty : Prisma.sql`AND title ILIKE ${`%${escapeLike(q)}%`}`
       const byType = type === undefined ? Prisma.empty : Prisma.sql`AND type = ${type}`
@@ -98,6 +101,9 @@ export function makeLibraryRepository(prisma: PrismaClient): LibraryRepository {
               AND jsonb_typeof(q.questions) = 'object'
               AND jsonb_typeof(q.questions->'blanks') = 'array'
               THEN jsonb_array_length(q.questions->'blanks')
+            WHEN q.type = ${GROUP_SORT_ACTIVITY}
+              AND jsonb_typeof(q.questions) = 'array'
+              THEN jsonb_array_length(jsonb_path_query_array(q.questions, '$[*].items[*]'))
             WHEN q.type <> ${FILL_BLANKS_ACTIVITY}
               AND jsonb_typeof(q.questions) = 'array'
               THEN jsonb_array_length(q.questions)
@@ -108,6 +114,9 @@ export function makeLibraryRepository(prisma: PrismaClient): LibraryRepository {
               AND jsonb_typeof(q.questions) = 'object'
               AND jsonb_typeof(q.questions->'segments') = 'array'
               THEN jsonb_path_query_array(q.questions->'segments', ${segmentsPath}::jsonpath)
+            WHEN q.type = ${GROUP_SORT_ACTIVITY}
+              AND jsonb_typeof(q.questions) = 'array'
+              THEN jsonb_path_query_array(q.questions, ${groupsPath}::jsonpath)
             WHEN q.type <> ${FILL_BLANKS_ACTIVITY}
               AND jsonb_typeof(q.questions) = 'array'
               THEN jsonb_path_query_array(q.questions, ${headPath}::jsonpath)

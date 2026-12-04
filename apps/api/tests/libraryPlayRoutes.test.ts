@@ -23,6 +23,7 @@ const ROUTES = [
   { method: 'POST', suffix: '/true-false/check', body: { version: 'v1', index: 0, answer: true } },
   { method: 'POST', suffix: '/true-false/finish', body: { version: 'v1', answers: [true] } },
   { method: 'POST', suffix: '/fill-blanks/finish', body: { version: 'v1', answers: ['Париж'] } },
+  { method: 'POST', suffix: '/group-sort/finish', body: { version: 'v1', answers: [{ item: 'Яблоко', groupIndex: 0 }, { item: 'Груша', groupIndex: 0 }, { item: 'Морковь', groupIndex: 1 }, { item: 'Огурец', groupIndex: 1 }] } },
 ] as const
 
 const INVALID_NUMBERS = ['abc', '0', '-1', '2147483648', '12.5']
@@ -42,6 +43,7 @@ function setup(overrides: Partial<LibraryPlayRouterDeps> = {}) {
     checkTrueFalse: vi.fn(async () => ({ correct: true })),
     finishTrueFalse: vi.fn(async () => ({ result: RESULT })),
     finishFillBlanks: vi.fn(async () => ({ result: RESULT })),
+    finishGroupSort: vi.fn(async () => ({ result: RESULT })),
   }
   const deps: LibraryPlayRouterDeps = {
     ...fakes,
@@ -67,6 +69,7 @@ function setup(overrides: Partial<LibraryPlayRouterDeps> = {}) {
       fakes.checkTrueFalse,
       fakes.finishTrueFalse,
       fakes.finishFillBlanks,
+      fakes.finishGroupSort,
     ].reduce(
       (sum, fn) => sum + fn.mock.calls.length,
       0,

@@ -1,7 +1,9 @@
 import {
   DEFAULT_INTRO_THEME_KEY,
   FILL_BLANKS_ACTIVITY,
+  GROUP_SORT_ACTIVITY,
   LIBRARY_THUMBNAIL_DEFINITIONS,
+  LIBRARY_THUMBNAIL_GROUPS,
   LIBRARY_THUMBNAIL_SEGMENTS,
   QUIZ_ACTIVITY,
   introThemeKeySchema,
@@ -75,6 +77,7 @@ export function makeQuizRepository(prisma: Prisma.TransactionClient): QuizReposi
     async listByTeacher(teacherId) {
       const headPath = `$[0 to ${LIBRARY_THUMBNAIL_DEFINITIONS - 1}]`
       const segmentsPath = `$[0 to ${LIBRARY_THUMBNAIL_SEGMENTS - 1}]`
+      const groupsPath = `$[0 to ${LIBRARY_THUMBNAIL_GROUPS - 1}]`
       const rows = await prisma.$queryRaw<unknown[]>`
         SELECT id::text AS id, type, title, share_token AS "shareToken", grading_scale AS "gradingScale",
           CASE
@@ -82,6 +85,9 @@ export function makeQuizRepository(prisma: Prisma.TransactionClient): QuizReposi
               AND jsonb_typeof(questions) = 'object'
               AND jsonb_typeof(questions->'blanks') = 'array'
               THEN jsonb_array_length(questions->'blanks')
+            WHEN type = ${GROUP_SORT_ACTIVITY}
+              AND jsonb_typeof(questions) = 'array'
+              THEN jsonb_array_length(jsonb_path_query_array(questions, '$[*].items[*]'))
             WHEN type <> ${FILL_BLANKS_ACTIVITY}
               AND jsonb_typeof(questions) = 'array'
               THEN jsonb_array_length(questions)
@@ -92,6 +98,9 @@ export function makeQuizRepository(prisma: Prisma.TransactionClient): QuizReposi
               AND jsonb_typeof(questions) = 'object'
               AND jsonb_typeof(questions->'segments') = 'array'
               THEN jsonb_path_query_array(questions->'segments', ${segmentsPath}::jsonpath)
+            WHEN type = ${GROUP_SORT_ACTIVITY}
+              AND jsonb_typeof(questions) = 'array'
+              THEN jsonb_path_query_array(questions, ${groupsPath}::jsonpath)
             WHEN type <> ${FILL_BLANKS_ACTIVITY}
               AND jsonb_typeof(questions) = 'array'
               THEN jsonb_path_query_array(questions, ${headPath}::jsonpath)

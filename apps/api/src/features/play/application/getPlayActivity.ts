@@ -1,18 +1,22 @@
 import {
   FILL_BLANKS_ACTIVITY,
+  GROUP_SORT_ACTIVITY,
   type PlayActivityResponse,
   type PlayFillBlanksResponse,
+  type PlayGroupSortResponse,
   type PlayMatchingResponse,
   type PlayTrueFalseResponse,
 } from '@nataskium/shared/schemas'
 import type {
   PlayFillBlanksSource,
+  PlayGroupSortSource,
   PlayImageUrl,
   PlayMatchingSource,
   PlayQuizSource,
   PlayShuffle,
   PlayTrueFalseSource,
   PlayableFillBlanks,
+  PlayableGroupSort,
   PlayableMatching,
   PlayableTrueFalse,
 } from '../types'
@@ -66,11 +70,26 @@ export function toPlayFillBlanksResponse(fillBlanks: PlayableFillBlanks, shuffle
   }
 }
 
+// Правильных ответов в ответе нет: названия групп в порядке учителя, все карточки перемешаны сервером заново при каждом запросе
+export function toPlayGroupSortResponse(groupSort: PlayableGroupSort, shuffle: PlayShuffle): PlayGroupSortResponse {
+  return {
+    type: GROUP_SORT_ACTIVITY,
+    title: groupSort.title,
+    showAnswers: groupSort.showAnswers,
+    version: quizVersion(groupSort),
+    timer: groupSort.timer,
+    introTheme: groupSort.introTheme,
+    groups: groupSort.groups.map((group) => group.name),
+    items: shuffle(groupSort.groups.flatMap((group) => group.items)),
+  }
+}
+
 type GetPlayActivityDeps = {
   quizzes: PlayQuizSource
   matchings: PlayMatchingSource
   trueFalses: PlayTrueFalseSource
   fillBlanks: PlayFillBlanksSource
+  groupSort: PlayGroupSortSource
   imageUrl: PlayImageUrl
   shuffle: PlayShuffle
 }
@@ -88,6 +107,8 @@ export function makeGetPlayActivity(deps: GetPlayActivityDeps) {
     if (trueFalse !== null) return toPlayTrueFalseResponse(trueFalse)
     const fillBlanks = await deps.fillBlanks.findByShareToken(shareToken)
     if (fillBlanks !== null) return toPlayFillBlanksResponse(fillBlanks, deps.shuffle)
+    const groupSort = await deps.groupSort.findByShareToken(shareToken)
+    if (groupSort !== null) return toPlayGroupSortResponse(groupSort, deps.shuffle)
     throw playQuizNotFound()
   }
 }

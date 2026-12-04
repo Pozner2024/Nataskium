@@ -42,6 +42,7 @@ describe('библиотека: строка с неизвестным type', ()
     const createMatching: LibraryCreateMatchingCopy = vi.fn(async () => ({ id: 'copy-matching-id' }))
     const createTrueFalse = vi.fn(async () => ({ id: 'new-truefalse-id' }))
     const createFillBlanks = vi.fn(async () => ({ id: 'new-fillblanks-id' }))
+    const createGroupSort = vi.fn(async () => ({ id: 'new-groupsort-id' }))
     const take = makeTakeLibraryQuiz({
       library,
       countQuizzes: async () => 0,
@@ -50,6 +51,7 @@ describe('библиотека: строка с неизвестным type', ()
       createMatching,
       createTrueFalse,
       createFillBlanks,
+      createGroupSort,
     })
 
     const error = await errorOf(take('teacher-a', NUMBER))

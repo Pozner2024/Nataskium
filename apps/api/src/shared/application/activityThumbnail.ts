@@ -1,6 +1,8 @@
 import {
   FILL_BLANKS_ACTIVITY,
+  GROUP_SORT_ACTIVITY,
   LIBRARY_THUMBNAIL_DEFINITIONS,
+  LIBRARY_THUMBNAIL_GROUPS,
   LIBRARY_THUMBNAIL_OPTION_MAX_LENGTH,
   LIBRARY_THUMBNAIL_OPTIONS,
   LIBRARY_THUMBNAIL_SEGMENTS,
@@ -11,6 +13,7 @@ import {
   QUIZ_ACTIVITY,
   TRUE_FALSE_ACTIVITY,
   clipThumbnailText,
+  groupSortGroupSchema,
   matchingPairSchema,
   quizQuestionSchema,
   trueFalseItemSchema,
@@ -58,6 +61,17 @@ export function toActivityThumbnail(row: ThumbnailSource, imageUrl: ImageUrl): L
         type: FILL_BLANKS_ACTIVITY,
         segments: segments.slice(0, LIBRARY_THUMBNAIL_SEGMENTS).map(clipText),
         blankCount: row.questionCount,
+      }
+    }
+    case GROUP_SORT_ACTIVITY: {
+      const groups = parseHead(row, groupSortGroupSchema)
+      if (groups === null || groups.length === 0 || row.questionCount < 1) return null
+      return {
+        type: GROUP_SORT_ACTIVITY,
+        groups: groups
+          .slice(0, LIBRARY_THUMBNAIL_GROUPS)
+          .map((group) => clipThumbnailText(group.name, LIBRARY_THUMBNAIL_OPTION_MAX_LENGTH)),
+        itemCount: row.questionCount,
       }
     }
     case QUIZ_ACTIVITY: {

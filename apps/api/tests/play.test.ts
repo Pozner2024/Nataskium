@@ -39,11 +39,13 @@ function setup(overrides: Partial<PlayableQuiz> = {}) {
   const emptyMatchings: PlayMatchingSource = { findByShareToken: async () => null }
   const emptyTrueFalses: PlayTrueFalseSource = { findByShareToken: async () => null }
   const emptyFillBlanks: PlayFillBlanksSource = { findByShareToken: async () => null }
+  const emptyGroupSort = { findByShareToken: async () => null }
   const getPlayActivity = makeGetPlayActivity({
     quizzes,
     matchings: emptyMatchings,
     trueFalses: emptyTrueFalses,
     fillBlanks: emptyFillBlanks,
+    groupSort: emptyGroupSort,
     imageUrl,
     shuffle: (items) => [...items],
   })
@@ -137,6 +139,7 @@ describe('getPlayQuiz', () => {
       matchings: { findByShareToken: async () => null },
       trueFalses: { findByShareToken: async () => null },
       fillBlanks: { findByShareToken: async () => null },
+      groupSort: { findByShareToken: async () => null },
       imageUrl: () => null,
       shuffle: (items) => [...items],
     })(TOKEN)

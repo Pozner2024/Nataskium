@@ -89,6 +89,7 @@ export {
   LIBRARY_SEARCH_MAX_LENGTH,
   LIBRARY_SEARCH_MIN_LENGTH,
   LIBRARY_THUMBNAIL_DEFINITIONS,
+  LIBRARY_THUMBNAIL_GROUPS,
   LIBRARY_THUMBNAIL_OPTION_MAX_LENGTH,
   LIBRARY_THUMBNAIL_OPTIONS,
   LIBRARY_THUMBNAIL_SEGMENTS,
@@ -116,7 +117,15 @@ export type {
   LibraryTakeResponse,
   LibraryThumbnail,
 } from './library'
-export { ACTIVITY_KINDS, FILL_BLANKS_ACTIVITY, MATCHING_ACTIVITY, QUIZ_ACTIVITY, TRUE_FALSE_ACTIVITY, activityKindSchema } from './activity'
+export {
+  ACTIVITY_KINDS,
+  FILL_BLANKS_ACTIVITY,
+  GROUP_SORT_ACTIVITY,
+  MATCHING_ACTIVITY,
+  QUIZ_ACTIVITY,
+  TRUE_FALSE_ACTIVITY,
+  activityKindSchema,
+} from './activity'
 export type { ActivityKind } from './activity'
 export {
   MATCHING_DEFINITION_MAX_LENGTH,
@@ -188,8 +197,37 @@ export type {
   PlayFillBlanksResponse,
 } from './fillBlanks'
 export {
+  GROUP_SORT_GROUP_NAME_MAX_LENGTH,
+  GROUP_SORT_ITEM_TEXT_MAX_LENGTH,
+  MAX_GROUP_SORT_GROUPS,
+  MAX_GROUP_SORT_ITEMS_PER_GROUP,
+  MAX_GROUP_SORT_TOTAL_ITEMS,
+  MIN_GROUP_SORT_GROUPS,
+  MIN_GROUP_SORT_ITEMS_PER_GROUP,
+  MIN_GROUP_SORT_TOTAL_ITEMS,
+  groupSortGroupSchema,
+  groupSortGroupsSchema,
+  groupSortInputSchema,
+  groupSortKey,
+  groupSortResponseSchema,
+  playGroupSortAnswerSchema,
+  playGroupSortFinishInputSchema,
+  playGroupSortFinishResponseSchema,
+  playGroupSortResponseSchema,
+} from './groupSort'
+export type {
+  GroupSortGroup,
+  GroupSortInput,
+  GroupSortResponse,
+  PlayGroupSortAnswer,
+  PlayGroupSortFinishInput,
+  PlayGroupSortFinishResponse,
+  PlayGroupSortResponse,
+} from './groupSort'
+export {
   AI_AGE_RANGES,
   AI_DEFAULT_ITEM_COUNT,
+  AI_GROUP_SORT_MAX_ITEMS,
   AI_ITEM_COUNT_BOUNDS,
   AI_PROMPT_MAX_LENGTH,
   AI_QUIZ_MAX_QUESTIONS,

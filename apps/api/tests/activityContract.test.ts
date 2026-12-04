@@ -26,6 +26,7 @@ const TOKENS: Record<ActivityKind, string> = {
   matching: 'm'.repeat(22),
   truefalse: 't'.repeat(22),
   fillblanks: 'f'.repeat(22),
+  groupsort: 'g'.repeat(22),
 }
 
 const HEADS: Record<ActivityKind, unknown[]> = {
@@ -33,6 +34,7 @@ const HEADS: Record<ActivityKind, unknown[]> = {
   matching: [{ term: 'кот', definition: 'мяукает' }, { term: 'пёс', definition: 'лает' }],
   truefalse: [{ statement: 'Земля круглая', answer: true }, { statement: 'Солнце холодное', answer: false }],
   fillblanks: ['Столица — ', ', река — ', '.'],
+  groupsort: [{ name: 'Фрукты', items: ['Яблоко', 'Груша'] }, { name: 'Овощи', items: ['Морковь', 'Огурец'] }],
 }
 
 const COPY_QUESTIONS: Record<ActivityKind, unknown> = {
@@ -40,6 +42,7 @@ const COPY_QUESTIONS: Record<ActivityKind, unknown> = {
   matching: HEADS.matching,
   truefalse: HEADS.truefalse,
   fillblanks: { segments: ['Столица — ', ', река — ', '.'], blanks: ['Париж', 'Сена'] },
+  groupsort: HEADS.groupsort,
 }
 
 describe('контракт типов заданий (ADR-0017)', () => {
@@ -76,6 +79,7 @@ describe('контракт типов заданий (ADR-0017)', () => {
       createMatching: vi.fn(async () => ({ id: 'id-matching' })),
       createTrueFalse: vi.fn(async () => ({ id: 'id-truefalse' })),
       createFillBlanks: vi.fn(async () => ({ id: 'id-fillblanks' })),
+      createGroupSort: vi.fn(async () => ({ id: 'id-groupsort' })),
     })
 
     const res = await take('teacher-1', 1)
@@ -145,11 +149,28 @@ describe('контракт типов заданий (ADR-0017)', () => {
       ),
     }
 
+    const groupSort = {
+      findByShareToken: vi.fn(async (t: string) =>
+        t === TOKENS.groupsort
+          ? {
+              title: 'GS',
+              showAnswers: true,
+              gradingScale: null,
+              timer: { mode: 'none' as const },
+              introTheme: 'nataskium-night' as const,
+              updatedAt: UPDATED_AT,
+              groups: HEADS.groupsort as never,
+            }
+          : null,
+      ),
+    }
+
     const get = makeGetPlayActivity({
       quizzes,
       matchings,
       trueFalses,
       fillBlanks,
+      groupSort,
       imageUrl: () => null,
       shuffle: (items) => [...items],
     })

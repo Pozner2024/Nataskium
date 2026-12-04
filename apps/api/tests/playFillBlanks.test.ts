@@ -65,6 +65,7 @@ describe('GET: toPlayFillBlanksResponse & makeGetPlayActivity', () => {
       matchings: NO_MATCHINGS,
       trueFalses: NO_TRUE_FALSES,
       fillBlanks,
+      groupSort: { findByShareToken: async () => null },
       imageUrl: () => null,
       shuffle,
     })
@@ -89,6 +90,7 @@ describe('GET: toPlayFillBlanksResponse & makeGetPlayActivity', () => {
       matchings: NO_MATCHINGS,
       trueFalses: NO_TRUE_FALSES,
       fillBlanks,
+      groupSort: { findByShareToken: async () => null },
       imageUrl: () => null,
       shuffle: reverse,
     })

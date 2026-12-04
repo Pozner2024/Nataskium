@@ -1,10 +1,14 @@
 import {
   FILL_BLANKS_ACTIVITY,
+  GROUP_SORT_ACTIVITY,
   MATCHING_ACTIVITY,
+  MAX_GROUP_SORT_GROUPS,
+  MAX_GROUP_SORT_ITEMS_PER_GROUP,
   QUIZ_ACTIVITY,
   TRUE_FALSE_ACTIVITY,
   aiGenerateResponseSchema,
   fillBlankKey,
+  groupSortKey,
   matchingKey,
   type AiGenerateInput,
   type AiGenerateResponse,
@@ -121,9 +125,65 @@ function parseFillBlanksOutput(raw: string, requestedCount: number): ActivityPar
   return validated.success ? { ok: true, data: validated.data } : { ok: false }
 }
 
+function parseGroupSortOutput(raw: string, requestedCount: number): ActivityParseResult {
+  const record = extractJsonRecord(raw)
+  if (record === null || !Array.isArray(record.groups)) return { ok: false }
+
+  const seenGroups = new Set<string>()
+  const seenItems = new Set<string>()
+  const groups: Array<{ name: string; items: string[] }> = []
+
+  for (const entry of record.groups) {
+    if (groups.length >= MAX_GROUP_SORT_GROUPS) break
+    if (typeof entry !== 'object' || entry === null) continue
+    const group = entry as Record<string, unknown>
+    if (typeof group.name !== 'string' || !Array.isArray(group.items)) continue
+
+    const nameKey = groupSortKey(group.name)
+    if (nameKey === '' || seenGroups.has(nameKey)) continue
+
+    const items: string[] = []
+    for (const rawItem of group.items) {
+      if (items.length >= MAX_GROUP_SORT_ITEMS_PER_GROUP) break
+      if (typeof rawItem !== 'string') continue
+      const itemKey = groupSortKey(rawItem)
+      if (itemKey === '' || seenItems.has(itemKey)) continue
+      seenItems.add(itemKey)
+      items.push(rawItem)
+    }
+
+    if (items.length === 0) continue
+    seenGroups.add(nameKey)
+    groups.push({ name: group.name, items })
+  }
+
+  let totalItems = groups.reduce((sum, group) => sum + group.items.length, 0)
+  while (totalItems > requestedCount) {
+    let largestIndex = -1
+    let largestSize = 1
+    groups.forEach((group, index) => {
+      if (group.items.length > largestSize) {
+        largestSize = group.items.length
+        largestIndex = index
+      }
+    })
+    if (largestIndex === -1) break
+    groups[largestIndex]?.items.pop()
+    totalItems -= 1
+  }
+
+  const validated = aiGenerateResponseSchema.safeParse({
+    kind: GROUP_SORT_ACTIVITY,
+    title: record.title,
+    groups,
+  })
+  return validated.success ? { ok: true, data: validated.data } : { ok: false }
+}
+
 export function parseActivityOutput(raw: string, input: AiGenerateInput): ActivityParseResult {
   if (input.kind === QUIZ_ACTIVITY) return parseQuizOutput(raw, input.count)
   if (input.kind === MATCHING_ACTIVITY) return parseMatchingOutput(raw, input.count)
   if (input.kind === TRUE_FALSE_ACTIVITY) return parseTrueFalseOutput(raw, input.count)
-  return parseFillBlanksOutput(raw, input.count)
+  if (input.kind === FILL_BLANKS_ACTIVITY) return parseFillBlanksOutput(raw, input.count)
+  return parseGroupSortOutput(raw, input.count)
 }

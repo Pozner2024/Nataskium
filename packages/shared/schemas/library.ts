@@ -18,6 +18,7 @@ export const LIBRARY_THUMBNAIL_OPTION_MAX_LENGTH = 40
 export const LIBRARY_THUMBNAIL_OPTIONS = 4
 export const LIBRARY_THUMBNAIL_DEFINITIONS = 3
 export const LIBRARY_THUMBNAIL_SEGMENTS = 3
+export const LIBRARY_THUMBNAIL_GROUPS = 4
 
 const ELLIPSIS = '…'
 
@@ -95,6 +96,11 @@ export const libraryThumbnailSchema = z.discriminatedUnion('type', [
     type: z.literal('fillblanks'),
     segments: z.array(thumbnailText).min(1).max(LIBRARY_THUMBNAIL_SEGMENTS),
     blankCount: z.number().int().min(1),
+  }),
+  z.strictObject({
+    type: z.literal('groupsort'),
+    groups: z.array(z.string().max(LIBRARY_THUMBNAIL_OPTION_MAX_LENGTH)).min(1).max(LIBRARY_THUMBNAIL_GROUPS),
+    itemCount: z.number().int().min(1),
   }),
 ])
 

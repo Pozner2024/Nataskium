@@ -12,6 +12,8 @@ export const ACTIVITY_TYPES: Record<ActivityType, { icon: string; color: Activit
   truefalse: { icon: 'M3 8l3 3 5-6M13 5l7 7M20 5l-7 7M4 16h16M4 20h16', color: 'blue' },
   // Две строки текста с выделенными рамками пропусков
   fillblanks: { icon: 'M4 7h5M12 5h8v4h-8zM4 15h8v4H4zM15 17h5', color: 'green' },
+  // Карточка сверху и две корзины-группы снизу
+  groupsort: { icon: 'M7 3h10v5H7zM3 13h8v8H3zM13 13h8v8h-8zM12 8v3', color: 'orange' },
 }
 
 export const ACTIVITY_COUNT_KEYS: Record<ActivityType, { teacher: string; library: string }> = {
@@ -19,6 +21,7 @@ export const ACTIVITY_COUNT_KEYS: Record<ActivityType, { teacher: string; librar
   matching: { teacher: 'teacher.activities.pairs', library: 'teacher.activities.pairs' },
   truefalse: { teacher: 'teacher.activities.statements', library: 'library.statements' },
   fillblanks: { teacher: 'teacher.activities.blanks', library: 'library.blanks' },
+  groupsort: { teacher: 'teacher.activities.cards', library: 'library.cards' },
 }
 
 export const ACTIVITY_TYPE_ORDER: ActivityType[] = [...ACTIVITY_KINDS]

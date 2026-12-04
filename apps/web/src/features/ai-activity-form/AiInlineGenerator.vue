@@ -138,23 +138,24 @@
         type="button"
         class="ai-inline-generator__submit"
         :disabled="isDisabled || isLimitReached"
+        :aria-busy="isGenerating"
         @click="onGenerate"
       >
-        <span>{{ isGenerating ? t('aiForm.generating') : t('aiForm.submit') }}</span>
-        <svg v-if="!isGenerating" class="ai-inline-generator__submit-arrow" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M4 12h15M13 6l6 6-6 6" />
-        </svg>
+        <span v-if="isGenerating" class="ai-inline-generator__submit-busy" role="status">
+          <span>{{ t('aiForm.generating') }}</span>
+          <span class="ai-inline-generator__submit-hint">{{ t('aiForm.generatingHint') }}</span>
+        </span>
+        <template v-else>
+          <span>{{ t('aiForm.submit') }}</span>
+          <svg class="ai-inline-generator__submit-arrow" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 12h15M13 6l6 6-6 6" />
+          </svg>
+        </template>
       </button>
 
       <p v-if="activeError" class="ai-inline-generator__error" role="alert">
         {{ activeError }}
       </p>
-
-      <div role="status">
-        <p v-if="isGenerating" class="ai-inline-generator__status">
-          {{ t('aiForm.generatingHint') }}
-        </p>
-      </div>
     </div>
   </section>
 </template>
@@ -673,17 +674,19 @@ async function onGenerate(): Promise<void> {
   stroke-linejoin: round;
 }
 
-.ai-inline-generator__status {
-  margin: 0;
-  padding: 10px 14px;
-  border: 1px solid rgb(var(--rgb-blue) / 0.22);
-  border-radius: 14px;
-  background: rgb(var(--rgb-blue) / 0.08);
-  color: var(--color-text);
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 1.4;
+.ai-inline-generator__submit-busy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
   text-align: center;
+}
+
+.ai-inline-generator__submit-hint {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  opacity: 0.92;
 }
 
 @media (prefers-reduced-motion: reduce) {
