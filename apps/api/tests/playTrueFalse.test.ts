@@ -59,7 +59,7 @@ describe('GET: toPlayTrueFalseResponse', () => {
   it('makeGetPlayActivity: токен «да/нет» после викторины и сопоставления', async () => {
     const empty = { findByShareToken: vi.fn(async () => null) }
     const trueFalses = sourceOf()
-    const get = makeGetPlayActivity({ quizzes: empty, matchings: empty, trueFalses, fillBlanks: empty, groupSort: empty, imageUrl: () => null, shuffle: (items) => [...items] })
+    const get = makeGetPlayActivity({ quizzes: empty, matchings: empty, trueFalses, fillBlanks: empty, groupSort: empty, anagram: empty, imageUrl: () => null, shuffle: (items) => [...items] })
 
     expect((await get(TOKEN)).type).toBe('truefalse')
     expect(empty.findByShareToken).toHaveBeenCalledTimes(2)

@@ -47,6 +47,7 @@ function setupTake(options: { row?: LibraryQuizCopyRow | null; count?: number } 
     createTrueFalse,
     createFillBlanks,
     createGroupSort: async () => ({ id: 'new-groupsort-id' }),
+    createAnagram: async () => ({ id: 'new-anagram-id' }),
   })
   return { take, createQuiz, createMatching, createTrueFalse, createFillBlanks }
 }

@@ -180,6 +180,7 @@ const HINT_KEYS: Partial<Record<ActivityKind, { showAnswers: string; grading: st
   truefalse: { showAnswers: 'teacher.trueFalseSettings.showAnswersHint', grading: 'teacher.trueFalseSettings.gradingHint' },
   fillblanks: { showAnswers: 'teacher.fillBlanksSettings.showAnswersHint', grading: 'teacher.fillBlanksSettings.gradingHint' },
   groupsort: { showAnswers: 'teacher.groupSortSettings.showAnswersHint', grading: 'teacher.groupSortSettings.gradingHint' },
+  anagram: { showAnswers: 'teacher.anagramSettings.showAnswersHint', grading: 'teacher.anagramSettings.gradingHint' },
 }
 
 const hintKeys = computed(

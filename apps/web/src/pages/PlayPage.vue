@@ -25,6 +25,7 @@
       <TrueFalsePlay v-else-if="view.kind === 'truefalse' && source" :source="source" :initial="view.initial" />
       <FillBlanksPlay v-else-if="view.kind === 'fillblanks' && source" :source="source" :initial="view.initial" />
       <GroupSortPlay v-else-if="view.kind === 'groupsort' && source" :source="source" :initial="view.initial" />
+      <AnagramPlay v-else-if="view.kind === 'anagram' && source" :source="source" :initial="view.initial" />
       <section v-else-if="view.kind === 'notFound'" class="play-page">
         <div class="play-page__status">
           <p class="play-page__alert" role="alert">{{ t('play.notFound') }}</p>
@@ -50,6 +51,7 @@ import { libraryQuizPath } from '@nataskium/shared/routes'
 import { DEFAULT_INTRO_THEME_KEY, type ActivityKind, type IntroThemeKey } from '@nataskium/shared/schemas'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { navigateTo, useI18n, useLocalePath, useRoute, useSeoMeta } from '#imports'
+import type { PlayAnagramResponse } from '@/entities/anagram'
 import type { PlayFillBlanksResponse } from '@/entities/fill-blanks'
 import type { PlayGroupSortResponse } from '@/entities/group-sort'
 import type { PlayMatchingResponse } from '@/entities/matching'
@@ -58,6 +60,7 @@ import { type PlayQuizResponse, playApi, usePlayLocaleRedirect } from '@/entitie
 import { ApiError, assertNever, isPlaySourceValid, type PlaySource } from '@/shared'
 import { IntroPlayer } from '@/widgets/intro-player'
 import { PlayPanel } from '@/widgets/play-panel'
+import { AnagramPlay } from '@/widgets/anagram-play'
 import { FillBlanksPlay } from '@/widgets/fill-blanks-play'
 import { GroupSortPlay } from '@/widgets/group-sort-play'
 import { MatchingPlay } from '@/widgets/matching-play'
@@ -75,6 +78,7 @@ type PlayView =
   | { kind: 'truefalse'; initial: PlayTrueFalseResponse }
   | { kind: 'fillblanks'; initial: PlayFillBlanksResponse }
   | { kind: 'groupsort'; initial: PlayGroupSortResponse }
+  | { kind: 'anagram'; initial: PlayAnagramResponse }
 
 // Адрес страницы: ссылка учителя /play/<token> или задание библиотеки /library/quiz/<номер>-<slug>
 type PlayAddress = { kind: 'share'; token: string } | { kind: 'library'; slug: string }
@@ -116,6 +120,8 @@ const intro = computed(() => {
       return { typeLabel: t('play.intro.fillBlanksType'), title: current.initial.title, hint: t('play.intro.fillBlanksHint') }
     case 'groupsort':
       return { typeLabel: t('play.intro.groupSortType'), title: current.initial.title, hint: t('play.intro.groupSortHint') }
+    case 'anagram':
+      return { typeLabel: t('play.intro.anagramType'), title: current.initial.title, hint: t('play.intro.anagramHint') }
     default:
       return assertNever(current)
   }
@@ -128,6 +134,7 @@ const RULES_KEYS = {
   truefalse: 'trueFalse',
   fillblanks: 'fillBlanks',
   groupsort: 'groupSort',
+  anagram: 'anagram',
 } as const satisfies Record<ActivityKind, string>
 
 const rules = computed(() => {
@@ -163,6 +170,8 @@ async function loadView(from: PlaySource | null): Promise<PlayView> {
         return { kind: 'fillblanks', initial: response }
       case 'groupsort':
         return { kind: 'groupsort', initial: response }
+      case 'anagram':
+        return { kind: 'anagram', initial: response }
       default:
         return assertNever(response)
     }
@@ -217,6 +226,7 @@ function teacherTheme(current: PlayView): IntroThemeKey {
       return current.initial.trueFalse.introTheme
     case 'fillblanks':
     case 'groupsort':
+    case 'anagram':
       return current.initial.introTheme
     default:
       return assertNever(current)

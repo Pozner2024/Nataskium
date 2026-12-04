@@ -56,6 +56,15 @@
           </span>
         </span>
       </template>
+
+      <template v-else-if="thumbnail.type === 'anagram'">
+        <span v-if="thumbnail.hint" class="activity-thumbnail__text">{{ thumbnail.hint }}</span>
+        <span class="activity-thumbnail__letters">
+          <span v-for="(letter, position) in thumbnail.letters" :key="position" class="activity-thumbnail__letter">
+            {{ letter }}
+          </span>
+        </span>
+      </template>
     </span>
   </span>
 </template>
@@ -83,6 +92,7 @@ const kind = computed(() => {
     case 'matching':
     case 'fillblanks':
     case 'groupsort':
+    case 'anagram':
       return props.thumbnail.type
     default:
       return assertNever(props.thumbnail)
@@ -246,5 +256,24 @@ $radius: 2cqw;
   width: 64%;
   height: 12cqw;
   margin-inline: auto;
+}
+
+.activity-thumbnail__letters {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2.5cqw;
+  margin-top: auto;
+}
+
+.activity-thumbnail__letter {
+  @extend %plate;
+
+  display: grid;
+  place-items: center;
+  width: 11cqw;
+  height: 11cqw;
+  font-family: var(--font-display);
+  font-size: $option-size;
 }
 </style>

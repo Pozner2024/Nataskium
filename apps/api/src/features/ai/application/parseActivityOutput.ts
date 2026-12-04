@@ -1,4 +1,5 @@
 import {
+  ANAGRAM_ACTIVITY,
   FILL_BLANKS_ACTIVITY,
   GROUP_SORT_ACTIVITY,
   MATCHING_ACTIVITY,
@@ -7,6 +8,7 @@ import {
   QUIZ_ACTIVITY,
   TRUE_FALSE_ACTIVITY,
   aiGenerateResponseSchema,
+  anagramKey,
   fillBlankKey,
   groupSortKey,
   matchingKey,
@@ -180,10 +182,40 @@ function parseGroupSortOutput(raw: string, requestedCount: number): ActivityPars
   return validated.success ? { ok: true, data: validated.data } : { ok: false }
 }
 
+function parseAnagramOutput(raw: string, requestedCount: number): ActivityParseResult {
+  const record = extractJsonRecord(raw)
+  if (record === null || !Array.isArray(record.items)) return { ok: false }
+
+  const seen = new Set<string>()
+  const uniqueItems: Array<{ word: string; hint: string }> = []
+
+  for (const entry of record.items) {
+    if (uniqueItems.length >= requestedCount) break
+    if (typeof entry !== 'object' || entry === null) continue
+    const item = entry as Record<string, unknown>
+    if (typeof item.word !== 'string') continue
+    const trimmedWord = item.word.trim()
+    if (trimmedWord === '' || /\s/.test(trimmedWord)) continue
+    const key = anagramKey(trimmedWord)
+    if (new Set([...key]).size < 2 || seen.has(key)) continue
+    seen.add(key)
+    const hint = typeof item.hint === 'string' ? item.hint.trim() : ''
+    uniqueItems.push({ word: trimmedWord, hint })
+  }
+
+  const validated = aiGenerateResponseSchema.safeParse({
+    kind: ANAGRAM_ACTIVITY,
+    title: record.title,
+    items: uniqueItems,
+  })
+  return validated.success ? { ok: true, data: validated.data } : { ok: false }
+}
+
 export function parseActivityOutput(raw: string, input: AiGenerateInput): ActivityParseResult {
   if (input.kind === QUIZ_ACTIVITY) return parseQuizOutput(raw, input.count)
   if (input.kind === MATCHING_ACTIVITY) return parseMatchingOutput(raw, input.count)
   if (input.kind === TRUE_FALSE_ACTIVITY) return parseTrueFalseOutput(raw, input.count)
   if (input.kind === FILL_BLANKS_ACTIVITY) return parseFillBlanksOutput(raw, input.count)
-  return parseGroupSortOutput(raw, input.count)
+  if (input.kind === GROUP_SORT_ACTIVITY) return parseGroupSortOutput(raw, input.count)
+  return parseAnagramOutput(raw, input.count)
 }

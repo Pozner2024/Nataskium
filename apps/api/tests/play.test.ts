@@ -46,6 +46,7 @@ function setup(overrides: Partial<PlayableQuiz> = {}) {
     trueFalses: emptyTrueFalses,
     fillBlanks: emptyFillBlanks,
     groupSort: emptyGroupSort,
+    anagram: { findByShareToken: async () => null },
     imageUrl,
     shuffle: (items) => [...items],
   })
@@ -140,6 +141,7 @@ describe('getPlayQuiz', () => {
       trueFalses: { findByShareToken: async () => null },
       fillBlanks: { findByShareToken: async () => null },
       groupSort: { findByShareToken: async () => null },
+      anagram: { findByShareToken: async () => null },
       imageUrl: () => null,
       shuffle: (items) => [...items],
     })(TOKEN)

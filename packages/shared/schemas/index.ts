@@ -88,6 +88,7 @@ export {
   LIBRARY_PAGE_SIZE,
   LIBRARY_SEARCH_MAX_LENGTH,
   LIBRARY_SEARCH_MIN_LENGTH,
+  LIBRARY_THUMBNAIL_ANAGRAM_LETTERS,
   LIBRARY_THUMBNAIL_DEFINITIONS,
   LIBRARY_THUMBNAIL_GROUPS,
   LIBRARY_THUMBNAIL_OPTION_MAX_LENGTH,
@@ -119,6 +120,7 @@ export type {
 } from './library'
 export {
   ACTIVITY_KINDS,
+  ANAGRAM_ACTIVITY,
   FILL_BLANKS_ACTIVITY,
   GROUP_SORT_ACTIVITY,
   MATCHING_ACTIVITY,
@@ -224,6 +226,35 @@ export type {
   PlayGroupSortFinishResponse,
   PlayGroupSortResponse,
 } from './groupSort'
+export {
+  ANAGRAM_HINT_MAX_LENGTH,
+  ANAGRAM_WORD_MAX_LENGTH,
+  ANAGRAM_WORD_MIN_LENGTH,
+  MAX_ANAGRAM_ITEMS,
+  MIN_ANAGRAM_ITEMS,
+  anagramInputSchema,
+  anagramItemSchema,
+  anagramItemsSchema,
+  anagramKey,
+  anagramResponseSchema,
+  playAnagramCheckInputSchema,
+  playAnagramCheckResponseSchema,
+  playAnagramFinishInputSchema,
+  playAnagramFinishResponseSchema,
+  playAnagramItemSchema,
+  playAnagramResponseSchema,
+} from './anagram'
+export type {
+  AnagramInput,
+  AnagramItem,
+  AnagramResponse,
+  PlayAnagramCheckInput,
+  PlayAnagramCheckResponse,
+  PlayAnagramFinishInput,
+  PlayAnagramFinishResponse,
+  PlayAnagramItem,
+  PlayAnagramResponse,
+} from './anagram'
 export {
   AI_AGE_RANGES,
   AI_DEFAULT_ITEM_COUNT,

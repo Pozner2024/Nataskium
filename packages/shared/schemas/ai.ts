@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import {
+  ANAGRAM_ACTIVITY,
   FILL_BLANKS_ACTIVITY,
   GROUP_SORT_ACTIVITY,
   MATCHING_ACTIVITY,
@@ -7,6 +8,7 @@ import {
   TRUE_FALSE_ACTIVITY,
   type ActivityKind,
 } from './activity'
+import { MAX_ANAGRAM_ITEMS, MIN_ANAGRAM_ITEMS, anagramItemsSchema } from './anagram'
 import { localeSchema } from './auth'
 import { MAX_FILL_BLANKS, MIN_FILL_BLANKS, fillBlanksContentSchema } from './fillBlanks'
 import { MAX_GROUP_SORT_TOTAL_ITEMS, MIN_GROUP_SORT_TOTAL_ITEMS, groupSortGroupsSchema } from './groupSort'
@@ -36,6 +38,7 @@ export const AI_ITEM_COUNT_BOUNDS: Record<ActivityKind, { min: number; max: numb
   truefalse: { min: MIN_TRUE_FALSE_ITEMS, max: AI_TRUE_FALSE_MAX_ITEMS },
   fillblanks: { min: MIN_FILL_BLANKS, max: MAX_FILL_BLANKS },
   groupsort: { min: MIN_GROUP_SORT_TOTAL_ITEMS, max: AI_GROUP_SORT_MAX_ITEMS },
+  anagram: { min: MIN_ANAGRAM_ITEMS, max: MAX_ANAGRAM_ITEMS },
 }
 
 const commonAiFields = {
@@ -74,6 +77,11 @@ export const aiGenerateInputSchema = z.discriminatedUnion('kind', [
     kind: z.literal(GROUP_SORT_ACTIVITY),
     ...commonAiFields,
     count: countField(GROUP_SORT_ACTIVITY),
+  }),
+  z.strictObject({
+    kind: z.literal(ANAGRAM_ACTIVITY),
+    ...commonAiFields,
+    count: countField(ANAGRAM_ACTIVITY),
   }),
 ])
 
@@ -126,6 +134,11 @@ export const aiGenerateResponseSchema = z.discriminatedUnion('kind', [
     kind: z.literal(GROUP_SORT_ACTIVITY),
     title: requiredText(QUIZ_TITLE_MAX_LENGTH),
     groups: groupSortGroupsSchema,
+  }),
+  z.object({
+    kind: z.literal(ANAGRAM_ACTIVITY),
+    title: requiredText(QUIZ_TITLE_MAX_LENGTH),
+    items: anagramItemsSchema,
   }),
 ])
 

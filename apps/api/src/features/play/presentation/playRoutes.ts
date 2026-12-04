@@ -1,12 +1,16 @@
 // Публичные маршруты ученика: без аккаунта, по shareToken, все под лимитом по IP.
 // Тела запросов и ответов не логируются: ответы ученика нигде не сохраняются
 import {
+  type PlayActivityResponse,
+  type PlayAnagramCheckInput,
+  type PlayAnagramCheckResponse,
+  type PlayAnagramFinishInput,
+  type PlayAnagramFinishResponse,
   type PlayCheckInput,
   type PlayCheckResponse,
   type PlayFillBlanksFinishInput,
   type PlayFillBlanksFinishResponse,
   type PlayFinishInput,
-  type PlayActivityResponse,
   type PlayFinishResponse,
   type PlayGroupSortFinishInput,
   type PlayGroupSortFinishResponse,
@@ -16,6 +20,8 @@ import {
   type PlayTrueFalseCheckResponse,
   type PlayTrueFalseFinishInput,
   type PlayTrueFalseFinishResponse,
+  playAnagramCheckInputSchema,
+  playAnagramFinishInputSchema,
   playCheckInputSchema,
   playFillBlanksFinishInputSchema,
   playFinishInputSchema,
@@ -39,6 +45,8 @@ export type PlayRouterDeps = {
   finishTrueFalse: (shareToken: string, input: PlayTrueFalseFinishInput) => Promise<PlayTrueFalseFinishResponse>
   finishFillBlanks: (shareToken: string, input: PlayFillBlanksFinishInput) => Promise<PlayFillBlanksFinishResponse>
   finishGroupSort: (shareToken: string, input: PlayGroupSortFinishInput) => Promise<PlayGroupSortFinishResponse>
+  checkAnagram: (shareToken: string, input: PlayAnagramCheckInput) => Promise<PlayAnagramCheckResponse>
+  finishAnagram: (shareToken: string, input: PlayAnagramFinishInput) => Promise<PlayAnagramFinishResponse>
   clientIp: (c: Context) => string
   limiters: { get: RateLimiter; check: RateLimiter; finish: RateLimiter }
 }
@@ -87,6 +95,16 @@ export function makePlayRouter(deps: PlayRouterDeps) {
   router.post('/:shareToken/group-sort/finish', deps.limiters.finish.middleware(byIp), async (c) => {
     const input = await readJsonBody(c, playGroupSortFinishInputSchema)
     return c.json(await deps.finishGroupSort(c.req.param('shareToken'), input))
+  })
+
+  router.post('/:shareToken/anagram/check', deps.limiters.check.middleware(byIp), async (c) => {
+    const input = await readJsonBody(c, playAnagramCheckInputSchema)
+    return c.json(await deps.checkAnagram(c.req.param('shareToken'), input))
+  })
+
+  router.post('/:shareToken/anagram/finish', deps.limiters.finish.middleware(byIp), async (c) => {
+    const input = await readJsonBody(c, playAnagramFinishInputSchema)
+    return c.json(await deps.finishAnagram(c.req.param('shareToken'), input))
   })
 
   return router

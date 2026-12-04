@@ -1,6 +1,8 @@
 import {
+  ANAGRAM_ACTIVITY,
   FILL_BLANKS_ACTIVITY,
   GROUP_SORT_ACTIVITY,
+  LIBRARY_THUMBNAIL_ANAGRAM_LETTERS,
   LIBRARY_THUMBNAIL_DEFINITIONS,
   LIBRARY_THUMBNAIL_GROUPS,
   LIBRARY_THUMBNAIL_OPTION_MAX_LENGTH,
@@ -12,6 +14,7 @@ import {
   MATCHING_ACTIVITY,
   QUIZ_ACTIVITY,
   TRUE_FALSE_ACTIVITY,
+  anagramItemSchema,
   clipThumbnailText,
   groupSortGroupSchema,
   matchingPairSchema,
@@ -72,6 +75,18 @@ export function toActivityThumbnail(row: ThumbnailSource, imageUrl: ImageUrl): L
           .slice(0, LIBRARY_THUMBNAIL_GROUPS)
           .map((group) => clipThumbnailText(group.name, LIBRARY_THUMBNAIL_OPTION_MAX_LENGTH)),
         itemCount: row.questionCount,
+      }
+    }
+    case ANAGRAM_ACTIVITY: {
+      const item = parseHead(row, anagramItemSchema)?.[0]
+      if (item === undefined) return null
+      const original = [...item.word.normalize('NFC').toUpperCase()].slice(0, LIBRARY_THUMBNAIL_ANAGRAM_LETTERS)
+      const sorted = [...original].sort((a, b) => a.localeCompare(b))
+      const letters = sorted.every((char, index) => char === original[index]) ? [...sorted].reverse() : sorted
+      return {
+        type: ANAGRAM_ACTIVITY,
+        letters,
+        hint: clipText(item.hint),
       }
     }
     case QUIZ_ACTIVITY: {

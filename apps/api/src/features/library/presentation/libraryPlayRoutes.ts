@@ -3,6 +3,10 @@
 // её use-cases приходят через deps из app.ts. Тела запросов и номера не логируются
 import {
   type PlayActivityResponse,
+  type PlayAnagramCheckInput,
+  type PlayAnagramCheckResponse,
+  type PlayAnagramFinishInput,
+  type PlayAnagramFinishResponse,
   type PlayCheckInput,
   type PlayCheckResponse,
   type PlayFillBlanksFinishInput,
@@ -17,6 +21,8 @@ import {
   type PlayTrueFalseCheckResponse,
   type PlayTrueFalseFinishInput,
   type PlayTrueFalseFinishResponse,
+  playAnagramCheckInputSchema,
+  playAnagramFinishInputSchema,
   playCheckInputSchema,
   playFillBlanksFinishInputSchema,
   playFinishInputSchema,
@@ -44,6 +50,8 @@ export type LibraryPlayRouterDeps = {
   finishTrueFalse: (shareToken: string, input: PlayTrueFalseFinishInput) => Promise<PlayTrueFalseFinishResponse>
   finishFillBlanks: (shareToken: string, input: PlayFillBlanksFinishInput) => Promise<PlayFillBlanksFinishResponse>
   finishGroupSort: (shareToken: string, input: PlayGroupSortFinishInput) => Promise<PlayGroupSortFinishResponse>
+  checkAnagram: (shareToken: string, input: PlayAnagramCheckInput) => Promise<PlayAnagramCheckResponse>
+  finishAnagram: (shareToken: string, input: PlayAnagramFinishInput) => Promise<PlayAnagramFinishResponse>
   clientIp: (c: Context) => string
   // Те же экземпляры, что у /api/play: бюджет на IP общий
   limiters: { get: RateLimiter; check: RateLimiter; finish: RateLimiter }
@@ -90,6 +98,16 @@ export function makeLibraryPlayRouter(deps: LibraryPlayRouterDeps) {
   router.post('/:number/group-sort/finish', deps.limiters.finish.middleware(byIp), async (c) => {
     const input = await readJsonBody(c, playGroupSortFinishInputSchema)
     return c.json(await deps.finishGroupSort(await shareTokenOf(c), input))
+  })
+
+  router.post('/:number/anagram/check', deps.limiters.check.middleware(byIp), async (c) => {
+    const input = await readJsonBody(c, playAnagramCheckInputSchema)
+    return c.json(await deps.checkAnagram(await shareTokenOf(c), input))
+  })
+
+  router.post('/:number/anagram/finish', deps.limiters.finish.middleware(byIp), async (c) => {
+    const input = await readJsonBody(c, playAnagramFinishInputSchema)
+    return c.json(await deps.finishAnagram(await shareTokenOf(c), input))
   })
 
   return router

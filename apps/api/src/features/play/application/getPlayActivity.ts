@@ -1,13 +1,16 @@
 import {
+  ANAGRAM_ACTIVITY,
   FILL_BLANKS_ACTIVITY,
   GROUP_SORT_ACTIVITY,
   type PlayActivityResponse,
+  type PlayAnagramResponse,
   type PlayFillBlanksResponse,
   type PlayGroupSortResponse,
   type PlayMatchingResponse,
   type PlayTrueFalseResponse,
 } from '@nataskium/shared/schemas'
 import type {
+  PlayAnagramSource,
   PlayFillBlanksSource,
   PlayGroupSortSource,
   PlayImageUrl,
@@ -15,6 +18,7 @@ import type {
   PlayQuizSource,
   PlayShuffle,
   PlayTrueFalseSource,
+  PlayableAnagram,
   PlayableFillBlanks,
   PlayableGroupSort,
   PlayableMatching,
@@ -24,6 +28,7 @@ import { toPlayQuizResponse } from './getPlayQuiz'
 import { isShareTokenFormat } from './loadPlayableQuiz'
 import { playQuizNotFound } from './playErrors'
 import { quizVersion } from './quizVersion'
+import { scrambleWord } from './scrambleWord'
 
 // Связи пар в ответе нет: определения в порядке учителя, слова перемешаны заново при каждом запросе, без id (ADR-0013)
 function toPlayMatchingResponse(matching: PlayableMatching, shuffle: PlayShuffle): PlayMatchingResponse {
@@ -84,12 +89,29 @@ export function toPlayGroupSortResponse(groupSort: PlayableGroupSort, shuffle: P
   }
 }
 
+// Правильных ответов в ответе нет: буквы каждого слова приведены к верхнему регистру и перемешаны сервером
+export function toPlayAnagramResponse(anagram: PlayableAnagram, shuffle: PlayShuffle): PlayAnagramResponse {
+  return {
+    type: ANAGRAM_ACTIVITY,
+    title: anagram.title,
+    showAnswers: anagram.showAnswers,
+    version: quizVersion(anagram),
+    timer: anagram.timer,
+    introTheme: anagram.introTheme,
+    items: anagram.items.map((item) => ({
+      letters: scrambleWord(item.word, shuffle),
+      hint: item.hint,
+    })),
+  }
+}
+
 type GetPlayActivityDeps = {
   quizzes: PlayQuizSource
   matchings: PlayMatchingSource
   trueFalses: PlayTrueFalseSource
   fillBlanks: PlayFillBlanksSource
   groupSort: PlayGroupSortSource
+  anagram: PlayAnagramSource
   imageUrl: PlayImageUrl
   shuffle: PlayShuffle
 }
@@ -109,6 +131,8 @@ export function makeGetPlayActivity(deps: GetPlayActivityDeps) {
     if (fillBlanks !== null) return toPlayFillBlanksResponse(fillBlanks, deps.shuffle)
     const groupSort = await deps.groupSort.findByShareToken(shareToken)
     if (groupSort !== null) return toPlayGroupSortResponse(groupSort, deps.shuffle)
+    const anagram = await deps.anagram.findByShareToken(shareToken)
+    if (anagram !== null) return toPlayAnagramResponse(anagram, deps.shuffle)
     throw playQuizNotFound()
   }
 }

@@ -13,6 +13,7 @@ export const GAME_TYPE_SLUGS: Record<ActivityKind, string> = {
   truefalse: 'true-false',
   fillblanks: 'fill-blanks',
   groupsort: 'group-sort',
+  anagram: 'anagram',
 }
 
 export function gameTypePath(kind: ActivityKind): string {

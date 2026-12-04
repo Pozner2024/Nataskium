@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import {
+  ANAGRAM_ACTIVITY,
+  type AnagramInput,
   FILL_BLANKS_ACTIVITY,
   type FillBlanksInput,
   GROUP_SORT_ACTIVITY,
@@ -12,6 +14,7 @@ import {
   type MatchingInput,
   type QuizInput,
   type TrueFalseInput,
+  anagramInputSchema,
   fillBlanksContentSchema,
   fillBlanksInputSchema,
   groupSortInputSchema,
@@ -23,6 +26,7 @@ import {
 import { ExternalServiceError, UnauthorizedError } from '../../../shared/errors'
 import { assertNever } from '../../../shared/utils'
 import type {
+  LibraryCreateAnagramCopy,
   LibraryCreateCopy,
   LibraryCreateFillBlanksCopy,
   LibraryCreateGroupSortCopy,
@@ -47,6 +51,7 @@ export type TakeLibraryQuizDeps = {
   createTrueFalse: LibraryCreateTrueFalseCopy
   createFillBlanks: LibraryCreateFillBlanksCopy
   createGroupSort: LibraryCreateGroupSortCopy
+  createAnagram: LibraryCreateAnagramCopy
   generateId?: () => string
 }
 
@@ -124,6 +129,20 @@ function parseGroupSortCopySource(number: number, row: LibraryQuizCopyRow): Grou
     groups: row.questions,
   })
   if (!parsed.success) throw new Error(`Library group-sort ${number} does not match the group-sort schema`)
+  return parsed.data
+}
+
+function parseAnagramCopySource(number: number, row: LibraryQuizCopyRow): AnagramInput {
+  const parsed = anagramInputSchema.safeParse({
+    title: row.title,
+    showAnswers: row.showAnswers,
+    gradingScale: row.gradingScale,
+    group: row.groupSlug,
+    timer: timerFromColumns(row.timerMode, row.timeLimitSeconds),
+    introTheme: row.introTheme,
+    items: row.questions,
+  })
+  if (!parsed.success) throw new Error(`Library anagram ${number} does not match the anagram schema`)
   return parsed.data
 }
 
@@ -235,6 +254,13 @@ export function makeTakeLibraryQuiz(deps: TakeLibraryQuizDeps) {
     return { quizId: groupSort.id, type: GROUP_SORT_ACTIVITY }
   }
 
+  async function takeAnagram(teacherId: string, number: number, row: LibraryQuizCopyRow): Promise<LibraryTakeResponse> {
+    const source = parseAnagramCopySource(number, row)
+    if ((await deps.countQuizzes(teacherId)) >= MAX_QUIZZES_PER_TEACHER) throw quizLimitReached()
+    const anagram = await deps.createAnagram(teacherId, source, { isPublic: false })
+    return { quizId: anagram.id, type: ANAGRAM_ACTIVITY }
+  }
+
   async function takeQuiz(teacherId: string, number: number, row: LibraryQuizCopyRow): Promise<LibraryTakeResponse> {
     const source = parseCopySource(number, row)
     // Раньше копирования файлов: сверх лимита копировать незачем. createQuiz проверит лимит ещё раз
@@ -267,6 +293,8 @@ export function makeTakeLibraryQuiz(deps: TakeLibraryQuizDeps) {
         return takeFillBlanks(teacherId, number, row)
       case GROUP_SORT_ACTIVITY:
         return takeGroupSort(teacherId, number, row)
+      case ANAGRAM_ACTIVITY:
+        return takeAnagram(teacherId, number, row)
       case QUIZ_ACTIVITY:
         return takeQuiz(teacherId, number, row)
       default:

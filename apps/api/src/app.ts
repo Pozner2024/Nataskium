@@ -61,8 +61,10 @@ import {
 import {
   PLAY_LIMITS,
   PLAY_ROUTES_BASE_PATH,
+  makeCheckAnagram,
   makeCheckAnswer,
   makeCheckTrueFalse,
+  makeFinishAnagram,
   makeFinishFillBlanks,
   makeFinishGroupSort,
   makeFinishMatching,
@@ -132,6 +134,15 @@ import {
   makeGroupSortRouter,
   makeUpdateGroupSort,
 } from './features/groupSort'
+import {
+  ANAGRAM_ROUTES_BASE_PATH,
+  makeAnagramRepository,
+  makeAnagramRouter,
+  makeCreateAnagram,
+  makeDeleteAnagram,
+  makeGetAnagram,
+  makeUpdateAnagram,
+} from './features/anagram'
 import type { Env } from './shared/config'
 import { AppError } from './shared/errors'
 import type { AiProvider, ImageStorage } from './shared/infrastructure'
@@ -444,6 +455,20 @@ export function createApp({ env, prisma, limits, passwordHasher, emailSender, go
     }),
   )
 
+  // Анаграмма: тот же кабинет, лимит 100 заданий и лимитеры общие с викторинами
+  const anagram = makeAnagramRepository(prisma)
+  app.route(
+    ANAGRAM_ROUTES_BASE_PATH,
+    makeAnagramRouter({
+      getAnagram: makeGetAnagram({ anagram }),
+      createAnagram: makeCreateAnagram({ anagram }),
+      updateAnagram: makeUpdateAnagram({ anagram }),
+      deleteAnagram: makeDeleteAnagram({ anagram }),
+      requireAuth: makeRequireAuth(tokens.verifyAccessToken),
+      limiters: teacherActivityLimiters,
+    }),
+  )
+
   // Картинки викторин: загрузка учителем
   const uploadLimiter = (limit: { max: number; windowMs: number }) =>
     createRateLimiter({ ...limit, maxTrackedKeys: IMAGE_UPLOAD_LIMITS.maxTrackedKeys })
@@ -477,7 +502,7 @@ export function createApp({ env, prisma, limits, passwordHasher, emailSender, go
     finish: playLimiter(PLAY_LIMITS.finish),
   }
   const play = {
-    getPlayActivity: makeGetPlayActivity({ quizzes, matchings, trueFalses: trueFalse, fillBlanks, groupSort, imageUrl, shuffle: secureShuffle }),
+    getPlayActivity: makeGetPlayActivity({ quizzes, matchings, trueFalses: trueFalse, fillBlanks, groupSort, anagram, imageUrl, shuffle: secureShuffle }),
     checkAnswer: makeCheckAnswer({ quizzes }),
     finishQuiz: makeFinishQuiz({ quizzes }),
     finishMatching: makeFinishMatching({ matchings }),
@@ -485,6 +510,8 @@ export function createApp({ env, prisma, limits, passwordHasher, emailSender, go
     finishTrueFalse: makeFinishTrueFalse({ trueFalses: trueFalse }),
     finishFillBlanks: makeFinishFillBlanks({ fillBlanks }),
     finishGroupSort: makeFinishGroupSort({ groupSort }),
+    checkAnagram: makeCheckAnagram({ anagram }),
+    finishAnagram: makeFinishAnagram({ anagram }),
   }
   app.route(
     PLAY_ROUTES_BASE_PATH,
@@ -530,6 +557,7 @@ export function createApp({ env, prisma, limits, passwordHasher, emailSender, go
         createTrueFalse: makeCreateTrueFalse({ trueFalse }),
         createFillBlanks: makeCreateFillBlanks({ fillBlanks }),
         createGroupSort: makeCreateGroupSort({ groupSort }),
+        createAnagram: makeCreateAnagram({ anagram }),
       }),
       requireAuth: makeRequireAuth(tokens.verifyAccessToken),
       clientIp: makeClientIpResolver(env.TRUSTED_PROXY_IPS),

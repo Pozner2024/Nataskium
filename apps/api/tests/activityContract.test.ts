@@ -27,6 +27,7 @@ const TOKENS: Record<ActivityKind, string> = {
   truefalse: 't'.repeat(22),
   fillblanks: 'f'.repeat(22),
   groupsort: 'g'.repeat(22),
+  anagram: 'a'.repeat(22),
 }
 
 const HEADS: Record<ActivityKind, unknown[]> = {
@@ -35,6 +36,7 @@ const HEADS: Record<ActivityKind, unknown[]> = {
   truefalse: [{ statement: 'Земля круглая', answer: true }, { statement: 'Солнце холодное', answer: false }],
   fillblanks: ['Столица — ', ', река — ', '.'],
   groupsort: [{ name: 'Фрукты', items: ['Яблоко', 'Груша'] }, { name: 'Овощи', items: ['Морковь', 'Огурец'] }],
+  anagram: [{ word: 'Париж', hint: 'Столица Франции' }, { word: 'Сена', hint: 'Река в Париже' }],
 }
 
 const COPY_QUESTIONS: Record<ActivityKind, unknown> = {
@@ -43,6 +45,7 @@ const COPY_QUESTIONS: Record<ActivityKind, unknown> = {
   truefalse: HEADS.truefalse,
   fillblanks: { segments: ['Столица — ', ', река — ', '.'], blanks: ['Париж', 'Сена'] },
   groupsort: HEADS.groupsort,
+  anagram: HEADS.anagram,
 }
 
 describe('контракт типов заданий (ADR-0017)', () => {
@@ -80,6 +83,7 @@ describe('контракт типов заданий (ADR-0017)', () => {
       createTrueFalse: vi.fn(async () => ({ id: 'id-truefalse' })),
       createFillBlanks: vi.fn(async () => ({ id: 'id-fillblanks' })),
       createGroupSort: vi.fn(async () => ({ id: 'id-groupsort' })),
+      createAnagram: vi.fn(async () => ({ id: 'id-anagram' })),
     })
 
     const res = await take('teacher-1', 1)
@@ -165,12 +169,29 @@ describe('контракт типов заданий (ADR-0017)', () => {
       ),
     }
 
+    const anagram = {
+      findByShareToken: vi.fn(async (t: string) =>
+        t === TOKENS.anagram
+          ? {
+              title: 'AN',
+              showAnswers: true,
+              gradingScale: null,
+              timer: { mode: 'none' as const },
+              introTheme: 'nataskium-night' as const,
+              updatedAt: UPDATED_AT,
+              items: HEADS.anagram as never,
+            }
+          : null,
+      ),
+    }
+
     const get = makeGetPlayActivity({
       quizzes,
       matchings,
       trueFalses,
       fillBlanks,
       groupSort,
+      anagram,
       imageUrl: () => null,
       shuffle: (items) => [...items],
     })

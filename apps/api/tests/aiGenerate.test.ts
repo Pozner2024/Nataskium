@@ -270,6 +270,28 @@ describe('POST /api/ai/generate', () => {
     expect(parseActivityOutput(tooFewGroups, gsInput)).toEqual({ ok: false })
   })
 
+  it('парсит и очищает anagram (отбрасывает пробелы, одинаковые буквы и дубликаты)', () => {
+    const anagramInput = { kind: 'anagram' as const, prompt: 'Космос', ageRange: '9-11' as const, count: 2, language: 'ru' as const }
+    const raw = JSON.stringify({
+      title: 'Космос',
+      items: [
+        { word: 'Марс', hint: 'Красная планета' },
+        { word: 'марс', hint: 'Дубликат' },
+        { word: 'Млечный путь', hint: 'С пробелом' },
+        { word: 'ааа', hint: 'Одинаковые буквы' },
+        { word: 'Луна', hint: 'Спутник Земли' },
+      ],
+    })
+    const parsed = parseActivityOutput(raw, anagramInput)
+    expect(parsed.ok).toBe(true)
+    if (parsed.ok && parsed.data.kind === 'anagram') {
+      expect(parsed.data.items).toEqual([
+        { word: 'Марс', hint: 'Красная планета' },
+        { word: 'Луна', hint: 'Спутник Земли' },
+      ])
+    }
+  })
+
   it('при валидном запросе возвращает 200 и ответ, проходящий aiGenerateResponseSchema', async () => {
     const app = createTestApp({ aiProvider: { complete: async () => VALID_QUIZ_JSON } })
     const res = await app.request(

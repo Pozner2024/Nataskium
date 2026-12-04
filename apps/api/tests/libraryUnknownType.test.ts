@@ -52,6 +52,7 @@ describe('библиотека: строка с неизвестным type', ()
       createTrueFalse,
       createFillBlanks,
       createGroupSort,
+      createAnagram: vi.fn(async () => ({ id: 'new-anagram-id' })),
     })
 
     const error = await errorOf(take('teacher-a', NUMBER))

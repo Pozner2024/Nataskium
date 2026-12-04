@@ -110,6 +110,7 @@ function setup({ source = row(), count = 0, withCopier = true, failCopyOn, teach
     createTrueFalse: async () => ({ id: 'new-truefalse-id' }),
     createFillBlanks: async () => ({ id: 'new-fillblanks-id' }),
     createGroupSort: async () => ({ id: 'new-groupsort-id' }),
+    createAnagram: async () => ({ id: 'new-anagram-id' }),
   })
   return { take, library, createQuiz, createMatching, copies, rows, removedFiles, deletedRows, created, log, maxActive: () => maxActive }
 }
@@ -292,6 +293,7 @@ describe('takeLibraryQuiz (use-case)', () => {
       createTrueFalse: async () => ({ id: 'new-truefalse-id' }),
       createFillBlanks: async () => ({ id: 'new-fillblanks-id' }),
       createGroupSort: async () => ({ id: 'new-groupsort-id' }),
+    createAnagram: async () => ({ id: 'new-anagram-id' }),
     })
     expect(await rejection(s.take(TEACHER, NUMBER))).toBe(crash)
   })
@@ -316,6 +318,7 @@ describe('takeLibraryQuiz (use-case)', () => {
       createTrueFalse: async () => ({ id: 'new-truefalse-id' }),
       createFillBlanks: async () => ({ id: 'new-fillblanks-id' }),
       createGroupSort: async () => ({ id: 'new-groupsort-id' }),
+    createAnagram: async () => ({ id: 'new-anagram-id' }),
       createQuiz: async () => {
         throw failure
       },
