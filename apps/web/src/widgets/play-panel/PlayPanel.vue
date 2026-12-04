@@ -3,6 +3,22 @@
     <h2 class="play-panel__title">{{ title }}</h2>
 
     <div class="play-panel__actions">
+      <NuxtLink
+        v-if="editHref"
+        class="play-panel__button"
+        :to="editHref"
+      >
+        {{ t('playPanel.edit') }}
+      </NuxtLink>
+      <button
+        v-else-if="canCopyFromLibrary"
+        class="play-panel__button"
+        type="button"
+        :disabled="isCopying"
+        @click="copyAndEdit"
+      >
+        {{ isCopying ? t('playPanel.copying') : t('playPanel.copyAndEdit') }}
+      </button>
       <button class="play-panel__button play-panel__button--create" type="button" @click="createActivity">
         {{ t('playPanel.create') }}
       </button>
@@ -63,16 +79,25 @@
 </template>
 
 <script setup lang="ts">
-import { libraryQuizPath } from '@nataskium/shared/routes'
-import { INTRO_THEME_KEYS, type IntroThemeKey } from '@nataskium/shared/schemas'
+import { editActivityPath, libraryQuizPath } from '@nataskium/shared/routes'
+import {
+  INTRO_THEME_KEYS,
+  MAX_ACTIVITIES_PER_TEACHER,
+  type ActivityKind,
+  type IntroThemeKey,
+} from '@nataskium/shared/schemas'
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { NuxtLink } from '#components'
 import { navigateTo, useI18n, useLocalePath, useRoute, useRouter } from '#imports'
-import { restoreSession, useAuthStore } from '@/features/auth'
+import { authorizedRequest, restoreSession, useAuthStore } from '@/features/auth'
 import { IntroThemePreview, findTheme } from '@/entities/intro-theme'
-import { playUrl } from '@/entities/quiz'
-import { AppButton, AppDialog, AUTH_PATHS, type PlaySource, TEACHER_PATHS } from '@/shared'
+import { libraryApi } from '@/entities/library'
+import { playUrl, quizApi } from '@/entities/quiz'
+import { ApiError, AppButton, AppDialog, AUTH_PATHS, type PlaySource, TEACHER_PATHS } from '@/shared'
 
 const COPY_STATUS_MS = 2500
+const UNAUTHORIZED_STATUS = 401
+const CONFLICT_STATUS = 409
 const SETTINGS_ITEMS = ['embed', 'qr'] as const
 // Та же шестерёнка, что у вкладки «Настройки» в кабинете учителя
 const GEAR_ICON =
@@ -97,11 +122,20 @@ const settingsButton = useTemplateRef<HTMLButtonElement>('settingsButton')
 const isSettingsOpen = ref(false)
 const isLoginOpen = ref(false)
 const copyMessage = ref('')
+const ownedActivity = ref<{ id: string; type: ActivityKind } | null>(null)
+const isCopying = ref(false)
+let isUnmounted = false
 let resetTimer: ReturnType<typeof setTimeout> | undefined
 // Гость без признака входа запрос не шлёт: restoreSession сразу считает его гостем
 let sessionCheck: Promise<void> = Promise.resolve()
 
 const loginHref = computed(() => router.resolve({ path: localePath(AUTH_PATHS.login), query: { next: route.fullPath } }).href)
+const editHref = computed(() =>
+  !auth.isAuthenticated || ownedActivity.value === null
+    ? null
+    : localePath(editActivityPath(ownedActivity.value.type, ownedActivity.value.id)),
+)
+const canCopyFromLibrary = computed(() => props.source.kind === 'library' && auth.isAuthenticated)
 
 // Ссылка учителя — без языка (язык ученик получает по браузеру); задание библиотеки — на текущем языке сайта
 function shareLink(): string {
@@ -109,9 +143,52 @@ function shareLink(): string {
   return window.location.origin + router.resolve(localePath(libraryQuizPath(props.source.number, props.title))).href
 }
 
+async function resolveOwnedActivity(): Promise<void> {
+  if (props.source.kind !== 'share' || !auth.isAuthenticated) return
+  const { token } = props.source
+  try {
+    const { quizzes } = await authorizedRequest((accessToken) => quizApi.list(accessToken))
+    if (isUnmounted) return
+    const match = quizzes.find((item) => item.shareToken === token)
+    ownedActivity.value = match ? { id: match.id, type: match.type } : null
+  } catch {
+    ownedActivity.value = null
+  }
+}
+
+async function initSession(): Promise<void> {
+  await restoreSession()
+  await resolveOwnedActivity()
+}
+
 onMounted(() => {
-  sessionCheck = restoreSession()
+  sessionCheck = initSession()
 })
+
+async function copyAndEdit(): Promise<void> {
+  if (props.source.kind !== 'library' || isCopying.value) return
+  const { number } = props.source
+  clearTimeout(resetTimer)
+  isCopying.value = true
+  copyMessage.value = ''
+  try {
+    const copied = await authorizedRequest((accessToken) => libraryApi.take(number, accessToken))
+    if (isUnmounted) return
+    await navigateTo(localePath(editActivityPath(copied.type, copied.quizId)))
+  } catch (error) {
+    if (isUnmounted) return
+    if (error instanceof ApiError && error.status === UNAUTHORIZED_STATUS) {
+      isLoginOpen.value = true
+      return
+    }
+    copyMessage.value =
+      error instanceof ApiError && error.status === CONFLICT_STATUS
+        ? t('playPanel.copyLimitReached', { max: MAX_ACTIVITIES_PER_TEACHER })
+        : t('playPanel.copyError')
+  } finally {
+    isCopying.value = false
+  }
+}
 
 async function createActivity(): Promise<void> {
   await sessionCheck
@@ -162,6 +239,7 @@ watch(isSettingsOpen, (open) => {
 })
 
 onBeforeUnmount(() => {
+  isUnmounted = true
   detachMenuListeners()
   clearTimeout(resetTimer)
 })
@@ -228,6 +306,9 @@ onBeforeUnmount(() => {
 }
 
 .play-panel__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-height: 48px;
   padding: 8px 18px;
   border: 2px solid var(--color-blue);
@@ -237,8 +318,14 @@ onBeforeUnmount(() => {
   font: inherit;
   font-weight: 700;
   line-height: 1.2;
+  text-decoration: none;
   cursor: pointer;
   transition: background-color 0.2s ease;
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
 
   @media (hover: hover) {
     &:hover {

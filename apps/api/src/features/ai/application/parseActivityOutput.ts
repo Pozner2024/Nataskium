@@ -1,6 +1,7 @@
 import {
   ANAGRAM_ACTIVITY,
   FILL_BLANKS_ACTIVITY,
+  FLIP_PAIRS_ACTIVITY,
   GROUP_SORT_ACTIVITY,
   MATCHING_ACTIVITY,
   MAX_GROUP_SORT_GROUPS,
@@ -10,6 +11,7 @@ import {
   aiGenerateResponseSchema,
   anagramKey,
   fillBlankKey,
+  flipPairsKey,
   groupSortKey,
   matchingKey,
   type AiGenerateInput,
@@ -211,11 +213,43 @@ function parseAnagramOutput(raw: string, requestedCount: number): ActivityParseR
   return validated.success ? { ok: true, data: validated.data } : { ok: false }
 }
 
+function parseFlipPairsOutput(raw: string, requestedCount: number): ActivityParseResult {
+  const record = extractJsonRecord(raw)
+  if (record === null || !Array.isArray(record.cards)) return { ok: false }
+
+  const seen = new Set<string>()
+  const uniqueCards: Array<{ text: string; imageId: null }> = []
+
+  for (const entry of record.cards) {
+    if (uniqueCards.length >= requestedCount) break
+    const rawText =
+      typeof entry === 'string'
+        ? entry
+        : typeof entry === 'object' && entry !== null && typeof (entry as Record<string, unknown>).text === 'string'
+          ? ((entry as Record<string, unknown>).text as string)
+          : null
+    if (rawText === null) continue
+    const trimmed = rawText.trim()
+    const key = flipPairsKey(trimmed)
+    if (key === '' || seen.has(key)) continue
+    seen.add(key)
+    uniqueCards.push({ text: trimmed, imageId: null })
+  }
+
+  const validated = aiGenerateResponseSchema.safeParse({
+    kind: FLIP_PAIRS_ACTIVITY,
+    title: record.title,
+    cards: uniqueCards,
+  })
+  return validated.success ? { ok: true, data: validated.data } : { ok: false }
+}
+
 export function parseActivityOutput(raw: string, input: AiGenerateInput): ActivityParseResult {
   if (input.kind === QUIZ_ACTIVITY) return parseQuizOutput(raw, input.count)
   if (input.kind === MATCHING_ACTIVITY) return parseMatchingOutput(raw, input.count)
   if (input.kind === TRUE_FALSE_ACTIVITY) return parseTrueFalseOutput(raw, input.count)
   if (input.kind === FILL_BLANKS_ACTIVITY) return parseFillBlanksOutput(raw, input.count)
   if (input.kind === GROUP_SORT_ACTIVITY) return parseGroupSortOutput(raw, input.count)
+  if (input.kind === FLIP_PAIRS_ACTIVITY) return parseFlipPairsOutput(raw, input.count)
   return parseAnagramOutput(raw, input.count)
 }

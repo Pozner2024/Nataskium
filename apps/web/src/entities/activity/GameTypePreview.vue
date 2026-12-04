@@ -96,6 +96,21 @@
       <rect class="game-type-preview__box" x="100" y="84" width="28" height="24" rx="6" />
       <rect class="game-type-preview__bar" x="109" y="93" width="10" height="6" rx="3" />
     </svg>
+
+    <svg v-else-if="kind === 'flippairs'" viewBox="0 0 160 120">
+      <rect class="game-type-preview__accent" x="16" y="14" width="38" height="42" rx="6" />
+      <circle class="game-type-preview__bar game-type-preview__bar--on" cx="35" cy="35" r="8" />
+      <rect class="game-type-preview__box" x="61" y="14" width="38" height="42" rx="6" />
+      <rect class="game-type-preview__bar" x="72" y="32" width="16" height="6" rx="3" />
+      <rect class="game-type-preview__box" x="106" y="14" width="38" height="42" rx="6" />
+      <rect class="game-type-preview__bar" x="117" y="32" width="16" height="6" rx="3" />
+      <rect class="game-type-preview__box" x="16" y="64" width="38" height="42" rx="6" />
+      <rect class="game-type-preview__bar" x="27" y="82" width="16" height="6" rx="3" />
+      <rect class="game-type-preview__box" x="61" y="64" width="38" height="42" rx="6" />
+      <rect class="game-type-preview__bar" x="72" y="82" width="16" height="6" rx="3" />
+      <rect class="game-type-preview__accent" x="106" y="64" width="38" height="42" rx="6" />
+      <circle class="game-type-preview__bar game-type-preview__bar--on" cx="125" cy="85" r="8" />
+    </svg>
   </span>
 </template>
 
@@ -117,6 +132,7 @@ const kind = computed<ActivityType>(() => {
     case 'fillblanks':
     case 'groupsort':
     case 'anagram':
+    case 'flippairs':
       return props.type
     default:
       return assertNever(props.type)

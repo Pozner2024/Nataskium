@@ -1,9 +1,11 @@
 import {
   ANAGRAM_ACTIVITY,
   FILL_BLANKS_ACTIVITY,
+  FLIP_PAIRS_ACTIVITY,
   GROUP_SORT_ACTIVITY,
   LIBRARY_THUMBNAIL_ANAGRAM_LETTERS,
   LIBRARY_THUMBNAIL_DEFINITIONS,
+  LIBRARY_THUMBNAIL_FLIP_PAIRS_CARDS,
   LIBRARY_THUMBNAIL_GROUPS,
   LIBRARY_THUMBNAIL_OPTION_MAX_LENGTH,
   LIBRARY_THUMBNAIL_OPTIONS,
@@ -16,6 +18,7 @@ import {
   TRUE_FALSE_ACTIVITY,
   anagramItemSchema,
   clipThumbnailText,
+  flipPairsCardSchema,
   groupSortGroupSchema,
   matchingPairSchema,
   quizQuestionSchema,
@@ -87,6 +90,18 @@ export function toActivityThumbnail(row: ThumbnailSource, imageUrl: ImageUrl): L
         type: ANAGRAM_ACTIVITY,
         letters,
         hint: clipText(item.hint),
+      }
+    }
+    case FLIP_PAIRS_ACTIVITY: {
+      const cards = parseHead(row, flipPairsCardSchema)
+      if (cards === null || cards.length === 0 || row.questionCount < 2) return null
+      return {
+        type: FLIP_PAIRS_ACTIVITY,
+        cards: cards.slice(0, LIBRARY_THUMBNAIL_FLIP_PAIRS_CARDS).map((card) => ({
+          text: clipThumbnailText(card.text, LIBRARY_THUMBNAIL_OPTION_MAX_LENGTH),
+          imageUrl: card.imageId === null ? null : imageUrl(card.imageId),
+        })),
+        pairCount: row.questionCount,
       }
     }
     case QUIZ_ACTIVITY: {

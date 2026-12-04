@@ -53,6 +53,7 @@ describe('библиотека: строка с неизвестным type', ()
       createFillBlanks,
       createGroupSort,
       createAnagram: vi.fn(async () => ({ id: 'new-anagram-id' })),
+      createFlipPairs: vi.fn(async () => ({ id: 'new-flippairs-id' })),
     })
 
     const error = await errorOf(take('teacher-a', NUMBER))

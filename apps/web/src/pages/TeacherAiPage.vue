@@ -6,12 +6,13 @@
 
 <script setup lang="ts">
 import { newActivityPath } from '@nataskium/shared/routes'
-import { ANAGRAM_ACTIVITY, FILL_BLANKS_ACTIVITY, GROUP_SORT_ACTIVITY, MATCHING_ACTIVITY, QUIZ_ACTIVITY, TRUE_FALSE_ACTIVITY } from '@nataskium/shared/schemas'
+import { ANAGRAM_ACTIVITY, FILL_BLANKS_ACTIVITY, FLIP_PAIRS_ACTIVITY, GROUP_SORT_ACTIVITY, MATCHING_ACTIVITY, QUIZ_ACTIVITY, TRUE_FALSE_ACTIVITY } from '@nataskium/shared/schemas'
 import { navigateTo, useI18n, useLocalePath, useSeoMeta } from '#imports'
 import { AiActivityForm, CreateModeSwitch, type AiFormGeneratedPayload } from '@/features/ai-activity-form'
 import { authorizedRequest } from '@/features/auth'
 import { useAnagramEditorStore } from '@/widgets/anagram-editor'
 import { useFillBlanksEditorStore } from '@/widgets/fill-blanks-editor'
+import { useFlipPairsEditorStore } from '@/widgets/flip-pairs-editor'
 import { useGroupSortEditorStore } from '@/widgets/group-sort-editor'
 import { useMatchingEditorStore } from '@/widgets/matching-editor'
 import { useQuizEditorStore } from '@/widgets/quiz-editor'
@@ -25,6 +26,7 @@ const trueFalseEditorStore = useTrueFalseEditorStore()
 const fillBlanksEditorStore = useFillBlanksEditorStore()
 const groupSortEditorStore = useGroupSortEditorStore()
 const anagramEditorStore = useAnagramEditorStore()
+const flipPairsEditorStore = useFlipPairsEditorStore()
 
 useSeoMeta({ title: () => t('aiForm.pageTitle'), robots: 'noindex, nofollow' })
 
@@ -58,6 +60,13 @@ async function onGenerated({ result, settings }: AiFormGeneratedPayload): Promis
     anagramEditorStore.applyGeneratedDraft({
       ...sharedSettings,
       items: result.items,
+    })
+  } else if (result.kind === FLIP_PAIRS_ACTIVITY) {
+    flipPairsEditorStore.applyGeneratedDraft({
+      title: result.title,
+      timer: settings.timer,
+      introTheme: settings.introTheme,
+      cards: result.cards,
     })
   }
 

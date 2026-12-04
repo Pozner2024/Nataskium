@@ -20,6 +20,7 @@ export const LIBRARY_THUMBNAIL_DEFINITIONS = 3
 export const LIBRARY_THUMBNAIL_SEGMENTS = 3
 export const LIBRARY_THUMBNAIL_GROUPS = 4
 export const LIBRARY_THUMBNAIL_ANAGRAM_LETTERS = 10
+export const LIBRARY_THUMBNAIL_FLIP_PAIRS_CARDS = 2
 
 const ELLIPSIS = '…'
 
@@ -107,6 +108,19 @@ export const libraryThumbnailSchema = z.discriminatedUnion('type', [
     type: z.literal('anagram'),
     letters: z.array(z.string().min(1).max(4)).min(2).max(LIBRARY_THUMBNAIL_ANAGRAM_LETTERS),
     hint: thumbnailText,
+  }),
+  z.strictObject({
+    type: z.literal('flippairs'),
+    cards: z
+      .array(
+        z.strictObject({
+          text: z.string().max(LIBRARY_THUMBNAIL_OPTION_MAX_LENGTH),
+          imageUrl: imageUrlSchema,
+        }),
+      )
+      .min(1)
+      .max(LIBRARY_THUMBNAIL_FLIP_PAIRS_CARDS),
+    pairCount: z.number().int().min(2),
   }),
 ])
 

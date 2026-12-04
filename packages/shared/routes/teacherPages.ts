@@ -28,6 +28,10 @@ export const TEACHER_PAGE_PATHS = {
     new: '/teacher/anagram/new',
     edit: (id: string) => `/teacher/anagram/${id}`,
   },
+  flippairs: {
+    new: '/teacher/flip-pairs/new',
+    edit: (id: string) => `/teacher/flip-pairs/${id}`,
+  },
 } as const
 
 const NEW_ACTIVITY_PATHS: Record<ActivityKind, string> = {
@@ -37,6 +41,7 @@ const NEW_ACTIVITY_PATHS: Record<ActivityKind, string> = {
   fillblanks: TEACHER_PAGE_PATHS.fillblanks.new,
   groupsort: TEACHER_PAGE_PATHS.groupsort.new,
   anagram: TEACHER_PAGE_PATHS.anagram.new,
+  flippairs: TEACHER_PAGE_PATHS.flippairs.new,
 }
 
 const EDIT_ACTIVITY_PATHS: Record<ActivityKind, (id: string) => string> = {
@@ -46,6 +51,7 @@ const EDIT_ACTIVITY_PATHS: Record<ActivityKind, (id: string) => string> = {
   fillblanks: TEACHER_PAGE_PATHS.fillblanks.edit,
   groupsort: TEACHER_PAGE_PATHS.groupsort.edit,
   anagram: TEACHER_PAGE_PATHS.anagram.edit,
+  flippairs: TEACHER_PAGE_PATHS.flippairs.edit,
 }
 
 export function newActivityPath(kind: ActivityKind): string {

@@ -49,7 +49,7 @@ describe('fillBlankKey', () => {
 describe('fillBlanksInputSchema & fillBlanksContentSchema', () => {
   it('тип задания добавлен в ACTIVITY_KINDS', () => {
     expect(FILL_BLANKS_ACTIVITY).toBe('fillblanks')
-    expect(ACTIVITY_KINDS).toEqual(['quiz', 'matching', 'truefalse', 'fillblanks'])
+    expect(ACTIVITY_KINDS).toEqual(['quiz', 'matching', 'truefalse', 'fillblanks', 'groupsort', 'anagram', 'flippairs'])
   })
 
   it('принимает 2 и 20 пропусков, отклоняет 1 и 21', () => {
@@ -213,6 +213,21 @@ describe('response и play схемы fillblanks', () => {
       { type: 'matching', matching: { title: 'T', showAnswers: true, version: 'v1', timer: { mode: 'none' }, introTheme: 'nataskium-night', definitions: [], terms: [] } },
       { type: 'truefalse', trueFalse: { title: 'T', showAnswers: true, version: 'v1', timer: { mode: 'none' }, introTheme: 'nataskium-night', statements: [] } },
       play,
+      { type: 'groupsort', title: 'T', showAnswers: true, version: 'v1', timer: { mode: 'none' }, introTheme: 'nataskium-night', groups: [], items: [] },
+      { type: 'anagram', title: 'T', showAnswers: true, version: 'v1', timer: { mode: 'none' }, introTheme: 'nataskium-night', items: [] },
+      {
+        type: 'flippairs',
+        title: 'T',
+        version: 'v1',
+        timer: { mode: 'none' },
+        introTheme: 'nataskium-night',
+        cards: [
+          { pairId: 0, text: 'A', imageUrl: null },
+          { pairId: 1, text: 'B', imageUrl: null },
+          { pairId: 0, text: 'A', imageUrl: null },
+          { pairId: 1, text: 'B', imageUrl: null },
+        ],
+      },
     ]
     expect(samples.map((s) => playActivityResponseSchema.parse(s).type)).toEqual([...ACTIVITY_KINDS])
 
@@ -221,6 +236,9 @@ describe('response и play схемы fillblanks', () => {
       { type: 'matching', definitions: ['d'] },
       { type: 'truefalse', statement: 's' },
       { type: 'fillblanks', segments: ['a', 'b'], blankCount: 2 },
+      { type: 'groupsort', groups: ['g1', 'g2'], itemCount: 4 },
+      { type: 'anagram', letters: ['А', 'Б'], hint: 'h' },
+      { type: 'flippairs', cards: [{ text: 'A', imageUrl: null }], pairCount: 2 },
     ]
     expect(thumbSamples.map((s) => libraryThumbnailSchema.parse(s).type)).toEqual([...ACTIVITY_KINDS])
   })

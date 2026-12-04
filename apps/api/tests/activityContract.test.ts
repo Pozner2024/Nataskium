@@ -28,6 +28,7 @@ const TOKENS: Record<ActivityKind, string> = {
   fillblanks: 'f'.repeat(22),
   groupsort: 'g'.repeat(22),
   anagram: 'a'.repeat(22),
+  flippairs: 'p'.repeat(22),
 }
 
 const HEADS: Record<ActivityKind, unknown[]> = {
@@ -37,6 +38,7 @@ const HEADS: Record<ActivityKind, unknown[]> = {
   fillblanks: ['Столица — ', ', река — ', '.'],
   groupsort: [{ name: 'Фрукты', items: ['Яблоко', 'Груша'] }, { name: 'Овощи', items: ['Морковь', 'Огурец'] }],
   anagram: [{ word: 'Париж', hint: 'Столица Франции' }, { word: 'Сена', hint: 'Река в Париже' }],
+  flippairs: [{ text: 'Кот', imageId: null }, { text: 'Пёс', imageId: null }],
 }
 
 const COPY_QUESTIONS: Record<ActivityKind, unknown> = {
@@ -46,6 +48,7 @@ const COPY_QUESTIONS: Record<ActivityKind, unknown> = {
   fillblanks: { segments: ['Столица — ', ', река — ', '.'], blanks: ['Париж', 'Сена'] },
   groupsort: HEADS.groupsort,
   anagram: HEADS.anagram,
+  flippairs: HEADS.flippairs,
 }
 
 describe('контракт типов заданий (ADR-0017)', () => {
@@ -66,8 +69,8 @@ describe('контракт типов заданий (ADR-0017)', () => {
     const row: LibraryQuizCopyRow = {
       type: kind,
       title: 'Тест',
-      showAnswers: true,
-      gradingScale: 'five',
+      showAnswers: kind === 'flippairs' ? false : true,
+      gradingScale: kind === 'flippairs' ? null : 'five',
       groupSlug: 'other',
       timerMode: 'none',
       timeLimitSeconds: null,
@@ -84,6 +87,7 @@ describe('контракт типов заданий (ADR-0017)', () => {
       createFillBlanks: vi.fn(async () => ({ id: 'id-fillblanks' })),
       createGroupSort: vi.fn(async () => ({ id: 'id-groupsort' })),
       createAnagram: vi.fn(async () => ({ id: 'id-anagram' })),
+      createFlipPairs: vi.fn(async () => ({ id: 'id-flippairs' })),
     })
 
     const res = await take('teacher-1', 1)
@@ -185,6 +189,20 @@ describe('контракт типов заданий (ADR-0017)', () => {
       ),
     }
 
+    const flipPairs = {
+      findByShareToken: vi.fn(async (t: string) =>
+        t === TOKENS.flippairs
+          ? {
+              title: 'FP',
+              timer: { mode: 'none' as const },
+              introTheme: 'nataskium-night' as const,
+              updatedAt: UPDATED_AT,
+              cards: HEADS.flippairs as never,
+            }
+          : null,
+      ),
+    }
+
     const get = makeGetPlayActivity({
       quizzes,
       matchings,
@@ -192,6 +210,7 @@ describe('контракт типов заданий (ADR-0017)', () => {
       fillBlanks,
       groupSort,
       anagram,
+      flipPairs,
       imageUrl: () => null,
       shuffle: (items) => [...items],
     })

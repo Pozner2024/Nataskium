@@ -1,10 +1,12 @@
 import {
   ANAGRAM_ACTIVITY,
   FILL_BLANKS_ACTIVITY,
+  FLIP_PAIRS_ACTIVITY,
   GROUP_SORT_ACTIVITY,
   type PlayActivityResponse,
   type PlayAnagramResponse,
   type PlayFillBlanksResponse,
+  type PlayFlipPairsResponse,
   type PlayGroupSortResponse,
   type PlayMatchingResponse,
   type PlayTrueFalseResponse,
@@ -12,6 +14,7 @@ import {
 import type {
   PlayAnagramSource,
   PlayFillBlanksSource,
+  PlayFlipPairsSource,
   PlayGroupSortSource,
   PlayImageUrl,
   PlayMatchingSource,
@@ -20,6 +23,7 @@ import type {
   PlayTrueFalseSource,
   PlayableAnagram,
   PlayableFillBlanks,
+  PlayableFlipPairs,
   PlayableGroupSort,
   PlayableMatching,
   PlayableTrueFalse,
@@ -105,6 +109,29 @@ export function toPlayAnagramResponse(anagram: PlayableAnagram, shuffle: PlayShu
   }
 }
 
+// Удвоенная и перемешанная колода карточек: оценки нет, совпадения проверяются на клиенте по pairId (ADR-0021)
+export function toPlayFlipPairsResponse(
+  flipPairs: PlayableFlipPairs,
+  imageUrl: PlayImageUrl,
+  shuffle: PlayShuffle,
+): PlayFlipPairsResponse {
+  const deck = flipPairs.cards.flatMap((card, pairId) => {
+    const resolvedUrl = card.imageId === null ? null : imageUrl(card.imageId)
+    return [
+      { pairId, text: card.text, imageUrl: resolvedUrl },
+      { pairId, text: card.text, imageUrl: resolvedUrl },
+    ]
+  })
+  return {
+    type: FLIP_PAIRS_ACTIVITY,
+    title: flipPairs.title,
+    version: quizVersion(flipPairs),
+    timer: flipPairs.timer,
+    introTheme: flipPairs.introTheme,
+    cards: shuffle(deck),
+  }
+}
+
 type GetPlayActivityDeps = {
   quizzes: PlayQuizSource
   matchings: PlayMatchingSource
@@ -112,6 +139,7 @@ type GetPlayActivityDeps = {
   fillBlanks: PlayFillBlanksSource
   groupSort: PlayGroupSortSource
   anagram: PlayAnagramSource
+  flipPairs: PlayFlipPairsSource
   imageUrl: PlayImageUrl
   shuffle: PlayShuffle
 }
@@ -133,6 +161,8 @@ export function makeGetPlayActivity(deps: GetPlayActivityDeps) {
     if (groupSort !== null) return toPlayGroupSortResponse(groupSort, deps.shuffle)
     const anagram = await deps.anagram.findByShareToken(shareToken)
     if (anagram !== null) return toPlayAnagramResponse(anagram, deps.shuffle)
+    const flipPairs = await deps.flipPairs.findByShareToken(shareToken)
+    if (flipPairs !== null) return toPlayFlipPairsResponse(flipPairs, deps.imageUrl, deps.shuffle)
     throw playQuizNotFound()
   }
 }

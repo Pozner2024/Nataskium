@@ -65,13 +65,34 @@
           </span>
         </span>
       </template>
+
+      <template v-else-if="thumbnail.type === 'flippairs'">
+        <span class="activity-thumbnail__flip-grid">
+          <span v-for="(card, position) in thumbnail.cards" :key="`open-${position}`" class="activity-thumbnail__flip-card">
+            <img
+              v-if="card.imageUrl && !brokenFlipImages[position]"
+              class="activity-thumbnail__flip-img"
+              :src="card.imageUrl"
+              alt=""
+              loading="lazy"
+              @error="brokenFlipImages[position] = true"
+            >
+            <span v-if="card.text" class="activity-thumbnail__flip-text">{{ card.text }}</span>
+          </span>
+          <span
+            v-for="position in Math.max(0, FLIP_PREVIEW_SLOTS - thumbnail.cards.length)"
+            :key="`back-${position}`"
+            class="activity-thumbnail__flip-card activity-thumbnail__flip-card--back"
+          />
+        </span>
+      </template>
     </span>
   </span>
 </template>
 
 <script setup lang="ts">
 import type { LibraryThumbnail } from '@nataskium/shared/schemas'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from '#imports'
 import { assertNever } from '@/shared'
 
@@ -83,7 +104,17 @@ const props = defineProps<{
 const { t } = useI18n()
 
 const MAX_PREVIEW_BANK_CHIPS = 3
+const FLIP_PREVIEW_SLOTS = 4
 const isImageBroken = ref(false)
+const brokenFlipImages = ref<Record<number, boolean>>({})
+
+watch(
+  () => props.thumbnail,
+  () => {
+    isImageBroken.value = false
+    brokenFlipImages.value = {}
+  },
+)
 
 const kind = computed(() => {
   switch (props.thumbnail.type) {
@@ -93,6 +124,7 @@ const kind = computed(() => {
     case 'fillblanks':
     case 'groupsort':
     case 'anagram':
+    case 'flippairs':
       return props.thumbnail.type
     default:
       return assertNever(props.thumbnail)
@@ -275,5 +307,52 @@ $radius: 2cqw;
   height: 11cqw;
   font-family: var(--font-display);
   font-size: $option-size;
+}
+
+.activity-thumbnail__flip-grid {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 3cqw;
+  min-height: 0;
+}
+
+.activity-thumbnail__flip-card {
+  @extend %plate;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5cqw;
+  min-width: 0;
+  min-height: 0;
+  padding: 2cqw;
+  overflow: hidden;
+  text-align: center;
+}
+
+.activity-thumbnail__flip-card--back {
+  background: var(--preview-accent);
+  opacity: 0.45;
+}
+
+.activity-thumbnail__flip-img {
+  flex: 1;
+  min-height: 0;
+  max-width: 100%;
+  border-radius: 1.5cqw;
+  object-fit: cover;
+}
+
+.activity-thumbnail__flip-text {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 5cqw;
+  line-height: 1.15;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 </style>

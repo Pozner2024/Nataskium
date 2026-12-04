@@ -1,0 +1,386 @@
+<template>
+  <div
+    class="image-field"
+    :class="[`image-field--${variant}`, { 'image-field--filled': imageUrl !== null, 'image-field--dragover': isDragOver }]"
+    role="group"
+    :aria-label="label"
+    :aria-busy="status === 'uploading'"
+    tabindex="0"
+    @dragover.prevent="isDragOver = !isDisabled && cropFile === null"
+    @dragleave="onDragLeave"
+    @drop.prevent="onDrop"
+    @paste="onPaste"
+  >
+    <img v-if="imageUrl" class="image-field__preview" :src="imageUrl" alt="">
+    <p v-else class="image-field__hint">{{ t('teacher.quizEditor.image.hint') }}</p>
+
+    <button class="image-field__pick" type="button" :disabled="isDisabled" @click="fileInput?.click()">
+      {{ imageUrl ? t('teacher.quizEditor.image.replace') : t('teacher.quizEditor.image.add') }}
+    </button>
+    <button
+      v-if="imageUrl && sourceFile"
+      class="image-field__recrop"
+      type="button"
+      :disabled="isDisabled"
+      :aria-label="t('teacher.quizEditor.image.recrop')"
+      @click="cropFile = sourceFile"
+    >
+      {{ t('teacher.quizEditor.image.recropShort') }}
+    </button>
+    <button
+      v-if="imageUrl"
+      class="image-field__remove"
+      type="button"
+      :disabled="isDisabled"
+      :aria-label="t('teacher.quizEditor.image.remove')"
+      @click="remove"
+    >
+      {{ t('teacher.quizEditor.image.removeShort') }}
+    </button>
+    <input
+      ref="fileInput"
+      class="image-field__input"
+      type="file"
+      :accept="ACCEPTED_IMAGE_TYPES.join(',')"
+      hidden
+      @change="onFileChange"
+    >
+
+    <p class="image-field__status" role="status">{{ status === 'uploading' ? t('teacher.quizEditor.image.uploading') : '' }}</p>
+    <p v-if="errorMessage" class="image-field__error" role="alert">{{ errorMessage }}</p>
+
+    <ImageCropDialog
+      v-if="cropFile"
+      :file="cropFile"
+      :aspect="cropAspect"
+      @done="onCropped"
+      @cancel="cropFile = null"
+      @failed="onCropFailed"
+    />
+  </div>
+</template>
+
+<script setup lang="ts">
+import { IMAGE_TOO_LARGE_REASON, UNSUPPORTED_IMAGE_REASON } from '@nataskium/shared/schemas'
+import { computed, onBeforeUnmount, ref } from 'vue'
+import { useI18n } from '#imports'
+import { ACCEPTED_IMAGE_TYPES, pickImageFile, validateImageFile, type UploadedImage } from '@/entities/quiz'
+import { ApiError } from '@/shared'
+import ImageCropDialog from './components/ImageCropDialog.vue'
+import { CARD_IMAGE_ASPECT, OPTION_IMAGE_ASPECT, QUESTION_IMAGE_ASPECT } from './imageCrop'
+
+type FieldStatus = 'idle' | 'uploading' | 'tooLarge' | 'notImage' | 'failed'
+
+const PAYLOAD_TOO_LARGE_STATUS = 413
+const BAD_REQUEST_STATUS = 400
+
+const ERROR_KEYS: Partial<Record<FieldStatus, string>> = {
+  tooLarge: 'teacher.quizEditor.image.tooLarge',
+  notImage: 'teacher.quizEditor.image.notImage',
+  failed: 'teacher.quizEditor.image.failed',
+}
+
+const props = defineProps<{
+  imageUrl: string | null
+  sourceFile?: File | null
+  variant: 'question' | 'option' | 'card'
+  label?: string
+  disabled?: boolean
+  upload: (file: File) => Promise<UploadedImage>
+}>()
+
+const emit = defineEmits<{
+  change: [image: UploadedImage | null, source?: File]
+}>()
+
+const { t } = useI18n()
+const fileInput = ref<HTMLInputElement | null>(null)
+const status = ref<FieldStatus>('idle')
+const isDragOver = ref(false)
+const cropFile = ref<File | null>(null)
+let isUnmounted = false
+
+const isDisabled = computed(() => Boolean(props.disabled) || status.value === 'uploading')
+
+const cropAspect = computed(() => {
+  if (props.variant === 'question') return QUESTION_IMAGE_ASPECT
+  if (props.variant === 'card') return CARD_IMAGE_ASPECT
+  return OPTION_IMAGE_ASPECT
+})
+
+const errorMessage = computed(() => {
+  const key = ERROR_KEYS[status.value]
+  return key === undefined ? '' : t(key)
+})
+
+function uploadErrorStatus(error: unknown): FieldStatus {
+  if (!(error instanceof ApiError)) return 'failed'
+  if (error.status === PAYLOAD_TOO_LARGE_STATUS) return 'tooLarge'
+  if (error.status !== BAD_REQUEST_STATUS) return 'failed'
+  if (error.reason === IMAGE_TOO_LARGE_REASON) return 'tooLarge'
+  if (error.reason === UNSUPPORTED_IMAGE_REASON) return 'notImage'
+  return 'failed'
+}
+
+function openCrop(file: File): void {
+  if (isDisabled.value) return
+  const check = validateImageFile(file)
+  if (check !== 'ok') {
+    status.value = check
+    return
+  }
+  status.value = 'idle'
+  cropFile.value = file
+}
+
+function onCropped(file: File): void {
+  const source = cropFile.value ?? file
+  cropFile.value = null
+  void runUpload(file, source)
+}
+
+function onCropFailed(): void {
+  cropFile.value = null
+  status.value = 'notImage'
+}
+
+async function runUpload(file: File, source: File): Promise<void> {
+  if (status.value === 'uploading') return
+  status.value = 'uploading'
+  try {
+    const image = await props.upload(file)
+    if (isUnmounted) return
+    status.value = 'idle'
+    emit('change', image, source)
+  } catch (error) {
+    if (isUnmounted) return
+    status.value = uploadErrorStatus(error)
+  }
+}
+
+function uploadFrom(source: DataTransfer | FileList | null): void {
+  const file = pickImageFile(source)
+  const files = source && 'files' in source ? source.files : source
+  if (file) openCrop(file)
+  else if (files && files.length > 0) status.value = 'notImage'
+}
+
+function onDragLeave(event: DragEvent): void {
+  const field = event.currentTarget as HTMLElement
+  if (event.relatedTarget instanceof Node && field.contains(event.relatedTarget)) return
+  isDragOver.value = false
+}
+
+function onDrop(event: DragEvent): void {
+  isDragOver.value = false
+  if (cropFile.value) return
+  uploadFrom(event.dataTransfer)
+}
+
+function onPaste(event: ClipboardEvent): void {
+  if (cropFile.value) return
+  const file = pickImageFile(event.clipboardData)
+  if (!file) return
+  event.preventDefault()
+  openCrop(file)
+}
+
+function onFileChange(event: Event): void {
+  const input = event.target as HTMLInputElement
+  uploadFrom(input.files)
+  input.value = ''
+}
+
+function remove(): void {
+  status.value = 'idle'
+  emit('change', null)
+}
+
+onBeforeUnmount(() => {
+  isUnmounted = true
+})
+</script>
+
+<style scoped lang="scss">
+%button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0;
+  border: 0;
+  border-radius: 12px;
+  font: inherit;
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 1.2;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.2s ease;
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+  }
+}
+
+.image-field {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  border: 2px dashed transparent;
+  border-radius: 14px;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.image-field--dragover {
+  border-color: var(--color-blue);
+  background: rgb(var(--rgb-blue) / 0.12);
+}
+
+.image-field__preview {
+  display: block;
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border: 1px solid rgb(var(--rgb-blue) / 0.16);
+  border-radius: 10px;
+  background: rgb(var(--rgb-blue) / 0.06);
+  object-fit: cover;
+  transition: opacity 0.2s ease;
+
+  .image-field[aria-busy='true'] & {
+    opacity: 0.5;
+  }
+}
+
+.image-field__hint {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.image-field__pick,
+.image-field__recrop,
+.image-field__remove {
+  @extend %button;
+
+  padding: 0 10px;
+  background: rgb(var(--rgb-blue) / 0.1);
+  color: var(--color-blue-dark);
+
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      background: rgb(var(--rgb-blue) / 0.18);
+    }
+  }
+
+  &:active:not(:disabled) {
+    background: rgb(var(--rgb-blue) / 0.26);
+  }
+}
+
+.image-field__pick {
+  background: none;
+
+  &::before {
+    content: '+';
+    content: '+' / '';
+    font-size: 20px;
+    font-weight: 500;
+    line-height: 1;
+  }
+
+  .image-field--filled & {
+    background: rgb(var(--rgb-blue) / 0.1);
+
+    &::before {
+      content: none;
+    }
+  }
+}
+
+.image-field__status,
+.image-field__error {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.image-field__status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-text-muted);
+
+  .image-field[aria-busy='true'] & {
+    margin-top: 4px;
+
+    &::before {
+      content: '';
+      flex: none;
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgb(var(--rgb-blue) / 0.25);
+      border-top-color: var(--color-blue-dark);
+      border-radius: 50%;
+      animation: image-field-spin 0.8s linear infinite;
+    }
+  }
+}
+
+.image-field__error {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 4px;
+  font-weight: 500;
+
+  &::before {
+    content: '!';
+    content: '!' / '';
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    margin-top: 1px;
+    border-radius: 50%;
+    background: var(--color-orange-dark);
+    color: var(--color-white);
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1;
+  }
+}
+
+@keyframes image-field-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .image-field,
+  .image-field__preview,
+  .image-field__pick,
+  .image-field__recrop,
+  .image-field__remove {
+    transition: none;
+  }
+
+  .image-field[aria-busy='true'] .image-field__status::before {
+    animation: none;
+  }
+}
+</style>

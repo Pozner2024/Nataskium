@@ -1,0 +1,64 @@
+import { MAX_ACTIVITIES_PER_TEACHER, type FlipPairsInput } from '@nataskium/shared/schemas'
+import { type AppError, UnauthorizedError } from '../../../shared/errors'
+import { randomShareToken } from '../../../shared/utils'
+import type { FlipPairsWriteDeps, StoredFlipPairs } from '../types'
+import { flipPairsLimitReached, unknownGroup } from './flipPairsErrors'
+import { collectImageIds, syncFlipPairsImages } from './flipPairsImages'
+
+const CREATE_ATTEMPTS = 2
+
+export type CreateFlipPairsDeps = FlipPairsWriteDeps & {
+  generateShareToken?: () => string
+}
+
+export type CreateFlipPairsOptions = { isPublic?: boolean }
+
+class ShareTokenTaken extends Error {}
+class ReferenceMissing extends Error {}
+
+export function makeCreateFlipPairs(deps: CreateFlipPairsDeps) {
+  const generateShareToken = deps.generateShareToken ?? randomShareToken
+
+  async function createOnce(
+    teacherId: string,
+    input: FlipPairsInput,
+    imageIds: string[],
+    isPublic: boolean,
+  ): Promise<StoredFlipPairs | null | 'referenceMissing'> {
+    try {
+      return await deps.transaction(async ({ flipPairs, images }) => {
+        const created = await flipPairs.create(teacherId, input, generateShareToken(), isPublic)
+        if (created === null) throw new ShareTokenTaken()
+        if (created === 'referenceMissing') throw new ReferenceMissing()
+        await syncFlipPairsImages(images, created.id, teacherId, imageIds)
+        return created
+      })
+    } catch (error) {
+      if (error instanceof ShareTokenTaken) return null
+      if (error instanceof ReferenceMissing) return 'referenceMissing'
+      throw error
+    }
+  }
+
+  async function referenceMissingError(input: FlipPairsInput): Promise<AppError> {
+    if (!(await deps.flipPairs.groupExists(input.group))) return unknownGroup()
+    return new UnauthorizedError()
+  }
+
+  return async function createFlipPairs(
+    teacherId: string,
+    input: FlipPairsInput,
+    options: CreateFlipPairsOptions = {},
+  ): Promise<StoredFlipPairs> {
+    const isPublic = options.isPublic ?? true
+    const imageIds = collectImageIds(input, deps.imageFiles)
+    if (!(await deps.flipPairs.groupExists(input.group))) throw unknownGroup()
+    if ((await deps.flipPairs.countByTeacher(teacherId)) >= MAX_ACTIVITIES_PER_TEACHER) throw flipPairsLimitReached()
+    for (let attempt = 1; attempt <= CREATE_ATTEMPTS; attempt++) {
+      const created = await createOnce(teacherId, input, imageIds, isPublic)
+      if (created === 'referenceMissing') throw await referenceMissingError(input)
+      if (created !== null) return created
+    }
+    throw new Error('Could not generate a unique share token')
+  }
+}

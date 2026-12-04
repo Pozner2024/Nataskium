@@ -16,7 +16,7 @@
       :unmute-label="t('play.intro.unmute')"
       :mute-label="t('play.intro.mute')"
       :rules="rules"
-      :rules-note="t('play.rules.grading')"
+      :rules-note="view.kind === 'flippairs' ? '' : t('play.rules.grading')"
       :rules-label="t('play.rules.open')"
       :rules-close-label="t('play.rules.close')"
     >
@@ -26,6 +26,7 @@
       <FillBlanksPlay v-else-if="view.kind === 'fillblanks' && source" :source="source" :initial="view.initial" />
       <GroupSortPlay v-else-if="view.kind === 'groupsort' && source" :source="source" :initial="view.initial" />
       <AnagramPlay v-else-if="view.kind === 'anagram' && source" :source="source" :initial="view.initial" />
+      <FlipPairsPlay v-else-if="view.kind === 'flippairs' && source" :source="source" :initial="view.initial" />
       <section v-else-if="view.kind === 'notFound'" class="play-page">
         <div class="play-page__status">
           <p class="play-page__alert" role="alert">{{ t('play.notFound') }}</p>
@@ -53,6 +54,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { navigateTo, useI18n, useLocalePath, useRoute, useSeoMeta } from '#imports'
 import type { PlayAnagramResponse } from '@/entities/anagram'
 import type { PlayFillBlanksResponse } from '@/entities/fill-blanks'
+import type { PlayFlipPairsResponse } from '@/entities/flip-pairs'
 import type { PlayGroupSortResponse } from '@/entities/group-sort'
 import type { PlayMatchingResponse } from '@/entities/matching'
 import type { PlayTrueFalseResponse } from '@/entities/true-false'
@@ -62,6 +64,7 @@ import { IntroPlayer } from '@/widgets/intro-player'
 import { PlayPanel } from '@/widgets/play-panel'
 import { AnagramPlay } from '@/widgets/anagram-play'
 import { FillBlanksPlay } from '@/widgets/fill-blanks-play'
+import { FlipPairsPlay } from '@/widgets/flip-pairs-play'
 import { GroupSortPlay } from '@/widgets/group-sort-play'
 import { MatchingPlay } from '@/widgets/matching-play'
 import { QuizPlay } from '@/widgets/quiz-play'
@@ -79,6 +82,7 @@ type PlayView =
   | { kind: 'fillblanks'; initial: PlayFillBlanksResponse }
   | { kind: 'groupsort'; initial: PlayGroupSortResponse }
   | { kind: 'anagram'; initial: PlayAnagramResponse }
+  | { kind: 'flippairs'; initial: PlayFlipPairsResponse }
 
 // Адрес страницы: ссылка учителя /play/<token> или задание библиотеки /library/quiz/<номер>-<slug>
 type PlayAddress = { kind: 'share'; token: string } | { kind: 'library'; slug: string }
@@ -122,6 +126,8 @@ const intro = computed(() => {
       return { typeLabel: t('play.intro.groupSortType'), title: current.initial.title, hint: t('play.intro.groupSortHint') }
     case 'anagram':
       return { typeLabel: t('play.intro.anagramType'), title: current.initial.title, hint: t('play.intro.anagramHint') }
+    case 'flippairs':
+      return { typeLabel: t('play.intro.flipPairsType'), title: current.initial.title, hint: t('play.intro.flipPairsHint') }
     default:
       return assertNever(current)
   }
@@ -135,6 +141,7 @@ const RULES_KEYS = {
   fillblanks: 'fillBlanks',
   groupsort: 'groupSort',
   anagram: 'anagram',
+  flippairs: 'flipPairs',
 } as const satisfies Record<ActivityKind, string>
 
 const rules = computed(() => {
@@ -172,6 +179,8 @@ async function loadView(from: PlaySource | null): Promise<PlayView> {
         return { kind: 'groupsort', initial: response }
       case 'anagram':
         return { kind: 'anagram', initial: response }
+      case 'flippairs':
+        return { kind: 'flippairs', initial: response }
       default:
         return assertNever(response)
     }
@@ -227,6 +236,7 @@ function teacherTheme(current: PlayView): IntroThemeKey {
     case 'fillblanks':
     case 'groupsort':
     case 'anagram':
+    case 'flippairs':
       return current.initial.introTheme
     default:
       return assertNever(current)

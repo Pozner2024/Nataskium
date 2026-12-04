@@ -4,6 +4,8 @@ import {
   type AnagramInput,
   FILL_BLANKS_ACTIVITY,
   type FillBlanksInput,
+  FLIP_PAIRS_ACTIVITY,
+  type FlipPairsInput,
   GROUP_SORT_ACTIVITY,
   type GroupSortInput,
   MATCHING_ACTIVITY,
@@ -17,6 +19,7 @@ import {
   anagramInputSchema,
   fillBlanksContentSchema,
   fillBlanksInputSchema,
+  flipPairsInputSchema,
   groupSortInputSchema,
   matchingInputSchema,
   quizInputSchema,
@@ -29,6 +32,7 @@ import type {
   LibraryCreateAnagramCopy,
   LibraryCreateCopy,
   LibraryCreateFillBlanksCopy,
+  LibraryCreateFlipPairsCopy,
   LibraryCreateGroupSortCopy,
   LibraryCreateMatchingCopy,
   LibraryCreateTrueFalseCopy,
@@ -52,6 +56,7 @@ export type TakeLibraryQuizDeps = {
   createFillBlanks: LibraryCreateFillBlanksCopy
   createGroupSort: LibraryCreateGroupSortCopy
   createAnagram: LibraryCreateAnagramCopy
+  createFlipPairs: LibraryCreateFlipPairsCopy
   generateId?: () => string
 }
 
@@ -144,6 +149,31 @@ function parseAnagramCopySource(number: number, row: LibraryQuizCopyRow): Anagra
   })
   if (!parsed.success) throw new Error(`Library anagram ${number} does not match the anagram schema`)
   return parsed.data
+}
+
+function parseFlipPairsCopySource(number: number, row: LibraryQuizCopyRow): FlipPairsInput {
+  const parsed = flipPairsInputSchema.safeParse({
+    title: row.title,
+    showAnswers: row.showAnswers,
+    gradingScale: row.gradingScale,
+    group: row.groupSlug,
+    timer: timerFromColumns(row.timerMode, row.timeLimitSeconds),
+    introTheme: row.introTheme,
+    cards: row.questions,
+  })
+  if (!parsed.success) throw new Error(`Library flip-pairs ${number} does not match the flip-pairs schema`)
+  return parsed.data
+}
+
+function remapFlipPairsImages(input: FlipPairsInput, newId: () => string): { input: FlipPairsInput; pairs: ImagePair[] } {
+  const pairs: ImagePair[] = []
+  const cards = input.cards.map((card) => {
+    if (card.imageId === null) return card
+    const to = newId()
+    pairs.push({ from: card.imageId, to })
+    return { ...card, imageId: to }
+  })
+  return { input: { ...input, cards }, pairs }
 }
 
 // Каждой картинке — новый id: общие id нарушили бы «одна картинка — одно место», а удаление аккаунта автора
@@ -261,6 +291,29 @@ export function makeTakeLibraryQuiz(deps: TakeLibraryQuizDeps) {
     return { quizId: anagram.id, type: ANAGRAM_ACTIVITY }
   }
 
+  async function takeFlipPairs(teacherId: string, number: number, row: LibraryQuizCopyRow): Promise<LibraryTakeResponse> {
+    const source = parseFlipPairsCopySource(number, row)
+    if ((await deps.countQuizzes(teacherId)) >= MAX_QUIZZES_PER_TEACHER) throw quizLimitReached()
+
+    const { input, pairs } = remapFlipPairsImages(source, generateId)
+    const { imageCopier } = deps
+    if (pairs.length > 0 && imageCopier === null) throw imageStorageUnavailable()
+    if (imageCopier === null || pairs.length === 0) {
+      const created = await deps.createFlipPairs(teacherId, input, { isPublic: false })
+      return { quizId: created.id, type: FLIP_PAIRS_ACTIVITY }
+    }
+
+    const newIds = pairs.map((pair) => pair.to)
+    try {
+      await copyImages(imageCopier, teacherId, pairs)
+      const created = await deps.createFlipPairs(teacherId, input, { isPublic: false })
+      return { quizId: created.id, type: FLIP_PAIRS_ACTIVITY }
+    } catch (error) {
+      await discardCopies(imageCopier, newIds)
+      throw error
+    }
+  }
+
   async function takeQuiz(teacherId: string, number: number, row: LibraryQuizCopyRow): Promise<LibraryTakeResponse> {
     const source = parseCopySource(number, row)
     // Раньше копирования файлов: сверх лимита копировать незачем. createQuiz проверит лимит ещё раз
@@ -295,6 +348,8 @@ export function makeTakeLibraryQuiz(deps: TakeLibraryQuizDeps) {
         return takeGroupSort(teacherId, number, row)
       case ANAGRAM_ACTIVITY:
         return takeAnagram(teacherId, number, row)
+      case FLIP_PAIRS_ACTIVITY:
+        return takeFlipPairs(teacherId, number, row)
       case QUIZ_ACTIVITY:
         return takeQuiz(teacherId, number, row)
       default:

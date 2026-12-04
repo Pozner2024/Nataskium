@@ -90,6 +90,7 @@ export {
   LIBRARY_SEARCH_MIN_LENGTH,
   LIBRARY_THUMBNAIL_ANAGRAM_LETTERS,
   LIBRARY_THUMBNAIL_DEFINITIONS,
+  LIBRARY_THUMBNAIL_FLIP_PAIRS_CARDS,
   LIBRARY_THUMBNAIL_GROUPS,
   LIBRARY_THUMBNAIL_OPTION_MAX_LENGTH,
   LIBRARY_THUMBNAIL_OPTIONS,
@@ -122,6 +123,7 @@ export {
   ACTIVITY_KINDS,
   ANAGRAM_ACTIVITY,
   FILL_BLANKS_ACTIVITY,
+  FLIP_PAIRS_ACTIVITY,
   GROUP_SORT_ACTIVITY,
   MATCHING_ACTIVITY,
   QUIZ_ACTIVITY,
@@ -255,6 +257,27 @@ export type {
   PlayAnagramItem,
   PlayAnagramResponse,
 } from './anagram'
+export {
+  FLIP_PAIRS_CARD_TEXT_MAX_LENGTH,
+  MAX_FLIP_PAIRS,
+  MIN_FLIP_PAIRS,
+  flipPairsCardSchema,
+  flipPairsCardsSchema,
+  flipPairsInputSchema,
+  flipPairsKey,
+  flipPairsResponseCardSchema,
+  flipPairsResponseSchema,
+  playFlipPairsCardSchema,
+  playFlipPairsResponseSchema,
+} from './flipPairs'
+export type {
+  FlipPairsCard,
+  FlipPairsInput,
+  FlipPairsResponse,
+  FlipPairsResponseCard,
+  PlayFlipPairsCard,
+  PlayFlipPairsResponse,
+} from './flipPairs'
 export {
   AI_AGE_RANGES,
   AI_DEFAULT_ITEM_COUNT,

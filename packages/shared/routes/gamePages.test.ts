@@ -29,6 +29,9 @@ describe('newActivityPath', () => {
       '/teacher/matching/new',
       '/teacher/true-false/new',
       '/teacher/fill-blanks/new',
+      '/teacher/group-sort/new',
+      '/teacher/anagram/new',
+      '/teacher/flip-pairs/new',
     ])
   })
 })
@@ -40,6 +43,9 @@ describe('editActivityPath', () => {
       '/teacher/matching/abc-123',
       '/teacher/true-false/abc-123',
       '/teacher/fill-blanks/abc-123',
+      '/teacher/group-sort/abc-123',
+      '/teacher/anagram/abc-123',
+      '/teacher/flip-pairs/abc-123',
     ])
   })
 })

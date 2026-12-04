@@ -143,6 +143,16 @@ import {
   makeGetAnagram,
   makeUpdateAnagram,
 } from './features/anagram'
+import {
+  FLIP_PAIRS_ROUTES_BASE_PATH,
+  type FlipPairsTransaction,
+  makeCreateFlipPairs,
+  makeDeleteFlipPairs,
+  makeFlipPairsRepository,
+  makeFlipPairsRouter,
+  makeGetFlipPairs,
+  makeUpdateFlipPairs,
+} from './features/flipPairs'
 import type { Env } from './shared/config'
 import { AppError } from './shared/errors'
 import type { AiProvider, ImageStorage } from './shared/infrastructure'
@@ -469,6 +479,24 @@ export function createApp({ env, prisma, limits, passwordHasher, emailSender, go
     }),
   )
 
+  // Открой пары: тот же кабинет, лимит 100 заданий, картинки и лимитеры общие с викторинами (ADR-0021)
+  const flipPairs = makeFlipPairsRepository(prisma)
+  const flipPairsTransaction: FlipPairsTransaction = (work) =>
+    prisma.$transaction((tx) => work({ flipPairs: makeFlipPairsRepository(tx), images: makeQuizImageRepository(tx) }))
+  const flipPairsWriteDeps = { flipPairs, transaction: flipPairsTransaction, imageFiles }
+  app.route(
+    FLIP_PAIRS_ROUTES_BASE_PATH,
+    makeFlipPairsRouter({
+      getFlipPairs: makeGetFlipPairs(flipPairs),
+      createFlipPairs: makeCreateFlipPairs(flipPairsWriteDeps),
+      updateFlipPairs: makeUpdateFlipPairs(flipPairsWriteDeps),
+      deleteFlipPairs: makeDeleteFlipPairs(flipPairsWriteDeps),
+      imageUrl,
+      requireAuth: makeRequireAuth(tokens.verifyAccessToken),
+      limiters: teacherActivityLimiters,
+    }),
+  )
+
   // Картинки викторин: загрузка учителем
   const uploadLimiter = (limit: { max: number; windowMs: number }) =>
     createRateLimiter({ ...limit, maxTrackedKeys: IMAGE_UPLOAD_LIMITS.maxTrackedKeys })
@@ -502,7 +530,7 @@ export function createApp({ env, prisma, limits, passwordHasher, emailSender, go
     finish: playLimiter(PLAY_LIMITS.finish),
   }
   const play = {
-    getPlayActivity: makeGetPlayActivity({ quizzes, matchings, trueFalses: trueFalse, fillBlanks, groupSort, anagram, imageUrl, shuffle: secureShuffle }),
+    getPlayActivity: makeGetPlayActivity({ quizzes, matchings, trueFalses: trueFalse, fillBlanks, groupSort, anagram, flipPairs, imageUrl, shuffle: secureShuffle }),
     checkAnswer: makeCheckAnswer({ quizzes }),
     finishQuiz: makeFinishQuiz({ quizzes }),
     finishMatching: makeFinishMatching({ matchings }),
@@ -558,6 +586,7 @@ export function createApp({ env, prisma, limits, passwordHasher, emailSender, go
         createFillBlanks: makeCreateFillBlanks({ fillBlanks }),
         createGroupSort: makeCreateGroupSort({ groupSort }),
         createAnagram: makeCreateAnagram({ anagram }),
+        createFlipPairs: makeCreateFlipPairs(flipPairsWriteDeps),
       }),
       requireAuth: makeRequireAuth(tokens.verifyAccessToken),
       clientIp: makeClientIpResolver(env.TRUSTED_PROXY_IPS),

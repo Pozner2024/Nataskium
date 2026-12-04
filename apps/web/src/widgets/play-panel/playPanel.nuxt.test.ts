@@ -3,6 +3,9 @@ import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { restoreSession, useAuthStore } from '@/features/auth'
+import { libraryApi } from '@/entities/library'
+import { quizApi } from '@/entities/quiz'
+import { ApiError } from '@/shared'
 import { PlayPanel } from '@/widgets/play-panel'
 
 const { navigateToMock } = vi.hoisted(() => ({ navigateToMock: vi.fn() }))
@@ -202,5 +205,55 @@ describe('PlayPanel: ссылка и создание', () => {
     document.dispatchEvent(new Event('pointerdown', { bubbles: true }))
     await flushPromises()
     expect(wrapper.find('.play-panel__menu').exists()).toBe(false)
+  })
+})
+
+describe('PlayPanel: редактирование и копирование из библиотеки', () => {
+  it('владельцу на /play/:token показывается ссылка «Редактировать»', async () => {
+    useAuthStore().setSession({ accessToken: 'access-1', teacher: TEACHER })
+    vi.spyOn(quizApi, 'list').mockResolvedValue({
+      quizzes: [
+        {
+          id: '11111111-1111-4111-8111-111111111111',
+          type: 'flippairs',
+          title: 'Столицы',
+          shareToken: TOKEN,
+          questionCount: 4,
+          gradingScale: null,
+          group: 'english',
+          timer: { mode: 'none' },
+          introTheme: 'nataskium-night',
+          thumbnail: { type: 'flippairs', cards: [] },
+          createdAt: '2026-12-04T00:00:00.000Z',
+          updatedAt: '2026-12-04T00:00:00.000Z',
+        },
+      ],
+    })
+    const wrapper = await mountPanel()
+
+    const editLink = wrapper.find('.play-panel__actions a')
+    expect(editLink.exists()).toBe(true)
+    expect(editLink.text()).toBe('Редактировать')
+    expect(editLink.attributes('href')).toBe('/teacher/flip-pairs/11111111-1111-4111-8111-111111111111')
+  })
+
+  it('авторизованный учитель в библиотеке: «Скопировать и редактировать» обрабатывает 409 и 401', async () => {
+    useAuthStore().setSession({ accessToken: 'access-1', teacher: TEACHER })
+    const takeSpy = vi.spyOn(libraryApi, 'take').mockRejectedValueOnce(new ApiError(409, 'Limit reached'))
+    const wrapper = await mountLibraryPanel('/library/quiz/12-столицы')
+
+    const copyButton = wrapper.findAll('.play-panel__actions button')[0]!
+    expect(copyButton.text()).toBe('Скопировать и редактировать')
+
+    await copyButton.trigger('click')
+    await flushPromises()
+    expect(takeSpy).toHaveBeenCalledWith(12, 'access-1')
+    expect(wrapper.get('.play-panel__status').text()).toContain('100')
+
+    takeSpy.mockRejectedValueOnce(new ApiError(401, 'Unauthorized'))
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response(null, { status: 401 }))
+    await copyButton.trigger('click')
+    await flushPromises()
+    expect((wrapper.get('dialog').element as HTMLDialogElement).open).toBe(true)
   })
 })

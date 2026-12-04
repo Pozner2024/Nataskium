@@ -195,7 +195,7 @@
         id="ai-form-advanced"
         class="ai-activity-form__advanced-body"
       >
-        <div class="ai-activity-form__setting">
+        <div v-if="activityKind !== 'flippairs'" class="ai-activity-form__setting">
           <label class="ai-activity-form__switch-label" for="ai-form-show-answers">
             {{ t('teacher.quizEditor.settings.showAnswers') }}
           </label>
@@ -213,7 +213,7 @@
           </p>
         </div>
 
-        <div class="ai-activity-form__setting">
+        <div v-if="activityKind !== 'flippairs'" class="ai-activity-form__setting">
           <label class="ai-activity-form__switch-label" for="ai-form-grading">
             {{ t('teacher.quizEditor.settings.grading') }}
           </label>
@@ -574,8 +574,8 @@ async function onSubmit(): Promise<void> {
   }
 
   const snapshotSettings = {
-    showAnswers: showAnswers.value,
-    gradingScale: gradingScale.value,
+    showAnswers: activityKind.value === 'flippairs' ? false : showAnswers.value,
+    gradingScale: activityKind.value === 'flippairs' ? null : gradingScale.value,
     timer: { ...timer.value },
     introTheme: introTheme.value,
   }

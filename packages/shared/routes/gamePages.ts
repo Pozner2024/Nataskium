@@ -14,6 +14,7 @@ export const GAME_TYPE_SLUGS: Record<ActivityKind, string> = {
   fillblanks: 'fill-blanks',
   groupsort: 'group-sort',
   anagram: 'anagram',
+  flippairs: 'flip-pairs',
 }
 
 export function gameTypePath(kind: ActivityKind): string {

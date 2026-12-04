@@ -2,6 +2,7 @@ import { z } from 'zod'
 import type { ActivityKind } from './activity'
 import { playAnagramResponseSchema } from './anagram'
 import { playFillBlanksResponseSchema } from './fillBlanks'
+import { playFlipPairsResponseSchema } from './flipPairs'
 import { playGroupSortResponseSchema } from './groupSort'
 import { playMatchingResponseSchema } from './matching'
 import { playQuizResponseSchema } from './quizResponses'
@@ -15,6 +16,7 @@ export const playActivityResponseSchema = z.discriminatedUnion('type', [
   playFillBlanksResponseSchema,
   playGroupSortResponseSchema,
   playAnagramResponseSchema,
+  playFlipPairsResponseSchema,
 ])
 
 export type PlayActivityResponse = z.infer<typeof playActivityResponseSchema>
