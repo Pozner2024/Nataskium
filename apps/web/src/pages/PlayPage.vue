@@ -28,6 +28,7 @@
       <AnagramPlay v-else-if="view.kind === 'anagram' && source" :source="source" :initial="view.initial" />
       <FlipPairsPlay v-else-if="view.kind === 'flippairs' && source" :source="source" :initial="view.initial" />
       <CrosswordPlay v-else-if="view.kind === 'crossword' && source" :source="source" :initial="view.initial" />
+      <WordSearchPlay v-else-if="view.kind === 'wordsearch' && source" :source="source" :initial="view.initial" />
       <section v-else-if="view.kind === 'notFound'" class="play-page">
         <div class="play-page__status">
           <p class="play-page__alert" role="alert">{{ t('play.notFound') }}</p>
@@ -60,6 +61,7 @@ import type { PlayFlipPairsResponse } from '@/entities/flip-pairs'
 import type { PlayGroupSortResponse } from '@/entities/group-sort'
 import type { PlayMatchingResponse } from '@/entities/matching'
 import type { PlayTrueFalseResponse } from '@/entities/true-false'
+import type { PlayWordSearchResponse } from '@/entities/word-search'
 import { type PlayQuizResponse, playApi, usePlayLocaleRedirect } from '@/entities/quiz'
 import { ApiError, assertNever, isPlaySourceValid, type PlaySource } from '@/shared'
 import { IntroPlayer } from '@/widgets/intro-player'
@@ -72,6 +74,7 @@ import { GroupSortPlay } from '@/widgets/group-sort-play'
 import { MatchingPlay } from '@/widgets/matching-play'
 import { QuizPlay } from '@/widgets/quiz-play'
 import { TrueFalsePlay } from '@/widgets/true-false-play'
+import { WordSearchPlay } from '@/widgets/word-search-play'
 
 const NOT_FOUND_STATUS = 404
 
@@ -87,6 +90,7 @@ type PlayView =
   | { kind: 'anagram'; initial: PlayAnagramResponse }
   | { kind: 'flippairs'; initial: PlayFlipPairsResponse }
   | { kind: 'crossword'; initial: PlayCrosswordResponse }
+  | { kind: 'wordsearch'; initial: PlayWordSearchResponse }
 
 // Адрес страницы: ссылка учителя /play/<token> или задание библиотеки /library/quiz/<номер>-<slug>
 type PlayAddress = { kind: 'share'; token: string } | { kind: 'library'; slug: string }
@@ -134,6 +138,8 @@ const intro = computed(() => {
       return { typeLabel: t('play.intro.flipPairsType'), title: current.initial.title, hint: t('play.intro.flipPairsHint') }
     case 'crossword':
       return { typeLabel: t('play.intro.crosswordType'), title: current.initial.title, hint: t('play.intro.crosswordHint') }
+    case 'wordsearch':
+      return { typeLabel: t('play.intro.wordSearchType'), title: current.initial.title, hint: t('play.intro.wordSearchHint') }
     default:
       return assertNever(current)
   }
@@ -149,6 +155,7 @@ const RULES_KEYS = {
   anagram: 'anagram',
   flippairs: 'flipPairs',
   crossword: 'crossword',
+  wordsearch: 'wordSearch',
 } as const satisfies Record<ActivityKind, string>
 
 const rules = computed(() => {
@@ -190,6 +197,8 @@ async function loadView(from: PlaySource | null): Promise<PlayView> {
         return { kind: 'flippairs', initial: response }
       case 'crossword':
         return { kind: 'crossword', initial: response }
+      case 'wordsearch':
+        return { kind: 'wordsearch', initial: response }
       default:
         return assertNever(response)
     }
@@ -247,6 +256,7 @@ function teacherTheme(current: PlayView): IntroThemeKey {
     case 'anagram':
     case 'flippairs':
     case 'crossword':
+    case 'wordsearch':
       return current.initial.introTheme
     default:
       return assertNever(current)

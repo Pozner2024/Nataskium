@@ -55,6 +55,7 @@ describe('библиотека: строка с неизвестным type', ()
       createAnagram: vi.fn(async () => ({ id: 'new-anagram-id' })),
       createFlipPairs: vi.fn(async () => ({ id: 'new-flippairs-id' })),
       createCrossword: vi.fn(async () => ({ id: 'new-crossword-id' })),
+      createWordSearch: vi.fn(async () => ({ id: 'new-wordsearch-id' })),
     })
 
     const error = await errorOf(take('teacher-a', NUMBER))

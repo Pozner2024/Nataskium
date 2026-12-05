@@ -68,6 +68,7 @@ describe('playGroupSort', () => {
       anagram: EMPTY,
       flipPairs: EMPTY,
       crossword: EMPTY,
+      wordSearch: EMPTY,
       imageUrl: () => null,
       shuffle,
     })

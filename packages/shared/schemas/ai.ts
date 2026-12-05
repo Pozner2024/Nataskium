@@ -8,6 +8,7 @@ import {
   MATCHING_ACTIVITY,
   QUIZ_ACTIVITY,
   TRUE_FALSE_ACTIVITY,
+  WORD_SEARCH_ACTIVITY,
   type ActivityKind,
 } from './activity'
 import { MAX_ANAGRAM_ITEMS, MIN_ANAGRAM_ITEMS, anagramItemsSchema } from './anagram'
@@ -26,6 +27,7 @@ import {
   requiredText,
 } from './quiz'
 import { MAX_TRUE_FALSE_ITEMS, MIN_TRUE_FALSE_ITEMS, trueFalseItemSchema } from './trueFalse'
+import { MAX_WORD_SEARCH_WORDS, MIN_WORD_SEARCH_WORDS, wordSearchDraftWordsSchema } from './wordSearch'
 
 export const AI_PROMPT_MAX_LENGTH = 4000
 export const AI_DEFAULT_ITEM_COUNT = 10
@@ -45,6 +47,7 @@ export const AI_ITEM_COUNT_BOUNDS: Record<ActivityKind, { min: number; max: numb
   anagram: { min: MIN_ANAGRAM_ITEMS, max: MAX_ANAGRAM_ITEMS },
   flippairs: { min: MIN_FLIP_PAIRS, max: MAX_FLIP_PAIRS },
   crossword: { min: MIN_CROSSWORD_WORDS, max: MAX_CROSSWORD_WORDS },
+  wordsearch: { min: MIN_WORD_SEARCH_WORDS, max: MAX_WORD_SEARCH_WORDS },
 }
 
 const commonAiFields = {
@@ -98,6 +101,11 @@ export const aiGenerateInputSchema = z.discriminatedUnion('kind', [
     kind: z.literal(CROSSWORD_ACTIVITY),
     ...commonAiFields,
     count: countField(CROSSWORD_ACTIVITY),
+  }),
+  z.strictObject({
+    kind: z.literal(WORD_SEARCH_ACTIVITY),
+    ...commonAiFields,
+    count: countField(WORD_SEARCH_ACTIVITY),
   }),
 ])
 
@@ -165,6 +173,11 @@ export const aiGenerateResponseSchema = z.discriminatedUnion('kind', [
     kind: z.literal(CROSSWORD_ACTIVITY),
     title: requiredText(QUIZ_TITLE_MAX_LENGTH),
     items: crosswordDraftItemsSchema,
+  }),
+  z.object({
+    kind: z.literal(WORD_SEARCH_ACTIVITY),
+    title: requiredText(QUIZ_TITLE_MAX_LENGTH),
+    words: wordSearchDraftWordsSchema,
   }),
 ])
 

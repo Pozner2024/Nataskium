@@ -8,6 +8,7 @@ import { groupSortApi } from '@/entities/group-sort'
 import { matchingApi } from '@/entities/matching'
 import { quizApi } from '@/entities/quiz'
 import { trueFalseApi } from '@/entities/true-false'
+import { wordSearchApi } from '@/entities/word-search'
 import { authorizedRequest } from '@/features/auth'
 import type { ActivitiesStatus } from './types'
 
@@ -20,6 +21,7 @@ const REMOVE_APIS: Record<ActivityType, { remove: (id: string, accessToken: stri
   anagram: anagramApi,
   flippairs: flipPairsApi,
   crossword: crosswordApi,
+  wordsearch: wordSearchApi,
 }
 
 // Список общий для всех типов (GET /api/quizzes), удаление — через API своего типа

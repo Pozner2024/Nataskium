@@ -7,6 +7,8 @@ import {
   LIBRARY_THUMBNAIL_DEFINITIONS,
   LIBRARY_THUMBNAIL_GROUPS,
   LIBRARY_THUMBNAIL_SEGMENTS,
+  LIBRARY_THUMBNAIL_WORD_SEARCH_SIZE,
+  WORD_SEARCH_ACTIVITY,
   activityKindSchema,
   introThemeKeySchema,
 } from '@nataskium/shared/schemas'
@@ -85,6 +87,7 @@ export function makeLibraryRepository(prisma: PrismaClient): LibraryRepository {
       const headPath = `$[0 to ${LIBRARY_THUMBNAIL_DEFINITIONS - 1}]`
       const segmentsPath = `$[0 to ${LIBRARY_THUMBNAIL_SEGMENTS - 1}]`
       const groupsPath = `$[0 to ${LIBRARY_THUMBNAIL_GROUPS - 1}]`
+      const wordSearchRowsPath = `$[0 to ${LIBRARY_THUMBNAIL_WORD_SEARCH_SIZE - 1}]`
       const byGroup = group === undefined ? Prisma.empty : Prisma.sql`AND group_slug = ${group}`
       const byTitle = q === undefined ? Prisma.empty : Prisma.sql`AND title ILIKE ${`%${escapeLike(q)}%`}`
       const byType = type === undefined ? Prisma.empty : Prisma.sql`AND type = ${type}`
@@ -102,14 +105,14 @@ export function makeLibraryRepository(prisma: PrismaClient): LibraryRepository {
               AND jsonb_typeof(q.questions) = 'object'
               AND jsonb_typeof(q.questions->'blanks') = 'array'
               THEN jsonb_array_length(q.questions->'blanks')
-            WHEN q.type = ${CROSSWORD_ACTIVITY}
+            WHEN q.type IN (${CROSSWORD_ACTIVITY}, ${WORD_SEARCH_ACTIVITY})
               AND jsonb_typeof(q.questions) = 'object'
               AND jsonb_typeof(q.questions->'words') = 'array'
               THEN jsonb_array_length(q.questions->'words')
             WHEN q.type = ${GROUP_SORT_ACTIVITY}
               AND jsonb_typeof(q.questions) = 'array'
               THEN jsonb_array_length(jsonb_path_query_array(q.questions, '$[*].items[*]'))
-            WHEN q.type NOT IN (${FILL_BLANKS_ACTIVITY}, ${CROSSWORD_ACTIVITY})
+            WHEN q.type NOT IN (${FILL_BLANKS_ACTIVITY}, ${CROSSWORD_ACTIVITY}, ${WORD_SEARCH_ACTIVITY})
               AND jsonb_typeof(q.questions) = 'array'
               THEN jsonb_array_length(q.questions)
           END AS "questionCount",
@@ -123,10 +126,14 @@ export function makeLibraryRepository(prisma: PrismaClient): LibraryRepository {
               AND jsonb_typeof(q.questions) = 'object'
               AND jsonb_typeof(q.questions->'words') = 'array'
               THEN jsonb_path_query_array(q.questions->'words', '$[0]'::jsonpath)
+            WHEN q.type = ${WORD_SEARCH_ACTIVITY}
+              AND jsonb_typeof(q.questions) = 'object'
+              AND jsonb_typeof(q.questions->'grid') = 'array'
+              THEN jsonb_path_query_array(q.questions->'grid', ${wordSearchRowsPath}::jsonpath)
             WHEN q.type = ${GROUP_SORT_ACTIVITY}
               AND jsonb_typeof(q.questions) = 'array'
               THEN jsonb_path_query_array(q.questions, ${groupsPath}::jsonpath)
-            WHEN q.type NOT IN (${FILL_BLANKS_ACTIVITY}, ${CROSSWORD_ACTIVITY})
+            WHEN q.type NOT IN (${FILL_BLANKS_ACTIVITY}, ${CROSSWORD_ACTIVITY}, ${WORD_SEARCH_ACTIVITY})
               AND jsonb_typeof(q.questions) = 'array'
               THEN jsonb_path_query_array(q.questions, ${headPath}::jsonpath)
           END AS head

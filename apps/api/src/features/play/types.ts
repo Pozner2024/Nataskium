@@ -8,6 +8,7 @@ import type {
   MatchingInput,
   QuizInput,
   TrueFalseInput,
+  WordSearchInput,
 } from '@nataskium/shared/schemas'
 
 // Только то, что нужно игре ученика. Фича не знает о репозитории викторин: связывание в app.ts
@@ -88,6 +89,16 @@ export type PlayableCrossword = Pick<CrosswordInput, 'title' | 'showAnswers' | '
 export type PlayCrosswordSource = {
   // Только type = crossword; удалённые не находятся
   findByShareToken(token: string): Promise<PlayableCrossword | null>
+}
+
+export type PlayableWordSearch = Pick<WordSearchInput, 'title' | 'showAnswers' | 'timer' | 'introTheme' | 'content'> & {
+  gradingScale: GradingScaleType | null
+  updatedAt: Date
+}
+
+export type PlayWordSearchSource = {
+  // Только type = wordsearch; удалённые не находятся
+  findByShareToken(token: string): Promise<PlayableWordSearch | null>
 }
 
 // Порядок слов для ученика; в app.ts — secureShuffle, в тестах — детерминированный

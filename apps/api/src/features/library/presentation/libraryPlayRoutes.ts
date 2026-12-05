@@ -25,6 +25,10 @@ import {
   type PlayTrueFalseCheckResponse,
   type PlayTrueFalseFinishInput,
   type PlayTrueFalseFinishResponse,
+  type PlayWordSearchCheckInput,
+  type PlayWordSearchCheckResponse,
+  type PlayWordSearchFinishInput,
+  type PlayWordSearchFinishResponse,
   playAnagramCheckInputSchema,
   playAnagramFinishInputSchema,
   playCheckInputSchema,
@@ -36,6 +40,8 @@ import {
   playMatchingFinishInputSchema,
   playTrueFalseCheckInputSchema,
   playTrueFalseFinishInputSchema,
+  playWordSearchCheckInputSchema,
+  playWordSearchFinishInputSchema,
 } from '@nataskium/shared/schemas'
 import { type Context, Hono } from 'hono'
 import type { RateLimiter } from '../../../shared/middleware'
@@ -60,6 +66,8 @@ export type LibraryPlayRouterDeps = {
   finishAnagram: (shareToken: string, input: PlayAnagramFinishInput) => Promise<PlayAnagramFinishResponse>
   checkCrossword: (shareToken: string, input: PlayCrosswordCheckInput) => Promise<PlayCrosswordCheckResponse>
   finishCrossword: (shareToken: string, input: PlayCrosswordFinishInput) => Promise<PlayCrosswordFinishResponse>
+  checkWordSearch: (shareToken: string, input: PlayWordSearchCheckInput) => Promise<PlayWordSearchCheckResponse>
+  finishWordSearch: (shareToken: string, input: PlayWordSearchFinishInput) => Promise<PlayWordSearchFinishResponse>
   clientIp: (c: Context) => string
   // Те же экземпляры, что у /api/play: бюджет на IP общий
   limiters: { get: RateLimiter; check: RateLimiter; finish: RateLimiter }
@@ -126,6 +134,16 @@ export function makeLibraryPlayRouter(deps: LibraryPlayRouterDeps) {
   router.post('/:number/crossword/finish', deps.limiters.finish.middleware(byIp), async (c) => {
     const input = await readJsonBody(c, playCrosswordFinishInputSchema)
     return c.json(await deps.finishCrossword(await shareTokenOf(c), input))
+  })
+
+  router.post('/:number/word-search/check', deps.limiters.check.middleware(byIp), async (c) => {
+    const input = await readJsonBody(c, playWordSearchCheckInputSchema)
+    return c.json(await deps.checkWordSearch(await shareTokenOf(c), input))
+  })
+
+  router.post('/:number/word-search/finish', deps.limiters.finish.middleware(byIp), async (c) => {
+    const input = await readJsonBody(c, playWordSearchFinishInputSchema)
+    return c.json(await deps.finishWordSearch(await shareTokenOf(c), input))
   })
 
   return router

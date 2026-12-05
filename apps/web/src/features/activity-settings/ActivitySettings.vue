@@ -182,6 +182,7 @@ const HINT_KEYS: Partial<Record<ActivityKind, { showAnswers: string; grading: st
   groupsort: { showAnswers: 'teacher.groupSortSettings.showAnswersHint', grading: 'teacher.groupSortSettings.gradingHint' },
   anagram: { showAnswers: 'teacher.anagramSettings.showAnswersHint', grading: 'teacher.anagramSettings.gradingHint' },
   crossword: { showAnswers: 'teacher.crosswordSettings.showAnswersHint', grading: 'teacher.crosswordSettings.gradingHint' },
+  wordsearch: { showAnswers: 'teacher.wordSearchSettings.showAnswersHint', grading: 'teacher.wordSearchSettings.gradingHint' },
 }
 
 const hintKeys = computed(

@@ -1,4 +1,4 @@
-import type { ActivityKind, AnagramInput, CrosswordInput, FillBlanksInput, FlipPairsInput, GroupSortInput, IntroThemeKey, MatchingInput, QuizInput, TrueFalseInput } from '@nataskium/shared/schemas'
+import type { ActivityKind, AnagramInput, CrosswordInput, FillBlanksInput, FlipPairsInput, GroupSortInput, IntroThemeKey, MatchingInput, QuizInput, TrueFalseInput, WordSearchInput } from '@nataskium/shared/schemas'
 
 export type LibraryGroupRow = { slug: string; names: unknown }
 
@@ -79,3 +79,6 @@ export type LibraryCreateFlipPairsCopy = (teacherId: string, input: FlipPairsInp
 
 // То же для кроссворда; в app.ts — createCrossword из features/crossword
 export type LibraryCreateCrosswordCopy = (teacherId: string, input: CrosswordInput, options: { isPublic: boolean }) => Promise<{ id: string }>
+
+// То же для «поиска слов»; в app.ts — createWordSearch из features/wordSearch
+export type LibraryCreateWordSearchCopy = (teacherId: string, input: WordSearchInput, options: { isPublic: boolean }) => Promise<{ id: string }>

@@ -13,6 +13,7 @@ import {
   MAX_QUIZZES_PER_TEACHER,
   QUIZ_ACTIVITY,
   TRUE_FALSE_ACTIVITY,
+  WORD_SEARCH_ACTIVITY,
   type LibraryTakeResponse,
   type MatchingInput,
   type QuizInput,
@@ -27,6 +28,7 @@ import {
   quizInputSchema,
   timerFromColumns,
   trueFalseInputSchema,
+  wordSearchInputSchema,
 } from '@nataskium/shared/schemas'
 import { ExternalServiceError, UnauthorizedError } from '../../../shared/errors'
 import { assertNever } from '../../../shared/utils'
@@ -39,6 +41,7 @@ import type {
   LibraryCreateGroupSortCopy,
   LibraryCreateMatchingCopy,
   LibraryCreateTrueFalseCopy,
+  LibraryCreateWordSearchCopy,
   LibraryImageCopier,
   LibraryQuizCopyRow,
   LibraryRepository,
@@ -61,6 +64,7 @@ export type TakeLibraryQuizDeps = {
   createAnagram: LibraryCreateAnagramCopy
   createFlipPairs: LibraryCreateFlipPairsCopy
   createCrossword: LibraryCreateCrosswordCopy
+  createWordSearch: LibraryCreateWordSearchCopy
   generateId?: () => string
 }
 
@@ -354,6 +358,22 @@ export function makeTakeLibraryQuiz(deps: TakeLibraryQuizDeps) {
     return { quizId: created.id, type: CROSSWORD_ACTIVITY }
   }
 
+  async function takeWordSearch(teacherId: string, number: number, row: LibraryQuizCopyRow): Promise<LibraryTakeResponse> {
+    const parsed = wordSearchInputSchema.safeParse({
+      title: row.title,
+      showAnswers: row.showAnswers,
+      gradingScale: row.gradingScale,
+      group: row.groupSlug,
+      timer: timerFromColumns(row.timerMode, row.timeLimitSeconds),
+      introTheme: row.introTheme,
+      content: row.questions,
+    })
+    if (!parsed.success) throw new Error(`Library word search #${number} does not match the word search schema`)
+    if ((await deps.countQuizzes(teacherId)) >= MAX_QUIZZES_PER_TEACHER) throw quizLimitReached()
+    const created = await deps.createWordSearch(teacherId, parsed.data, { isPublic: false })
+    return { quizId: created.id, type: WORD_SEARCH_ACTIVITY }
+  }
+
   return async function takeLibraryQuiz(teacherId: string, number: number): Promise<LibraryTakeResponse> {
     const row = await deps.library.findForCopy(number)
     if (row === null) throw libraryNotFound()
@@ -372,6 +392,8 @@ export function makeTakeLibraryQuiz(deps: TakeLibraryQuizDeps) {
         return takeFlipPairs(teacherId, number, row)
       case CROSSWORD_ACTIVITY:
         return takeCrossword(teacherId, number, row)
+      case WORD_SEARCH_ACTIVITY:
+        return takeWordSearch(teacherId, number, row)
       case QUIZ_ACTIVITY:
         return takeQuiz(teacherId, number, row)
       default:

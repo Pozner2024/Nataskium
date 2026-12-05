@@ -96,6 +96,7 @@ export {
   LIBRARY_THUMBNAIL_OPTIONS,
   LIBRARY_THUMBNAIL_SEGMENTS,
   LIBRARY_THUMBNAIL_TEXT_MAX_LENGTH,
+  LIBRARY_THUMBNAIL_WORD_SEARCH_SIZE,
   clipThumbnailText,
   groupSlugSchema,
   libraryGroupSchema,
@@ -129,6 +130,7 @@ export {
   MATCHING_ACTIVITY,
   QUIZ_ACTIVITY,
   TRUE_FALSE_ACTIVITY,
+  WORD_SEARCH_ACTIVITY,
   activityKindSchema,
 } from './activity'
 export type { ActivityKind } from './activity'
@@ -312,6 +314,36 @@ export type {
   PlayCrosswordResponse,
   PlayCrosswordWord,
 } from './crossword'
+export {
+  MAX_WORD_SEARCH_WORDS,
+  MIN_WORD_SEARCH_WORDS,
+  WORD_SEARCH_WORD_MAX_LENGTH,
+  WORD_SEARCH_WORD_MIN_LENGTH,
+  playWordSearchCheckInputSchema,
+  playWordSearchCheckResponseSchema,
+  playWordSearchFinishInputSchema,
+  playWordSearchFinishResponseSchema,
+  playWordSearchResponseSchema,
+  playWordSearchSegmentSchema,
+  wordSearchContentSchema,
+  wordSearchDraftWordsSchema,
+  wordSearchInputSchema,
+  wordSearchPlacedWordSchema,
+  wordSearchResponseSchema,
+  wordSearchWordTextSchema,
+} from './wordSearch'
+export type {
+  PlayWordSearchCheckInput,
+  PlayWordSearchCheckResponse,
+  PlayWordSearchFinishInput,
+  PlayWordSearchFinishResponse,
+  PlayWordSearchResponse,
+  PlayWordSearchSegment,
+  WordSearchContent,
+  WordSearchDraftWords,
+  WordSearchInput,
+  WordSearchResponse,
+} from './wordSearch'
 export {
   AI_AGE_RANGES,
   AI_DEFAULT_ITEM_COUNT,

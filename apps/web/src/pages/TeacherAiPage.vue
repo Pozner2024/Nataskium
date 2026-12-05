@@ -6,7 +6,7 @@
 
 <script setup lang="ts">
 import { newActivityPath } from '@nataskium/shared/routes'
-import { ANAGRAM_ACTIVITY, CROSSWORD_ACTIVITY, FILL_BLANKS_ACTIVITY, FLIP_PAIRS_ACTIVITY, GROUP_SORT_ACTIVITY, MATCHING_ACTIVITY, QUIZ_ACTIVITY, TRUE_FALSE_ACTIVITY } from '@nataskium/shared/schemas'
+import { ANAGRAM_ACTIVITY, CROSSWORD_ACTIVITY, FILL_BLANKS_ACTIVITY, FLIP_PAIRS_ACTIVITY, GROUP_SORT_ACTIVITY, MATCHING_ACTIVITY, QUIZ_ACTIVITY, TRUE_FALSE_ACTIVITY, WORD_SEARCH_ACTIVITY } from '@nataskium/shared/schemas'
 import { navigateTo, useI18n, useLocalePath, useSeoMeta } from '#imports'
 import { AiActivityForm, CreateModeSwitch, type AiFormGeneratedPayload } from '@/features/ai-activity-form'
 import { authorizedRequest } from '@/features/auth'
@@ -18,6 +18,7 @@ import { useGroupSortEditorStore } from '@/widgets/group-sort-editor'
 import { useMatchingEditorStore } from '@/widgets/matching-editor'
 import { useQuizEditorStore } from '@/widgets/quiz-editor'
 import { useTrueFalseEditorStore } from '@/widgets/true-false-editor'
+import { useWordSearchEditorStore } from '@/widgets/word-search-editor'
 
 const { t } = useI18n()
 const localePath = useLocalePath()
@@ -29,6 +30,7 @@ const groupSortEditorStore = useGroupSortEditorStore()
 const anagramEditorStore = useAnagramEditorStore()
 const flipPairsEditorStore = useFlipPairsEditorStore()
 const crosswordEditorStore = useCrosswordEditorStore()
+const wordSearchEditorStore = useWordSearchEditorStore()
 
 useSeoMeta({ title: () => t('aiForm.pageTitle'), robots: 'noindex, nofollow' })
 
@@ -79,6 +81,15 @@ async function onGenerated({ result, settings }: AiFormGeneratedPayload): Promis
     crosswordEditorStore.activity.gradingScale = settings.gradingScale
     crosswordEditorStore.activity.timer = settings.timer
     crosswordEditorStore.activity.introTheme = settings.introTheme
+  } else if (result.kind === WORD_SEARCH_ACTIVITY) {
+    wordSearchEditorStore.applyGeneratedDraft({
+      title: result.title,
+      words: result.words,
+    })
+    wordSearchEditorStore.activity.showAnswers = settings.showAnswers
+    wordSearchEditorStore.activity.gradingScale = settings.gradingScale
+    wordSearchEditorStore.activity.timer = settings.timer
+    wordSearchEditorStore.activity.introTheme = settings.introTheme
   }
 
   await navigateTo(localePath(newActivityPath(result.kind)))

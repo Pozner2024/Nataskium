@@ -12,11 +12,13 @@ import {
   LIBRARY_THUMBNAIL_OPTIONS,
   LIBRARY_THUMBNAIL_SEGMENTS,
   LIBRARY_THUMBNAIL_TEXT_MAX_LENGTH,
+  LIBRARY_THUMBNAIL_WORD_SEARCH_SIZE,
   type ActivityKind,
   type LibraryThumbnail,
   MATCHING_ACTIVITY,
   QUIZ_ACTIVITY,
   TRUE_FALSE_ACTIVITY,
+  WORD_SEARCH_ACTIVITY,
   anagramItemSchema,
   clipThumbnailText,
   crosswordPlacedWordSchema,
@@ -112,6 +114,20 @@ export function toActivityThumbnail(row: ThumbnailSource, imageUrl: ImageUrl): L
       return {
         type: CROSSWORD_ACTIVITY,
         clue: clipText(firstWord.clue),
+        wordCount: row.questionCount,
+      }
+    }
+    case WORD_SEARCH_ACTIVITY: {
+      const gridRows = parseHead(row, z.array(z.string().min(1).max(4)))
+      if (gridRows === null || gridRows.length === 0 || row.questionCount < 3) return null
+      const previewRows = gridRows
+        .slice(0, LIBRARY_THUMBNAIL_WORD_SEARCH_SIZE)
+        .map((r) => r.slice(0, LIBRARY_THUMBNAIL_WORD_SEARCH_SIZE))
+        .filter((r) => r.length > 0)
+      if (previewRows.length === 0) return null
+      return {
+        type: WORD_SEARCH_ACTIVITY,
+        previewRows,
         wordCount: row.questionCount,
       }
     }

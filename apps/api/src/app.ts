@@ -65,6 +65,7 @@ import {
   makeCheckAnswer,
   makeCheckCrossword,
   makeCheckTrueFalse,
+  makeCheckWordSearch,
   makeFinishAnagram,
   makeFinishCrossword,
   makeFinishFillBlanks,
@@ -72,6 +73,7 @@ import {
   makeFinishMatching,
   makeFinishTrueFalse,
   makeFinishQuiz,
+  makeFinishWordSearch,
   makeGetPlayActivity,
   makePlayRouter,
 } from './features/play'
@@ -164,6 +166,15 @@ import {
   makeGetCrossword,
   makeUpdateCrossword,
 } from './features/crossword'
+import {
+  WORD_SEARCH_ROUTES_BASE_PATH,
+  makeCreateWordSearch,
+  makeDeleteWordSearch,
+  makeGetWordSearch,
+  makeUpdateWordSearch,
+  makeWordSearchRepository,
+  makeWordSearchRouter,
+} from './features/wordSearch'
 import type { Env } from './shared/config'
 import { AppError } from './shared/errors'
 import type { AiProvider, ImageStorage } from './shared/infrastructure'
@@ -522,6 +533,20 @@ export function createApp({ env, prisma, limits, passwordHasher, emailSender, go
     }),
   )
 
+  // Поиск слов: тот же кабинет, лимит 100 заданий и лимитеры общие с викторинами
+  const wordSearch = makeWordSearchRepository(prisma)
+  app.route(
+    WORD_SEARCH_ROUTES_BASE_PATH,
+    makeWordSearchRouter({
+      getWordSearch: makeGetWordSearch(wordSearch),
+      createWordSearch: makeCreateWordSearch({ wordSearch }),
+      updateWordSearch: makeUpdateWordSearch({ wordSearch }),
+      deleteWordSearch: makeDeleteWordSearch({ wordSearch }),
+      requireAuth: makeRequireAuth(tokens.verifyAccessToken),
+      limiters: teacherActivityLimiters,
+    }),
+  )
+
   // Картинки викторин: загрузка учителем
   const uploadLimiter = (limit: { max: number; windowMs: number }) =>
     createRateLimiter({ ...limit, maxTrackedKeys: IMAGE_UPLOAD_LIMITS.maxTrackedKeys })
@@ -555,7 +580,7 @@ export function createApp({ env, prisma, limits, passwordHasher, emailSender, go
     finish: playLimiter(PLAY_LIMITS.finish),
   }
   const play = {
-    getPlayActivity: makeGetPlayActivity({ quizzes, matchings, trueFalses: trueFalse, fillBlanks, groupSort, anagram, flipPairs, crossword, imageUrl, shuffle: secureShuffle }),
+    getPlayActivity: makeGetPlayActivity({ quizzes, matchings, trueFalses: trueFalse, fillBlanks, groupSort, anagram, flipPairs, crossword, wordSearch, imageUrl, shuffle: secureShuffle }),
     checkAnswer: makeCheckAnswer({ quizzes }),
     finishQuiz: makeFinishQuiz({ quizzes }),
     finishMatching: makeFinishMatching({ matchings }),
@@ -567,6 +592,8 @@ export function createApp({ env, prisma, limits, passwordHasher, emailSender, go
     finishAnagram: makeFinishAnagram({ anagram }),
     checkCrossword: makeCheckCrossword({ crossword }),
     finishCrossword: makeFinishCrossword({ crossword }),
+    checkWordSearch: makeCheckWordSearch({ wordSearch }),
+    finishWordSearch: makeFinishWordSearch({ wordSearch }),
   }
   app.route(
     PLAY_ROUTES_BASE_PATH,
@@ -615,6 +642,7 @@ export function createApp({ env, prisma, limits, passwordHasher, emailSender, go
         createAnagram: makeCreateAnagram({ anagram }),
         createFlipPairs: makeCreateFlipPairs(flipPairsWriteDeps),
         createCrossword: makeCreateCrossword({ crossword }),
+        createWordSearch: makeCreateWordSearch({ wordSearch }),
       }),
       requireAuth: makeRequireAuth(tokens.verifyAccessToken),
       clientIp: makeClientIpResolver(env.TRUSTED_PROXY_IPS),

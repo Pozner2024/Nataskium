@@ -52,6 +52,7 @@ function setupTake(options: { row?: LibraryQuizCopyRow | null; count?: number } 
     createAnagram: async () => ({ id: 'new-anagram-id' }),
     createFlipPairs: async () => ({ id: 'new-flippairs-id' }),
     createCrossword: async () => ({ id: 'new-crossword-id' }),
+    createWordSearch: async () => ({ id: 'new-wordsearch-id' }),
   })
   return { take, createQuiz, createMatching }
 }

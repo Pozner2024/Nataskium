@@ -4,6 +4,7 @@ import {
   libraryThumbnailSchema,
   playActivityResponseSchema,
 } from '@nataskium/shared/schemas'
+import { generateWordSearchLayout } from '@nataskium/shared/word-search'
 import { describe, expect, it, vi } from 'vitest'
 import { type LibraryQuizCopyRow, type LibraryRepository, makeTakeLibraryQuiz } from '../src/features/library'
 import {
@@ -21,6 +22,9 @@ const VERSION = UPDATED_AT.toISOString()
 const BAD_REQUEST_STATUS = 400
 const NOT_FOUND_STATUS = 404
 
+const WORD_SEARCH_SAMPLE = generateWordSearchLayout(['Кот', 'Лес', 'Дом'], { allowDiagonals: false }, 1)
+if (!WORD_SEARCH_SAMPLE.ok) throw new Error('Test word search layout failed')
+
 const TOKENS: Record<ActivityKind, string> = {
   quiz: 'q'.repeat(22),
   matching: 'm'.repeat(22),
@@ -30,6 +34,7 @@ const TOKENS: Record<ActivityKind, string> = {
   anagram: 'a'.repeat(22),
   flippairs: 'p'.repeat(22),
   crossword: 'c'.repeat(22),
+  wordsearch: 'w'.repeat(22),
 }
 
 const HEADS: Record<ActivityKind, unknown[]> = {
@@ -41,6 +46,7 @@ const HEADS: Record<ActivityKind, unknown[]> = {
   anagram: [{ word: 'Париж', hint: 'Столица Франции' }, { word: 'Сена', hint: 'Река в Париже' }],
   flippairs: [{ text: 'Кот', imageId: null }, { text: 'Пёс', imageId: null }],
   crossword: [{ word: 'Кот', clue: 'Домашний питомец', row: 0, col: 0, direction: 'across' }],
+  wordsearch: WORD_SEARCH_SAMPLE.grid.slice(0, 4),
 }
 
 const COPY_QUESTIONS: Record<ActivityKind, unknown> = {
@@ -60,11 +66,21 @@ const COPY_QUESTIONS: Record<ActivityKind, unknown> = {
       { word: 'Сок', clue: 'Напиток', row: 2, col: 0, direction: 'across' },
     ],
   },
+  wordsearch: {
+    width: WORD_SEARCH_SAMPLE.width,
+    height: WORD_SEARCH_SAMPLE.height,
+    allowDiagonals: WORD_SEARCH_SAMPLE.allowDiagonals,
+    grid: WORD_SEARCH_SAMPLE.grid,
+    words: WORD_SEARCH_SAMPLE.words,
+  },
 }
 
 describe('контракт типов заданий (ADR-0017)', () => {
   it.each(ACTIVITY_KINDS)('toActivityThumbnail и libraryThumbnailSchema поддерживают тип %s без утечки ответов', (kind) => {
-    const thumb = toActivityThumbnail({ type: kind, head: HEADS[kind], questionCount: kind === 'crossword' ? 3 : 2 }, () => null)
+    const thumb = toActivityThumbnail(
+      { type: kind, head: HEADS[kind], questionCount: kind === 'crossword' || kind === 'wordsearch' ? 3 : 2 },
+      () => null,
+    )
     expect(thumb).not.toBeNull()
     expect(thumb?.type).toBe(kind)
     expect(libraryThumbnailSchema.safeParse(thumb).success).toBe(true)
@@ -100,6 +116,7 @@ describe('контракт типов заданий (ADR-0017)', () => {
       createAnagram: vi.fn(async () => ({ id: 'id-anagram' })),
       createFlipPairs: vi.fn(async () => ({ id: 'id-flippairs' })),
       createCrossword: vi.fn(async () => ({ id: 'id-crossword' })),
+      createWordSearch: vi.fn(async () => ({ id: 'id-wordsearch' })),
     })
 
     const res = await take('teacher-1', 1)
@@ -231,6 +248,22 @@ describe('контракт типов заданий (ADR-0017)', () => {
       ),
     }
 
+    const wordSearch = {
+      findByShareToken: vi.fn(async (t: string) =>
+        t === TOKENS.wordsearch
+          ? {
+              title: 'WS',
+              showAnswers: true,
+              gradingScale: null,
+              timer: { mode: 'none' as const },
+              introTheme: 'nataskium-night' as const,
+              updatedAt: UPDATED_AT,
+              content: COPY_QUESTIONS.wordsearch as never,
+            }
+          : null,
+      ),
+    }
+
     const get = makeGetPlayActivity({
       quizzes,
       matchings,
@@ -240,6 +273,7 @@ describe('контракт типов заданий (ADR-0017)', () => {
       anagram,
       flipPairs,
       crossword,
+      wordSearch,
       imageUrl: () => null,
       shuffle: (items) => [...items],
     })

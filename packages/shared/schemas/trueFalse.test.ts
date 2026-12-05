@@ -33,7 +33,17 @@ function issues(input: unknown) {
 describe('trueFalseInputSchema', () => {
   it('тип задания добавлен в список', () => {
     expect(TRUE_FALSE_ACTIVITY).toBe('truefalse')
-    expect(ACTIVITY_KINDS).toEqual(['quiz', 'matching', 'truefalse', 'fillblanks', 'groupsort', 'anagram', 'flippairs', 'crossword'])
+    expect(ACTIVITY_KINDS).toEqual([
+      'quiz',
+      'matching',
+      'truefalse',
+      'fillblanks',
+      'groupsort',
+      'anagram',
+      'flippairs',
+      'crossword',
+      'wordsearch',
+    ])
   })
 
   it('принимает 2 и 30 элементов, отклоняет 1 и 31', () => {

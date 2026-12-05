@@ -13,6 +13,8 @@ import {
   type PlayGroupSortResponse,
   type PlayMatchingResponse,
   type PlayTrueFalseResponse,
+  type PlayWordSearchResponse,
+  WORD_SEARCH_ACTIVITY,
 } from '@nataskium/shared/schemas'
 import type {
   PlayAnagramSource,
@@ -25,6 +27,7 @@ import type {
   PlayQuizSource,
   PlayShuffle,
   PlayTrueFalseSource,
+  PlayWordSearchSource,
   PlayableAnagram,
   PlayableCrossword,
   PlayableFillBlanks,
@@ -32,6 +35,7 @@ import type {
   PlayableGroupSort,
   PlayableMatching,
   PlayableTrueFalse,
+  PlayableWordSearch,
 } from '../types'
 import { toPlayQuizResponse } from './getPlayQuiz'
 import { isShareTokenFormat } from './loadPlayableQuiz'
@@ -160,6 +164,23 @@ export function toPlayCrosswordResponse(crossword: PlayableCrossword): PlayCross
   }
 }
 
+// Поиск слов для страницы задания: только сетка букв и количество слов, без координат
+export function toPlayWordSearchResponse(wordSearch: PlayableWordSearch): PlayWordSearchResponse {
+  return {
+    type: WORD_SEARCH_ACTIVITY,
+    title: wordSearch.title,
+    showAnswers: wordSearch.showAnswers,
+    version: quizVersion(wordSearch),
+    timer: wordSearch.timer,
+    introTheme: wordSearch.introTheme,
+    width: wordSearch.content.width,
+    height: wordSearch.content.height,
+    allowDiagonals: wordSearch.content.allowDiagonals,
+    grid: wordSearch.content.grid.map((row) => [...row]),
+    wordCount: wordSearch.content.words.length,
+  }
+}
+
 type GetPlayActivityDeps = {
   quizzes: PlayQuizSource
   matchings: PlayMatchingSource
@@ -169,6 +190,7 @@ type GetPlayActivityDeps = {
   anagram: PlayAnagramSource
   flipPairs: PlayFlipPairsSource
   crossword: PlayCrosswordSource
+  wordSearch: PlayWordSearchSource
   imageUrl: PlayImageUrl
   shuffle: PlayShuffle
 }
@@ -194,6 +216,8 @@ export function makeGetPlayActivity(deps: GetPlayActivityDeps) {
     if (flipPairs !== null) return toPlayFlipPairsResponse(flipPairs, deps.imageUrl, deps.shuffle)
     const crossword = await deps.crossword.findByShareToken(shareToken)
     if (crossword !== null) return toPlayCrosswordResponse(crossword)
+    const wordSearch = await deps.wordSearch.findByShareToken(shareToken)
+    if (wordSearch !== null) return toPlayWordSearchResponse(wordSearch)
     throw playQuizNotFound()
   }
 }

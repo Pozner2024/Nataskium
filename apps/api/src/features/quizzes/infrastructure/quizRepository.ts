@@ -6,7 +6,9 @@ import {
   LIBRARY_THUMBNAIL_DEFINITIONS,
   LIBRARY_THUMBNAIL_GROUPS,
   LIBRARY_THUMBNAIL_SEGMENTS,
+  LIBRARY_THUMBNAIL_WORD_SEARCH_SIZE,
   QUIZ_ACTIVITY,
+  WORD_SEARCH_ACTIVITY,
   introThemeKeySchema,
   quizInputSchema,
   quizSummarySchema,
@@ -79,6 +81,7 @@ export function makeQuizRepository(prisma: Prisma.TransactionClient): QuizReposi
       const headPath = `$[0 to ${LIBRARY_THUMBNAIL_DEFINITIONS - 1}]`
       const segmentsPath = `$[0 to ${LIBRARY_THUMBNAIL_SEGMENTS - 1}]`
       const groupsPath = `$[0 to ${LIBRARY_THUMBNAIL_GROUPS - 1}]`
+      const wordSearchRowsPath = `$[0 to ${LIBRARY_THUMBNAIL_WORD_SEARCH_SIZE - 1}]`
       const rows = await prisma.$queryRaw<unknown[]>`
         SELECT id::text AS id, type, title, share_token AS "shareToken", grading_scale AS "gradingScale",
           CASE
@@ -86,14 +89,14 @@ export function makeQuizRepository(prisma: Prisma.TransactionClient): QuizReposi
               AND jsonb_typeof(questions) = 'object'
               AND jsonb_typeof(questions->'blanks') = 'array'
               THEN jsonb_array_length(questions->'blanks')
-            WHEN type = ${CROSSWORD_ACTIVITY}
+            WHEN type IN (${CROSSWORD_ACTIVITY}, ${WORD_SEARCH_ACTIVITY})
               AND jsonb_typeof(questions) = 'object'
               AND jsonb_typeof(questions->'words') = 'array'
               THEN jsonb_array_length(questions->'words')
             WHEN type = ${GROUP_SORT_ACTIVITY}
               AND jsonb_typeof(questions) = 'array'
               THEN jsonb_array_length(jsonb_path_query_array(questions, '$[*].items[*]'))
-            WHEN type NOT IN (${FILL_BLANKS_ACTIVITY}, ${CROSSWORD_ACTIVITY})
+            WHEN type NOT IN (${FILL_BLANKS_ACTIVITY}, ${CROSSWORD_ACTIVITY}, ${WORD_SEARCH_ACTIVITY})
               AND jsonb_typeof(questions) = 'array'
               THEN jsonb_array_length(questions)
           END AS "questionCount",
@@ -107,10 +110,14 @@ export function makeQuizRepository(prisma: Prisma.TransactionClient): QuizReposi
               AND jsonb_typeof(questions) = 'object'
               AND jsonb_typeof(questions->'words') = 'array'
               THEN jsonb_path_query_array(questions->'words', '$[0]'::jsonpath)
+            WHEN type = ${WORD_SEARCH_ACTIVITY}
+              AND jsonb_typeof(questions) = 'object'
+              AND jsonb_typeof(questions->'grid') = 'array'
+              THEN jsonb_path_query_array(questions->'grid', ${wordSearchRowsPath}::jsonpath)
             WHEN type = ${GROUP_SORT_ACTIVITY}
               AND jsonb_typeof(questions) = 'array'
               THEN jsonb_path_query_array(questions, ${groupsPath}::jsonpath)
-            WHEN type NOT IN (${FILL_BLANKS_ACTIVITY}, ${CROSSWORD_ACTIVITY})
+            WHEN type NOT IN (${FILL_BLANKS_ACTIVITY}, ${CROSSWORD_ACTIVITY}, ${WORD_SEARCH_ACTIVITY})
               AND jsonb_typeof(questions) = 'array'
               THEN jsonb_path_query_array(questions, ${headPath}::jsonpath)
           END AS head

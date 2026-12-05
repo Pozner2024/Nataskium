@@ -1,0 +1,359 @@
+<template>
+  <section class="ws-board">
+    <PlayTimerPortal />
+
+    <div class="ws-board__header">
+      <p class="ws-board__progress" role="status">
+        {{ t('wordSearchPlay.progress', { found: store.foundCount, total: store.wordCount }) }}
+      </p>
+      <p class="ws-board__hint">
+        {{ selection.anchorCell.value ? t('wordSearchPlay.hintAnchor') : t('wordSearchPlay.hint') }}
+      </p>
+    </div>
+
+    <div
+      ref="gridEl"
+      class="ws-board__grid"
+      :class="{ 'ws-board__grid--dense': store.width >= 10 }"
+      :style="{ '--ws-cols': store.width }"
+      role="grid"
+      :aria-label="t('wordSearchPlay.gridLabel')"
+      @pointerdown="selection.onPointerDown"
+      @pointermove="selection.onPointerMove"
+      @pointerup="selection.onPointerUp"
+      @pointercancel="selection.onPointerCancel"
+    >
+      <template v-for="(row, rowIndex) in store.grid" :key="rowIndex">
+        <button
+          v-for="(letter, colIndex) in row"
+          :key="`${rowIndex}-${colIndex}`"
+          type="button"
+          class="ws-board__cell"
+          :class="cellClasses(rowIndex, colIndex)"
+          :aria-label="t('wordSearchPlay.cellLabel', { letter, row: rowIndex + 1, col: colIndex + 1 })"
+          :aria-pressed="isCellSelected(rowIndex, colIndex)"
+          @keydown="selection.onCellKeydown(rowIndex, colIndex, $event)"
+        >
+          {{ letter }}
+        </button>
+      </template>
+    </div>
+
+    <p v-if="store.actionError" class="ws-board__error" role="alert">
+      {{ store.actionError === 'conflict' ? t('wordSearchPlay.versionConflict') : t('wordSearchPlay.checkFailed') }}
+    </p>
+
+    <div class="ws-board__footer">
+      <button
+        class="ws-board__finish"
+        type="button"
+        :disabled="store.isFinishing || store.isCompleting"
+        @click="store.finish()"
+      >
+        {{ store.isFinishing ? t('wordSearchPlay.finishing') : t('wordSearchPlay.finish') }}
+      </button>
+    </div>
+  </section>
+</template>
+
+<script setup lang="ts">
+import type { PlayWordSearchSegment } from '@nataskium/shared/schemas'
+import { storeToRefs } from 'pinia'
+import { computed, useTemplateRef } from 'vue'
+import { useI18n } from '#imports'
+import { PlayTimerPortal, usePlayerSound } from '@/features/play-session'
+import { useWordSearchPlayStore, wsCellKey } from '../store'
+import { useWordSearchSelection } from '../useWordSearchSelection'
+
+const { t } = useI18n()
+const store = useWordSearchPlayStore()
+const playSound = usePlayerSound()
+const gridEl = useTemplateRef<HTMLElement>('gridEl')
+const { width, height, allowDiagonals } = storeToRefs(store)
+
+const isBoardDisabled = computed(() => store.isChecking || store.isFinishing || store.isCompleting)
+
+async function handleSelect(segment: PlayWordSearchSegment): Promise<void> {
+  const outcome = await store.checkSelection(segment)
+  if (outcome === 'correct') playSound('correct')
+  else if (outcome === 'wrong') playSound('wrong')
+}
+
+const selection = useWordSearchSelection({
+  gridEl,
+  width,
+  height,
+  allowDiagonals,
+  disabled: isBoardDisabled,
+  onSelect: (segment) => {
+    void handleSelect(segment)
+  },
+})
+
+function isCellSelected(row: number, col: number): boolean {
+  return selection.activeSelectionKeys.value.has(wsCellKey(row, col))
+}
+
+function cellClasses(row: number, col: number): Record<string, boolean> {
+  const key = wsCellKey(row, col)
+  const foundColor = store.foundCellColorMap[key]
+  const isAnchor = selection.anchorCell.value?.row === row && selection.anchorCell.value?.col === col
+  const classes: Record<string, boolean> = {
+    'ws-board__cell--selecting': selection.activeSelectionKeys.value.has(key),
+    'ws-board__cell--anchor': isAnchor,
+    'ws-board__cell--wrong': store.wrongCells.includes(key),
+    'ws-board__cell--just-found': store.justFoundCells.includes(key),
+    'ws-board__cell--found': foundColor !== undefined,
+  }
+  if (foundColor !== undefined) {
+    classes[`ws-board__cell--c${foundColor}`] = true
+  }
+  return classes
+}
+</script>
+
+<style scoped lang="scss">
+@use '@/assets/styles/breakpoints.module' as *;
+@use '@/assets/styles/mixins' as *;
+
+.ws-board {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 10px 20px;
+
+  @include tablet {
+    gap: 12px;
+    padding: 12px 20px 16px;
+  }
+
+  @include desktop {
+    gap: 12px;
+    padding: 14px 24px 18px;
+  }
+}
+
+.ws-board__header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+}
+
+.ws-board__progress {
+  margin: 0;
+  color: var(--g-text);
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+
+  @include tablet {
+    font-size: 18px;
+  }
+}
+
+.ws-board__hint {
+  margin: 0;
+  color: var(--g-muted);
+  font-size: 13px;
+  line-height: 1.35;
+
+  @include tablet {
+    font-size: 14px;
+  }
+}
+
+.ws-board__grid {
+  display: grid;
+  grid-template-columns: repeat(var(--ws-cols), minmax(0, 1fr));
+  gap: 4px;
+  width: 100%;
+  max-width: 355px;
+  padding: 8px;
+  border: 2px solid var(--g-line);
+  border-radius: 16px;
+  background: var(--g-surface);
+  touch-action: none;
+  user-select: none;
+
+  &--dense {
+    gap: 2px;
+    padding: 6px;
+  }
+
+  @include tablet {
+    gap: 5px;
+    max-width: 420px;
+    padding: 10px;
+    border-radius: 18px;
+
+    &--dense {
+      gap: 3px;
+      padding: 8px;
+    }
+  }
+
+  @include desktop {
+    max-width: 440px;
+    padding: 10px;
+  }
+}
+
+.ws-board__cell {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 1.5px solid rgb(var(--rgb-night) / 0.12);
+  border-radius: 7px;
+  background: var(--color-white);
+  color: var(--color-night);
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
+
+  .ws-board__grid--dense & {
+    border-radius: 5px;
+    font-size: 12px;
+  }
+
+  @include tablet {
+    border-radius: 9px;
+    font-size: 18px;
+
+    .ws-board__grid--dense & {
+      border-radius: 7px;
+      font-size: 15px;
+    }
+  }
+
+  @include desktop {
+    font-size: 20px;
+
+    .ws-board__grid--dense & {
+      font-size: 16px;
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--g-accent);
+    outline-offset: 1px;
+  }
+}
+
+.ws-board__cell--found {
+  border-color: transparent;
+  color: var(--color-night);
+}
+
+.ws-board__cell--c0 {
+  background: #bfdbfe;
+}
+
+.ws-board__cell--c1 {
+  background: #bbf7d0;
+}
+
+.ws-board__cell--c2 {
+  background: #fed7aa;
+}
+
+.ws-board__cell--c3 {
+  background: #e9d5ff;
+}
+
+.ws-board__cell--c4 {
+  background: #99f6e4;
+}
+
+.ws-board__cell--c5 {
+  background: #fbcfe8;
+}
+
+.ws-board__cell--selecting {
+  border-color: var(--color-blue);
+  background: var(--color-blue);
+  color: var(--color-white);
+  transform: scale(1.06);
+}
+
+.ws-board__cell--anchor {
+  box-shadow: 0 0 0 2px var(--color-orange);
+}
+
+.ws-board__cell--just-found {
+  animation: ws-pop 0.3s ease;
+}
+
+.ws-board__cell--wrong {
+  border-color: var(--g-bad);
+  background: rgb(239 68 68 / 0.22);
+  color: var(--color-night);
+  animation: ws-shake 0.36s ease;
+}
+
+.ws-board__error {
+  margin: 0;
+  color: var(--g-bad);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.ws-board__footer {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  margin-top: 4px;
+}
+
+.ws-board__finish {
+  @include play-secondary;
+  min-width: 160px;
+}
+
+@keyframes ws-pop {
+  0% {
+    transform: scale(0.92);
+  }
+
+  50% {
+    transform: scale(1.1);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes ws-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+
+  25% {
+    transform: translateX(-3px);
+  }
+
+  75% {
+    transform: translateX(3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ws-board__cell,
+  .ws-board__cell--just-found,
+  .ws-board__cell--wrong {
+    animation: none;
+    transition: none;
+  }
+}
+</style>

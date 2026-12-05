@@ -93,6 +93,7 @@ describe('crossword play (get / check / finish)', () => {
       anagram: empty,
       flipPairs: empty,
       crossword: makeRepo(),
+      wordSearch: empty,
       imageUrl: () => null,
       shuffle: (items) => [...items],
     })

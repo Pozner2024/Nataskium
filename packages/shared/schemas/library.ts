@@ -21,6 +21,7 @@ export const LIBRARY_THUMBNAIL_SEGMENTS = 3
 export const LIBRARY_THUMBNAIL_GROUPS = 4
 export const LIBRARY_THUMBNAIL_ANAGRAM_LETTERS = 10
 export const LIBRARY_THUMBNAIL_FLIP_PAIRS_CARDS = 2
+export const LIBRARY_THUMBNAIL_WORD_SEARCH_SIZE = 4
 
 const ELLIPSIS = '…'
 
@@ -125,6 +126,14 @@ export const libraryThumbnailSchema = z.discriminatedUnion('type', [
   z.strictObject({
     type: z.literal('crossword'),
     clue: thumbnailText,
+    wordCount: z.number().int().min(3),
+  }),
+  z.strictObject({
+    type: z.literal('wordsearch'),
+    previewRows: z
+      .array(z.array(z.string().min(1).max(4)).min(1).max(LIBRARY_THUMBNAIL_WORD_SEARCH_SIZE))
+      .min(1)
+      .max(LIBRARY_THUMBNAIL_WORD_SEARCH_SIZE),
     wordCount: z.number().int().min(3),
   }),
 ])

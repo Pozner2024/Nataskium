@@ -1,4 +1,5 @@
 import { crosswordKey, generateCrosswordLayout } from '@nataskium/shared/crossword'
+import { generateWordSearchLayout, wordSearchKey } from '@nataskium/shared/word-search'
 import {
   ANAGRAM_ACTIVITY,
   CROSSWORD_ACTIVITY,
@@ -10,6 +11,7 @@ import {
   MAX_GROUP_SORT_ITEMS_PER_GROUP,
   QUIZ_ACTIVITY,
   TRUE_FALSE_ACTIVITY,
+  WORD_SEARCH_ACTIVITY,
   aiGenerateResponseSchema,
   anagramKey,
   crosswordDraftItemSchema,
@@ -17,6 +19,7 @@ import {
   flipPairsKey,
   groupSortKey,
   matchingKey,
+  wordSearchWordTextSchema,
   type AiGenerateInput,
   type AiGenerateResponse,
 } from '@nataskium/shared/schemas'
@@ -274,6 +277,33 @@ function parseCrosswordOutput(raw: string, requestedCount: number): ActivityPars
   return { ok: true, data: validated.data }
 }
 
+function parseWordSearchOutput(raw: string, requestedCount: number): ActivityParseResult {
+  const record = extractJsonRecord(raw)
+  if (record === null || !Array.isArray(record.words)) return { ok: false }
+
+  const seen = new Set<string>()
+  const uniqueWords: string[] = []
+
+  for (const entry of record.words) {
+    if (uniqueWords.length >= requestedCount) break
+    const parsedWord = wordSearchWordTextSchema.safeParse(entry)
+    if (!parsedWord.success) continue
+    const key = wordSearchKey(parsedWord.data)
+    if (seen.has(key)) continue
+    seen.add(key)
+    uniqueWords.push(parsedWord.data)
+  }
+
+  const validated = aiGenerateResponseSchema.safeParse({
+    kind: WORD_SEARCH_ACTIVITY,
+    title: record.title,
+    words: uniqueWords,
+  })
+  if (!validated.success || validated.data.kind !== WORD_SEARCH_ACTIVITY) return { ok: false }
+  if (!generateWordSearchLayout(validated.data.words, { allowDiagonals: false }, 1).ok) return { ok: false }
+  return { ok: true, data: validated.data }
+}
+
 export function parseActivityOutput(raw: string, input: AiGenerateInput): ActivityParseResult {
   if (input.kind === QUIZ_ACTIVITY) return parseQuizOutput(raw, input.count)
   if (input.kind === MATCHING_ACTIVITY) return parseMatchingOutput(raw, input.count)
@@ -282,5 +312,6 @@ export function parseActivityOutput(raw: string, input: AiGenerateInput): Activi
   if (input.kind === GROUP_SORT_ACTIVITY) return parseGroupSortOutput(raw, input.count)
   if (input.kind === FLIP_PAIRS_ACTIVITY) return parseFlipPairsOutput(raw, input.count)
   if (input.kind === CROSSWORD_ACTIVITY) return parseCrosswordOutput(raw, input.count)
+  if (input.kind === WORD_SEARCH_ACTIVITY) return parseWordSearchOutput(raw, input.count)
   return parseAnagramOutput(raw, input.count)
 }

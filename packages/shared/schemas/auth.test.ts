@@ -726,6 +726,12 @@ describe('схемы auth: публичный API', () => {
       'playTrueFalseFinishInputSchema',
       'playTrueFalseFinishResponseSchema',
       'playTrueFalseResponseSchema',
+      'playWordSearchCheckInputSchema',
+      'playWordSearchCheckResponseSchema',
+      'playWordSearchFinishInputSchema',
+      'playWordSearchFinishResponseSchema',
+      'playWordSearchResponseSchema',
+      'playWordSearchSegmentSchema',
       'quizIdSchema',
       'quizInputSchema',
       'quizListResponseSchema',
@@ -742,6 +748,12 @@ describe('схемы auth: публичный API', () => {
       'trueFalseItemSchema',
       'trueFalseResponseSchema',
       'verifyEmailSchema',
+      'wordSearchContentSchema',
+      'wordSearchDraftWordsSchema',
+      'wordSearchInputSchema',
+      'wordSearchPlacedWordSchema',
+      'wordSearchResponseSchema',
+      'wordSearchWordTextSchema',
     ])
   })
 })

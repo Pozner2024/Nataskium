@@ -50,6 +50,8 @@ function setup(overrides: Partial<LibraryPlayRouterDeps> = {}) {
     finishAnagram: vi.fn(async () => ({ result: RESULT })),
     checkCrossword: vi.fn(async () => ({ correct: true })),
     finishCrossword: vi.fn(async () => ({ result: RESULT })),
+    checkWordSearch: vi.fn(async () => ({ matched: false as const })),
+    finishWordSearch: vi.fn(async () => ({ result: RESULT })),
   }
   const deps: LibraryPlayRouterDeps = {
     ...fakes,

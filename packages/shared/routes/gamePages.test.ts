@@ -33,6 +33,7 @@ describe('newActivityPath', () => {
       '/teacher/anagram/new',
       '/teacher/flip-pairs/new',
       '/teacher/crossword/new',
+      '/teacher/word-search/new',
     ])
   })
 })
@@ -48,6 +49,7 @@ describe('editActivityPath', () => {
       '/teacher/anagram/abc-123',
       '/teacher/flip-pairs/abc-123',
       '/teacher/crossword/abc-123',
+      '/teacher/word-search/abc-123',
     ])
   })
 })

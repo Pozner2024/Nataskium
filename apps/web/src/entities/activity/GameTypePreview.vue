@@ -113,14 +113,37 @@
     </svg>
 
     <svg v-else-if="kind === 'crossword'" viewBox="0 0 160 120">
-      <rect class="game-type-preview__box" x="22" y="46" width="22" height="22" rx="5" />
-      <rect class="game-type-preview__box" x="48" y="46" width="22" height="22" rx="5" />
-      <rect class="game-type-preview__accent" x="74" y="46" width="22" height="22" rx="5" />
-      <rect class="game-type-preview__box" x="100" y="46" width="22" height="22" rx="5" />
-      <rect class="game-type-preview__box" x="126" y="46" width="22" height="22" rx="5" />
-      <rect class="game-type-preview__box" x="74" y="20" width="22" height="22" rx="5" />
-      <rect class="game-type-preview__box" x="74" y="72" width="22" height="22" rx="5" />
-      <rect class="game-type-preview__box" x="74" y="98" width="22" height="16" rx="5" />
+      <rect class="game-type-preview__box" x="14" y="14" width="20" height="20" rx="5" />
+      <rect class="game-type-preview__box" x="37" y="14" width="20" height="20" rx="5" />
+      <rect class="game-type-preview__accent" x="60" y="14" width="20" height="20" rx="5" />
+      <rect class="game-type-preview__box" x="83" y="14" width="20" height="20" rx="5" />
+      <rect class="game-type-preview__box" x="60" y="37" width="20" height="20" rx="5" />
+      <rect class="game-type-preview__box" x="106" y="37" width="20" height="20" rx="5" />
+      <rect class="game-type-preview__accent" x="60" y="60" width="20" height="20" rx="5" />
+      <rect class="game-type-preview__box" x="83" y="60" width="20" height="20" rx="5" />
+      <rect class="game-type-preview__accent" x="106" y="60" width="20" height="20" rx="5" />
+      <rect class="game-type-preview__box" x="129" y="60" width="20" height="20" rx="5" />
+      <rect class="game-type-preview__box" x="60" y="83" width="20" height="20" rx="5" />
+      <rect class="game-type-preview__box" x="106" y="83" width="20" height="20" rx="5" />
+    </svg>
+
+    <svg v-else-if="kind === 'wordsearch'" viewBox="0 0 160 120" fill="none">
+      <rect class="game-type-preview__box" x="36" y="16" width="20" height="20" rx="5" />
+      <rect class="game-type-preview__box" x="60" y="16" width="20" height="20" rx="5" />
+      <rect class="game-type-preview__box" x="84" y="16" width="20" height="20" rx="5" />
+      <rect class="game-type-preview__box" x="108" y="16" width="20" height="20" rx="5" />
+
+      <rect class="game-type-preview__accent" x="36" y="40" width="68" height="20" rx="6" />
+      <rect class="game-type-preview__box" x="108" y="40" width="20" height="20" rx="5" />
+
+      <rect class="game-type-preview__box" x="36" y="64" width="20" height="20" rx="5" />
+      <rect class="game-type-preview__box" x="60" y="64" width="20" height="20" rx="5" />
+      <rect class="game-type-preview__box" x="84" y="64" width="20" height="20" rx="5" />
+      <rect class="game-type-preview__yes" x="108" y="64" width="20" height="44" rx="6" />
+
+      <rect class="game-type-preview__box" x="36" y="88" width="20" height="20" rx="5" />
+      <rect class="game-type-preview__box" x="60" y="88" width="20" height="20" rx="5" />
+      <rect class="game-type-preview__box" x="84" y="88" width="20" height="20" rx="5" />
     </svg>
   </span>
 </template>
@@ -145,6 +168,7 @@ const kind = computed<ActivityType>(() => {
     case 'anagram':
     case 'flippairs':
     case 'crossword':
+    case 'wordsearch':
       return props.type
     default:
       return assertNever(props.type)
