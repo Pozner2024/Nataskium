@@ -1,5 +1,7 @@
+import { crosswordKey, generateCrosswordLayout } from '@nataskium/shared/crossword'
 import {
   ANAGRAM_ACTIVITY,
+  CROSSWORD_ACTIVITY,
   FILL_BLANKS_ACTIVITY,
   FLIP_PAIRS_ACTIVITY,
   GROUP_SORT_ACTIVITY,
@@ -10,6 +12,7 @@ import {
   TRUE_FALSE_ACTIVITY,
   aiGenerateResponseSchema,
   anagramKey,
+  crosswordDraftItemSchema,
   fillBlankKey,
   flipPairsKey,
   groupSortKey,
@@ -244,6 +247,33 @@ function parseFlipPairsOutput(raw: string, requestedCount: number): ActivityPars
   return validated.success ? { ok: true, data: validated.data } : { ok: false }
 }
 
+function parseCrosswordOutput(raw: string, requestedCount: number): ActivityParseResult {
+  const record = extractJsonRecord(raw)
+  if (record === null || !Array.isArray(record.items)) return { ok: false }
+
+  const seen = new Set<string>()
+  const uniqueItems: Array<{ word: string; clue: string }> = []
+
+  for (const entry of record.items) {
+    if (uniqueItems.length >= requestedCount) break
+    const parsedItem = crosswordDraftItemSchema.safeParse(entry)
+    if (!parsedItem.success) continue
+    const key = crosswordKey(parsedItem.data.word)
+    if (seen.has(key)) continue
+    seen.add(key)
+    uniqueItems.push(parsedItem.data)
+  }
+
+  const validated = aiGenerateResponseSchema.safeParse({
+    kind: CROSSWORD_ACTIVITY,
+    title: record.title,
+    items: uniqueItems,
+  })
+  if (!validated.success || validated.data.kind !== CROSSWORD_ACTIVITY) return { ok: false }
+  if (!generateCrosswordLayout(validated.data.items, 1).ok) return { ok: false }
+  return { ok: true, data: validated.data }
+}
+
 export function parseActivityOutput(raw: string, input: AiGenerateInput): ActivityParseResult {
   if (input.kind === QUIZ_ACTIVITY) return parseQuizOutput(raw, input.count)
   if (input.kind === MATCHING_ACTIVITY) return parseMatchingOutput(raw, input.count)
@@ -251,5 +281,6 @@ export function parseActivityOutput(raw: string, input: AiGenerateInput): Activi
   if (input.kind === FILL_BLANKS_ACTIVITY) return parseFillBlanksOutput(raw, input.count)
   if (input.kind === GROUP_SORT_ACTIVITY) return parseGroupSortOutput(raw, input.count)
   if (input.kind === FLIP_PAIRS_ACTIVITY) return parseFlipPairsOutput(raw, input.count)
+  if (input.kind === CROSSWORD_ACTIVITY) return parseCrosswordOutput(raw, input.count)
   return parseAnagramOutput(raw, input.count)
 }

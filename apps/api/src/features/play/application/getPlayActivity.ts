@@ -1,10 +1,13 @@
+import { assignCrosswordNumbers, splitCrosswordCells } from '@nataskium/shared/crossword'
 import {
   ANAGRAM_ACTIVITY,
+  CROSSWORD_ACTIVITY,
   FILL_BLANKS_ACTIVITY,
   FLIP_PAIRS_ACTIVITY,
   GROUP_SORT_ACTIVITY,
   type PlayActivityResponse,
   type PlayAnagramResponse,
+  type PlayCrosswordResponse,
   type PlayFillBlanksResponse,
   type PlayFlipPairsResponse,
   type PlayGroupSortResponse,
@@ -13,6 +16,7 @@ import {
 } from '@nataskium/shared/schemas'
 import type {
   PlayAnagramSource,
+  PlayCrosswordSource,
   PlayFillBlanksSource,
   PlayFlipPairsSource,
   PlayGroupSortSource,
@@ -22,6 +26,7 @@ import type {
   PlayShuffle,
   PlayTrueFalseSource,
   PlayableAnagram,
+  PlayableCrossword,
   PlayableFillBlanks,
   PlayableFlipPairs,
   PlayableGroupSort,
@@ -132,6 +137,29 @@ export function toPlayFlipPairsResponse(
   }
 }
 
+// Кроссворд для ученика: только геометрия, номера и подсказки — без слов и букв
+export function toPlayCrosswordResponse(crossword: PlayableCrossword): PlayCrosswordResponse {
+  const numbered = assignCrosswordNumbers(crossword.content.words)
+  return {
+    type: CROSSWORD_ACTIVITY,
+    title: crossword.title,
+    showAnswers: crossword.showAnswers,
+    version: quizVersion(crossword),
+    timer: crossword.timer,
+    introTheme: crossword.introTheme,
+    width: crossword.content.width,
+    height: crossword.content.height,
+    words: numbered.map((item) => ({
+      number: item.number,
+      direction: item.direction,
+      row: item.row,
+      col: item.col,
+      length: splitCrosswordCells(item.word).length,
+      clue: item.clue,
+    })),
+  }
+}
+
 type GetPlayActivityDeps = {
   quizzes: PlayQuizSource
   matchings: PlayMatchingSource
@@ -140,6 +168,7 @@ type GetPlayActivityDeps = {
   groupSort: PlayGroupSortSource
   anagram: PlayAnagramSource
   flipPairs: PlayFlipPairsSource
+  crossword: PlayCrosswordSource
   imageUrl: PlayImageUrl
   shuffle: PlayShuffle
 }
@@ -163,6 +192,8 @@ export function makeGetPlayActivity(deps: GetPlayActivityDeps) {
     if (anagram !== null) return toPlayAnagramResponse(anagram, deps.shuffle)
     const flipPairs = await deps.flipPairs.findByShareToken(shareToken)
     if (flipPairs !== null) return toPlayFlipPairsResponse(flipPairs, deps.imageUrl, deps.shuffle)
+    const crossword = await deps.crossword.findByShareToken(shareToken)
+    if (crossword !== null) return toPlayCrosswordResponse(crossword)
     throw playQuizNotFound()
   }
 }

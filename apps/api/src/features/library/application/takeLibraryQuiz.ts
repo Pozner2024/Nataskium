@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import {
   ANAGRAM_ACTIVITY,
   type AnagramInput,
+  CROSSWORD_ACTIVITY,
   FILL_BLANKS_ACTIVITY,
   type FillBlanksInput,
   FLIP_PAIRS_ACTIVITY,
@@ -17,6 +18,7 @@ import {
   type QuizInput,
   type TrueFalseInput,
   anagramInputSchema,
+  crosswordInputSchema,
   fillBlanksContentSchema,
   fillBlanksInputSchema,
   flipPairsInputSchema,
@@ -31,6 +33,7 @@ import { assertNever } from '../../../shared/utils'
 import type {
   LibraryCreateAnagramCopy,
   LibraryCreateCopy,
+  LibraryCreateCrosswordCopy,
   LibraryCreateFillBlanksCopy,
   LibraryCreateFlipPairsCopy,
   LibraryCreateGroupSortCopy,
@@ -57,6 +60,7 @@ export type TakeLibraryQuizDeps = {
   createGroupSort: LibraryCreateGroupSortCopy
   createAnagram: LibraryCreateAnagramCopy
   createFlipPairs: LibraryCreateFlipPairsCopy
+  createCrossword: LibraryCreateCrosswordCopy
   generateId?: () => string
 }
 
@@ -334,6 +338,22 @@ export function makeTakeLibraryQuiz(deps: TakeLibraryQuizDeps) {
     }
   }
 
+  async function takeCrossword(teacherId: string, number: number, row: LibraryQuizCopyRow): Promise<LibraryTakeResponse> {
+    const parsed = crosswordInputSchema.safeParse({
+      title: row.title,
+      showAnswers: row.showAnswers,
+      gradingScale: row.gradingScale,
+      group: row.groupSlug,
+      timer: timerFromColumns(row.timerMode, row.timeLimitSeconds),
+      introTheme: row.introTheme,
+      content: row.questions,
+    })
+    if (!parsed.success) throw new Error(`Library crossword #${number} does not match the crossword schema`)
+    if ((await deps.countQuizzes(teacherId)) >= MAX_QUIZZES_PER_TEACHER) throw quizLimitReached()
+    const created = await deps.createCrossword(teacherId, parsed.data, { isPublic: false })
+    return { quizId: created.id, type: CROSSWORD_ACTIVITY }
+  }
+
   return async function takeLibraryQuiz(teacherId: string, number: number): Promise<LibraryTakeResponse> {
     const row = await deps.library.findForCopy(number)
     if (row === null) throw libraryNotFound()
@@ -350,6 +370,8 @@ export function makeTakeLibraryQuiz(deps: TakeLibraryQuizDeps) {
         return takeAnagram(teacherId, number, row)
       case FLIP_PAIRS_ACTIVITY:
         return takeFlipPairs(teacherId, number, row)
+      case CROSSWORD_ACTIVITY:
+        return takeCrossword(teacherId, number, row)
       case QUIZ_ACTIVITY:
         return takeQuiz(teacherId, number, row)
       default:

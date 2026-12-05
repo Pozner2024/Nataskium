@@ -122,6 +122,11 @@ export const libraryThumbnailSchema = z.discriminatedUnion('type', [
       .max(LIBRARY_THUMBNAIL_FLIP_PAIRS_CARDS),
     pairCount: z.number().int().min(2),
   }),
+  z.strictObject({
+    type: z.literal('crossword'),
+    clue: thumbnailText,
+    wordCount: z.number().int().min(3),
+  }),
 ])
 
 // null — в задании нет вопросов

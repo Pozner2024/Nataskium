@@ -122,6 +122,7 @@ export type {
 export {
   ACTIVITY_KINDS,
   ANAGRAM_ACTIVITY,
+  CROSSWORD_ACTIVITY,
   FILL_BLANKS_ACTIVITY,
   FLIP_PAIRS_ACTIVITY,
   GROUP_SORT_ACTIVITY,
@@ -278,6 +279,39 @@ export type {
   PlayFlipPairsCard,
   PlayFlipPairsResponse,
 } from './flipPairs'
+export {
+  CROSSWORD_CLUE_MAX_LENGTH,
+  CROSSWORD_WORD_MAX_LENGTH,
+  CROSSWORD_WORD_MIN_LENGTH,
+  MAX_CROSSWORD_WORDS,
+  MIN_CROSSWORD_WORDS,
+  crosswordClueSchema,
+  crosswordContentSchema,
+  crosswordDraftItemSchema,
+  crosswordDraftItemsSchema,
+  crosswordInputSchema,
+  crosswordPlacedWordSchema,
+  crosswordResponseSchema,
+  crosswordWordTextSchema,
+  playCrosswordCheckInputSchema,
+  playCrosswordCheckResponseSchema,
+  playCrosswordFinishInputSchema,
+  playCrosswordFinishResponseSchema,
+  playCrosswordResponseSchema,
+  playCrosswordWordSchema,
+} from './crossword'
+export type {
+  CrosswordContent,
+  CrosswordDraftItems,
+  CrosswordInput,
+  CrosswordResponse,
+  PlayCrosswordCheckInput,
+  PlayCrosswordCheckResponse,
+  PlayCrosswordFinishInput,
+  PlayCrosswordFinishResponse,
+  PlayCrosswordResponse,
+  PlayCrosswordWord,
+} from './crossword'
 export {
   AI_AGE_RANGES,
   AI_DEFAULT_ITEM_COUNT,

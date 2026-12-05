@@ -27,6 +27,7 @@
       <GroupSortPlay v-else-if="view.kind === 'groupsort' && source" :source="source" :initial="view.initial" />
       <AnagramPlay v-else-if="view.kind === 'anagram' && source" :source="source" :initial="view.initial" />
       <FlipPairsPlay v-else-if="view.kind === 'flippairs' && source" :source="source" :initial="view.initial" />
+      <CrosswordPlay v-else-if="view.kind === 'crossword' && source" :source="source" :initial="view.initial" />
       <section v-else-if="view.kind === 'notFound'" class="play-page">
         <div class="play-page__status">
           <p class="play-page__alert" role="alert">{{ t('play.notFound') }}</p>
@@ -53,6 +54,7 @@ import { DEFAULT_INTRO_THEME_KEY, type ActivityKind, type IntroThemeKey } from '
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { navigateTo, useI18n, useLocalePath, useRoute, useSeoMeta } from '#imports'
 import type { PlayAnagramResponse } from '@/entities/anagram'
+import type { PlayCrosswordResponse } from '@/entities/crossword'
 import type { PlayFillBlanksResponse } from '@/entities/fill-blanks'
 import type { PlayFlipPairsResponse } from '@/entities/flip-pairs'
 import type { PlayGroupSortResponse } from '@/entities/group-sort'
@@ -63,6 +65,7 @@ import { ApiError, assertNever, isPlaySourceValid, type PlaySource } from '@/sha
 import { IntroPlayer } from '@/widgets/intro-player'
 import { PlayPanel } from '@/widgets/play-panel'
 import { AnagramPlay } from '@/widgets/anagram-play'
+import { CrosswordPlay } from '@/widgets/crossword-play'
 import { FillBlanksPlay } from '@/widgets/fill-blanks-play'
 import { FlipPairsPlay } from '@/widgets/flip-pairs-play'
 import { GroupSortPlay } from '@/widgets/group-sort-play'
@@ -83,6 +86,7 @@ type PlayView =
   | { kind: 'groupsort'; initial: PlayGroupSortResponse }
   | { kind: 'anagram'; initial: PlayAnagramResponse }
   | { kind: 'flippairs'; initial: PlayFlipPairsResponse }
+  | { kind: 'crossword'; initial: PlayCrosswordResponse }
 
 // Адрес страницы: ссылка учителя /play/<token> или задание библиотеки /library/quiz/<номер>-<slug>
 type PlayAddress = { kind: 'share'; token: string } | { kind: 'library'; slug: string }
@@ -128,6 +132,8 @@ const intro = computed(() => {
       return { typeLabel: t('play.intro.anagramType'), title: current.initial.title, hint: t('play.intro.anagramHint') }
     case 'flippairs':
       return { typeLabel: t('play.intro.flipPairsType'), title: current.initial.title, hint: t('play.intro.flipPairsHint') }
+    case 'crossword':
+      return { typeLabel: t('play.intro.crosswordType'), title: current.initial.title, hint: t('play.intro.crosswordHint') }
     default:
       return assertNever(current)
   }
@@ -142,6 +148,7 @@ const RULES_KEYS = {
   groupsort: 'groupSort',
   anagram: 'anagram',
   flippairs: 'flipPairs',
+  crossword: 'crossword',
 } as const satisfies Record<ActivityKind, string>
 
 const rules = computed(() => {
@@ -181,6 +188,8 @@ async function loadView(from: PlaySource | null): Promise<PlayView> {
         return { kind: 'anagram', initial: response }
       case 'flippairs':
         return { kind: 'flippairs', initial: response }
+      case 'crossword':
+        return { kind: 'crossword', initial: response }
       default:
         return assertNever(response)
     }
@@ -237,6 +246,7 @@ function teacherTheme(current: PlayView): IntroThemeKey {
     case 'groupsort':
     case 'anagram':
     case 'flippairs':
+    case 'crossword':
       return current.initial.introTheme
     default:
       return assertNever(current)

@@ -1,5 +1,6 @@
 import {
   ANAGRAM_ACTIVITY,
+  CROSSWORD_ACTIVITY,
   FILL_BLANKS_ACTIVITY,
   FLIP_PAIRS_ACTIVITY,
   GROUP_SORT_ACTIVITY,
@@ -18,6 +19,7 @@ import {
   TRUE_FALSE_ACTIVITY,
   anagramItemSchema,
   clipThumbnailText,
+  crosswordPlacedWordSchema,
   flipPairsCardSchema,
   groupSortGroupSchema,
   matchingPairSchema,
@@ -102,6 +104,15 @@ export function toActivityThumbnail(row: ThumbnailSource, imageUrl: ImageUrl): L
           imageUrl: card.imageId === null ? null : imageUrl(card.imageId),
         })),
         pairCount: row.questionCount,
+      }
+    }
+    case CROSSWORD_ACTIVITY: {
+      const firstWord = parseHead(row, crosswordPlacedWordSchema)?.[0]
+      if (firstWord === undefined || row.questionCount < 3) return null
+      return {
+        type: CROSSWORD_ACTIVITY,
+        clue: clipText(firstWord.clue),
+        wordCount: row.questionCount,
       }
     }
     case QUIZ_ACTIVITY: {

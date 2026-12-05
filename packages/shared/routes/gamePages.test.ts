@@ -32,6 +32,7 @@ describe('newActivityPath', () => {
       '/teacher/group-sort/new',
       '/teacher/anagram/new',
       '/teacher/flip-pairs/new',
+      '/teacher/crossword/new',
     ])
   })
 })
@@ -46,6 +47,7 @@ describe('editActivityPath', () => {
       '/teacher/group-sort/abc-123',
       '/teacher/anagram/abc-123',
       '/teacher/flip-pairs/abc-123',
+      '/teacher/crossword/abc-123',
     ])
   })
 })

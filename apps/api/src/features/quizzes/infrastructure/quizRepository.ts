@@ -1,4 +1,5 @@
 import {
+  CROSSWORD_ACTIVITY,
   DEFAULT_INTRO_THEME_KEY,
   FILL_BLANKS_ACTIVITY,
   GROUP_SORT_ACTIVITY,
@@ -85,10 +86,14 @@ export function makeQuizRepository(prisma: Prisma.TransactionClient): QuizReposi
               AND jsonb_typeof(questions) = 'object'
               AND jsonb_typeof(questions->'blanks') = 'array'
               THEN jsonb_array_length(questions->'blanks')
+            WHEN type = ${CROSSWORD_ACTIVITY}
+              AND jsonb_typeof(questions) = 'object'
+              AND jsonb_typeof(questions->'words') = 'array'
+              THEN jsonb_array_length(questions->'words')
             WHEN type = ${GROUP_SORT_ACTIVITY}
               AND jsonb_typeof(questions) = 'array'
               THEN jsonb_array_length(jsonb_path_query_array(questions, '$[*].items[*]'))
-            WHEN type <> ${FILL_BLANKS_ACTIVITY}
+            WHEN type NOT IN (${FILL_BLANKS_ACTIVITY}, ${CROSSWORD_ACTIVITY})
               AND jsonb_typeof(questions) = 'array'
               THEN jsonb_array_length(questions)
           END AS "questionCount",
@@ -98,10 +103,14 @@ export function makeQuizRepository(prisma: Prisma.TransactionClient): QuizReposi
               AND jsonb_typeof(questions) = 'object'
               AND jsonb_typeof(questions->'segments') = 'array'
               THEN jsonb_path_query_array(questions->'segments', ${segmentsPath}::jsonpath)
+            WHEN type = ${CROSSWORD_ACTIVITY}
+              AND jsonb_typeof(questions) = 'object'
+              AND jsonb_typeof(questions->'words') = 'array'
+              THEN jsonb_path_query_array(questions->'words', '$[0]'::jsonpath)
             WHEN type = ${GROUP_SORT_ACTIVITY}
               AND jsonb_typeof(questions) = 'array'
               THEN jsonb_path_query_array(questions, ${groupsPath}::jsonpath)
-            WHEN type <> ${FILL_BLANKS_ACTIVITY}
+            WHEN type NOT IN (${FILL_BLANKS_ACTIVITY}, ${CROSSWORD_ACTIVITY})
               AND jsonb_typeof(questions) = 'array'
               THEN jsonb_path_query_array(questions, ${headPath}::jsonpath)
           END AS head

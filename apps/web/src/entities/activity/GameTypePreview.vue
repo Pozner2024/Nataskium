@@ -111,6 +111,17 @@
       <rect class="game-type-preview__accent" x="106" y="64" width="38" height="42" rx="6" />
       <circle class="game-type-preview__bar game-type-preview__bar--on" cx="125" cy="85" r="8" />
     </svg>
+
+    <svg v-else-if="kind === 'crossword'" viewBox="0 0 160 120">
+      <rect class="game-type-preview__box" x="22" y="46" width="22" height="22" rx="5" />
+      <rect class="game-type-preview__box" x="48" y="46" width="22" height="22" rx="5" />
+      <rect class="game-type-preview__accent" x="74" y="46" width="22" height="22" rx="5" />
+      <rect class="game-type-preview__box" x="100" y="46" width="22" height="22" rx="5" />
+      <rect class="game-type-preview__box" x="126" y="46" width="22" height="22" rx="5" />
+      <rect class="game-type-preview__box" x="74" y="20" width="22" height="22" rx="5" />
+      <rect class="game-type-preview__box" x="74" y="72" width="22" height="22" rx="5" />
+      <rect class="game-type-preview__box" x="74" y="98" width="22" height="16" rx="5" />
+    </svg>
   </span>
 </template>
 
@@ -133,6 +144,7 @@ const kind = computed<ActivityType>(() => {
     case 'groupsort':
     case 'anagram':
     case 'flippairs':
+    case 'crossword':
       return props.type
     default:
       return assertNever(props.type)

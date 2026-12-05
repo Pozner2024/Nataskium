@@ -8,6 +8,10 @@ import {
   type PlayAnagramFinishResponse,
   type PlayCheckInput,
   type PlayCheckResponse,
+  type PlayCrosswordCheckInput,
+  type PlayCrosswordCheckResponse,
+  type PlayCrosswordFinishInput,
+  type PlayCrosswordFinishResponse,
   type PlayFillBlanksFinishInput,
   type PlayFillBlanksFinishResponse,
   type PlayFinishInput,
@@ -23,6 +27,8 @@ import {
   playAnagramCheckInputSchema,
   playAnagramFinishInputSchema,
   playCheckInputSchema,
+  playCrosswordCheckInputSchema,
+  playCrosswordFinishInputSchema,
   playFillBlanksFinishInputSchema,
   playFinishInputSchema,
   playGroupSortFinishInputSchema,
@@ -47,6 +53,8 @@ export type PlayRouterDeps = {
   finishGroupSort: (shareToken: string, input: PlayGroupSortFinishInput) => Promise<PlayGroupSortFinishResponse>
   checkAnagram: (shareToken: string, input: PlayAnagramCheckInput) => Promise<PlayAnagramCheckResponse>
   finishAnagram: (shareToken: string, input: PlayAnagramFinishInput) => Promise<PlayAnagramFinishResponse>
+  checkCrossword: (shareToken: string, input: PlayCrosswordCheckInput) => Promise<PlayCrosswordCheckResponse>
+  finishCrossword: (shareToken: string, input: PlayCrosswordFinishInput) => Promise<PlayCrosswordFinishResponse>
   clientIp: (c: Context) => string
   limiters: { get: RateLimiter; check: RateLimiter; finish: RateLimiter }
 }
@@ -105,6 +113,16 @@ export function makePlayRouter(deps: PlayRouterDeps) {
   router.post('/:shareToken/anagram/finish', deps.limiters.finish.middleware(byIp), async (c) => {
     const input = await readJsonBody(c, playAnagramFinishInputSchema)
     return c.json(await deps.finishAnagram(c.req.param('shareToken'), input))
+  })
+
+  router.post('/:shareToken/crossword/check', deps.limiters.check.middleware(byIp), async (c) => {
+    const input = await readJsonBody(c, playCrosswordCheckInputSchema)
+    return c.json(await deps.checkCrossword(c.req.param('shareToken'), input))
+  })
+
+  router.post('/:shareToken/crossword/finish', deps.limiters.finish.middleware(byIp), async (c) => {
+    const input = await readJsonBody(c, playCrosswordFinishInputSchema)
+    return c.json(await deps.finishCrossword(c.req.param('shareToken'), input))
   })
 
   return router

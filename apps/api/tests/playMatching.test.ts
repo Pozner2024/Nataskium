@@ -48,7 +48,7 @@ function setup(shuffle: PlayShuffle = reverse) {
   const matchings: PlayMatchingSource = {
     findByShareToken: vi.fn(async (token: string) => (token === MATCHING_TOKEN ? MATCHING : null)),
   }
-  return { quizzes, matchings, get: makeGetPlayActivity({ quizzes, matchings, trueFalses: NO_TRUE_FALSES, fillBlanks: NO_FILL_BLANKS, groupSort: { findByShareToken: async () => null }, anagram: { findByShareToken: async () => null }, flipPairs: { findByShareToken: async () => null }, imageUrl: () => null, shuffle }) }
+  return { quizzes, matchings, get: makeGetPlayActivity({ quizzes, matchings, trueFalses: NO_TRUE_FALSES, fillBlanks: NO_FILL_BLANKS, groupSort: { findByShareToken: async () => null }, anagram: { findByShareToken: async () => null }, flipPairs: { findByShareToken: async () => null }, crossword: { findByShareToken: async () => null }, imageUrl: () => null, shuffle }) }
 }
 
 async function rejection(promise: Promise<unknown>): Promise<unknown> {
@@ -106,7 +106,7 @@ describe('getPlayActivity', () => {
       const pairs = Array.from({ length: count }, (_, i) => ({ term: 'слово ' + i, definition: 'определение ' + i }))
       const matchings: PlayMatchingSource = { findByShareToken: vi.fn(async () => ({ ...MATCHING, pairs })) }
       const quizzes: PlayQuizSource = { findByShareToken: vi.fn(async () => null) }
-      const response = await makeGetPlayActivity({ quizzes, matchings, trueFalses: NO_TRUE_FALSES, fillBlanks: NO_FILL_BLANKS, groupSort: { findByShareToken: async () => null }, anagram: { findByShareToken: async () => null }, flipPairs: { findByShareToken: async () => null }, imageUrl: () => null, shuffle: reverse })(MATCHING_TOKEN)
+      const response = await makeGetPlayActivity({ quizzes, matchings, trueFalses: NO_TRUE_FALSES, fillBlanks: NO_FILL_BLANKS, groupSort: { findByShareToken: async () => null }, anagram: { findByShareToken: async () => null }, flipPairs: { findByShareToken: async () => null }, crossword: { findByShareToken: async () => null }, imageUrl: () => null, shuffle: reverse })(MATCHING_TOKEN)
 
       if (response.type !== 'matching') throw new Error('expected matching')
       expect(response.matching.definitions).toEqual(pairs.map((pair) => pair.definition))
@@ -123,7 +123,7 @@ describe('getPlayActivity', () => {
     }
     const matchings: PlayMatchingSource = { findByShareToken: vi.fn(async (token: string) => byToken[token] ?? null) }
     const quizzes: PlayQuizSource = { findByShareToken: vi.fn(async () => null) }
-    const get = makeGetPlayActivity({ quizzes, matchings, trueFalses: NO_TRUE_FALSES, fillBlanks: NO_FILL_BLANKS, groupSort: { findByShareToken: async () => null }, anagram: { findByShareToken: async () => null }, flipPairs: { findByShareToken: async () => null }, imageUrl: () => null, shuffle: reverse })
+    const get = makeGetPlayActivity({ quizzes, matchings, trueFalses: NO_TRUE_FALSES, fillBlanks: NO_FILL_BLANKS, groupSort: { findByShareToken: async () => null }, anagram: { findByShareToken: async () => null }, flipPairs: { findByShareToken: async () => null }, crossword: { findByShareToken: async () => null }, imageUrl: () => null, shuffle: reverse })
 
     const a = await get('a'.repeat(22))
     const b = await get('b'.repeat(22))
@@ -139,7 +139,7 @@ describe('getPlayActivity', () => {
     const timer = { mode: 'limit' as const, seconds: 600 }
     const matchings: PlayMatchingSource = { findByShareToken: vi.fn(async () => ({ ...MATCHING, timer })) }
     const quizzes: PlayQuizSource = { findByShareToken: vi.fn(async () => null) }
-    const response = await makeGetPlayActivity({ quizzes, matchings, trueFalses: NO_TRUE_FALSES, fillBlanks: NO_FILL_BLANKS, groupSort: { findByShareToken: async () => null }, anagram: { findByShareToken: async () => null }, flipPairs: { findByShareToken: async () => null }, imageUrl: () => null, shuffle: reverse })(MATCHING_TOKEN)
+    const response = await makeGetPlayActivity({ quizzes, matchings, trueFalses: NO_TRUE_FALSES, fillBlanks: NO_FILL_BLANKS, groupSort: { findByShareToken: async () => null }, anagram: { findByShareToken: async () => null }, flipPairs: { findByShareToken: async () => null }, crossword: { findByShareToken: async () => null }, imageUrl: () => null, shuffle: reverse })(MATCHING_TOKEN)
 
     if (response.type !== 'matching') throw new Error('expected matching')
     expect(response.matching.timer).toEqual({ mode: 'limit', seconds: 600 })
@@ -149,7 +149,7 @@ describe('getPlayActivity', () => {
     const leaky = { ...MATCHING, id: 'row-id', teacherId: 'teacher-secret', shareToken: MATCHING_TOKEN, isPublic: true }
     const matchings: PlayMatchingSource = { findByShareToken: vi.fn(async () => leaky as PlayableMatching) }
     const quizzes: PlayQuizSource = { findByShareToken: vi.fn(async () => null) }
-    const response = await makeGetPlayActivity({ quizzes, matchings, trueFalses: NO_TRUE_FALSES, fillBlanks: NO_FILL_BLANKS, groupSort: { findByShareToken: async () => null }, anagram: { findByShareToken: async () => null }, flipPairs: { findByShareToken: async () => null }, imageUrl: () => null, shuffle: reverse })(MATCHING_TOKEN)
+    const response = await makeGetPlayActivity({ quizzes, matchings, trueFalses: NO_TRUE_FALSES, fillBlanks: NO_FILL_BLANKS, groupSort: { findByShareToken: async () => null }, anagram: { findByShareToken: async () => null }, flipPairs: { findByShareToken: async () => null }, crossword: { findByShareToken: async () => null }, imageUrl: () => null, shuffle: reverse })(MATCHING_TOKEN)
 
     const body = JSON.stringify(response)
     for (const leak of ['row-id', 'teacher-secret', 'isPublic', 'shareToken', 'updatedAt']) expect(body).not.toContain(leak)

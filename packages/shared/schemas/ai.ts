@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import {
   ANAGRAM_ACTIVITY,
+  CROSSWORD_ACTIVITY,
   FILL_BLANKS_ACTIVITY,
   FLIP_PAIRS_ACTIVITY,
   GROUP_SORT_ACTIVITY,
@@ -11,6 +12,7 @@ import {
 } from './activity'
 import { MAX_ANAGRAM_ITEMS, MIN_ANAGRAM_ITEMS, anagramItemsSchema } from './anagram'
 import { localeSchema } from './auth'
+import { MAX_CROSSWORD_WORDS, MIN_CROSSWORD_WORDS, crosswordDraftItemsSchema } from './crossword'
 import { MAX_FILL_BLANKS, MIN_FILL_BLANKS, fillBlanksContentSchema } from './fillBlanks'
 import { MAX_FLIP_PAIRS, MIN_FLIP_PAIRS, flipPairsCardsSchema } from './flipPairs'
 import { MAX_GROUP_SORT_TOTAL_ITEMS, MIN_GROUP_SORT_TOTAL_ITEMS, groupSortGroupsSchema } from './groupSort'
@@ -42,6 +44,7 @@ export const AI_ITEM_COUNT_BOUNDS: Record<ActivityKind, { min: number; max: numb
   groupsort: { min: MIN_GROUP_SORT_TOTAL_ITEMS, max: AI_GROUP_SORT_MAX_ITEMS },
   anagram: { min: MIN_ANAGRAM_ITEMS, max: MAX_ANAGRAM_ITEMS },
   flippairs: { min: MIN_FLIP_PAIRS, max: MAX_FLIP_PAIRS },
+  crossword: { min: MIN_CROSSWORD_WORDS, max: MAX_CROSSWORD_WORDS },
 }
 
 const commonAiFields = {
@@ -90,6 +93,11 @@ export const aiGenerateInputSchema = z.discriminatedUnion('kind', [
     kind: z.literal(FLIP_PAIRS_ACTIVITY),
     ...commonAiFields,
     count: countField(FLIP_PAIRS_ACTIVITY),
+  }),
+  z.strictObject({
+    kind: z.literal(CROSSWORD_ACTIVITY),
+    ...commonAiFields,
+    count: countField(CROSSWORD_ACTIVITY),
   }),
 ])
 
@@ -152,6 +160,11 @@ export const aiGenerateResponseSchema = z.discriminatedUnion('kind', [
     kind: z.literal(FLIP_PAIRS_ACTIVITY),
     title: requiredText(QUIZ_TITLE_MAX_LENGTH),
     cards: flipPairsCardsSchema,
+  }),
+  z.object({
+    kind: z.literal(CROSSWORD_ACTIVITY),
+    title: requiredText(QUIZ_TITLE_MAX_LENGTH),
+    items: crosswordDraftItemsSchema,
   }),
 ])
 

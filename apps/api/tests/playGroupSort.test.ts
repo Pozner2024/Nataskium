@@ -67,6 +67,7 @@ describe('playGroupSort', () => {
       groupSort: sourceOf(),
       anagram: EMPTY,
       flipPairs: EMPTY,
+      crossword: EMPTY,
       imageUrl: () => null,
       shuffle,
     })

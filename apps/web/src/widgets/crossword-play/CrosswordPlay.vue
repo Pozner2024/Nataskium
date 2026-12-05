@@ -1,0 +1,80 @@
+<template>
+  <div class="crossword-play">
+    <p v-if="store.status === 'loading'" class="crossword-play__state" role="status">
+      {{ t('crosswordPlay.loading') }}
+    </p>
+    <p v-else-if="store.status === 'notFound'" class="crossword-play__state">
+      {{ t('crosswordPlay.notFound') }}
+    </p>
+    <div v-else-if="store.status === 'failed'" class="crossword-play__state">
+      <p>{{ t('crosswordPlay.loadFailed') }}</p>
+      <button class="crossword-play__retry" type="button" @click="store.load()">
+        {{ t('crosswordPlay.retry') }}
+      </button>
+    </div>
+    <CrosswordResult v-else-if="store.phase === 'result'" />
+    <CrosswordBoard v-else />
+  </div>
+</template>
+
+<script setup lang="ts">
+import { onBeforeUnmount, onMounted } from 'vue'
+import { useI18n, useSeoMeta } from '#imports'
+import type { PlayCrosswordResponse } from '@/entities/crossword'
+import { usePlayerPause } from '@/features/play-session'
+import type { PlaySource } from '@/shared'
+import CrosswordBoard from './components/CrosswordBoard.vue'
+import CrosswordResult from './components/CrosswordResult.vue'
+import { useCrosswordPlayStore } from './store'
+import { useCrosswordPlayTimer } from './useCrosswordPlayTimer'
+
+const props = defineProps<{
+  source: PlaySource
+  initial?: PlayCrosswordResponse
+}>()
+
+const { t } = useI18n()
+const store = useCrosswordPlayStore()
+
+useCrosswordPlayTimer()
+usePlayerPause(store.pauseClock, store.resumeClock)
+
+useSeoMeta({
+  title: () => (store.title ? `${store.title} — Nataskium` : 'Nataskium'),
+})
+
+onMounted(() => {
+  void store.load(props.source, props.initial)
+})
+
+onBeforeUnmount(() => {
+  store.dispose()
+})
+</script>
+
+<style scoped lang="scss">
+@use '@/assets/styles/mixins' as *;
+
+.crossword-play {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.crossword-play__state {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px 12px;
+  color: var(--g-text);
+  text-align: center;
+}
+
+.crossword-play__retry {
+  @include play-secondary;
+}
+</style>

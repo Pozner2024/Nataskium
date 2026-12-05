@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./crossword": "./crossword/index.ts",
     "./grading": "./grading/index.ts",
     "./library": "./library/index.ts",
     "./schemas": "./schemas/index.ts",

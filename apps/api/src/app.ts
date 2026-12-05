@@ -63,8 +63,10 @@ import {
   PLAY_ROUTES_BASE_PATH,
   makeCheckAnagram,
   makeCheckAnswer,
+  makeCheckCrossword,
   makeCheckTrueFalse,
   makeFinishAnagram,
+  makeFinishCrossword,
   makeFinishFillBlanks,
   makeFinishGroupSort,
   makeFinishMatching,
@@ -153,6 +155,15 @@ import {
   makeGetFlipPairs,
   makeUpdateFlipPairs,
 } from './features/flipPairs'
+import {
+  CROSSWORD_ROUTES_BASE_PATH,
+  makeCreateCrossword,
+  makeCrosswordRepository,
+  makeCrosswordRouter,
+  makeDeleteCrossword,
+  makeGetCrossword,
+  makeUpdateCrossword,
+} from './features/crossword'
 import type { Env } from './shared/config'
 import { AppError } from './shared/errors'
 import type { AiProvider, ImageStorage } from './shared/infrastructure'
@@ -497,6 +508,20 @@ export function createApp({ env, prisma, limits, passwordHasher, emailSender, go
     }),
   )
 
+  // Кроссворд: тот же кабинет, лимит 100 заданий и лимитеры общие с викторинами
+  const crossword = makeCrosswordRepository(prisma)
+  app.route(
+    CROSSWORD_ROUTES_BASE_PATH,
+    makeCrosswordRouter({
+      getCrossword: makeGetCrossword(crossword),
+      createCrossword: makeCreateCrossword({ crossword }),
+      updateCrossword: makeUpdateCrossword({ crossword }),
+      deleteCrossword: makeDeleteCrossword({ crossword }),
+      requireAuth: makeRequireAuth(tokens.verifyAccessToken),
+      limiters: teacherActivityLimiters,
+    }),
+  )
+
   // Картинки викторин: загрузка учителем
   const uploadLimiter = (limit: { max: number; windowMs: number }) =>
     createRateLimiter({ ...limit, maxTrackedKeys: IMAGE_UPLOAD_LIMITS.maxTrackedKeys })
@@ -530,7 +555,7 @@ export function createApp({ env, prisma, limits, passwordHasher, emailSender, go
     finish: playLimiter(PLAY_LIMITS.finish),
   }
   const play = {
-    getPlayActivity: makeGetPlayActivity({ quizzes, matchings, trueFalses: trueFalse, fillBlanks, groupSort, anagram, flipPairs, imageUrl, shuffle: secureShuffle }),
+    getPlayActivity: makeGetPlayActivity({ quizzes, matchings, trueFalses: trueFalse, fillBlanks, groupSort, anagram, flipPairs, crossword, imageUrl, shuffle: secureShuffle }),
     checkAnswer: makeCheckAnswer({ quizzes }),
     finishQuiz: makeFinishQuiz({ quizzes }),
     finishMatching: makeFinishMatching({ matchings }),
@@ -540,6 +565,8 @@ export function createApp({ env, prisma, limits, passwordHasher, emailSender, go
     finishGroupSort: makeFinishGroupSort({ groupSort }),
     checkAnagram: makeCheckAnagram({ anagram }),
     finishAnagram: makeFinishAnagram({ anagram }),
+    checkCrossword: makeCheckCrossword({ crossword }),
+    finishCrossword: makeFinishCrossword({ crossword }),
   }
   app.route(
     PLAY_ROUTES_BASE_PATH,
@@ -587,6 +614,7 @@ export function createApp({ env, prisma, limits, passwordHasher, emailSender, go
         createGroupSort: makeCreateGroupSort({ groupSort }),
         createAnagram: makeCreateAnagram({ anagram }),
         createFlipPairs: makeCreateFlipPairs(flipPairsWriteDeps),
+        createCrossword: makeCreateCrossword({ crossword }),
       }),
       requireAuth: makeRequireAuth(tokens.verifyAccessToken),
       clientIp: makeClientIpResolver(env.TRUSTED_PROXY_IPS),

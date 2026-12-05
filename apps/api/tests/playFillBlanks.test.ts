@@ -68,6 +68,7 @@ describe('GET: toPlayFillBlanksResponse & makeGetPlayActivity', () => {
       groupSort: { findByShareToken: async () => null },
       anagram: { findByShareToken: async () => null },
       flipPairs: { findByShareToken: async () => null },
+      crossword: { findByShareToken: async () => null },
       imageUrl: () => null,
       shuffle,
     })
@@ -95,6 +96,7 @@ describe('GET: toPlayFillBlanksResponse & makeGetPlayActivity', () => {
       groupSort: { findByShareToken: async () => null },
       anagram: { findByShareToken: async () => null },
       flipPairs: { findByShareToken: async () => null },
+      crossword: { findByShareToken: async () => null },
       imageUrl: () => null,
       shuffle: reverse,
     })

@@ -15,6 +15,7 @@ export const GAME_TYPE_SLUGS: Record<ActivityKind, string> = {
   groupsort: 'group-sort',
   anagram: 'anagram',
   flippairs: 'flip-pairs',
+  crossword: 'crossword',
 }
 
 export function gameTypePath(kind: ActivityKind): string {

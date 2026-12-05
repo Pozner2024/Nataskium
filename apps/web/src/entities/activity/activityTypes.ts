@@ -18,6 +18,8 @@ export const ACTIVITY_TYPES: Record<ActivityType, { icon: string; color: Activit
   anagram: { icon: 'M3 5h5v6H3zM9.5 13h5v6h-5zM16 5h5v6h-5zM8 8h8M6 16h3.5', color: 'green' },
   // Сетка 2×2 карточек, две открыты
   flippairs: { icon: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', color: 'orange' },
+  // Пересекающиеся клетки кроссворда
+  crossword: { icon: 'M3 10h18v4H3zM10 3h4v18h-4z', color: 'blue' },
 }
 
 export const ACTIVITY_COUNT_KEYS: Record<ActivityType, { teacher: string; library: string }> = {
@@ -28,6 +30,7 @@ export const ACTIVITY_COUNT_KEYS: Record<ActivityType, { teacher: string; librar
   groupsort: { teacher: 'teacher.activities.cards', library: 'library.cards' },
   anagram: { teacher: 'teacher.activities.words', library: 'library.words' },
   flippairs: { teacher: 'teacher.activities.pairs', library: 'teacher.activities.pairs' },
+  crossword: { teacher: 'teacher.activities.words', library: 'library.words' },
 }
 
 export const ACTIVITY_TYPE_ORDER: ActivityType[] = [...ACTIVITY_KINDS]

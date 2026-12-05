@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import {
+  CROSSWORD_ACTIVITY,
   DEFAULT_INTRO_THEME_KEY,
   FILL_BLANKS_ACTIVITY,
   GROUP_SORT_ACTIVITY,
@@ -101,10 +102,14 @@ export function makeLibraryRepository(prisma: PrismaClient): LibraryRepository {
               AND jsonb_typeof(q.questions) = 'object'
               AND jsonb_typeof(q.questions->'blanks') = 'array'
               THEN jsonb_array_length(q.questions->'blanks')
+            WHEN q.type = ${CROSSWORD_ACTIVITY}
+              AND jsonb_typeof(q.questions) = 'object'
+              AND jsonb_typeof(q.questions->'words') = 'array'
+              THEN jsonb_array_length(q.questions->'words')
             WHEN q.type = ${GROUP_SORT_ACTIVITY}
               AND jsonb_typeof(q.questions) = 'array'
               THEN jsonb_array_length(jsonb_path_query_array(q.questions, '$[*].items[*]'))
-            WHEN q.type <> ${FILL_BLANKS_ACTIVITY}
+            WHEN q.type NOT IN (${FILL_BLANKS_ACTIVITY}, ${CROSSWORD_ACTIVITY})
               AND jsonb_typeof(q.questions) = 'array'
               THEN jsonb_array_length(q.questions)
           END AS "questionCount",
@@ -114,10 +119,14 @@ export function makeLibraryRepository(prisma: PrismaClient): LibraryRepository {
               AND jsonb_typeof(q.questions) = 'object'
               AND jsonb_typeof(q.questions->'segments') = 'array'
               THEN jsonb_path_query_array(q.questions->'segments', ${segmentsPath}::jsonpath)
+            WHEN q.type = ${CROSSWORD_ACTIVITY}
+              AND jsonb_typeof(q.questions) = 'object'
+              AND jsonb_typeof(q.questions->'words') = 'array'
+              THEN jsonb_path_query_array(q.questions->'words', '$[0]'::jsonpath)
             WHEN q.type = ${GROUP_SORT_ACTIVITY}
               AND jsonb_typeof(q.questions) = 'array'
               THEN jsonb_path_query_array(q.questions, ${groupsPath}::jsonpath)
-            WHEN q.type <> ${FILL_BLANKS_ACTIVITY}
+            WHEN q.type NOT IN (${FILL_BLANKS_ACTIVITY}, ${CROSSWORD_ACTIVITY})
               AND jsonb_typeof(q.questions) = 'array'
               THEN jsonb_path_query_array(q.questions, ${headPath}::jsonpath)
           END AS head

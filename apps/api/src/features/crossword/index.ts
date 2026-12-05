@@ -1,0 +1,8 @@
+export { makeCreateCrossword } from './application/createCrossword'
+export type { CreateCrosswordOptions } from './application/createCrossword'
+export { makeDeleteCrossword } from './application/deleteCrossword'
+export { makeGetCrossword } from './application/getCrossword'
+export { makeUpdateCrossword } from './application/updateCrossword'
+export { makeCrosswordRepository } from './infrastructure/crosswordRepository'
+export { CROSSWORD_ROUTES_BASE_PATH, makeCrosswordRouter } from './presentation/crosswordRoutes'
+export type { CrosswordRepository, StoredCrossword } from './types'

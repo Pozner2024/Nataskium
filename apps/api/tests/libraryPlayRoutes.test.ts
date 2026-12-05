@@ -48,6 +48,8 @@ function setup(overrides: Partial<LibraryPlayRouterDeps> = {}) {
     finishGroupSort: vi.fn(async () => ({ result: RESULT })),
     checkAnagram: vi.fn(async () => ({ correct: true, rightWord: 'Париж' })),
     finishAnagram: vi.fn(async () => ({ result: RESULT })),
+    checkCrossword: vi.fn(async () => ({ correct: true })),
+    finishCrossword: vi.fn(async () => ({ result: RESULT })),
   }
   const deps: LibraryPlayRouterDeps = {
     ...fakes,

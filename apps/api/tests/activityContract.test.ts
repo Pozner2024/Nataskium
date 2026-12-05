@@ -29,6 +29,7 @@ const TOKENS: Record<ActivityKind, string> = {
   groupsort: 'g'.repeat(22),
   anagram: 'a'.repeat(22),
   flippairs: 'p'.repeat(22),
+  crossword: 'c'.repeat(22),
 }
 
 const HEADS: Record<ActivityKind, unknown[]> = {
@@ -39,6 +40,7 @@ const HEADS: Record<ActivityKind, unknown[]> = {
   groupsort: [{ name: 'Фрукты', items: ['Яблоко', 'Груша'] }, { name: 'Овощи', items: ['Морковь', 'Огурец'] }],
   anagram: [{ word: 'Париж', hint: 'Столица Франции' }, { word: 'Сена', hint: 'Река в Париже' }],
   flippairs: [{ text: 'Кот', imageId: null }, { text: 'Пёс', imageId: null }],
+  crossword: [{ word: 'Кот', clue: 'Домашний питомец', row: 0, col: 0, direction: 'across' }],
 }
 
 const COPY_QUESTIONS: Record<ActivityKind, unknown> = {
@@ -49,11 +51,20 @@ const COPY_QUESTIONS: Record<ActivityKind, unknown> = {
   groupsort: HEADS.groupsort,
   anagram: HEADS.anagram,
   flippairs: HEADS.flippairs,
+  crossword: {
+    width: 3,
+    height: 3,
+    words: [
+      { word: 'Кот', clue: 'Питомец', row: 0, col: 0, direction: 'across' },
+      { word: 'Ток', clue: 'Электричество', row: 0, col: 2, direction: 'down' },
+      { word: 'Сок', clue: 'Напиток', row: 2, col: 0, direction: 'across' },
+    ],
+  },
 }
 
 describe('контракт типов заданий (ADR-0017)', () => {
   it.each(ACTIVITY_KINDS)('toActivityThumbnail и libraryThumbnailSchema поддерживают тип %s без утечки ответов', (kind) => {
-    const thumb = toActivityThumbnail({ type: kind, head: HEADS[kind], questionCount: 2 }, () => null)
+    const thumb = toActivityThumbnail({ type: kind, head: HEADS[kind], questionCount: kind === 'crossword' ? 3 : 2 }, () => null)
     expect(thumb).not.toBeNull()
     expect(thumb?.type).toBe(kind)
     expect(libraryThumbnailSchema.safeParse(thumb).success).toBe(true)
@@ -88,6 +99,7 @@ describe('контракт типов заданий (ADR-0017)', () => {
       createGroupSort: vi.fn(async () => ({ id: 'id-groupsort' })),
       createAnagram: vi.fn(async () => ({ id: 'id-anagram' })),
       createFlipPairs: vi.fn(async () => ({ id: 'id-flippairs' })),
+      createCrossword: vi.fn(async () => ({ id: 'id-crossword' })),
     })
 
     const res = await take('teacher-1', 1)
@@ -203,6 +215,22 @@ describe('контракт типов заданий (ADR-0017)', () => {
       ),
     }
 
+    const crossword = {
+      findByShareToken: vi.fn(async (t: string) =>
+        t === TOKENS.crossword
+          ? {
+              title: 'CW',
+              showAnswers: true,
+              gradingScale: null,
+              timer: { mode: 'none' as const },
+              introTheme: 'nataskium-night' as const,
+              updatedAt: UPDATED_AT,
+              content: COPY_QUESTIONS.crossword as never,
+            }
+          : null,
+      ),
+    }
+
     const get = makeGetPlayActivity({
       quizzes,
       matchings,
@@ -211,6 +239,7 @@ describe('контракт типов заданий (ADR-0017)', () => {
       groupSort,
       anagram,
       flipPairs,
+      crossword,
       imageUrl: () => null,
       shuffle: (items) => [...items],
     })

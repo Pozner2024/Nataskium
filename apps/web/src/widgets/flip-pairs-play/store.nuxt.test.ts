@@ -34,7 +34,7 @@ describe('useFlipPairsPlayStore', () => {
   it('загружает колоду, обрабатывает 404 и неверный тип', async () => {
     const store = useFlipPairsPlayStore()
 
-    vi.spyOn(playApi, 'get').mockRejectedValueOnce(new ApiError(404, 'Not found'))
+    vi.spyOn(playApi, 'get').mockRejectedValueOnce(new ApiError(404))
     await store.load({ kind: 'share', token: 'abcdefghijklmnopqrstuv' })
     expect(store.status).toBe('notFound')
 

@@ -220,12 +220,8 @@ describe('PlayPanel: редактирование и копирование из
           shareToken: TOKEN,
           questionCount: 4,
           gradingScale: null,
-          group: 'english',
-          timer: { mode: 'none' },
           introTheme: 'nataskium-night',
-          thumbnail: { type: 'flippairs', cards: [] },
-          createdAt: '2026-12-04T00:00:00.000Z',
-          updatedAt: '2026-12-04T00:00:00.000Z',
+          thumbnail: { type: 'flippairs', cards: [], pairCount: 4 },
         },
       ],
     })
@@ -239,7 +235,7 @@ describe('PlayPanel: редактирование и копирование из
 
   it('авторизованный учитель в библиотеке: «Скопировать и редактировать» обрабатывает 409 и 401', async () => {
     useAuthStore().setSession({ accessToken: 'access-1', teacher: TEACHER })
-    const takeSpy = vi.spyOn(libraryApi, 'take').mockRejectedValueOnce(new ApiError(409, 'Limit reached'))
+    const takeSpy = vi.spyOn(libraryApi, 'take').mockRejectedValueOnce(new ApiError(409))
     const wrapper = await mountLibraryPanel('/library/quiz/12-столицы')
 
     const copyButton = wrapper.findAll('.play-panel__actions button')[0]!
@@ -250,7 +246,7 @@ describe('PlayPanel: редактирование и копирование из
     expect(takeSpy).toHaveBeenCalledWith(12, 'access-1')
     expect(wrapper.get('.play-panel__status').text()).toContain('100')
 
-    takeSpy.mockRejectedValueOnce(new ApiError(401, 'Unauthorized'))
+    takeSpy.mockRejectedValueOnce(new ApiError(401))
     vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response(null, { status: 401 }))
     await copyButton.trigger('click')
     await flushPromises()

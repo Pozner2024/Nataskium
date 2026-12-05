@@ -6,11 +6,12 @@
 
 <script setup lang="ts">
 import { newActivityPath } from '@nataskium/shared/routes'
-import { ANAGRAM_ACTIVITY, FILL_BLANKS_ACTIVITY, FLIP_PAIRS_ACTIVITY, GROUP_SORT_ACTIVITY, MATCHING_ACTIVITY, QUIZ_ACTIVITY, TRUE_FALSE_ACTIVITY } from '@nataskium/shared/schemas'
+import { ANAGRAM_ACTIVITY, CROSSWORD_ACTIVITY, FILL_BLANKS_ACTIVITY, FLIP_PAIRS_ACTIVITY, GROUP_SORT_ACTIVITY, MATCHING_ACTIVITY, QUIZ_ACTIVITY, TRUE_FALSE_ACTIVITY } from '@nataskium/shared/schemas'
 import { navigateTo, useI18n, useLocalePath, useSeoMeta } from '#imports'
 import { AiActivityForm, CreateModeSwitch, type AiFormGeneratedPayload } from '@/features/ai-activity-form'
 import { authorizedRequest } from '@/features/auth'
 import { useAnagramEditorStore } from '@/widgets/anagram-editor'
+import { useCrosswordEditorStore } from '@/widgets/crossword-editor'
 import { useFillBlanksEditorStore } from '@/widgets/fill-blanks-editor'
 import { useFlipPairsEditorStore } from '@/widgets/flip-pairs-editor'
 import { useGroupSortEditorStore } from '@/widgets/group-sort-editor'
@@ -27,6 +28,7 @@ const fillBlanksEditorStore = useFillBlanksEditorStore()
 const groupSortEditorStore = useGroupSortEditorStore()
 const anagramEditorStore = useAnagramEditorStore()
 const flipPairsEditorStore = useFlipPairsEditorStore()
+const crosswordEditorStore = useCrosswordEditorStore()
 
 useSeoMeta({ title: () => t('aiForm.pageTitle'), robots: 'noindex, nofollow' })
 
@@ -68,6 +70,15 @@ async function onGenerated({ result, settings }: AiFormGeneratedPayload): Promis
       introTheme: settings.introTheme,
       cards: result.cards,
     })
+  } else if (result.kind === CROSSWORD_ACTIVITY) {
+    crosswordEditorStore.applyGeneratedDraft({
+      title: result.title,
+      items: result.items,
+    })
+    crosswordEditorStore.activity.showAnswers = settings.showAnswers
+    crosswordEditorStore.activity.gradingScale = settings.gradingScale
+    crosswordEditorStore.activity.timer = settings.timer
+    crosswordEditorStore.activity.introTheme = settings.introTheme
   }
 
   await navigateTo(localePath(newActivityPath(result.kind)))

@@ -86,6 +86,23 @@
           />
         </span>
       </template>
+
+      <template v-else-if="thumbnail.type === 'crossword'">
+        <span class="activity-thumbnail__crossword">
+          <span class="activity-thumbnail__crossword-grid">
+            <i class="activity-thumbnail__cw-cell" />
+            <i class="activity-thumbnail__cw-cell activity-thumbnail__cw-cell--on" />
+            <i class="activity-thumbnail__cw-cell" />
+            <i class="activity-thumbnail__cw-cell activity-thumbnail__cw-cell--on" />
+            <i class="activity-thumbnail__cw-cell activity-thumbnail__cw-cell--accent" />
+            <i class="activity-thumbnail__cw-cell activity-thumbnail__cw-cell--on" />
+            <i class="activity-thumbnail__cw-cell" />
+            <i class="activity-thumbnail__cw-cell activity-thumbnail__cw-cell--on" />
+            <i class="activity-thumbnail__cw-cell" />
+          </span>
+          <span class="activity-thumbnail__crossword-clue">{{ thumbnail.clue }}</span>
+        </span>
+      </template>
     </span>
   </span>
 </template>
@@ -125,6 +142,7 @@ const kind = computed(() => {
     case 'groupsort':
     case 'anagram':
     case 'flippairs':
+    case 'crossword':
       return props.thumbnail.type
     default:
       return assertNever(props.thumbnail)
@@ -354,5 +372,50 @@ $radius: 2cqw;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;
+}
+
+.activity-thumbnail__crossword {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5cqw;
+  width: 100%;
+  height: 100%;
+}
+
+.activity-thumbnail__crossword-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 10cqw);
+  gap: 1.8cqw;
+}
+
+.activity-thumbnail__cw-cell {
+  display: block;
+  width: 10cqw;
+  height: 10cqw;
+  border-radius: 1.5cqw;
+
+  &--on {
+    border: 1px solid rgb(var(--rgb-blue) / 0.45);
+    background: var(--color-white);
+  }
+
+  &--accent {
+    border: 1px solid var(--color-blue);
+    background: rgb(var(--rgb-blue) / 0.18);
+  }
+}
+
+.activity-thumbnail__crossword-clue {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font-size: $option-size;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
 }
 </style>

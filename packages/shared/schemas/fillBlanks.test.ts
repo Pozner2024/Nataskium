@@ -49,7 +49,7 @@ describe('fillBlankKey', () => {
 describe('fillBlanksInputSchema & fillBlanksContentSchema', () => {
   it('тип задания добавлен в ACTIVITY_KINDS', () => {
     expect(FILL_BLANKS_ACTIVITY).toBe('fillblanks')
-    expect(ACTIVITY_KINDS).toEqual(['quiz', 'matching', 'truefalse', 'fillblanks', 'groupsort', 'anagram', 'flippairs'])
+    expect(ACTIVITY_KINDS).toEqual(['quiz', 'matching', 'truefalse', 'fillblanks', 'groupsort', 'anagram', 'flippairs', 'crossword'])
   })
 
   it('принимает 2 и 20 пропусков, отклоняет 1 и 21', () => {
@@ -228,6 +228,21 @@ describe('response и play схемы fillblanks', () => {
           { pairId: 1, text: 'B', imageUrl: null },
         ],
       },
+      {
+        type: 'crossword',
+        title: 'T',
+        showAnswers: true,
+        version: 'v1',
+        timer: { mode: 'none' },
+        introTheme: 'nataskium-night',
+        width: 3,
+        height: 3,
+        words: [
+          { number: 1, direction: 'across', row: 0, col: 0, length: 3, clue: 'c1' },
+          { number: 2, direction: 'down', row: 0, col: 2, length: 3, clue: 'c2' },
+          { number: 3, direction: 'across', row: 2, col: 0, length: 3, clue: 'c3' },
+        ],
+      },
     ]
     expect(samples.map((s) => playActivityResponseSchema.parse(s).type)).toEqual([...ACTIVITY_KINDS])
 
@@ -239,6 +254,7 @@ describe('response и play схемы fillblanks', () => {
       { type: 'groupsort', groups: ['g1', 'g2'], itemCount: 4 },
       { type: 'anagram', letters: ['А', 'Б'], hint: 'h' },
       { type: 'flippairs', cards: [{ text: 'A', imageUrl: null }], pairCount: 2 },
+      { type: 'crossword', clue: 'c1', wordCount: 3 },
     ]
     expect(thumbSamples.map((s) => libraryThumbnailSchema.parse(s).type)).toEqual([...ACTIVITY_KINDS])
   })

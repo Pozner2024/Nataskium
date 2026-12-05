@@ -62,6 +62,7 @@ describe('playAnagram', () => {
       groupSort: EMPTY,
       anagram: sourceOf(),
       flipPairs: EMPTY,
+      crossword: EMPTY,
       imageUrl: () => null,
       shuffle: identity,
     })

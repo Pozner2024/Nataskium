@@ -1,0 +1,36 @@
+import { randomBytes } from 'node:crypto'
+import { type CrosswordInput, MAX_ACTIVITIES_PER_TEACHER } from '@nataskium/shared/schemas'
+import { UnauthorizedError } from '../../../shared/errors'
+import type { CrosswordRepository, StoredCrossword } from '../types'
+import { crosswordLimitReached, unknownGroup } from './crosswordErrors'
+
+const SHARE_TOKEN_BYTES = 16
+const MAX_TOKEN_ATTEMPTS = 5
+
+const generateShareToken = (): string => randomBytes(SHARE_TOKEN_BYTES).toString('base64url')
+
+export type CreateCrosswordOptions = { isPublic?: boolean }
+
+export function makeCreateCrossword(deps: { crossword: CrosswordRepository }) {
+  return async function createCrossword(
+    teacherId: string,
+    input: CrosswordInput,
+    options?: CreateCrosswordOptions,
+  ): Promise<StoredCrossword> {
+    if ((await deps.crossword.countByTeacher(teacherId)) >= MAX_ACTIVITIES_PER_TEACHER) {
+      throw crosswordLimitReached()
+    }
+    if (!(await deps.crossword.groupExists(input.group))) {
+      throw unknownGroup()
+    }
+    for (let attempt = 0; attempt < MAX_TOKEN_ATTEMPTS; attempt++) {
+      const created = await deps.crossword.create(teacherId, input, generateShareToken(), options?.isPublic)
+      if (created === 'referenceMissing') {
+        if (!(await deps.crossword.groupExists(input.group))) throw unknownGroup()
+        throw new UnauthorizedError()
+      }
+      if (created !== null) return created
+    }
+    throw new Error('Could not generate a unique share token')
+  }
+}
