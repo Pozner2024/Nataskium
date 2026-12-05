@@ -12,11 +12,13 @@ import {
   MATCHING_ACTIVITY,
   MAX_QUIZZES_PER_TEACHER,
   QUIZ_ACTIVITY,
+  RANK_ORDER_ACTIVITY,
   TRUE_FALSE_ACTIVITY,
   WORD_SEARCH_ACTIVITY,
   type LibraryTakeResponse,
   type MatchingInput,
   type QuizInput,
+  type RankOrderInput,
   type TrueFalseInput,
   anagramInputSchema,
   crosswordInputSchema,
@@ -26,6 +28,8 @@ import {
   groupSortInputSchema,
   matchingInputSchema,
   quizInputSchema,
+  rankOrderContentSchema,
+  rankOrderInputSchema,
   timerFromColumns,
   trueFalseInputSchema,
   wordSearchInputSchema,
@@ -40,6 +44,7 @@ import type {
   LibraryCreateFlipPairsCopy,
   LibraryCreateGroupSortCopy,
   LibraryCreateMatchingCopy,
+  LibraryCreateRankOrderCopy,
   LibraryCreateTrueFalseCopy,
   LibraryCreateWordSearchCopy,
   LibraryImageCopier,
@@ -65,6 +70,7 @@ export type TakeLibraryQuizDeps = {
   createFlipPairs: LibraryCreateFlipPairsCopy
   createCrossword: LibraryCreateCrosswordCopy
   createWordSearch: LibraryCreateWordSearchCopy
+  createRankOrder: LibraryCreateRankOrderCopy
   generateId?: () => string
 }
 
@@ -182,6 +188,36 @@ function remapFlipPairsImages(input: FlipPairsInput, newId: () => string): { inp
     return { ...card, imageId: to }
   })
   return { input: { ...input, cards }, pairs }
+}
+
+function parseRankOrderCopySource(number: number, row: LibraryQuizCopyRow): RankOrderInput {
+  const content = rankOrderContentSchema.safeParse(row.questions)
+  if (!content.success) throw new Error(`Library rank order #${number} does not match the rank order content schema`)
+  const parsed = rankOrderInputSchema.safeParse({
+    title: row.title,
+    showAnswers: row.showAnswers,
+    gradingScale: row.gradingScale,
+    group: row.groupSlug,
+    timer: timerFromColumns(row.timerMode, row.timeLimitSeconds),
+    introTheme: row.introTheme,
+    prompt: content.data.prompt,
+    startLabel: content.data.startLabel,
+    endLabel: content.data.endLabel,
+    items: content.data.items,
+  })
+  if (!parsed.success) throw new Error(`Library rank order #${number} does not match the rank order schema`)
+  return parsed.data
+}
+
+function remapRankOrderImages(input: RankOrderInput, newId: () => string): { input: RankOrderInput; pairs: ImagePair[] } {
+  const pairs: ImagePair[] = []
+  const items = input.items.map((item) => {
+    if (item.imageId === null) return item
+    const to = newId()
+    pairs.push({ from: item.imageId, to })
+    return { ...item, imageId: to }
+  })
+  return { input: { ...input, items }, pairs }
 }
 
 // Каждой картинке — новый id: общие id нарушили бы «одна картинка — одно место», а удаление аккаунта автора
@@ -374,6 +410,29 @@ export function makeTakeLibraryQuiz(deps: TakeLibraryQuizDeps) {
     return { quizId: created.id, type: WORD_SEARCH_ACTIVITY }
   }
 
+  async function takeRankOrder(teacherId: string, number: number, row: LibraryQuizCopyRow): Promise<LibraryTakeResponse> {
+    const source = parseRankOrderCopySource(number, row)
+    if ((await deps.countQuizzes(teacherId)) >= MAX_QUIZZES_PER_TEACHER) throw quizLimitReached()
+
+    const { input, pairs } = remapRankOrderImages(source, generateId)
+    const { imageCopier } = deps
+    if (pairs.length > 0 && imageCopier === null) throw imageStorageUnavailable()
+    if (imageCopier === null || pairs.length === 0) {
+      const created = await deps.createRankOrder(teacherId, input, { isPublic: false })
+      return { quizId: created.id, type: RANK_ORDER_ACTIVITY }
+    }
+
+    const newIds = pairs.map((pair) => pair.to)
+    try {
+      await copyImages(imageCopier, teacherId, pairs)
+      const created = await deps.createRankOrder(teacherId, input, { isPublic: false })
+      return { quizId: created.id, type: RANK_ORDER_ACTIVITY }
+    } catch (error) {
+      await discardCopies(imageCopier, newIds)
+      throw error
+    }
+  }
+
   return async function takeLibraryQuiz(teacherId: string, number: number): Promise<LibraryTakeResponse> {
     const row = await deps.library.findForCopy(number)
     if (row === null) throw libraryNotFound()
@@ -394,6 +453,8 @@ export function makeTakeLibraryQuiz(deps: TakeLibraryQuizDeps) {
         return takeCrossword(teacherId, number, row)
       case WORD_SEARCH_ACTIVITY:
         return takeWordSearch(teacherId, number, row)
+      case RANK_ORDER_ACTIVITY:
+        return takeRankOrder(teacherId, number, row)
       case QUIZ_ACTIVITY:
         return takeQuiz(teacherId, number, row)
       default:

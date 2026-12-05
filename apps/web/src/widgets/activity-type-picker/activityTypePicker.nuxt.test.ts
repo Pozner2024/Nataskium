@@ -3,11 +3,22 @@ import { describe, expect, it } from 'vitest'
 import ActivityTypePicker from './ActivityTypePicker.vue'
 
 describe('ActivityTypePicker', () => {
-  it('показывает четыре типа по порядку', async () => {
+  it('показывает все типы по порядку', async () => {
     const wrapper = await mountSuspended(ActivityTypePicker)
 
     const names = wrapper.findAll('.game-type-card__name').map((item) => item.text())
-    expect(names).toEqual(['Викторина', 'Сопоставление', 'Да/нет', 'Заполнение пропусков'])
+    expect(names).toEqual([
+      'Викторина',
+      'Сопоставление',
+      'Да/нет',
+      'Заполнение пропусков',
+      'Сортировка по группам',
+      'Анаграмма',
+      'Открой пары',
+      'Кроссворд',
+      'Поиск слов',
+      'Расставь по порядку',
+    ])
   })
 
   it('клик по карточке отдаёт тип', async () => {

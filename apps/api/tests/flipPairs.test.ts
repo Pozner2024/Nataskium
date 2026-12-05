@@ -135,6 +135,7 @@ describe('getPlayActivity для flippairs', () => {
       flipPairs: makeDeps().flipPairs,
       crossword: { findByShareToken: vi.fn().mockResolvedValue(null) } as never,
       wordSearch: { findByShareToken: vi.fn().mockResolvedValue(null) } as never,
+      rankOrder: { findByShareToken: vi.fn().mockResolvedValue(null) } as never,
       imageUrl: (id) => `https://cdn.example.com/${id}.webp`,
       shuffle: (items) => [...items],
     })
@@ -194,6 +195,7 @@ describe('takeLibraryQuiz для flippairs', () => {
       createFlipPairs: vi.fn() as never,
       createCrossword: vi.fn() as never,
       createWordSearch: vi.fn() as never,
+      createRankOrder: vi.fn() as never,
     })
 
     await expect(take(TEACHER_ID, 42)).rejects.toBeInstanceOf(AppError)

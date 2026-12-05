@@ -70,6 +70,7 @@ describe('GET: toPlayFillBlanksResponse & makeGetPlayActivity', () => {
       flipPairs: { findByShareToken: async () => null },
       crossword: { findByShareToken: async () => null },
       wordSearch: { findByShareToken: async () => null },
+      rankOrder: { findByShareToken: async () => null },
       imageUrl: () => null,
       shuffle,
     })
@@ -99,6 +100,7 @@ describe('GET: toPlayFillBlanksResponse & makeGetPlayActivity', () => {
       flipPairs: { findByShareToken: async () => null },
       crossword: { findByShareToken: async () => null },
       wordSearch: { findByShareToken: async () => null },
+      rankOrder: { findByShareToken: async () => null },
       imageUrl: () => null,
       shuffle: reverse,
     })

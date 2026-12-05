@@ -188,7 +188,7 @@ const HINT_KEYS: Partial<Record<ActivityKind, { showAnswers: string; grading: st
 const hintKeys = computed(
   () => HINT_KEYS[props.kind] ?? { showAnswers: 'teacher.quizEditor.settings.showAnswersHint', grading: 'teacher.quizEditor.settings.gradingHint' },
 )
-const hasGradingAndAnswers = computed(() => props.kind !== 'flippairs')
+const hasGradingAndAnswers = computed(() => props.kind !== 'flippairs' && props.kind !== 'rankorder')
 const thresholds = computed(() => (props.settings.gradingScale ? GRADING_SCALES[props.settings.gradingScale] : []))
 // Включить оценку без шкалы нельзя: переключатель только открывает выбор, в задании шкала появляется с выбором
 const isGradingOpen = ref(props.settings.gradingScale !== null)

@@ -12,8 +12,10 @@ import {
   type PlayFlipPairsResponse,
   type PlayGroupSortResponse,
   type PlayMatchingResponse,
+  type PlayRankOrderResponse,
   type PlayTrueFalseResponse,
   type PlayWordSearchResponse,
+  RANK_ORDER_ACTIVITY,
   WORD_SEARCH_ACTIVITY,
 } from '@nataskium/shared/schemas'
 import type {
@@ -25,6 +27,7 @@ import type {
   PlayImageUrl,
   PlayMatchingSource,
   PlayQuizSource,
+  PlayRankOrderSource,
   PlayShuffle,
   PlayTrueFalseSource,
   PlayWordSearchSource,
@@ -34,6 +37,7 @@ import type {
   PlayableFlipPairs,
   PlayableGroupSort,
   PlayableMatching,
+  PlayableRankOrder,
   PlayableTrueFalse,
   PlayableWordSearch,
 } from '../types'
@@ -181,6 +185,42 @@ export function toPlayWordSearchResponse(wordSearch: PlayableWordSearch): PlayWo
   }
 }
 
+const RANK_ORDER_SHUFFLE_ATTEMPTS = 5
+
+// Карточки перемешиваются сервером и гарантированно не совпадают с правильным порядком
+export function toPlayRankOrderResponse(
+  rankOrder: PlayableRankOrder,
+  imageUrl: PlayImageUrl,
+  shuffle: PlayShuffle,
+): PlayRankOrderResponse {
+  const original = rankOrder.items.map((item) => ({
+    text: item.text,
+    imageUrl: item.imageId === null ? null : imageUrl(item.imageId),
+  }))
+
+  let shuffled = shuffle(original)
+  for (let attempt = 1; attempt < RANK_ORDER_SHUFFLE_ATTEMPTS; attempt++) {
+    if (shuffled.some((item, index) => item.text !== original[index]?.text)) break
+    shuffled = shuffle(original)
+  }
+  if (shuffled.length >= 2 && shuffled.every((item, index) => item.text === original[index]?.text)) {
+    const first = shuffled[0]!
+    shuffled = [shuffled[1]!, first, ...shuffled.slice(2)]
+  }
+
+  return {
+    type: RANK_ORDER_ACTIVITY,
+    title: rankOrder.title,
+    version: quizVersion(rankOrder),
+    timer: rankOrder.timer,
+    introTheme: rankOrder.introTheme,
+    prompt: rankOrder.prompt,
+    startLabel: rankOrder.startLabel,
+    endLabel: rankOrder.endLabel,
+    items: shuffled,
+  }
+}
+
 type GetPlayActivityDeps = {
   quizzes: PlayQuizSource
   matchings: PlayMatchingSource
@@ -191,6 +231,7 @@ type GetPlayActivityDeps = {
   flipPairs: PlayFlipPairsSource
   crossword: PlayCrosswordSource
   wordSearch: PlayWordSearchSource
+  rankOrder: PlayRankOrderSource
   imageUrl: PlayImageUrl
   shuffle: PlayShuffle
 }
@@ -218,6 +259,8 @@ export function makeGetPlayActivity(deps: GetPlayActivityDeps) {
     if (crossword !== null) return toPlayCrosswordResponse(crossword)
     const wordSearch = await deps.wordSearch.findByShareToken(shareToken)
     if (wordSearch !== null) return toPlayWordSearchResponse(wordSearch)
+    const rankOrder = await deps.rankOrder.findByShareToken(shareToken)
+    if (rankOrder !== null) return toPlayRankOrderResponse(rankOrder, deps.imageUrl, deps.shuffle)
     throw playQuizNotFound()
   }
 }

@@ -22,6 +22,8 @@ export const ACTIVITY_TYPES: Record<ActivityType, { icon: string; color: Activit
   crossword: { icon: 'M3 5h12v4H3zM9 5h4v14H9zM9 15h12v4H9zM17 10h4v9h-4z', color: 'blue' },
   // Сетка букв с выделенной строкой
   wordsearch: { icon: 'M4 4h16v16H4zM4 9.5h16M4 14.5h16M9.5 4v16M14.5 4v16M6 12h12', color: 'green' },
+  // Три карточки в столбик и стрелки перестановки
+  rankorder: { icon: 'M4 5h10v3.5H4zM4 10.25h10v3.5H4zM4 15.5h10V19H4zM18 6v12M16 8l2-2 2 2M16 16l2 2 2-2', color: 'orange' },
 }
 
 export const ACTIVITY_COUNT_KEYS: Record<ActivityType, { teacher: string; library: string }> = {
@@ -34,6 +36,7 @@ export const ACTIVITY_COUNT_KEYS: Record<ActivityType, { teacher: string; librar
   flippairs: { teacher: 'teacher.activities.pairs', library: 'teacher.activities.pairs' },
   crossword: { teacher: 'teacher.activities.words', library: 'library.words' },
   wordsearch: { teacher: 'teacher.activities.words', library: 'library.words' },
+  rankorder: { teacher: 'teacher.activities.cards', library: 'library.cards' },
 }
 
 export const ACTIVITY_TYPE_ORDER: ActivityType[] = [...ACTIVITY_KINDS]

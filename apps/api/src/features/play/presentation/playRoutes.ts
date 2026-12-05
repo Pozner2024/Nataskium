@@ -20,6 +20,8 @@ import {
   type PlayGroupSortFinishResponse,
   type PlayMatchingFinishInput,
   type PlayMatchingFinishResponse,
+  type PlayRankOrderCheckInput,
+  type PlayRankOrderCheckResponse,
   type PlayTrueFalseCheckInput,
   type PlayTrueFalseCheckResponse,
   type PlayTrueFalseFinishInput,
@@ -37,6 +39,7 @@ import {
   playFinishInputSchema,
   playGroupSortFinishInputSchema,
   playMatchingFinishInputSchema,
+  playRankOrderCheckInputSchema,
   playTrueFalseCheckInputSchema,
   playTrueFalseFinishInputSchema,
   playWordSearchCheckInputSchema,
@@ -63,6 +66,7 @@ export type PlayRouterDeps = {
   finishCrossword: (shareToken: string, input: PlayCrosswordFinishInput) => Promise<PlayCrosswordFinishResponse>
   checkWordSearch: (shareToken: string, input: PlayWordSearchCheckInput) => Promise<PlayWordSearchCheckResponse>
   finishWordSearch: (shareToken: string, input: PlayWordSearchFinishInput) => Promise<PlayWordSearchFinishResponse>
+  checkRankOrder: (shareToken: string, input: PlayRankOrderCheckInput) => Promise<PlayRankOrderCheckResponse>
   clientIp: (c: Context) => string
   limiters: { get: RateLimiter; check: RateLimiter; finish: RateLimiter }
 }
@@ -141,6 +145,11 @@ export function makePlayRouter(deps: PlayRouterDeps) {
   router.post('/:shareToken/word-search/finish', deps.limiters.finish.middleware(byIp), async (c) => {
     const input = await readJsonBody(c, playWordSearchFinishInputSchema)
     return c.json(await deps.finishWordSearch(c.req.param('shareToken'), input))
+  })
+
+  router.post('/:shareToken/rank-order/check', deps.limiters.check.middleware(byIp), async (c) => {
+    const input = await readJsonBody(c, playRankOrderCheckInputSchema)
+    return c.json(await deps.checkRankOrder(c.req.param('shareToken'), input))
   })
 
   return router

@@ -64,6 +64,7 @@ import {
   makeCheckAnagram,
   makeCheckAnswer,
   makeCheckCrossword,
+  makeCheckRankOrder,
   makeCheckTrueFalse,
   makeCheckWordSearch,
   makeFinishAnagram,
@@ -175,6 +176,16 @@ import {
   makeWordSearchRepository,
   makeWordSearchRouter,
 } from './features/wordSearch'
+import {
+  RANK_ORDER_ROUTES_BASE_PATH,
+  type RankOrderTransaction,
+  makeCreateRankOrder,
+  makeDeleteRankOrder,
+  makeGetRankOrder,
+  makeRankOrderRepository,
+  makeRankOrderRouter,
+  makeUpdateRankOrder,
+} from './features/rankOrder'
 import type { Env } from './shared/config'
 import { AppError } from './shared/errors'
 import type { AiProvider, ImageStorage } from './shared/infrastructure'
@@ -547,6 +558,24 @@ export function createApp({ env, prisma, limits, passwordHasher, emailSender, go
     }),
   )
 
+  // Расставь по порядку: тот же кабинет, лимит 100 заданий, картинки и лимитеры общие с викторинами
+  const rankOrder = makeRankOrderRepository(prisma)
+  const rankOrderTransaction: RankOrderTransaction = (work) =>
+    prisma.$transaction((tx) => work({ rankOrder: makeRankOrderRepository(tx), images: makeQuizImageRepository(tx) }))
+  const rankOrderWriteDeps = { rankOrder, transaction: rankOrderTransaction, imageFiles }
+  app.route(
+    RANK_ORDER_ROUTES_BASE_PATH,
+    makeRankOrderRouter({
+      getRankOrder: makeGetRankOrder(rankOrder),
+      createRankOrder: makeCreateRankOrder(rankOrderWriteDeps),
+      updateRankOrder: makeUpdateRankOrder(rankOrderWriteDeps),
+      deleteRankOrder: makeDeleteRankOrder(rankOrderWriteDeps),
+      imageUrl,
+      requireAuth: makeRequireAuth(tokens.verifyAccessToken),
+      limiters: teacherActivityLimiters,
+    }),
+  )
+
   // Картинки викторин: загрузка учителем
   const uploadLimiter = (limit: { max: number; windowMs: number }) =>
     createRateLimiter({ ...limit, maxTrackedKeys: IMAGE_UPLOAD_LIMITS.maxTrackedKeys })
@@ -580,7 +609,7 @@ export function createApp({ env, prisma, limits, passwordHasher, emailSender, go
     finish: playLimiter(PLAY_LIMITS.finish),
   }
   const play = {
-    getPlayActivity: makeGetPlayActivity({ quizzes, matchings, trueFalses: trueFalse, fillBlanks, groupSort, anagram, flipPairs, crossword, wordSearch, imageUrl, shuffle: secureShuffle }),
+    getPlayActivity: makeGetPlayActivity({ quizzes, matchings, trueFalses: trueFalse, fillBlanks, groupSort, anagram, flipPairs, crossword, wordSearch, rankOrder, imageUrl, shuffle: secureShuffle }),
     checkAnswer: makeCheckAnswer({ quizzes }),
     finishQuiz: makeFinishQuiz({ quizzes }),
     finishMatching: makeFinishMatching({ matchings }),
@@ -594,6 +623,7 @@ export function createApp({ env, prisma, limits, passwordHasher, emailSender, go
     finishCrossword: makeFinishCrossword({ crossword }),
     checkWordSearch: makeCheckWordSearch({ wordSearch }),
     finishWordSearch: makeFinishWordSearch({ wordSearch }),
+    checkRankOrder: makeCheckRankOrder({ rankOrder }),
   }
   app.route(
     PLAY_ROUTES_BASE_PATH,
@@ -643,6 +673,7 @@ export function createApp({ env, prisma, limits, passwordHasher, emailSender, go
         createFlipPairs: makeCreateFlipPairs(flipPairsWriteDeps),
         createCrossword: makeCreateCrossword({ crossword }),
         createWordSearch: makeCreateWordSearch({ wordSearch }),
+        createRankOrder: makeCreateRankOrder(rankOrderWriteDeps),
       }),
       requireAuth: makeRequireAuth(tokens.verifyAccessToken),
       clientIp: makeClientIpResolver(env.TRUSTED_PROXY_IPS),

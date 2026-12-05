@@ -3,21 +3,46 @@
     <h2 id="game-types-title" class="game-types__title">{{ t('home.gameTypes.title') }}</h2>
     <p class="game-types__subtitle">{{ t('home.gameTypes.subtitle') }}</p>
 
-    <ul class="game-types__list">
-      <li v-for="type in ACTIVITY_TYPE_ORDER" :key="type" class="game-types__item">
+    <ul id="game-types-list" class="game-types__list">
+      <li v-for="type in visibleTypes" :key="type" class="game-types__item">
         <GameTypeCard :type="type" :to="localePath(gameTypePath(type))" />
       </li>
     </ul>
+
+    <button
+      v-if="hasMore"
+      class="game-types__more"
+      type="button"
+      :aria-expanded="isExpanded"
+      aria-controls="game-types-list"
+      @click="isExpanded = !isExpanded"
+    >
+      {{ isExpanded ? t('home.gameTypes.showLess') : t('home.gameTypes.showMore') }}
+    </button>
   </section>
 </template>
 
 <script setup lang="ts">
-import { useI18n, useLocalePath } from '#imports'
-import { ACTIVITY_TYPE_ORDER, GameTypeCard } from '@/entities/activity'
 import { gameTypePath } from '@nataskium/shared/routes'
+import { computed, ref } from 'vue'
+import { useI18n, useLocalePath } from '#imports'
+import { ACTIVITY_TYPE_ORDER, GameTypeCard, type ActivityType } from '@/entities/activity'
+
+const FEATURED_GAME_TYPES: readonly ActivityType[] = ['quiz', 'crossword', 'wordsearch']
 
 const { t } = useI18n()
 const localePath = useLocalePath()
+const isExpanded = ref(false)
+
+const orderedTypes: ActivityType[] = [
+  ...FEATURED_GAME_TYPES.filter((type) => ACTIVITY_TYPE_ORDER.includes(type)),
+  ...ACTIVITY_TYPE_ORDER.filter((type) => !FEATURED_GAME_TYPES.includes(type)),
+]
+
+const hasMore = orderedTypes.length > FEATURED_GAME_TYPES.length
+const visibleTypes = computed(() =>
+  isExpanded.value ? orderedTypes : orderedTypes.slice(0, FEATURED_GAME_TYPES.length),
+)
 </script>
 
 <style scoped lang="scss">
@@ -48,5 +73,37 @@ const localePath = useLocalePath()
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.game-types__more {
+  align-self: center;
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 10px 22px;
+  border: 1.5px solid rgb(var(--rgb-blue) / 0.35);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-blue-dark);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+
+  &:hover {
+    border-color: var(--color-blue);
+    background: rgb(var(--rgb-blue) / 0.06);
+  }
+
+  &:focus-visible {
+    outline: 3px solid rgb(var(--rgb-blue) / 0.35);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-types__more {
+    transition: none;
+  }
 }
 </style>

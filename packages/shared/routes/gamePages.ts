@@ -17,6 +17,7 @@ export const GAME_TYPE_SLUGS: Record<ActivityKind, string> = {
   flippairs: 'flip-pairs',
   crossword: 'crossword',
   wordsearch: 'word-search',
+  rankorder: 'rank-order',
 }
 
 export function gameTypePath(kind: ActivityKind): string {

@@ -7,6 +7,7 @@ import type {
   GroupSortInput,
   MatchingInput,
   QuizInput,
+  RankOrderInput,
   TrueFalseInput,
   WordSearchInput,
 } from '@nataskium/shared/schemas'
@@ -99,6 +100,18 @@ export type PlayableWordSearch = Pick<WordSearchInput, 'title' | 'showAnswers' |
 export type PlayWordSearchSource = {
   // Только type = wordsearch; удалённые не находятся
   findByShareToken(token: string): Promise<PlayableWordSearch | null>
+}
+
+export type PlayableRankOrder = Pick<
+  RankOrderInput,
+  'title' | 'timer' | 'introTheme' | 'prompt' | 'startLabel' | 'endLabel' | 'items'
+> & {
+  updatedAt: Date
+}
+
+export type PlayRankOrderSource = {
+  // Только type = rankorder; удалённые не находятся
+  findByShareToken(token: string): Promise<PlayableRankOrder | null>
 }
 
 // Порядок слов для ученика; в app.ts — secureShuffle, в тестах — детерминированный

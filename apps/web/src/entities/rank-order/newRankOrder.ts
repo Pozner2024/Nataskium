@@ -1,0 +1,17 @@
+import { DEFAULT_INTRO_THEME_KEY, MIN_RANK_ORDER_ITEMS } from '@nataskium/shared/schemas'
+import type { RankOrderInput } from './types'
+
+export function newRankOrder(): RankOrderInput {
+  return {
+    title: '',
+    showAnswers: false,
+    gradingScale: null,
+    group: '',
+    timer: { mode: 'none' },
+    introTheme: DEFAULT_INTRO_THEME_KEY,
+    prompt: '',
+    startLabel: '',
+    endLabel: '',
+    items: Array.from({ length: MIN_RANK_ORDER_ITEMS }, () => ({ text: '', imageId: null })),
+  }
+}

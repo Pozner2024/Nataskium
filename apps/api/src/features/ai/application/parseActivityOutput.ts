@@ -10,6 +10,7 @@ import {
   MAX_GROUP_SORT_GROUPS,
   MAX_GROUP_SORT_ITEMS_PER_GROUP,
   QUIZ_ACTIVITY,
+  RANK_ORDER_ACTIVITY,
   TRUE_FALSE_ACTIVITY,
   WORD_SEARCH_ACTIVITY,
   aiGenerateResponseSchema,
@@ -19,6 +20,7 @@ import {
   flipPairsKey,
   groupSortKey,
   matchingKey,
+  rankOrderKey,
   wordSearchWordTextSchema,
   type AiGenerateInput,
   type AiGenerateResponse,
@@ -304,6 +306,40 @@ function parseWordSearchOutput(raw: string, requestedCount: number): ActivityPar
   return { ok: true, data: validated.data }
 }
 
+function parseRankOrderOutput(raw: string, requestedCount: number): ActivityParseResult {
+  const record = extractJsonRecord(raw)
+  if (record === null || !Array.isArray(record.items)) return { ok: false }
+
+  const seen = new Set<string>()
+  const uniqueItems: Array<{ text: string; imageId: null }> = []
+
+  for (const entry of record.items) {
+    if (uniqueItems.length >= requestedCount) break
+    const rawText =
+      typeof entry === 'string'
+        ? entry
+        : typeof entry === 'object' && entry !== null && typeof (entry as Record<string, unknown>).text === 'string'
+          ? ((entry as Record<string, unknown>).text as string)
+          : null
+    if (rawText === null) continue
+    const trimmed = rawText.trim()
+    const key = rankOrderKey(trimmed)
+    if (key === '' || seen.has(key)) continue
+    seen.add(key)
+    uniqueItems.push({ text: trimmed, imageId: null })
+  }
+
+  const validated = aiGenerateResponseSchema.safeParse({
+    kind: RANK_ORDER_ACTIVITY,
+    title: record.title,
+    prompt: typeof record.prompt === 'string' ? record.prompt : '',
+    startLabel: typeof record.startLabel === 'string' ? record.startLabel : '',
+    endLabel: typeof record.endLabel === 'string' ? record.endLabel : '',
+    items: uniqueItems,
+  })
+  return validated.success ? { ok: true, data: validated.data } : { ok: false }
+}
+
 export function parseActivityOutput(raw: string, input: AiGenerateInput): ActivityParseResult {
   if (input.kind === QUIZ_ACTIVITY) return parseQuizOutput(raw, input.count)
   if (input.kind === MATCHING_ACTIVITY) return parseMatchingOutput(raw, input.count)
@@ -313,5 +349,6 @@ export function parseActivityOutput(raw: string, input: AiGenerateInput): Activi
   if (input.kind === FLIP_PAIRS_ACTIVITY) return parseFlipPairsOutput(raw, input.count)
   if (input.kind === CROSSWORD_ACTIVITY) return parseCrosswordOutput(raw, input.count)
   if (input.kind === WORD_SEARCH_ACTIVITY) return parseWordSearchOutput(raw, input.count)
+  if (input.kind === RANK_ORDER_ACTIVITY) return parseRankOrderOutput(raw, input.count)
   return parseAnagramOutput(raw, input.count)
 }

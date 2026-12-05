@@ -114,6 +114,7 @@ function setup({ source = row(), count = 0, withCopier = true, failCopyOn, teach
     createFlipPairs: async () => ({ id: 'new-flippairs-id' }),
     createCrossword: async () => ({ id: 'new-crossword-id' }),
     createWordSearch: async () => ({ id: 'new-wordsearch-id' }),
+    createRankOrder: async () => ({ id: 'new-rankorder-id' }),
   })
   return { take, library, createQuiz, createMatching, copies, rows, removedFiles, deletedRows, created, log, maxActive: () => maxActive }
 }
@@ -300,6 +301,7 @@ describe('takeLibraryQuiz (use-case)', () => {
     createFlipPairs: async () => ({ id: 'new-flippairs-id' }),
     createCrossword: async () => ({ id: 'new-crossword-id' }),
     createWordSearch: async () => ({ id: 'new-wordsearch-id' }),
+    createRankOrder: async () => ({ id: 'new-rankorder-id' }),
     })
     expect(await rejection(s.take(TEACHER, NUMBER))).toBe(crash)
   })
@@ -328,6 +330,7 @@ describe('takeLibraryQuiz (use-case)', () => {
     createFlipPairs: async () => ({ id: 'new-flippairs-id' }),
     createCrossword: async () => ({ id: 'new-crossword-id' }),
     createWordSearch: async () => ({ id: 'new-wordsearch-id' }),
+    createRankOrder: async () => ({ id: 'new-rankorder-id' }),
       createQuiz: async () => {
         throw failure
       },

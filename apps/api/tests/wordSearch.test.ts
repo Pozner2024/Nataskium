@@ -143,6 +143,7 @@ describe('toPlayWordSearchResponse и getPlayActivity', () => {
       flipPairs: empty,
       crossword: empty,
       wordSearch: makeRepo(),
+      rankOrder: empty,
       imageUrl: () => null,
       shuffle: (items) => [...items],
     })

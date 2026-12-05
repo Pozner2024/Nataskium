@@ -40,6 +40,10 @@ export const TEACHER_PAGE_PATHS = {
     new: '/teacher/word-search/new',
     edit: (id: string) => `/teacher/word-search/${id}`,
   },
+  rankorder: {
+    new: '/teacher/rank-order/new',
+    edit: (id: string) => `/teacher/rank-order/${id}`,
+  },
 } as const
 
 const NEW_ACTIVITY_PATHS: Record<ActivityKind, string> = {
@@ -52,6 +56,7 @@ const NEW_ACTIVITY_PATHS: Record<ActivityKind, string> = {
   flippairs: TEACHER_PAGE_PATHS.flippairs.new,
   crossword: TEACHER_PAGE_PATHS.crossword.new,
   wordsearch: TEACHER_PAGE_PATHS.wordsearch.new,
+  rankorder: TEACHER_PAGE_PATHS.rankorder.new,
 }
 
 const EDIT_ACTIVITY_PATHS: Record<ActivityKind, (id: string) => string> = {
@@ -64,6 +69,7 @@ const EDIT_ACTIVITY_PATHS: Record<ActivityKind, (id: string) => string> = {
   flippairs: TEACHER_PAGE_PATHS.flippairs.edit,
   crossword: TEACHER_PAGE_PATHS.crossword.edit,
   wordsearch: TEACHER_PAGE_PATHS.wordsearch.edit,
+  rankorder: TEACHER_PAGE_PATHS.rankorder.edit,
 }
 
 export function newActivityPath(kind: ActivityKind): string {

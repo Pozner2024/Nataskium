@@ -126,6 +126,25 @@
           </span>
         </span>
       </template>
+
+      <template v-else-if="thumbnail.type === 'rankorder'">
+        <!-- Карточки в миниатюру не приходят: порядок карточек и есть ответ -->
+        <span class="activity-thumbnail__rankorder">
+          <span v-if="thumbnail.prompt" class="activity-thumbnail__text">{{ thumbnail.prompt }}</span>
+          <span v-if="thumbnail.startLabel" class="activity-thumbnail__rank-label">{{ thumbnail.startLabel }}</span>
+          <span class="activity-thumbnail__rank-slots">
+            <span
+              v-for="position in Math.min(thumbnail.itemCount, MAX_PREVIEW_RANK_SLOTS)"
+              :key="position"
+              class="activity-thumbnail__rank-slot"
+            >
+              <span class="activity-thumbnail__rank-num">{{ position }}</span>
+              <span class="activity-thumbnail__rank-bar" />
+            </span>
+          </span>
+          <span v-if="thumbnail.endLabel" class="activity-thumbnail__rank-label">{{ thumbnail.endLabel }}</span>
+        </span>
+      </template>
     </span>
   </span>
 </template>
@@ -145,6 +164,7 @@ const { t } = useI18n()
 
 const MAX_PREVIEW_BANK_CHIPS = 3
 const FLIP_PREVIEW_SLOTS = 4
+const MAX_PREVIEW_RANK_SLOTS = 3
 const isImageBroken = ref(false)
 const brokenFlipImages = ref<Record<number, boolean>>({})
 
@@ -167,6 +187,7 @@ const kind = computed(() => {
     case 'flippairs':
     case 'crossword':
     case 'wordsearch':
+    case 'rankorder':
       return props.thumbnail.type
     default:
       return assertNever(props.thumbnail)
@@ -475,5 +496,57 @@ $radius: 2cqw;
     border-color: var(--color-green);
     background: rgb(var(--rgb-green) / 0.22);
   }
+}
+
+.activity-thumbnail__rankorder {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2.5cqw;
+  min-height: 0;
+}
+
+.activity-thumbnail__rank-label {
+  overflow: hidden;
+  color: var(--preview-muted, var(--preview-text));
+  font-size: 4.5cqw;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  opacity: 0.78;
+}
+
+.activity-thumbnail__rank-slots {
+  display: flex;
+  flex-direction: column;
+  gap: 2cqw;
+}
+
+.activity-thumbnail__rank-slot {
+  @extend %plate;
+
+  display: flex;
+  align-items: center;
+  gap: 3cqw;
+  height: 8.5cqw;
+  padding: 0 3cqw;
+}
+
+.activity-thumbnail__rank-num {
+  flex: none;
+  color: var(--preview-accent);
+  font-family: var(--font-display);
+  font-size: 4.8cqw;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.activity-thumbnail__rank-bar {
+  flex: 1;
+  height: 2.4cqw;
+  border-radius: 999px;
+  background: var(--preview-line);
 }
 </style>

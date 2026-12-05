@@ -7,6 +7,7 @@ import { flipPairsApi } from '@/entities/flip-pairs'
 import { groupSortApi } from '@/entities/group-sort'
 import { matchingApi } from '@/entities/matching'
 import { quizApi } from '@/entities/quiz'
+import { rankOrderApi } from '@/entities/rank-order'
 import { trueFalseApi } from '@/entities/true-false'
 import { wordSearchApi } from '@/entities/word-search'
 import { authorizedRequest } from '@/features/auth'
@@ -22,6 +23,7 @@ const REMOVE_APIS: Record<ActivityType, { remove: (id: string, accessToken: stri
   flippairs: flipPairsApi,
   crossword: crosswordApi,
   wordsearch: wordSearchApi,
+  rankorder: rankOrderApi,
 }
 
 // Список общий для всех типов (GET /api/quizzes), удаление — через API своего типа

@@ -6,7 +6,7 @@
 
 <script setup lang="ts">
 import { newActivityPath } from '@nataskium/shared/routes'
-import { ANAGRAM_ACTIVITY, CROSSWORD_ACTIVITY, FILL_BLANKS_ACTIVITY, FLIP_PAIRS_ACTIVITY, GROUP_SORT_ACTIVITY, MATCHING_ACTIVITY, QUIZ_ACTIVITY, TRUE_FALSE_ACTIVITY, WORD_SEARCH_ACTIVITY } from '@nataskium/shared/schemas'
+import { ANAGRAM_ACTIVITY, CROSSWORD_ACTIVITY, FILL_BLANKS_ACTIVITY, FLIP_PAIRS_ACTIVITY, GROUP_SORT_ACTIVITY, MATCHING_ACTIVITY, QUIZ_ACTIVITY, RANK_ORDER_ACTIVITY, TRUE_FALSE_ACTIVITY, WORD_SEARCH_ACTIVITY } from '@nataskium/shared/schemas'
 import { navigateTo, useI18n, useLocalePath, useSeoMeta } from '#imports'
 import { AiActivityForm, CreateModeSwitch, type AiFormGeneratedPayload } from '@/features/ai-activity-form'
 import { authorizedRequest } from '@/features/auth'
@@ -17,6 +17,7 @@ import { useFlipPairsEditorStore } from '@/widgets/flip-pairs-editor'
 import { useGroupSortEditorStore } from '@/widgets/group-sort-editor'
 import { useMatchingEditorStore } from '@/widgets/matching-editor'
 import { useQuizEditorStore } from '@/widgets/quiz-editor'
+import { useRankOrderEditorStore } from '@/widgets/rank-order-editor'
 import { useTrueFalseEditorStore } from '@/widgets/true-false-editor'
 import { useWordSearchEditorStore } from '@/widgets/word-search-editor'
 
@@ -31,6 +32,7 @@ const anagramEditorStore = useAnagramEditorStore()
 const flipPairsEditorStore = useFlipPairsEditorStore()
 const crosswordEditorStore = useCrosswordEditorStore()
 const wordSearchEditorStore = useWordSearchEditorStore()
+const rankOrderEditorStore = useRankOrderEditorStore()
 
 useSeoMeta({ title: () => t('aiForm.pageTitle'), robots: 'noindex, nofollow' })
 
@@ -90,6 +92,16 @@ async function onGenerated({ result, settings }: AiFormGeneratedPayload): Promis
     wordSearchEditorStore.activity.gradingScale = settings.gradingScale
     wordSearchEditorStore.activity.timer = settings.timer
     wordSearchEditorStore.activity.introTheme = settings.introTheme
+  } else if (result.kind === RANK_ORDER_ACTIVITY) {
+    rankOrderEditorStore.applyGeneratedDraft({
+      title: result.title,
+      prompt: result.prompt,
+      startLabel: result.startLabel,
+      endLabel: result.endLabel,
+      timer: settings.timer,
+      introTheme: settings.introTheme,
+      items: result.items,
+    })
   }
 
   await navigateTo(localePath(newActivityPath(result.kind)))

@@ -1,6 +1,7 @@
 export { makeCheckAnagram } from './application/checkAnagram'
 export { makeCheckAnswer } from './application/checkAnswer'
 export { makeCheckCrossword } from './application/checkCrossword'
+export { makeCheckRankOrder } from './application/checkRankOrder'
 export { makeCheckTrueFalse } from './application/checkTrueFalse'
 export { makeCheckWordSearch } from './application/checkWordSearch'
 export { makeFinishAnagram } from './application/finishAnagram'
@@ -18,6 +19,7 @@ export {
   toPlayCrosswordResponse,
   toPlayFillBlanksResponse,
   toPlayGroupSortResponse,
+  toPlayRankOrderResponse,
   toPlayTrueFalseResponse,
   toPlayWordSearchResponse,
 } from './application/getPlayActivity'
@@ -31,6 +33,7 @@ export type {
   PlayImageUrl,
   PlayMatchingSource,
   PlayQuizSource,
+  PlayRankOrderSource,
   PlayShuffle,
   PlayTrueFalseSource,
   PlayWordSearchSource,
@@ -40,6 +43,7 @@ export type {
   PlayableGroupSort,
   PlayableMatching,
   PlayableQuiz,
+  PlayableRankOrder,
   PlayableTrueFalse,
   PlayableWordSearch,
 } from './types'

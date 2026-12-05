@@ -16,7 +16,9 @@ import {
   type ActivityKind,
   type LibraryThumbnail,
   MATCHING_ACTIVITY,
+  MIN_RANK_ORDER_ITEMS,
   QUIZ_ACTIVITY,
+  RANK_ORDER_ACTIVITY,
   TRUE_FALSE_ACTIVITY,
   WORD_SEARCH_ACTIVITY,
   anagramItemSchema,
@@ -129,6 +131,24 @@ export function toActivityThumbnail(row: ThumbnailSource, imageUrl: ImageUrl): L
         type: WORD_SEARCH_ACTIVITY,
         previewRows,
         wordCount: row.questionCount,
+      }
+    }
+    case RANK_ORDER_ACTIVITY: {
+      const meta = parseHead(
+        row,
+        z.object({
+          prompt: z.string().default(''),
+          startLabel: z.string().default(''),
+          endLabel: z.string().default(''),
+        }),
+      )?.[0]
+      if (meta === undefined || row.questionCount < MIN_RANK_ORDER_ITEMS) return null
+      return {
+        type: RANK_ORDER_ACTIVITY,
+        prompt: clipText(meta.prompt),
+        startLabel: clipThumbnailText(meta.startLabel, LIBRARY_THUMBNAIL_OPTION_MAX_LENGTH),
+        endLabel: clipThumbnailText(meta.endLabel, LIBRARY_THUMBNAIL_OPTION_MAX_LENGTH),
+        itemCount: row.questionCount,
       }
     }
     case QUIZ_ACTIVITY: {

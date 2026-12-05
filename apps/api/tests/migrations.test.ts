@@ -65,7 +65,7 @@ const MANUAL_CHECKS = [
     `CHECK ( ("timer_mode" = 'limit' AND "time_limit_seconds" IS NOT NULL AND "time_limit_seconds" BETWEEN 60 AND 10800) OR ("timer_mode" <> 'limit' AND "time_limit_seconds" IS NULL) )`,
   ],
   ['quizzes', 'quizzes_intro_theme_check', `CHECK ("intro_theme" IN ('nataskium-night', 'nataskium-day'))`],
-  ['quizzes', 'quizzes_type_check', `CHECK ("type" IN ('quiz', 'matching', 'truefalse', 'fillblanks'))`],
+  ['quizzes', 'quizzes_type_check', `CHECK ("type" IN ('quiz', 'matching', 'truefalse', 'fillblanks', 'groupsort', 'anagram', 'flippairs', 'crossword', 'wordsearch', 'rankorder'))`],
   // CASE обязателен: в AND jsonb_array_length на не-массиве может вычислиться первым и бросить ошибку
   [
     'quizzes',
@@ -81,6 +81,37 @@ const MANUAL_CHECKS = [
     'quizzes',
     'quizzes_fillblanks_questions_check',
     `CHECK ( "type" <> 'fillblanks' OR CASE WHEN jsonb_typeof("questions") = 'object' AND "questions" ?& ARRAY['segments', 'blanks'] AND ("questions" - 'segments' - 'blanks') = '{}'::jsonb AND jsonb_typeof("questions" -> 'segments') = 'array' AND jsonb_typeof("questions" -> 'blanks') = 'array' THEN jsonb_array_length("questions" -> 'blanks') BETWEEN 2 AND 20 AND jsonb_array_length("questions" -> 'segments') = jsonb_array_length("questions" -> 'blanks') + 1 AND NOT jsonb_path_exists("questions" -> 'segments', '$[*] ? (@.type() != "string")') AND NOT jsonb_path_exists("questions" -> 'blanks', '$[*] ? (@.type() != "string" || @ == "")') AND jsonb_path_exists("questions" -> 'segments', '$[*] ? (@ != "")') ELSE false END )`,
+  ],
+  [
+    'quizzes',
+    'quizzes_groupsort_questions_check',
+    `CHECK ( "type" <> 'groupsort' OR CASE WHEN jsonb_typeof("questions") = 'array' THEN jsonb_array_length("questions") BETWEEN 2 AND 4 AND NOT jsonb_path_exists("questions", '$[*] ? (@.type() != "object" || !exists(@.name) || !exists(@.items) || @.name.type() != "string" || @.name == "" || @.items.type() != "array" || @.items.size() < 1 || @.items.size() > 15)') AND NOT jsonb_path_exists("questions", '$[*].keyvalue() ? (@.key != "name" && @.key != "items")') AND NOT jsonb_path_exists("questions", '$[*].items[*] ? (@.type() != "string" || @ == "")') AND jsonb_array_length(jsonb_path_query_array("questions", '$[*].items[*]')) BETWEEN 4 AND 30 ELSE false END )`,
+  ],
+  [
+    'quizzes',
+    'quizzes_anagram_questions_check',
+    `CHECK ( "type" <> 'anagram' OR CASE WHEN jsonb_typeof("questions") = 'array' THEN jsonb_array_length("questions") BETWEEN 2 AND 20 AND NOT jsonb_path_exists("questions", '$[*] ? (@.type() != "object" || !exists(@.word) || !exists(@.hint) || @.word.type() != "string" || @.word == "" || @.hint.type() != "string")') AND NOT jsonb_path_exists("questions", '$[*].keyvalue() ? (@.key != "word" && @.key != "hint")') ELSE false END )`,
+  ],
+  [
+    'quizzes',
+    'quizzes_flippairs_questions_check',
+    `CHECK ( "type" <> 'flippairs' OR CASE WHEN jsonb_typeof("questions") = 'array' THEN jsonb_array_length("questions") BETWEEN 2 AND 12 AND NOT jsonb_path_exists("questions", '$[*] ? (@.type() != "object" || !exists(@.text) || !exists(@.imageId) || @.text.type() != "string" || (@.imageId.type() != "string" && @.imageId.type() != "null") || (@.text == "" && @.imageId.type() == "null"))') AND NOT jsonb_path_exists("questions", '$[*].keyvalue() ? (@.key != "text" && @.key != "imageId")') ELSE false END )`,
+  ],
+  ['quizzes', 'quizzes_flippairs_no_grade_check', `CHECK ( "type" <> 'flippairs' OR ("grading_scale" IS NULL AND NOT "show_answers") )`],
+  [
+    'quizzes',
+    'quizzes_crossword_questions_check',
+    `CHECK ( "type" <> 'crossword' OR ( jsonb_typeof("questions") = 'object' AND jsonb_typeof("questions"->'words') = 'array' AND jsonb_array_length("questions"->'words') BETWEEN 3 AND 15 AND jsonb_typeof("questions"->'width') = 'number' AND jsonb_typeof("questions"->'height') = 'number' ) )`,
+  ],
+  [
+    'quizzes',
+    'quizzes_wordsearch_questions_check',
+    `CHECK ( "type" <> 'wordsearch' OR ( jsonb_typeof("questions") = 'object' AND jsonb_typeof("questions"->'words') = 'array' AND jsonb_array_length("questions"->'words') BETWEEN 3 AND 12 AND jsonb_typeof("questions"->'grid') = 'array' AND jsonb_array_length("questions"->'grid') BETWEEN 6 AND 12 AND jsonb_typeof("questions"->'width') = 'number' AND jsonb_typeof("questions"->'height') = 'number' AND jsonb_typeof("questions"->'allowDiagonals') = 'boolean' ) )`,
+  ],
+  [
+    'quizzes',
+    'quizzes_rankorder_questions_check',
+    `CHECK ( "type" <> 'rankorder' OR ( jsonb_typeof("questions") = 'object' AND jsonb_typeof("questions"->'items') = 'array' AND jsonb_array_length("questions"->'items') BETWEEN 3 AND 10 AND "grading_scale" IS NULL AND "show_answers" = false ) )`,
   ],
   ['library_groups', 'library_groups_slug_format_check', `CHECK ("slug" ~ '^[a-z][a-z0-9-]{1,39}$' AND "slug" <> 'quiz')`],
   [

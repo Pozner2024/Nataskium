@@ -136,6 +136,13 @@ export const libraryThumbnailSchema = z.discriminatedUnion('type', [
       .max(LIBRARY_THUMBNAIL_WORD_SEARCH_SIZE),
     wordCount: z.number().int().min(3),
   }),
+  z.strictObject({
+    type: z.literal('rankorder'),
+    prompt: thumbnailText,
+    startLabel: z.string().max(LIBRARY_THUMBNAIL_OPTION_MAX_LENGTH),
+    endLabel: z.string().max(LIBRARY_THUMBNAIL_OPTION_MAX_LENGTH),
+    itemCount: z.number().int().min(3),
+  }),
 ])
 
 // null — в задании нет вопросов

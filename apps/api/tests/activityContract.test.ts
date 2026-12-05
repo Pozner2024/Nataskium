@@ -35,6 +35,7 @@ const TOKENS: Record<ActivityKind, string> = {
   flippairs: 'p'.repeat(22),
   crossword: 'c'.repeat(22),
   wordsearch: 'w'.repeat(22),
+  rankorder: 'r'.repeat(22),
 }
 
 const HEADS: Record<ActivityKind, unknown[]> = {
@@ -47,6 +48,7 @@ const HEADS: Record<ActivityKind, unknown[]> = {
   flippairs: [{ text: 'Кот', imageId: null }, { text: 'Пёс', imageId: null }],
   crossword: [{ word: 'Кот', clue: 'Домашний питомец', row: 0, col: 0, direction: 'across' }],
   wordsearch: WORD_SEARCH_SAMPLE.grid.slice(0, 4),
+  rankorder: [{ prompt: 'Расставьте планеты от Солнца', startLabel: 'Ближе', endLabel: 'Дальше' }],
 }
 
 const COPY_QUESTIONS: Record<ActivityKind, unknown> = {
@@ -73,12 +75,22 @@ const COPY_QUESTIONS: Record<ActivityKind, unknown> = {
     grid: WORD_SEARCH_SAMPLE.grid,
     words: WORD_SEARCH_SAMPLE.words,
   },
+  rankorder: {
+    prompt: 'Расставьте планеты от Солнца',
+    startLabel: 'Ближе',
+    endLabel: 'Дальше',
+    items: [
+      { text: 'Меркурий', imageId: null },
+      { text: 'Венера', imageId: null },
+      { text: 'Земля', imageId: null },
+    ],
+  },
 }
 
 describe('контракт типов заданий (ADR-0017)', () => {
   it.each(ACTIVITY_KINDS)('toActivityThumbnail и libraryThumbnailSchema поддерживают тип %s без утечки ответов', (kind) => {
     const thumb = toActivityThumbnail(
-      { type: kind, head: HEADS[kind], questionCount: kind === 'crossword' || kind === 'wordsearch' ? 3 : 2 },
+      { type: kind, head: HEADS[kind], questionCount: kind === 'crossword' || kind === 'wordsearch' || kind === 'rankorder' ? 3 : 2 },
       () => null,
     )
     expect(thumb).not.toBeNull()
@@ -96,8 +108,8 @@ describe('контракт типов заданий (ADR-0017)', () => {
     const row: LibraryQuizCopyRow = {
       type: kind,
       title: 'Тест',
-      showAnswers: kind === 'flippairs' ? false : true,
-      gradingScale: kind === 'flippairs' ? null : 'five',
+      showAnswers: kind === 'flippairs' || kind === 'rankorder' ? false : true,
+      gradingScale: kind === 'flippairs' || kind === 'rankorder' ? null : 'five',
       groupSlug: 'other',
       timerMode: 'none',
       timeLimitSeconds: null,
@@ -117,6 +129,7 @@ describe('контракт типов заданий (ADR-0017)', () => {
       createFlipPairs: vi.fn(async () => ({ id: 'id-flippairs' })),
       createCrossword: vi.fn(async () => ({ id: 'id-crossword' })),
       createWordSearch: vi.fn(async () => ({ id: 'id-wordsearch' })),
+      createRankOrder: vi.fn(async () => ({ id: 'id-rankorder' })),
     })
 
     const res = await take('teacher-1', 1)
@@ -263,6 +276,26 @@ describe('контракт типов заданий (ADR-0017)', () => {
           : null,
       ),
     }
+    const rankOrder = {
+      findByShareToken: vi.fn(async (t: string) =>
+        t === TOKENS.rankorder
+          ? {
+              title: 'RO',
+              timer: { mode: 'none' as const },
+              introTheme: 'nataskium-night' as const,
+              updatedAt: UPDATED_AT,
+              prompt: 'Расставьте планеты от Солнца',
+              startLabel: 'Ближе',
+              endLabel: 'Дальше',
+              items: [
+                { text: 'Меркурий', imageId: null },
+                { text: 'Венера', imageId: null },
+                { text: 'Земля', imageId: null },
+              ],
+            }
+          : null,
+      ),
+    }
 
     const get = makeGetPlayActivity({
       quizzes,
@@ -274,6 +307,7 @@ describe('контракт типов заданий (ADR-0017)', () => {
       flipPairs,
       crossword,
       wordSearch,
+      rankOrder,
       imageUrl: () => null,
       shuffle: (items) => [...items],
     })

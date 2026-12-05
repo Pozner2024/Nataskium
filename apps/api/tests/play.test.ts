@@ -50,6 +50,7 @@ function setup(overrides: Partial<PlayableQuiz> = {}) {
     flipPairs: { findByShareToken: async () => null },
     crossword: { findByShareToken: async () => null },
     wordSearch: { findByShareToken: async () => null },
+    rankOrder: { findByShareToken: async () => null },
     imageUrl,
     shuffle: (items) => [...items],
   })
@@ -148,6 +149,7 @@ describe('getPlayQuiz', () => {
     flipPairs: { findByShareToken: async () => null },
     crossword: { findByShareToken: async () => null },
     wordSearch: { findByShareToken: async () => null },
+    rankOrder: { findByShareToken: async () => null },
       imageUrl: () => null,
       shuffle: (items) => [...items],
     })(TOKEN)

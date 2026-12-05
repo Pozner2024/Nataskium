@@ -145,6 +145,22 @@
       <rect class="game-type-preview__box" x="60" y="88" width="20" height="20" rx="5" />
       <rect class="game-type-preview__box" x="84" y="88" width="20" height="20" rx="5" />
     </svg>
+
+    <svg v-else-if="kind === 'rankorder'" viewBox="0 0 160 120" fill="none">
+      <rect class="game-type-preview__box" x="18" y="14" width="102" height="24" rx="6" />
+      <circle class="game-type-preview__dot" cx="32" cy="26" r="5" />
+      <rect class="game-type-preview__bar" x="44" y="23" width="60" height="6" rx="3" />
+
+      <rect class="game-type-preview__accent" x="18" y="48" width="102" height="24" rx="6" />
+      <circle class="game-type-preview__bar game-type-preview__bar--on" cx="32" cy="60" r="5" />
+      <rect class="game-type-preview__bar game-type-preview__bar--on" x="44" y="57" width="64" height="6" rx="3" />
+
+      <rect class="game-type-preview__box" x="18" y="82" width="102" height="24" rx="6" />
+      <circle class="game-type-preview__dot" cx="32" cy="94" r="5" />
+      <rect class="game-type-preview__bar" x="44" y="91" width="52" height="6" rx="3" />
+
+      <path class="game-type-preview__link" d="M138 30v60M131 37l7-7 7 7M131 83l7 7 7-7" />
+    </svg>
   </span>
 </template>
 
@@ -169,6 +185,7 @@ const kind = computed<ActivityType>(() => {
     case 'flippairs':
     case 'crossword':
     case 'wordsearch':
+    case 'rankorder':
       return props.type
     default:
       return assertNever(props.type)

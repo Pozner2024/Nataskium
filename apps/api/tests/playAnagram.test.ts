@@ -64,6 +64,7 @@ describe('playAnagram', () => {
       flipPairs: EMPTY,
       crossword: EMPTY,
       wordSearch: EMPTY,
+      rankOrder: EMPTY,
       imageUrl: () => null,
       shuffle: identity,
     })

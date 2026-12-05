@@ -1,8 +1,6 @@
 <template>
   <section ref="root" class="pre-footer" :class="{ 'pre-footer--paused': isPaused }" aria-labelledby="pre-footer-title">
     <div class="pre-footer__content">
-      <p class="pre-footer__eyebrow">{{ t('preFooter.eyebrow') }}</p>
-
       <h2 id="pre-footer-title" class="pre-footer__title">
         {{ t('preFooter.titleStart') }} <span class="pre-footer__accent">{{ t('preFooter.titleAccent') }}</span>
       </h2>
@@ -118,20 +116,10 @@ const SMALL_STARS: StarPoint[] = [
   animation-play-state: paused !important;
 }
 
-.pre-footer__eyebrow {
-  margin: 0;
-  // --color-blue на светлом верху градиента не дотягивает до контраста 4.5:1
-  color: var(--color-blue-dark);
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
 .pre-footer__title {
   @include section-title;
 
-  margin: 16px 0;
+  margin: 0 0 16px;
 }
 
 .pre-footer__accent {

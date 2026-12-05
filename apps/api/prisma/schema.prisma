@@ -138,7 +138,7 @@ model Quiz {
   shareToken         String    @unique @map("share_token")
   showAnswers        Boolean   @default(true) @map("show_answers")
   gradingScale       String?   @map("grading_scale")
-  // Тип задания: quiz | matching | truefalse | fillblanks | groupsort | anagram | flippairs | crossword | wordsearch (ADR-0013, ADR-0016, ADR-0017, ADR-0021).
+  // Тип задания: quiz | matching | truefalse | fillblanks | groupsort | anagram | flippairs | crossword | wordsearch | rankorder (ADR-0013, ADR-0016, ADR-0017, ADR-0021).
   // CHECK quizzes_type_check и проверки содержимого по типу добавлены вручную в миграциях
   type               String    @default("quiz")
   // Содержимое задания по типу: quiz — массив вопросов, matching — массив пар { term, definition } (2–10),
@@ -148,7 +148,8 @@ model Quiz {
   // anagram — массив слов { word: string, hint: string } (2–20 слов),
   // flippairs — массив карточек { text: string, imageId: string | null } (2–12 пар, без оценки),
   // crossword — объект { width, height, words: [{ word, clue, row, col, direction }] } (3–15 слов),
-  // wordsearch — объект { width, height, allowDiagonals, grid, words: [{ word, row, col, direction }] } (3–12 слов).
+  // wordsearch — объект { width, height, allowDiagonals, grid, words: [{ word, row, col, direction }] } (3–12 слов),
+  // rankorder — объект { prompt, startLabel, endLabel, items: [{ text, imageId }] } (3–10 карточек, без оценки).
   // Имя колонки историческое, переименование отложено (ADR-0013)
   questions          Json
   createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz

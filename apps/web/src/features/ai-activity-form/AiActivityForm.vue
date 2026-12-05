@@ -195,7 +195,7 @@
         id="ai-form-advanced"
         class="ai-activity-form__advanced-body"
       >
-        <div v-if="activityKind !== 'flippairs'" class="ai-activity-form__setting">
+        <div v-if="hasGradingAndAnswers" class="ai-activity-form__setting">
           <label class="ai-activity-form__switch-label" for="ai-form-show-answers">
             {{ t('teacher.quizEditor.settings.showAnswers') }}
           </label>
@@ -213,7 +213,7 @@
           </p>
         </div>
 
-        <div v-if="activityKind !== 'flippairs'" class="ai-activity-form__setting">
+        <div v-if="hasGradingAndAnswers" class="ai-activity-form__setting">
           <label class="ai-activity-form__switch-label" for="ai-form-grading">
             {{ t('teacher.quizEditor.settings.grading') }}
           </label>
@@ -409,6 +409,7 @@ const introTheme = ref<IntroThemeKey>(DEFAULT_INTRO_THEME)
 const styles = INTRO_THEME_KEYS.map((key) => findTheme(key))
 
 const isAdvancedOpen = ref(false)
+const hasGradingAndAnswers = computed(() => activityKind.value !== 'flippairs' && activityKind.value !== 'rankorder')
 const showAnswers = ref(true)
 const isGradingOpen = ref(false)
 const gradingScale = ref<GradingScaleType | null>(null)
@@ -574,8 +575,8 @@ async function onSubmit(): Promise<void> {
   }
 
   const snapshotSettings = {
-    showAnswers: activityKind.value === 'flippairs' ? false : showAnswers.value,
-    gradingScale: activityKind.value === 'flippairs' ? null : gradingScale.value,
+    showAnswers: hasGradingAndAnswers.value ? showAnswers.value : false,
+    gradingScale: hasGradingAndAnswers.value ? gradingScale.value : null,
     timer: { ...timer.value },
     introTheme: introTheme.value,
   }
