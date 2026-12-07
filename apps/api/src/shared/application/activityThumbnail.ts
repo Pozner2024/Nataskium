@@ -17,6 +17,7 @@ import {
   type LibraryThumbnail,
   MATCHING_ACTIVITY,
   MIN_RANK_ORDER_ITEMS,
+  MIN_WORD_SEARCH_WORDS,
   QUIZ_ACTIVITY,
   RANK_ORDER_ACTIVITY,
   TRUE_FALSE_ACTIVITY,
@@ -121,7 +122,7 @@ export function toActivityThumbnail(row: ThumbnailSource, imageUrl: ImageUrl): L
     }
     case WORD_SEARCH_ACTIVITY: {
       const gridRows = parseHead(row, z.array(z.string().min(1).max(4)))
-      if (gridRows === null || gridRows.length === 0 || row.questionCount < 3) return null
+      if (gridRows === null || gridRows.length === 0 || row.questionCount < MIN_WORD_SEARCH_WORDS) return null
       const previewRows = gridRows
         .slice(0, LIBRARY_THUMBNAIL_WORD_SEARCH_SIZE)
         .map((r) => r.slice(0, LIBRARY_THUMBNAIL_WORD_SEARCH_SIZE))

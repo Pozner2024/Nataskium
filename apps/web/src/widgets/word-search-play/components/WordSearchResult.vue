@@ -1,7 +1,7 @@
 <template>
   <section class="ws-result">
     <p v-if="store.timedOut" class="ws-result__timeout">{{ t('play.timer.timeUp') }}</p>
-    <h2 class="ws-result__heading">{{ t('wordSearchPlay.resultHeading') }}</h2>
+    <h2 ref="heading" class="ws-result__heading" tabindex="-1">{{ t('wordSearchPlay.resultHeading') }}</h2>
 
     <div v-if="store.result" class="ws-result__score">
       <p class="ws-result__percent">{{ store.result.percent }}%</p>
@@ -38,13 +38,17 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted, useTemplateRef } from 'vue'
 import { useI18n } from '#imports'
 import { formatClock } from '@/features/play-session'
+import { focusInPlace } from '@/shared'
 import { useWordSearchPlayStore } from '../store'
 
 const { t } = useI18n()
 const store = useWordSearchPlayStore()
+const heading = useTemplateRef<HTMLElement>('heading')
+
+onMounted(() => focusInPlace(heading.value))
 
 const formattedTime = computed(() =>
   store.timer.mode !== 'none' && store.elapsedSeconds !== null ? formatClock(store.elapsedSeconds) : null,
@@ -87,6 +91,10 @@ const formattedTime = computed(() =>
   font-family: var(--font-display);
   font-size: 22px;
   font-weight: 700;
+
+  &:focus {
+    outline: none;
+  }
 }
 
 .ws-result__score {

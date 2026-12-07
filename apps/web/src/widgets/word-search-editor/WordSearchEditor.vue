@@ -264,7 +264,9 @@ function fieldError(key: string): string | undefined {
   return error === undefined ? undefined : issueText(key, error, t)
 }
 
-const sharePath = computed(() => (store.shareToken === null ? null : `/play/${store.shareToken}`))
+const sharePath = computed(() =>
+  store.shareToken === null ? null : localePath(`/play/${encodeURIComponent(store.shareToken)}`),
+)
 
 function onDiagonalsChange(event: Event): void {
   store.setAllowDiagonals((event.target as HTMLInputElement).checked)
@@ -311,9 +313,16 @@ async function submit(): Promise<void> {
   const saved = isSettingsValid ? await store.save() : false
   if (!saved) {
     await nextTick()
-    const invalid = form.value?.querySelector<HTMLElement>('[aria-invalid="true"]')
-    invalid?.focus()
-    invalid?.scrollIntoView({ block: 'center' })
+    const invalidNodes = form.value?.querySelectorAll<HTMLElement>('[aria-invalid="true"]')
+    if (invalidNodes) {
+      for (const element of invalidNodes) {
+        if (element.closest('[data-ai-inline]') === null) {
+          element.focus()
+          element.scrollIntoView({ block: 'center' })
+          break
+        }
+      }
+    }
     return
   }
   if (!props.wordSearchId && store.id !== null) {

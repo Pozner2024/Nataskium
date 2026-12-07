@@ -195,7 +195,9 @@ export const useWordSearchPlayStore = defineStore('word-search-play', () => {
   }
 
   async function checkSelection(segment: PlayWordSearchSegment): Promise<WordSearchCheckOutcome> {
-    if (phase.value !== 'playing' || isChecking.value || isFinishing.value || isCompleting.value) return null
+    if (phase.value !== 'playing' || isChecking.value || isFinishing.value || isCompleting.value || timedOut.value) {
+      return null
+    }
     if (source.value === null) return null
 
     if (foundWords.value.some((entry) => sameSegment(entry.segment, segment))) {
@@ -243,6 +245,7 @@ export const useWordSearchPlayStore = defineStore('word-search-play', () => {
 
       if (foundWords.value.length >= wordCount.value) {
         isCompleting.value = true
+        freezeClock()
         completeTimeout = setTimeout(() => {
           completeTimeout = null
           void finish()
@@ -271,7 +274,7 @@ export const useWordSearchPlayStore = defineStore('word-search-play', () => {
         found: foundWords.value.map((entry) => entry.segment),
       })
       if (startedEpoch !== epoch) return
-      freezeClock()
+      if (elapsedSeconds.value === null) freezeClock()
       result.value = response.result
       review.value = response.review
       phase.value = 'result'
@@ -285,12 +288,24 @@ export const useWordSearchPlayStore = defineStore('word-search-play', () => {
   }
 
   function expire(): void {
-    if (phase.value !== 'playing') return
+    if (phase.value !== 'playing' || timedOut.value) return
     timedOut.value = true
+    if (timer.value.mode === 'limit') {
+      elapsedSeconds.value = timer.value.seconds
+      startedAt.value = null
+      paused = false
+      pausedElapsedMs = null
+    } else if (elapsedSeconds.value === null) {
+      freezeClock()
+    }
     void finish()
   }
 
-  function restart(): void {
+  async function restart(): Promise<void> {
+    if (actionError.value === 'conflict') {
+      await load()
+      return
+    }
     resetPlayState()
   }
 

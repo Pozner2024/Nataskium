@@ -126,7 +126,7 @@ export function useWordSearchSelection(options: {
   }
 
   function onPointerDown(event: PointerEvent): void {
-    if (options.disabled.value) return
+    if (options.disabled.value || activePointerId !== null) return
     if (event.button !== 0 && event.pointerType === 'mouse') return
     const point = pointFromClient(event.clientX, event.clientY)
     if (point === null) return

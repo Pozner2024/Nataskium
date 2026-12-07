@@ -56,7 +56,7 @@
             <button
               class="rank-order-board__arrow"
               type="button"
-              :disabled="index === 0 || store.isChecking"
+              :disabled="index === 0 || isLocked"
               :aria-label="t('rankOrderPlay.moveUp', { text: item.text })"
               @click="store.moveItem(index, index - 1)"
             >
@@ -65,7 +65,7 @@
             <button
               class="rank-order-board__arrow"
               type="button"
-              :disabled="index === store.items.length - 1 || store.isChecking"
+              :disabled="index === store.items.length - 1 || isLocked"
               :aria-label="t('rankOrderPlay.moveDown', { text: item.text })"
               @click="store.moveItem(index, index + 1)"
             >
@@ -96,7 +96,7 @@
       <button
         class="rank-order-board__check"
         type="button"
-        :disabled="store.isChecking"
+        :disabled="isLocked"
         @click="store.check()"
       >
         {{ store.isChecking ? t('rankOrderPlay.checking') : t('rankOrderPlay.check') }}
@@ -120,6 +120,8 @@ const dragOffsetY = ref(0)
 let activePointerId: number | null = null
 let dragStartY = 0
 
+const isLocked = computed(() => store.isChecking || store.isCompleting)
+
 function positionState(index: number): 'correct' | 'wrong' | null {
   const flags = store.correctPositions
   if (flags === null || flags[index] === undefined) return null
@@ -136,7 +138,7 @@ const summaryMessage = computed(() => {
 })
 
 function startDrag(event: PointerEvent, index: number): void {
-  if (store.isChecking || event.button !== 0) return
+  if (isLocked.value || activePointerId !== null || event.button !== 0) return
   if ((event.target as HTMLElement | null)?.closest('.rank-order-board__arrow') !== null) return
   event.preventDefault()
   dragIndex.value = index

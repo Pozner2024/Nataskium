@@ -27,6 +27,7 @@ export const useRankOrderPlayStore = defineStore('rank-order-play', () => {
   const items = ref<PlayRankOrderItem[]>([])
   const correctPositions = ref<boolean[] | null>(null)
   const isChecking = ref(false)
+  const isCompleting = ref(false)
   const checkError = ref<RankOrderCheckError>('')
   const startedAt = ref<number | null>(null)
   const elapsedSeconds = ref<number | null>(null)
@@ -34,7 +35,6 @@ export const useRankOrderPlayStore = defineStore('rank-order-play', () => {
 
   let paused = false
   let pausedElapsedMs: number | null = null
-  let isCompleting = false
   let pendingTimeout: ReturnType<typeof setTimeout> | null = null
   let epoch = 0
 
@@ -78,7 +78,7 @@ export const useRankOrderPlayStore = defineStore('rank-order-play', () => {
     timedOut.value = false
     paused = false
     pausedElapsedMs = null
-    isCompleting = false
+    isCompleting.value = false
   }
 
   function applyLoaded(response: PlayRankOrderResponse): void {
@@ -98,7 +98,7 @@ export const useRankOrderPlayStore = defineStore('rank-order-play', () => {
     elapsedSeconds.value = null
     paused = false
     pausedElapsedMs = null
-    isCompleting = false
+    isCompleting.value = false
     startedAt.value = Date.now()
     status.value = 'ready'
   }
@@ -132,7 +132,7 @@ export const useRankOrderPlayStore = defineStore('rank-order-play', () => {
   }
 
   function moveItem(fromIndex: number, toIndex: number): void {
-    if (status.value !== 'ready' || phase.value !== 'playing' || isChecking.value || isCompleting) return
+    if (status.value !== 'ready' || phase.value !== 'playing' || isChecking.value || isCompleting.value) return
     if (
       fromIndex === toIndex ||
       fromIndex < 0 ||
@@ -152,7 +152,7 @@ export const useRankOrderPlayStore = defineStore('rank-order-play', () => {
   }
 
   async function check(): Promise<void> {
-    if (status.value !== 'ready' || phase.value !== 'playing' || isChecking.value || isCompleting) return
+    if (status.value !== 'ready' || phase.value !== 'playing' || isChecking.value || isCompleting.value) return
     const currentSource = source.value
     if (!isPlaySourceValid(currentSource)) return
 
@@ -169,12 +169,12 @@ export const useRankOrderPlayStore = defineStore('rank-order-play', () => {
       if (startedEpoch !== epoch || phase.value !== 'playing') return
       correctPositions.value = result.correctPositions
       if (result.allCorrect) {
-        isCompleting = true
+        isCompleting.value = true
         freezeClock()
         clearPendingTimeout()
         pendingTimeout = setTimeout(() => {
           pendingTimeout = null
-          isCompleting = false
+          isCompleting.value = false
           phase.value = 'result'
         }, WIN_DELAY_MS)
       }
@@ -191,7 +191,7 @@ export const useRankOrderPlayStore = defineStore('rank-order-play', () => {
   }
 
   function expire(): void {
-    if (phase.value === 'result' || isCompleting) return
+    if (phase.value === 'result' || isCompleting.value) return
     clearPendingTimeout()
     isChecking.value = false
     timedOut.value = true
@@ -207,7 +207,7 @@ export const useRankOrderPlayStore = defineStore('rank-order-play', () => {
   }
 
   function pauseClock(): void {
-    if (paused || phase.value === 'result' || isCompleting) return
+    if (paused || phase.value === 'result' || isCompleting.value) return
     paused = true
     if (startedAt.value === null) return
     pausedElapsedMs = Date.now() - startedAt.value
@@ -219,7 +219,7 @@ export const useRankOrderPlayStore = defineStore('rank-order-play', () => {
     if (!paused) return
     paused = false
     if (pausedElapsedMs === null) return
-    if (phase.value !== 'result' && !isCompleting) {
+    if (phase.value !== 'result' && !isCompleting.value) {
       startedAt.value = Date.now() - pausedElapsedMs
       elapsedSeconds.value = null
     }
@@ -244,6 +244,7 @@ export const useRankOrderPlayStore = defineStore('rank-order-play', () => {
     correctPositions,
     correctCount,
     isChecking,
+    isCompleting,
     checkError,
     startedAt,
     elapsedSeconds,

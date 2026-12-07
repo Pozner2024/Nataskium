@@ -16,7 +16,7 @@
       class="ws-board__grid"
       :class="{ 'ws-board__grid--dense': store.width >= 10 }"
       :style="{ '--ws-cols': store.width }"
-      role="grid"
+      role="group"
       :aria-label="t('wordSearchPlay.gridLabel')"
       @pointerdown="selection.onPointerDown"
       @pointermove="selection.onPointerMove"
@@ -39,9 +39,19 @@
       </template>
     </div>
 
-    <p v-if="store.actionError" class="ws-board__error" role="alert">
-      {{ store.actionError === 'conflict' ? t('wordSearchPlay.versionConflict') : t('wordSearchPlay.checkFailed') }}
-    </p>
+    <div v-if="store.actionError" class="ws-board__error-box" role="alert">
+      <p class="ws-board__error">
+        {{ store.actionError === 'conflict' ? t('wordSearchPlay.versionConflict') : t('wordSearchPlay.checkFailed') }}
+      </p>
+      <button
+        v-if="store.actionError === 'conflict'"
+        class="ws-board__reload"
+        type="button"
+        @click="store.restart()"
+      >
+        {{ t('play.restart') }}
+      </button>
+    </div>
 
     <div class="ws-board__footer">
       <button
@@ -71,7 +81,9 @@ const playSound = usePlayerSound()
 const gridEl = useTemplateRef<HTMLElement>('gridEl')
 const { width, height, allowDiagonals } = storeToRefs(store)
 
-const isBoardDisabled = computed(() => store.isChecking || store.isFinishing || store.isCompleting)
+const isBoardDisabled = computed(
+  () => store.isChecking || store.isFinishing || store.isCompleting || store.timedOut,
+)
 
 async function handleSelect(segment: PlayWordSearchSegment): Promise<void> {
   const outcome = await store.checkSelection(segment)
@@ -299,12 +311,23 @@ function cellClasses(row: number, col: number): Record<string, boolean> {
   animation: ws-shake 0.36s ease;
 }
 
+.ws-board__error-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
 .ws-board__error {
   margin: 0;
   color: var(--g-bad);
   font-size: 14px;
   font-weight: 600;
   text-align: center;
+}
+
+.ws-board__reload {
+  @include play-secondary;
 }
 
 .ws-board__footer {
