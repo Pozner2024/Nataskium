@@ -144,6 +144,7 @@ describe('toPlayWordSearchResponse и getPlayActivity', () => {
       crossword: empty,
       wordSearch: makeRepo(),
       rankOrder: empty,
+      shortAnswer: empty,
       imageUrl: () => null,
       shuffle: (items) => [...items],
     })

@@ -30,6 +30,7 @@
       <CrosswordPlay v-else-if="view.kind === 'crossword' && source" :source="source" :initial="view.initial" />
       <WordSearchPlay v-else-if="view.kind === 'wordsearch' && source" :source="source" :initial="view.initial" />
       <RankOrderPlay v-else-if="view.kind === 'rankorder' && source" :source="source" :initial="view.initial" />
+      <ShortAnswerPlay v-else-if="view.kind === 'shortanswer' && source" :source="source" :initial="view.initial" />
       <section v-else-if="view.kind === 'notFound'" class="play-page">
         <div class="play-page__status">
           <p class="play-page__alert" role="alert">{{ t('play.notFound') }}</p>
@@ -62,6 +63,7 @@ import type { PlayFlipPairsResponse } from '@/entities/flip-pairs'
 import type { PlayGroupSortResponse } from '@/entities/group-sort'
 import type { PlayMatchingResponse } from '@/entities/matching'
 import type { PlayRankOrderResponse } from '@/entities/rank-order'
+import type { PlayShortAnswerResponse } from '@/entities/short-answer'
 import type { PlayTrueFalseResponse } from '@/entities/true-false'
 import type { PlayWordSearchResponse } from '@/entities/word-search'
 import { type PlayQuizResponse, playApi, usePlayLocaleRedirect } from '@/entities/quiz'
@@ -76,6 +78,7 @@ import { GroupSortPlay } from '@/widgets/group-sort-play'
 import { MatchingPlay } from '@/widgets/matching-play'
 import { QuizPlay } from '@/widgets/quiz-play'
 import { RankOrderPlay } from '@/widgets/rank-order-play'
+import { ShortAnswerPlay } from '@/widgets/short-answer-play'
 import { TrueFalsePlay } from '@/widgets/true-false-play'
 import { WordSearchPlay } from '@/widgets/word-search-play'
 
@@ -95,6 +98,7 @@ type PlayView =
   | { kind: 'crossword'; initial: PlayCrosswordResponse }
   | { kind: 'wordsearch'; initial: PlayWordSearchResponse }
   | { kind: 'rankorder'; initial: PlayRankOrderResponse }
+  | { kind: 'shortanswer'; initial: PlayShortAnswerResponse }
 
 // Адрес страницы: ссылка учителя /play/<token> или задание библиотеки /library/quiz/<номер>-<slug>
 type PlayAddress = { kind: 'share'; token: string } | { kind: 'library'; slug: string }
@@ -146,6 +150,8 @@ const intro = computed(() => {
       return { typeLabel: t('play.intro.wordSearchType'), title: current.initial.title, hint: t('play.intro.wordSearchHint') }
     case 'rankorder':
       return { typeLabel: t('play.intro.rankOrderType'), title: current.initial.title, hint: t('play.intro.rankOrderHint') }
+    case 'shortanswer':
+      return { typeLabel: t('play.intro.shortAnswerType'), title: current.initial.title, hint: t('play.intro.shortAnswerHint') }
     default:
       return assertNever(current)
   }
@@ -163,6 +169,7 @@ const RULES_KEYS = {
   crossword: 'crossword',
   wordsearch: 'wordSearch',
   rankorder: 'rankOrder',
+  shortanswer: 'shortAnswer',
 } as const satisfies Record<ActivityKind, string>
 
 const rules = computed(() => {
@@ -208,6 +215,8 @@ async function loadView(from: PlaySource | null): Promise<PlayView> {
         return { kind: 'wordsearch', initial: response }
       case 'rankorder':
         return { kind: 'rankorder', initial: response }
+      case 'shortanswer':
+        return { kind: 'shortanswer', initial: response }
       default:
         return assertNever(response)
     }
@@ -267,6 +276,7 @@ function teacherTheme(current: PlayView): IntroThemeKey {
     case 'crossword':
     case 'wordsearch':
     case 'rankorder':
+    case 'shortanswer':
       return current.initial.introTheme
     default:
       return assertNever(current)

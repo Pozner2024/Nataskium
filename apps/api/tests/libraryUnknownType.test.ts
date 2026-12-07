@@ -57,6 +57,7 @@ describe('библиотека: строка с неизвестным type', ()
       createCrossword: vi.fn(async () => ({ id: 'new-crossword-id' })),
       createWordSearch: vi.fn(async () => ({ id: 'new-wordsearch-id' })),
       createRankOrder: vi.fn(async () => ({ id: 'new-rankorder-id' })),
+      createShortAnswer: vi.fn(async () => ({ id: 'new-shortanswer-id' })),
     })
 
     const error = await errorOf(take('teacher-a', NUMBER))

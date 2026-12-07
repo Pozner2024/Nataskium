@@ -95,6 +95,7 @@ describe('crossword play (get / check / finish)', () => {
       crossword: makeRepo(),
       wordSearch: empty,
       rankOrder: empty,
+      shortAnswer: empty,
       imageUrl: () => null,
       shuffle: (items) => [...items],
     })

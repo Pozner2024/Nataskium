@@ -22,6 +22,10 @@ import {
   type PlayMatchingFinishResponse,
   type PlayRankOrderCheckInput,
   type PlayRankOrderCheckResponse,
+  type PlayShortAnswerCheckInput,
+  type PlayShortAnswerCheckResponse,
+  type PlayShortAnswerFinishInput,
+  type PlayShortAnswerFinishResponse,
   type PlayTrueFalseCheckInput,
   type PlayTrueFalseCheckResponse,
   type PlayTrueFalseFinishInput,
@@ -40,6 +44,8 @@ import {
   playGroupSortFinishInputSchema,
   playMatchingFinishInputSchema,
   playRankOrderCheckInputSchema,
+  playShortAnswerCheckInputSchema,
+  playShortAnswerFinishInputSchema,
   playTrueFalseCheckInputSchema,
   playTrueFalseFinishInputSchema,
   playWordSearchCheckInputSchema,
@@ -67,6 +73,8 @@ export type PlayRouterDeps = {
   checkWordSearch: (shareToken: string, input: PlayWordSearchCheckInput) => Promise<PlayWordSearchCheckResponse>
   finishWordSearch: (shareToken: string, input: PlayWordSearchFinishInput) => Promise<PlayWordSearchFinishResponse>
   checkRankOrder: (shareToken: string, input: PlayRankOrderCheckInput) => Promise<PlayRankOrderCheckResponse>
+  checkShortAnswer: (shareToken: string, input: PlayShortAnswerCheckInput) => Promise<PlayShortAnswerCheckResponse>
+  finishShortAnswer: (shareToken: string, input: PlayShortAnswerFinishInput) => Promise<PlayShortAnswerFinishResponse>
   clientIp: (c: Context) => string
   limiters: { get: RateLimiter; check: RateLimiter; finish: RateLimiter }
 }
@@ -150,6 +158,16 @@ export function makePlayRouter(deps: PlayRouterDeps) {
   router.post('/:shareToken/rank-order/check', deps.limiters.check.middleware(byIp), async (c) => {
     const input = await readJsonBody(c, playRankOrderCheckInputSchema)
     return c.json(await deps.checkRankOrder(c.req.param('shareToken'), input))
+  })
+
+  router.post('/:shareToken/short-answer/check', deps.limiters.check.middleware(byIp), async (c) => {
+    const input = await readJsonBody(c, playShortAnswerCheckInputSchema)
+    return c.json(await deps.checkShortAnswer(c.req.param('shareToken'), input))
+  })
+
+  router.post('/:shareToken/short-answer/finish', deps.limiters.finish.middleware(byIp), async (c) => {
+    const input = await readJsonBody(c, playShortAnswerFinishInputSchema)
+    return c.json(await deps.finishShortAnswer(c.req.param('shareToken'), input))
   })
 
   return router

@@ -143,6 +143,11 @@ export const libraryThumbnailSchema = z.discriminatedUnion('type', [
     endLabel: z.string().max(LIBRARY_THUMBNAIL_OPTION_MAX_LENGTH),
     itemCount: z.number().int().min(3),
   }),
+  z.strictObject({
+    type: z.literal('shortanswer'),
+    text: thumbnailText,
+    imageUrl: imageUrlSchema,
+  }),
 ])
 
 // null — в задании нет вопросов

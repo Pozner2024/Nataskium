@@ -54,6 +54,7 @@ function setupTake(options: { row?: LibraryQuizCopyRow | null; count?: number } 
     createCrossword: async () => ({ id: 'new-crossword-id' }),
     createWordSearch: async () => ({ id: 'new-wordsearch-id' }),
     createRankOrder: async () => ({ id: 'new-rankorder-id' }),
+    createShortAnswer: async () => ({ id: 'new-shortanswer-id' }),
   })
   return { take, createQuiz, createMatching }
 }

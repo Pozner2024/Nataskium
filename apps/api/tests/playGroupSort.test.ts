@@ -70,6 +70,7 @@ describe('playGroupSort', () => {
       crossword: EMPTY,
       wordSearch: EMPTY,
       rankOrder: EMPTY,
+      shortAnswer: EMPTY,
       imageUrl: () => null,
       shuffle,
     })

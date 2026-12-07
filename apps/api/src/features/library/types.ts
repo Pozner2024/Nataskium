@@ -1,4 +1,4 @@
-import type { ActivityKind, AnagramInput, CrosswordInput, FillBlanksInput, FlipPairsInput, GroupSortInput, IntroThemeKey, MatchingInput, QuizInput, RankOrderInput, TrueFalseInput, WordSearchInput } from '@nataskium/shared/schemas'
+import type { ActivityKind, AnagramInput, CrosswordInput, FillBlanksInput, FlipPairsInput, GroupSortInput, IntroThemeKey, MatchingInput, QuizInput, RankOrderInput, ShortAnswerInput, TrueFalseInput, WordSearchInput } from '@nataskium/shared/schemas'
 
 export type LibraryGroupRow = { slug: string; names: unknown }
 
@@ -85,3 +85,6 @@ export type LibraryCreateWordSearchCopy = (teacherId: string, input: WordSearchI
 
 // То же для «расставь по порядку»; в app.ts — createRankOrder из features/rankOrder
 export type LibraryCreateRankOrderCopy = (teacherId: string, input: RankOrderInput, options: { isPublic: boolean }) => Promise<{ id: string }>
+
+// То же для «короткого ответа»; в app.ts — createShortAnswer из features/shortAnswer
+export type LibraryCreateShortAnswerCopy = (teacherId: string, input: ShortAnswerInput, options: { isPublic: boolean }) => Promise<{ id: string }>

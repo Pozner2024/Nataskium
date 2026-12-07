@@ -8,6 +8,7 @@ import type {
   MatchingInput,
   QuizInput,
   RankOrderInput,
+  ShortAnswerInput,
   TrueFalseInput,
   WordSearchInput,
 } from '@nataskium/shared/schemas'
@@ -112,6 +113,19 @@ export type PlayableRankOrder = Pick<
 export type PlayRankOrderSource = {
   // Только type = rankorder; удалённые не находятся
   findByShareToken(token: string): Promise<PlayableRankOrder | null>
+}
+
+export type PlayableShortAnswer = Pick<
+  ShortAnswerInput,
+  'title' | 'showAnswers' | 'timer' | 'introTheme' | 'questions'
+> & {
+  gradingScale: GradingScaleType | null
+  updatedAt: Date
+}
+
+export type PlayShortAnswerSource = {
+  // Только type = shortanswer; удалённые не находятся
+  findByShareToken(token: string): Promise<PlayableShortAnswer | null>
 }
 
 // Порядок слов для ученика; в app.ts — secureShuffle, в тестах — детерминированный

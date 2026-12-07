@@ -53,6 +53,8 @@ function setup(overrides: Partial<LibraryPlayRouterDeps> = {}) {
     checkWordSearch: vi.fn(async () => ({ matched: false as const })),
     finishWordSearch: vi.fn(async () => ({ result: RESULT })),
     checkRankOrder: vi.fn(async () => ({ correctPositions: [true, true, true], allCorrect: true })),
+    checkShortAnswer: vi.fn(async () => ({ correct: true, correctAnswer: 'Париж' })),
+    finishShortAnswer: vi.fn(async () => ({ result: RESULT })),
   }
   const deps: LibraryPlayRouterDeps = {
     ...fakes,

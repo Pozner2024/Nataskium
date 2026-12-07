@@ -145,6 +145,21 @@
           <span v-if="thumbnail.endLabel" class="activity-thumbnail__rank-label">{{ thumbnail.endLabel }}</span>
         </span>
       </template>
+
+      <template v-else-if="thumbnail.type === 'shortanswer'">
+        <img
+          v-if="thumbnail.imageUrl && !isImageBroken"
+          class="activity-thumbnail__image"
+          :src="thumbnail.imageUrl"
+          alt=""
+          loading="lazy"
+          @error="isImageBroken = true"
+        >
+        <span class="activity-thumbnail__text">{{ thumbnail.text }}</span>
+        <span class="activity-thumbnail__shortanswer-input">
+          <span class="activity-thumbnail__shortanswer-cursor" />
+        </span>
+      </template>
     </span>
   </span>
 </template>
@@ -188,6 +203,7 @@ const kind = computed(() => {
     case 'crossword':
     case 'wordsearch':
     case 'rankorder':
+    case 'shortanswer':
       return props.thumbnail.type
     default:
       return assertNever(props.thumbnail)
@@ -548,5 +564,23 @@ $radius: 2cqw;
   height: 2.4cqw;
   border-radius: 999px;
   background: var(--preview-line);
+}
+
+.activity-thumbnail__shortanswer-input {
+  @extend %plate;
+
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 11cqw;
+  padding: 0 3.5cqw;
+  border: 1.5px dashed var(--preview-accent);
+}
+
+.activity-thumbnail__shortanswer-cursor {
+  width: 1.4cqw;
+  height: 5.5cqw;
+  border-radius: 999px;
+  background: var(--preview-accent);
 }
 </style>

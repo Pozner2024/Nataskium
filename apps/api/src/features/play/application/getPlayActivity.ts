@@ -13,9 +13,11 @@ import {
   type PlayGroupSortResponse,
   type PlayMatchingResponse,
   type PlayRankOrderResponse,
+  type PlayShortAnswerResponse,
   type PlayTrueFalseResponse,
   type PlayWordSearchResponse,
   RANK_ORDER_ACTIVITY,
+  SHORT_ANSWER_ACTIVITY,
   WORD_SEARCH_ACTIVITY,
 } from '@nataskium/shared/schemas'
 import type {
@@ -28,6 +30,7 @@ import type {
   PlayMatchingSource,
   PlayQuizSource,
   PlayRankOrderSource,
+  PlayShortAnswerSource,
   PlayShuffle,
   PlayTrueFalseSource,
   PlayWordSearchSource,
@@ -38,6 +41,7 @@ import type {
   PlayableGroupSort,
   PlayableMatching,
   PlayableRankOrder,
+  PlayableShortAnswer,
   PlayableTrueFalse,
   PlayableWordSearch,
 } from '../types'
@@ -221,6 +225,25 @@ export function toPlayRankOrderResponse(
   }
 }
 
+// Для страницы задания: только вопросы и картинки, без answers и без imageId
+export function toPlayShortAnswerResponse(
+  shortAnswer: PlayableShortAnswer,
+  imageUrl: PlayImageUrl,
+): PlayShortAnswerResponse {
+  return {
+    type: SHORT_ANSWER_ACTIVITY,
+    title: shortAnswer.title,
+    showAnswers: shortAnswer.showAnswers,
+    version: quizVersion(shortAnswer),
+    timer: shortAnswer.timer,
+    introTheme: shortAnswer.introTheme,
+    questions: shortAnswer.questions.map((question) => ({
+      text: question.text,
+      imageUrl: question.imageId === null ? null : imageUrl(question.imageId),
+    })),
+  }
+}
+
 type GetPlayActivityDeps = {
   quizzes: PlayQuizSource
   matchings: PlayMatchingSource
@@ -232,6 +255,7 @@ type GetPlayActivityDeps = {
   crossword: PlayCrosswordSource
   wordSearch: PlayWordSearchSource
   rankOrder: PlayRankOrderSource
+  shortAnswer: PlayShortAnswerSource
   imageUrl: PlayImageUrl
   shuffle: PlayShuffle
 }
@@ -261,6 +285,8 @@ export function makeGetPlayActivity(deps: GetPlayActivityDeps) {
     if (wordSearch !== null) return toPlayWordSearchResponse(wordSearch)
     const rankOrder = await deps.rankOrder.findByShareToken(shareToken)
     if (rankOrder !== null) return toPlayRankOrderResponse(rankOrder, deps.imageUrl, deps.shuffle)
+    const shortAnswer = await deps.shortAnswer.findByShareToken(shareToken)
+    if (shortAnswer !== null) return toPlayShortAnswerResponse(shortAnswer, deps.imageUrl)
     throw playQuizNotFound()
   }
 }

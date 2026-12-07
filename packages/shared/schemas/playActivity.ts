@@ -8,6 +8,7 @@ import { playGroupSortResponseSchema } from './groupSort'
 import { playMatchingResponseSchema } from './matching'
 import { playQuizResponseSchema } from './quizResponses'
 import { playRankOrderResponseSchema } from './rankOrder'
+import { playShortAnswerResponseSchema } from './shortAnswer'
 import { playTrueFalseResponseSchema } from './trueFalse'
 import { playWordSearchResponseSchema } from './wordSearch'
 
@@ -23,6 +24,7 @@ export const playActivityResponseSchema = z.discriminatedUnion('type', [
   playCrosswordResponseSchema,
   playWordSearchResponseSchema,
   playRankOrderResponseSchema,
+  playShortAnswerResponseSchema,
 ])
 
 export type PlayActivityResponse = z.infer<typeof playActivityResponseSchema>

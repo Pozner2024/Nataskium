@@ -20,6 +20,7 @@ import {
   MIN_WORD_SEARCH_WORDS,
   QUIZ_ACTIVITY,
   RANK_ORDER_ACTIVITY,
+  SHORT_ANSWER_ACTIVITY,
   TRUE_FALSE_ACTIVITY,
   WORD_SEARCH_ACTIVITY,
   anagramItemSchema,
@@ -29,6 +30,7 @@ import {
   groupSortGroupSchema,
   matchingPairSchema,
   quizQuestionSchema,
+  shortAnswerQuestionSchema,
   trueFalseItemSchema,
 } from '@nataskium/shared/schemas'
 import { z } from 'zod'
@@ -150,6 +152,15 @@ export function toActivityThumbnail(row: ThumbnailSource, imageUrl: ImageUrl): L
         startLabel: clipThumbnailText(meta.startLabel, LIBRARY_THUMBNAIL_OPTION_MAX_LENGTH),
         endLabel: clipThumbnailText(meta.endLabel, LIBRARY_THUMBNAIL_OPTION_MAX_LENGTH),
         itemCount: row.questionCount,
+      }
+    }
+    case SHORT_ANSWER_ACTIVITY: {
+      const question = parseHead(row, shortAnswerQuestionSchema)?.[0]
+      if (question === undefined) return null
+      return {
+        type: SHORT_ANSWER_ACTIVITY,
+        text: clipText(question.text),
+        imageUrl: question.imageId === null ? null : imageUrl(question.imageId),
       }
     }
     case QUIZ_ACTIVITY: {

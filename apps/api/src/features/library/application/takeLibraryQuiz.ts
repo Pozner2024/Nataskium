@@ -13,12 +13,14 @@ import {
   MAX_QUIZZES_PER_TEACHER,
   QUIZ_ACTIVITY,
   RANK_ORDER_ACTIVITY,
+  SHORT_ANSWER_ACTIVITY,
   TRUE_FALSE_ACTIVITY,
   WORD_SEARCH_ACTIVITY,
   type LibraryTakeResponse,
   type MatchingInput,
   type QuizInput,
   type RankOrderInput,
+  type ShortAnswerInput,
   type TrueFalseInput,
   anagramInputSchema,
   crosswordInputSchema,
@@ -30,6 +32,7 @@ import {
   quizInputSchema,
   rankOrderContentSchema,
   rankOrderInputSchema,
+  shortAnswerInputSchema,
   timerFromColumns,
   trueFalseInputSchema,
   wordSearchInputSchema,
@@ -45,6 +48,7 @@ import type {
   LibraryCreateGroupSortCopy,
   LibraryCreateMatchingCopy,
   LibraryCreateRankOrderCopy,
+  LibraryCreateShortAnswerCopy,
   LibraryCreateTrueFalseCopy,
   LibraryCreateWordSearchCopy,
   LibraryImageCopier,
@@ -71,6 +75,7 @@ export type TakeLibraryQuizDeps = {
   createCrossword: LibraryCreateCrosswordCopy
   createWordSearch: LibraryCreateWordSearchCopy
   createRankOrder: LibraryCreateRankOrderCopy
+  createShortAnswer: LibraryCreateShortAnswerCopy
   generateId?: () => string
 }
 
@@ -218,6 +223,31 @@ function remapRankOrderImages(input: RankOrderInput, newId: () => string): { inp
     return { ...item, imageId: to }
   })
   return { input: { ...input, items }, pairs }
+}
+
+function parseShortAnswerCopySource(number: number, row: LibraryQuizCopyRow): ShortAnswerInput {
+  const parsed = shortAnswerInputSchema.safeParse({
+    title: row.title,
+    showAnswers: row.showAnswers,
+    gradingScale: row.gradingScale,
+    group: row.groupSlug,
+    timer: timerFromColumns(row.timerMode, row.timeLimitSeconds),
+    introTheme: row.introTheme,
+    questions: row.questions,
+  })
+  if (!parsed.success) throw new Error(`Library short answer #${number} does not match the short answer schema`)
+  return parsed.data
+}
+
+function remapShortAnswerImages(input: ShortAnswerInput, newId: () => string): { input: ShortAnswerInput; pairs: ImagePair[] } {
+  const pairs: ImagePair[] = []
+  const questions = input.questions.map((question) => {
+    if (question.imageId === null) return question
+    const to = newId()
+    pairs.push({ from: question.imageId, to })
+    return { ...question, imageId: to }
+  })
+  return { input: { ...input, questions }, pairs }
 }
 
 // Каждой картинке — новый id: общие id нарушили бы «одна картинка — одно место», а удаление аккаунта автора
@@ -433,6 +463,29 @@ export function makeTakeLibraryQuiz(deps: TakeLibraryQuizDeps) {
     }
   }
 
+  async function takeShortAnswer(teacherId: string, number: number, row: LibraryQuizCopyRow): Promise<LibraryTakeResponse> {
+    const source = parseShortAnswerCopySource(number, row)
+    if ((await deps.countQuizzes(teacherId)) >= MAX_QUIZZES_PER_TEACHER) throw quizLimitReached()
+
+    const { input, pairs } = remapShortAnswerImages(source, generateId)
+    const { imageCopier } = deps
+    if (pairs.length > 0 && imageCopier === null) throw imageStorageUnavailable()
+    if (imageCopier === null || pairs.length === 0) {
+      const created = await deps.createShortAnswer(teacherId, input, { isPublic: false })
+      return { quizId: created.id, type: SHORT_ANSWER_ACTIVITY }
+    }
+
+    const newIds = pairs.map((pair) => pair.to)
+    try {
+      await copyImages(imageCopier, teacherId, pairs)
+      const created = await deps.createShortAnswer(teacherId, input, { isPublic: false })
+      return { quizId: created.id, type: SHORT_ANSWER_ACTIVITY }
+    } catch (error) {
+      await discardCopies(imageCopier, newIds)
+      throw error
+    }
+  }
+
   return async function takeLibraryQuiz(teacherId: string, number: number): Promise<LibraryTakeResponse> {
     const row = await deps.library.findForCopy(number)
     if (row === null) throw libraryNotFound()
@@ -455,6 +508,8 @@ export function makeTakeLibraryQuiz(deps: TakeLibraryQuizDeps) {
         return takeWordSearch(teacherId, number, row)
       case RANK_ORDER_ACTIVITY:
         return takeRankOrder(teacherId, number, row)
+      case SHORT_ANSWER_ACTIVITY:
+        return takeShortAnswer(teacherId, number, row)
       case QUIZ_ACTIVITY:
         return takeQuiz(teacherId, number, row)
       default:

@@ -6,7 +6,7 @@
 
 <script setup lang="ts">
 import { newActivityPath } from '@nataskium/shared/routes'
-import { ANAGRAM_ACTIVITY, CROSSWORD_ACTIVITY, FILL_BLANKS_ACTIVITY, FLIP_PAIRS_ACTIVITY, GROUP_SORT_ACTIVITY, MATCHING_ACTIVITY, QUIZ_ACTIVITY, RANK_ORDER_ACTIVITY, TRUE_FALSE_ACTIVITY, WORD_SEARCH_ACTIVITY } from '@nataskium/shared/schemas'
+import { ANAGRAM_ACTIVITY, CROSSWORD_ACTIVITY, FILL_BLANKS_ACTIVITY, FLIP_PAIRS_ACTIVITY, GROUP_SORT_ACTIVITY, MATCHING_ACTIVITY, QUIZ_ACTIVITY, RANK_ORDER_ACTIVITY, SHORT_ANSWER_ACTIVITY, TRUE_FALSE_ACTIVITY, WORD_SEARCH_ACTIVITY } from '@nataskium/shared/schemas'
 import { navigateTo, useI18n, useLocalePath, useSeoMeta } from '#imports'
 import { AiActivityForm, CreateModeSwitch, type AiFormGeneratedPayload } from '@/features/ai-activity-form'
 import { authorizedRequest } from '@/features/auth'
@@ -18,6 +18,7 @@ import { useGroupSortEditorStore } from '@/widgets/group-sort-editor'
 import { useMatchingEditorStore } from '@/widgets/matching-editor'
 import { useQuizEditorStore } from '@/widgets/quiz-editor'
 import { useRankOrderEditorStore } from '@/widgets/rank-order-editor'
+import { useShortAnswerEditorStore } from '@/widgets/short-answer-editor'
 import { useTrueFalseEditorStore } from '@/widgets/true-false-editor'
 import { useWordSearchEditorStore } from '@/widgets/word-search-editor'
 
@@ -33,6 +34,7 @@ const flipPairsEditorStore = useFlipPairsEditorStore()
 const crosswordEditorStore = useCrosswordEditorStore()
 const wordSearchEditorStore = useWordSearchEditorStore()
 const rankOrderEditorStore = useRankOrderEditorStore()
+const shortAnswerEditorStore = useShortAnswerEditorStore()
 
 useSeoMeta({ title: () => t('aiForm.pageTitle'), robots: 'noindex, nofollow' })
 
@@ -101,6 +103,11 @@ async function onGenerated({ result, settings }: AiFormGeneratedPayload): Promis
       timer: settings.timer,
       introTheme: settings.introTheme,
       items: result.items,
+    })
+  } else if (result.kind === SHORT_ANSWER_ACTIVITY) {
+    shortAnswerEditorStore.applyGeneratedDraft({
+      ...sharedSettings,
+      questions: result.questions,
     })
   }
 

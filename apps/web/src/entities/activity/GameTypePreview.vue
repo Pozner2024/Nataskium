@@ -161,6 +161,19 @@
 
       <path class="game-type-preview__link" d="M138 30v60M131 37l7-7 7 7M131 83l7 7 7-7" />
     </svg>
+
+    <svg v-else-if="kind === 'shortanswer'" viewBox="0 0 160 120" fill="none">
+      <rect class="game-type-preview__box" x="16" y="16" width="128" height="44" rx="8" />
+      <rect class="game-type-preview__bar" x="28" y="28" width="104" height="7" rx="3.5" />
+      <rect class="game-type-preview__bar" x="28" y="42" width="70" height="7" rx="3.5" />
+
+      <rect class="game-type-preview__box" x="16" y="72" width="88" height="30" rx="8" />
+      <rect class="game-type-preview__bar" x="28" y="84" width="42" height="6" rx="3" />
+      <rect class="game-type-preview__accent" x="74" y="79" width="3" height="16" rx="1.5" />
+
+      <rect class="game-type-preview__accent" x="112" y="72" width="32" height="30" rx="8" />
+      <path class="game-type-preview__glyph" d="M122 87l4 4 8-9" />
+    </svg>
   </span>
 </template>
 
@@ -186,6 +199,7 @@ const kind = computed<ActivityType>(() => {
     case 'crossword':
     case 'wordsearch':
     case 'rankorder':
+    case 'shortanswer':
       return props.type
     default:
       return assertNever(props.type)

@@ -24,6 +24,8 @@ export const ACTIVITY_TYPES: Record<ActivityType, { icon: string; color: Activit
   wordsearch: { icon: 'M4 4h16v16H4zM4 9.5h16M4 14.5h16M9.5 4v16M14.5 4v16M6 12h12', color: 'green' },
   // Три карточки в столбик и стрелки перестановки
   rankorder: { icon: 'M4 5h10v3.5H4zM4 10.25h10v3.5H4zM4 15.5h10V19H4zM18 6v12M16 8l2-2 2 2M16 16l2 2 2-2', color: 'orange' },
+  // Вопрос сверху и поле ввода с курсором снизу
+  shortanswer: { icon: 'M4 5h16M4 9h10M4 13h16v6H4zM8 15v2', color: 'blue' },
 }
 
 export const ACTIVITY_COUNT_KEYS: Record<ActivityType, { teacher: string; library: string }> = {
@@ -37,6 +39,7 @@ export const ACTIVITY_COUNT_KEYS: Record<ActivityType, { teacher: string; librar
   crossword: { teacher: 'teacher.activities.words', library: 'library.words' },
   wordsearch: { teacher: 'teacher.activities.words', library: 'library.words' },
   rankorder: { teacher: 'teacher.activities.cards', library: 'library.cards' },
+  shortanswer: { teacher: 'teacher.activities.questions', library: 'library.questions' },
 }
 
 export const ACTIVITY_TYPE_ORDER: ActivityType[] = [...ACTIVITY_KINDS]

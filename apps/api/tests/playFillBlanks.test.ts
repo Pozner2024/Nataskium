@@ -71,6 +71,7 @@ describe('GET: toPlayFillBlanksResponse & makeGetPlayActivity', () => {
       crossword: { findByShareToken: async () => null },
       wordSearch: { findByShareToken: async () => null },
       rankOrder: { findByShareToken: async () => null },
+      shortAnswer: { findByShareToken: async () => null },
       imageUrl: () => null,
       shuffle,
     })
@@ -101,6 +102,7 @@ describe('GET: toPlayFillBlanksResponse & makeGetPlayActivity', () => {
       crossword: { findByShareToken: async () => null },
       wordSearch: { findByShareToken: async () => null },
       rankOrder: { findByShareToken: async () => null },
+      shortAnswer: { findByShareToken: async () => null },
       imageUrl: () => null,
       shuffle: reverse,
     })

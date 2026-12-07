@@ -2,6 +2,7 @@ export { makeCheckAnagram } from './application/checkAnagram'
 export { makeCheckAnswer } from './application/checkAnswer'
 export { makeCheckCrossword } from './application/checkCrossword'
 export { makeCheckRankOrder } from './application/checkRankOrder'
+export { makeCheckShortAnswer } from './application/checkShortAnswer'
 export { makeCheckTrueFalse } from './application/checkTrueFalse'
 export { makeCheckWordSearch } from './application/checkWordSearch'
 export { makeFinishAnagram } from './application/finishAnagram'
@@ -10,8 +11,10 @@ export { makeFinishFillBlanks } from './application/finishFillBlanks'
 export { makeFinishGroupSort } from './application/finishGroupSort'
 export { makeFinishMatching } from './application/finishMatching'
 export { makeFinishQuiz } from './application/finishQuiz'
+export { makeFinishShortAnswer } from './application/finishShortAnswer'
 export { makeFinishTrueFalse } from './application/finishTrueFalse'
 export { makeFinishWordSearch } from './application/finishWordSearch'
+export { gradeShortAnswer } from './application/gradeShortAnswer'
 export { gradeTrueFalse } from './application/gradeTrueFalse'
 export {
   makeGetPlayActivity,
@@ -20,6 +23,7 @@ export {
   toPlayFillBlanksResponse,
   toPlayGroupSortResponse,
   toPlayRankOrderResponse,
+  toPlayShortAnswerResponse,
   toPlayTrueFalseResponse,
   toPlayWordSearchResponse,
 } from './application/getPlayActivity'
@@ -34,6 +38,7 @@ export type {
   PlayMatchingSource,
   PlayQuizSource,
   PlayRankOrderSource,
+  PlayShortAnswerSource,
   PlayShuffle,
   PlayTrueFalseSource,
   PlayWordSearchSource,
@@ -44,6 +49,7 @@ export type {
   PlayableMatching,
   PlayableQuiz,
   PlayableRankOrder,
+  PlayableShortAnswer,
   PlayableTrueFalse,
   PlayableWordSearch,
 } from './types'

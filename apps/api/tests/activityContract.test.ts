@@ -36,6 +36,7 @@ const TOKENS: Record<ActivityKind, string> = {
   crossword: 'c'.repeat(22),
   wordsearch: 'w'.repeat(22),
   rankorder: 'r'.repeat(22),
+  shortanswer: 's'.repeat(22),
 }
 
 const HEADS: Record<ActivityKind, unknown[]> = {
@@ -49,6 +50,7 @@ const HEADS: Record<ActivityKind, unknown[]> = {
   crossword: [{ word: 'Кот', clue: 'Домашний питомец', row: 0, col: 0, direction: 'across' }],
   wordsearch: WORD_SEARCH_SAMPLE.grid.slice(0, 4),
   rankorder: [{ prompt: 'Расставьте планеты от Солнца', startLabel: 'Ближе', endLabel: 'Дальше' }],
+  shortanswer: [{ text: 'Столица Франции?', imageId: null, answers: ['Париж'] }],
 }
 
 const COPY_QUESTIONS: Record<ActivityKind, unknown> = {
@@ -85,6 +87,7 @@ const COPY_QUESTIONS: Record<ActivityKind, unknown> = {
       { text: 'Земля', imageId: null },
     ],
   },
+  shortanswer: HEADS.shortanswer,
 }
 
 describe('контракт типов заданий (ADR-0017)', () => {
@@ -130,6 +133,7 @@ describe('контракт типов заданий (ADR-0017)', () => {
       createCrossword: vi.fn(async () => ({ id: 'id-crossword' })),
       createWordSearch: vi.fn(async () => ({ id: 'id-wordsearch' })),
       createRankOrder: vi.fn(async () => ({ id: 'id-rankorder' })),
+      createShortAnswer: vi.fn(async () => ({ id: 'id-shortanswer' })),
     })
 
     const res = await take('teacher-1', 1)
@@ -296,6 +300,21 @@ describe('контракт типов заданий (ADR-0017)', () => {
           : null,
       ),
     }
+    const shortAnswer = {
+      findByShareToken: vi.fn(async (t: string) =>
+        t === TOKENS.shortanswer
+          ? {
+              title: 'SA',
+              showAnswers: true,
+              gradingScale: null,
+              timer: { mode: 'none' as const },
+              introTheme: 'nataskium-night' as const,
+              updatedAt: UPDATED_AT,
+              questions: [{ text: 'Столица Франции?', imageId: null, answers: ['Париж'] }],
+            }
+          : null,
+      ),
+    }
 
     const get = makeGetPlayActivity({
       quizzes,
@@ -308,6 +327,7 @@ describe('контракт типов заданий (ADR-0017)', () => {
       crossword,
       wordSearch,
       rankOrder,
+      shortAnswer,
       imageUrl: () => null,
       shuffle: (items) => [...items],
     })

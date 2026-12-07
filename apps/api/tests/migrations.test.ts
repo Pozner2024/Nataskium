@@ -65,7 +65,7 @@ const MANUAL_CHECKS = [
     `CHECK ( ("timer_mode" = 'limit' AND "time_limit_seconds" IS NOT NULL AND "time_limit_seconds" BETWEEN 60 AND 10800) OR ("timer_mode" <> 'limit' AND "time_limit_seconds" IS NULL) )`,
   ],
   ['quizzes', 'quizzes_intro_theme_check', `CHECK ("intro_theme" IN ('nataskium-night', 'nataskium-day'))`],
-  ['quizzes', 'quizzes_type_check', `CHECK ("type" IN ('quiz', 'matching', 'truefalse', 'fillblanks', 'groupsort', 'anagram', 'flippairs', 'crossword', 'wordsearch', 'rankorder'))`],
+  ['quizzes', 'quizzes_type_check', `CHECK ("type" IN ('quiz', 'matching', 'truefalse', 'fillblanks', 'groupsort', 'anagram', 'flippairs', 'crossword', 'wordsearch', 'rankorder', 'shortanswer'))`],
   // CASE обязателен: в AND jsonb_array_length на не-массиве может вычислиться первым и бросить ошибку
   [
     'quizzes',
@@ -112,6 +112,11 @@ const MANUAL_CHECKS = [
     'quizzes',
     'quizzes_rankorder_questions_check',
     `CHECK ( "type" <> 'rankorder' OR ( jsonb_typeof("questions") = 'object' AND jsonb_typeof("questions"->'items') = 'array' AND jsonb_array_length("questions"->'items') BETWEEN 3 AND 10 AND "grading_scale" IS NULL AND "show_answers" = false ) )`,
+  ],
+  [
+    'quizzes',
+    'quizzes_shortanswer_questions_check',
+    `CHECK ( "type" <> 'shortanswer' OR ( jsonb_typeof("questions") = 'array' AND jsonb_array_length("questions") BETWEEN 1 AND 50 ) )`,
   ],
   ['library_groups', 'library_groups_slug_format_check', `CHECK ("slug" ~ '^[a-z][a-z0-9-]{1,39}$' AND "slug" <> 'quiz')`],
   [

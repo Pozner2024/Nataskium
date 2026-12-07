@@ -1,4 +1,5 @@
 import { crosswordKey, generateCrosswordLayout } from '@nataskium/shared/crossword'
+import { shortAnswerKey } from '@nataskium/shared/short-answer'
 import { generateWordSearchLayout, wordSearchKey } from '@nataskium/shared/word-search'
 import {
   ANAGRAM_ACTIVITY,
@@ -9,8 +10,10 @@ import {
   MATCHING_ACTIVITY,
   MAX_GROUP_SORT_GROUPS,
   MAX_GROUP_SORT_ITEMS_PER_GROUP,
+  MAX_SHORT_ANSWER_VARIANTS,
   QUIZ_ACTIVITY,
   RANK_ORDER_ACTIVITY,
+  SHORT_ANSWER_ACTIVITY,
   TRUE_FALSE_ACTIVITY,
   WORD_SEARCH_ACTIVITY,
   aiGenerateResponseSchema,
@@ -21,6 +24,7 @@ import {
   groupSortKey,
   matchingKey,
   rankOrderKey,
+  shortAnswerVariantSchema,
   wordSearchWordTextSchema,
   type AiGenerateInput,
   type AiGenerateResponse,
@@ -340,6 +344,51 @@ function parseRankOrderOutput(raw: string, requestedCount: number): ActivityPars
   return validated.success ? { ok: true, data: validated.data } : { ok: false }
 }
 
+function parseShortAnswerOutput(raw: string, requestedCount: number): ActivityParseResult {
+  const record = extractJsonRecord(raw)
+  if (record === null || !Array.isArray(record.questions)) return { ok: false }
+
+  const seenQuestions = new Set<string>()
+  const questions: Array<{ text: string; imageId: null; answers: string[] }> = []
+
+  for (const entry of record.questions) {
+    if (questions.length >= requestedCount) break
+    if (typeof entry !== 'object' || entry === null) continue
+    const item = entry as Record<string, unknown>
+    if (typeof item.text !== 'string') continue
+    const text = item.text.trim()
+    const questionKey = shortAnswerKey(text)
+    if (text === '' || questionKey === '' || seenQuestions.has(questionKey)) continue
+
+    const rawAnswers = Array.isArray(item.answers)
+      ? item.answers
+      : typeof item.answer === 'string'
+        ? [item.answer]
+        : []
+    const seenKeys = new Set<string>()
+    const answers: string[] = []
+    for (const candidate of rawAnswers) {
+      if (answers.length >= MAX_SHORT_ANSWER_VARIANTS) break
+      const parsedAnswer = shortAnswerVariantSchema.safeParse(candidate)
+      if (!parsedAnswer.success) continue
+      const key = shortAnswerKey(parsedAnswer.data)
+      if (key === '' || seenKeys.has(key)) continue
+      seenKeys.add(key)
+      answers.push(parsedAnswer.data)
+    }
+    if (answers.length === 0) continue
+    seenQuestions.add(questionKey)
+    questions.push({ text, imageId: null, answers })
+  }
+
+  const validated = aiGenerateResponseSchema.safeParse({
+    kind: SHORT_ANSWER_ACTIVITY,
+    title: record.title,
+    questions,
+  })
+  return validated.success ? { ok: true, data: validated.data } : { ok: false }
+}
+
 export function parseActivityOutput(raw: string, input: AiGenerateInput): ActivityParseResult {
   if (input.kind === QUIZ_ACTIVITY) return parseQuizOutput(raw, input.count)
   if (input.kind === MATCHING_ACTIVITY) return parseMatchingOutput(raw, input.count)
@@ -350,5 +399,6 @@ export function parseActivityOutput(raw: string, input: AiGenerateInput): Activi
   if (input.kind === CROSSWORD_ACTIVITY) return parseCrosswordOutput(raw, input.count)
   if (input.kind === WORD_SEARCH_ACTIVITY) return parseWordSearchOutput(raw, input.count)
   if (input.kind === RANK_ORDER_ACTIVITY) return parseRankOrderOutput(raw, input.count)
+  if (input.kind === SHORT_ANSWER_ACTIVITY) return parseShortAnswerOutput(raw, input.count)
   return parseAnagramOutput(raw, input.count)
 }

@@ -8,6 +8,7 @@ import {
   MATCHING_ACTIVITY,
   QUIZ_ACTIVITY,
   RANK_ORDER_ACTIVITY,
+  SHORT_ANSWER_ACTIVITY,
   TRUE_FALSE_ACTIVITY,
   WORD_SEARCH_ACTIVITY,
   type ActivityKind,
@@ -36,12 +37,18 @@ import {
   rankOrderLabelSchema,
   rankOrderPromptSchema,
 } from './rankOrder'
+import {
+  MAX_SHORT_ANSWER_QUESTIONS,
+  MIN_SHORT_ANSWER_QUESTIONS,
+  shortAnswerQuestionSchema,
+} from './shortAnswer'
 
 export const AI_PROMPT_MAX_LENGTH = 4000
 export const AI_DEFAULT_ITEM_COUNT = 10
 export const AI_QUIZ_MAX_QUESTIONS = 20
 export const AI_TRUE_FALSE_MAX_ITEMS = Math.min(20, MAX_TRUE_FALSE_ITEMS)
 export const AI_GROUP_SORT_MAX_ITEMS = Math.min(20, MAX_GROUP_SORT_TOTAL_ITEMS)
+export const AI_SHORT_ANSWER_MAX_QUESTIONS = Math.min(10, MAX_SHORT_ANSWER_QUESTIONS)
 
 export const AI_AGE_RANGES = ['3-5', '6-8', '9-11', '12-14', '15-17', 'university', 'professional', 'other'] as const
 export type AiAgeRange = (typeof AI_AGE_RANGES)[number]
@@ -57,6 +64,7 @@ export const AI_ITEM_COUNT_BOUNDS: Record<ActivityKind, { min: number; max: numb
   crossword: { min: MIN_CROSSWORD_WORDS, max: MAX_CROSSWORD_WORDS },
   wordsearch: { min: MIN_WORD_SEARCH_WORDS, max: MAX_WORD_SEARCH_WORDS },
   rankorder: { min: MIN_RANK_ORDER_ITEMS, max: MAX_RANK_ORDER_ITEMS },
+  shortanswer: { min: MIN_SHORT_ANSWER_QUESTIONS, max: AI_SHORT_ANSWER_MAX_QUESTIONS },
 }
 
 const commonAiFields = {
@@ -120,6 +128,11 @@ export const aiGenerateInputSchema = z.discriminatedUnion('kind', [
     kind: z.literal(RANK_ORDER_ACTIVITY),
     ...commonAiFields,
     count: countField(RANK_ORDER_ACTIVITY),
+  }),
+  z.strictObject({
+    kind: z.literal(SHORT_ANSWER_ACTIVITY),
+    ...commonAiFields,
+    count: countField(SHORT_ANSWER_ACTIVITY),
   }),
 ])
 
@@ -200,6 +213,14 @@ export const aiGenerateResponseSchema = z.discriminatedUnion('kind', [
     startLabel: rankOrderLabelSchema,
     endLabel: rankOrderLabelSchema,
     items: rankOrderItemsSchema,
+  }),
+  z.object({
+    kind: z.literal(SHORT_ANSWER_ACTIVITY),
+    title: requiredText(QUIZ_TITLE_MAX_LENGTH),
+    questions: z
+      .array(shortAnswerQuestionSchema)
+      .min(MIN_SHORT_ANSWER_QUESTIONS)
+      .max(AI_SHORT_ANSWER_MAX_QUESTIONS),
   }),
 ])
 

@@ -65,6 +65,7 @@ import {
   makeCheckAnswer,
   makeCheckCrossword,
   makeCheckRankOrder,
+  makeCheckShortAnswer,
   makeCheckTrueFalse,
   makeCheckWordSearch,
   makeFinishAnagram,
@@ -72,6 +73,7 @@ import {
   makeFinishFillBlanks,
   makeFinishGroupSort,
   makeFinishMatching,
+  makeFinishShortAnswer,
   makeFinishTrueFalse,
   makeFinishQuiz,
   makeFinishWordSearch,
@@ -186,6 +188,16 @@ import {
   makeRankOrderRouter,
   makeUpdateRankOrder,
 } from './features/rankOrder'
+import {
+  SHORT_ANSWER_ROUTES_BASE_PATH,
+  type ShortAnswerTransaction,
+  makeCreateShortAnswer,
+  makeDeleteShortAnswer,
+  makeGetShortAnswer,
+  makeShortAnswerRepository,
+  makeShortAnswerRouter,
+  makeUpdateShortAnswer,
+} from './features/shortAnswer'
 import type { Env } from './shared/config'
 import { AppError } from './shared/errors'
 import type { AiProvider, ImageStorage } from './shared/infrastructure'
@@ -576,6 +588,24 @@ export function createApp({ env, prisma, limits, passwordHasher, emailSender, go
     }),
   )
 
+  // Короткий ответ: тот же кабинет, лимит 100 заданий, картинки и лимитеры общие с викторинами
+  const shortAnswer = makeShortAnswerRepository(prisma)
+  const shortAnswerTransaction: ShortAnswerTransaction = (work) =>
+    prisma.$transaction((tx) => work({ shortAnswer: makeShortAnswerRepository(tx), images: makeQuizImageRepository(tx) }))
+  const shortAnswerWriteDeps = { shortAnswer, transaction: shortAnswerTransaction, imageFiles }
+  app.route(
+    SHORT_ANSWER_ROUTES_BASE_PATH,
+    makeShortAnswerRouter({
+      getShortAnswer: makeGetShortAnswer({ shortAnswer }),
+      createShortAnswer: makeCreateShortAnswer(shortAnswerWriteDeps),
+      updateShortAnswer: makeUpdateShortAnswer(shortAnswerWriteDeps),
+      deleteShortAnswer: makeDeleteShortAnswer(shortAnswerWriteDeps),
+      imageUrl,
+      requireAuth: makeRequireAuth(tokens.verifyAccessToken),
+      limiters: teacherActivityLimiters,
+    }),
+  )
+
   // Картинки викторин: загрузка учителем
   const uploadLimiter = (limit: { max: number; windowMs: number }) =>
     createRateLimiter({ ...limit, maxTrackedKeys: IMAGE_UPLOAD_LIMITS.maxTrackedKeys })
@@ -609,7 +639,7 @@ export function createApp({ env, prisma, limits, passwordHasher, emailSender, go
     finish: playLimiter(PLAY_LIMITS.finish),
   }
   const play = {
-    getPlayActivity: makeGetPlayActivity({ quizzes, matchings, trueFalses: trueFalse, fillBlanks, groupSort, anagram, flipPairs, crossword, wordSearch, rankOrder, imageUrl, shuffle: secureShuffle }),
+    getPlayActivity: makeGetPlayActivity({ quizzes, matchings, trueFalses: trueFalse, fillBlanks, groupSort, anagram, flipPairs, crossword, wordSearch, rankOrder, shortAnswer, imageUrl, shuffle: secureShuffle }),
     checkAnswer: makeCheckAnswer({ quizzes }),
     finishQuiz: makeFinishQuiz({ quizzes }),
     finishMatching: makeFinishMatching({ matchings }),
@@ -624,6 +654,8 @@ export function createApp({ env, prisma, limits, passwordHasher, emailSender, go
     checkWordSearch: makeCheckWordSearch({ wordSearch }),
     finishWordSearch: makeFinishWordSearch({ wordSearch }),
     checkRankOrder: makeCheckRankOrder({ rankOrder }),
+    checkShortAnswer: makeCheckShortAnswer({ shortAnswer }),
+    finishShortAnswer: makeFinishShortAnswer({ shortAnswer }),
   }
   app.route(
     PLAY_ROUTES_BASE_PATH,
@@ -674,6 +706,7 @@ export function createApp({ env, prisma, limits, passwordHasher, emailSender, go
         createCrossword: makeCreateCrossword({ crossword }),
         createWordSearch: makeCreateWordSearch({ wordSearch }),
         createRankOrder: makeCreateRankOrder(rankOrderWriteDeps),
+        createShortAnswer: makeCreateShortAnswer(shortAnswerWriteDeps),
       }),
       requireAuth: makeRequireAuth(tokens.verifyAccessToken),
       clientIp: makeClientIpResolver(env.TRUSTED_PROXY_IPS),
