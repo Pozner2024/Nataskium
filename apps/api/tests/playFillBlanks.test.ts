@@ -72,6 +72,7 @@ describe('GET: toPlayFillBlanksResponse & makeGetPlayActivity', () => {
       wordSearch: { findByShareToken: async () => null },
       rankOrder: { findByShareToken: async () => null },
       shortAnswer: { findByShareToken: async () => null },
+      combo: { findByShareToken: async () => null },
       imageUrl: () => null,
       shuffle,
     })
@@ -103,6 +104,7 @@ describe('GET: toPlayFillBlanksResponse & makeGetPlayActivity', () => {
       wordSearch: { findByShareToken: async () => null },
       rankOrder: { findByShareToken: async () => null },
       shortAnswer: { findByShareToken: async () => null },
+      combo: { findByShareToken: async () => null },
       imageUrl: () => null,
       shuffle: reverse,
     })

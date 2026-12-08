@@ -9,6 +9,10 @@ import {
   type PlayAnagramFinishResponse,
   type PlayCheckInput,
   type PlayCheckResponse,
+  type PlayComboCheckInput,
+  type PlayComboCheckResponse,
+  type PlayComboFinishInput,
+  type PlayComboFinishResponse,
   type PlayCrosswordCheckInput,
   type PlayCrosswordCheckResponse,
   type PlayCrosswordFinishInput,
@@ -38,6 +42,8 @@ import {
   playAnagramCheckInputSchema,
   playAnagramFinishInputSchema,
   playCheckInputSchema,
+  playComboCheckInputSchema,
+  playComboFinishInputSchema,
   playCrosswordCheckInputSchema,
   playCrosswordFinishInputSchema,
   playFillBlanksFinishInputSchema,
@@ -80,6 +86,8 @@ export type LibraryPlayRouterDeps = {
   checkRankOrder: (shareToken: string, input: PlayRankOrderCheckInput) => Promise<PlayRankOrderCheckResponse>
   checkShortAnswer: (shareToken: string, input: PlayShortAnswerCheckInput) => Promise<PlayShortAnswerCheckResponse>
   finishShortAnswer: (shareToken: string, input: PlayShortAnswerFinishInput) => Promise<PlayShortAnswerFinishResponse>
+  checkCombo: (shareToken: string, input: PlayComboCheckInput) => Promise<PlayComboCheckResponse>
+  finishCombo: (shareToken: string, input: PlayComboFinishInput) => Promise<PlayComboFinishResponse>
   clientIp: (c: Context) => string
   // Те же экземпляры, что у /api/play: бюджет на IP общий
   limiters: { get: RateLimiter; check: RateLimiter; finish: RateLimiter }
@@ -171,6 +179,16 @@ export function makeLibraryPlayRouter(deps: LibraryPlayRouterDeps) {
   router.post('/:number/short-answer/finish', deps.limiters.finish.middleware(byIp), async (c) => {
     const input = await readJsonBody(c, playShortAnswerFinishInputSchema)
     return c.json(await deps.finishShortAnswer(await shareTokenOf(c), input))
+  })
+
+  router.post('/:number/combo/check', deps.limiters.check.middleware(byIp), async (c) => {
+    const input = await readJsonBody(c, playComboCheckInputSchema)
+    return c.json(await deps.checkCombo(await shareTokenOf(c), input))
+  })
+
+  router.post('/:number/combo/finish', deps.limiters.finish.middleware(byIp), async (c) => {
+    const input = await readJsonBody(c, playComboFinishInputSchema)
+    return c.json(await deps.finishCombo(await shareTokenOf(c), input))
   })
 
   return router

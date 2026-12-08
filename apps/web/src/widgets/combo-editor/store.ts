@@ -1,0 +1,355 @@
+import {
+  MAX_COMBO_BLOCKS,
+  MAX_OPTIONS,
+  MAX_SHORT_ANSWER_VARIANTS,
+  MIN_COMBO_BLOCKS,
+  MIN_OPTIONS,
+  UNKNOWN_IMAGE_REASON,
+  comboInputSchema,
+} from '@nataskium/shared/schemas'
+import { defineStore } from 'pinia'
+import { computed, ref } from 'vue'
+import {
+  comboApi,
+  createEmptyComboBlock,
+  newCombo,
+  type ComboBlock,
+  type ComboBlockKind,
+  type ComboInput,
+  type ComboResponse,
+} from '@/entities/combo'
+import type { UploadedImage } from '@/entities/quiz'
+import { authorizedRequest } from '@/features/auth'
+import { ApiError } from '@/shared'
+
+export type LoadStatus = 'idle' | 'loading' | 'ready' | 'notFound' | 'error'
+export type SaveStatus = 'idle' | 'saving' | 'saved' | 'invalid' | 'limitReached' | 'imageUnavailable' | 'failed'
+export type FieldError = { message: string }
+
+const BAD_REQUEST_STATUS = 400
+const NOT_FOUND_STATUS = 404
+const CONFLICT_STATUS = 409
+
+function cloneCombo(activity: ComboInput): ComboInput {
+  return JSON.parse(JSON.stringify(activity)) as ComboInput
+}
+
+function issuesToFieldErrors(issues: readonly { path: readonly PropertyKey[]; message: string }[]): Record<string, FieldError> {
+  const errors: Record<string, FieldError> = {}
+  for (const issue of issues) {
+    const key = issue.path.map(String).join('.')
+    errors[key] ??= { message: issue.message }
+  }
+  return errors
+}
+
+function toComboInput(response: ComboResponse): ComboInput {
+  return {
+    title: response.title,
+    showAnswers: response.showAnswers,
+    gradingScale: response.gradingScale,
+    customGradingScale: response.customGradingScale ? response.customGradingScale.map((step) => ({ ...step })) : null,
+    group: response.group,
+    timer: response.timer,
+    introTheme: response.introTheme,
+    blocks: response.blocks.map((block): ComboBlock => {
+      if (block.kind === 'quiz') {
+        return {
+          kind: 'quiz',
+          question: {
+            text: block.question.text,
+            imageId: block.question.imageId,
+            options: block.question.options.map((option) => ({
+              text: option.text,
+              isCorrect: option.isCorrect,
+              imageId: option.imageId,
+            })),
+          },
+        }
+      }
+      if (block.kind === 'shortanswer') {
+        return {
+          kind: 'shortanswer',
+          question: {
+            text: block.question.text,
+            imageId: block.question.imageId,
+            answers: [...block.question.answers],
+          },
+        }
+      }
+      if (block.kind === 'truefalse') {
+        return { kind: 'truefalse', item: { ...block.item } }
+      }
+      return { kind: 'anagram', item: { ...block.item } }
+    }),
+  }
+}
+
+function snapshotOf(activity: ComboInput): string {
+  const parsed = comboInputSchema.safeParse(activity)
+  return JSON.stringify(parsed.success ? parsed.data : activity)
+}
+
+function collectResponseUrls(response: ComboResponse): Record<string, string> {
+  const urls: Record<string, string> = {}
+  for (const block of response.blocks) {
+    if (block.kind === 'quiz') {
+      if (block.question.imageId && block.question.imageUrl) urls[block.question.imageId] = block.question.imageUrl
+      for (const option of block.question.options) {
+        if (option.imageId && option.imageUrl) urls[option.imageId] = option.imageUrl
+      }
+    } else if (block.kind === 'shortanswer') {
+      if (block.question.imageId && block.question.imageUrl) urls[block.question.imageId] = block.question.imageUrl
+    }
+  }
+  return urls
+}
+
+export const useComboEditorStore = defineStore('combo-editor', () => {
+  const activity = ref<ComboInput>(newCombo())
+  const id = ref<string | null>(null)
+  const shareToken = ref<string | null>(null)
+  const loadStatus = ref<LoadStatus>('idle')
+  const saveStatus = ref<SaveStatus>('idle')
+  const fieldErrors = ref<Record<string, FieldError>>({})
+  const handoverId = ref<string | null>(null)
+  const imageUrls = ref<Record<string, string>>({})
+  const sourceFiles = ref<Record<string, File>>({})
+  let epoch = 0
+  const savedSnapshot = ref(JSON.stringify(activity.value))
+
+  const isDirty = computed(() => snapshotOf(activity.value) !== savedSnapshot.value)
+  const canAddBlock = computed(() => activity.value.blocks.length < MAX_COMBO_BLOCKS)
+  const canRemoveBlock = computed(() => activity.value.blocks.length > MIN_COMBO_BLOCKS)
+
+  const invalidBlocks = computed(() => {
+    const numbers = new Set<number>()
+    for (const key of Object.keys(fieldErrors.value)) {
+      const [scope, index] = key.split('.')
+      if (scope === 'blocks' && index !== undefined) numbers.add(Number(index) + 1)
+    }
+    return [...numbers].sort((a, b) => a - b)
+  })
+
+  function imageUrlOf(imageId: string | null): string | null {
+    if (imageId === null) return null
+    return imageUrls.value[imageId] ?? null
+  }
+
+  function imageSourceOf(imageId: string | null): File | null {
+    if (imageId === null) return null
+    return sourceFiles.value[imageId] ?? null
+  }
+
+  function registerImage(image: UploadedImage, source?: File): void {
+    imageUrls.value[image.id] = image.url
+    if (source !== undefined) sourceFiles.value[image.id] = source
+  }
+
+  function setBlockImage(blockIndex: number, image: UploadedImage | null, source?: File): void {
+    const block = activity.value.blocks[blockIndex]
+    if (!block || (block.kind !== 'quiz' && block.kind !== 'shortanswer')) return
+    if (image === null) {
+      block.question.imageId = null
+      return
+    }
+    block.question.imageId = image.id
+    registerImage(image, source)
+  }
+
+  function addBlock(kind: ComboBlockKind): void {
+    if (!canAddBlock.value) return
+    activity.value.blocks.push(createEmptyComboBlock(kind))
+  }
+
+  function removeBlock(index: number): void {
+    if (!canRemoveBlock.value) return
+    activity.value.blocks.splice(index, 1)
+    fieldErrors.value = {}
+  }
+
+  function moveBlock(fromIndex: number, toIndex: number): void {
+    const blocks = activity.value.blocks
+    if (fromIndex === toIndex || fromIndex < 0 || toIndex < 0 || fromIndex >= blocks.length || toIndex >= blocks.length) {
+      return
+    }
+    const [moved] = blocks.splice(fromIndex, 1)
+    if (!moved) return
+    blocks.splice(toIndex, 0, moved)
+    fieldErrors.value = {}
+  }
+
+  function addQuizOption(blockIndex: number): void {
+    const block = activity.value.blocks[blockIndex]
+    if (!block || block.kind !== 'quiz' || block.question.options.length >= MAX_OPTIONS) return
+    block.question.options.push({ text: '', isCorrect: false, imageId: null })
+  }
+
+  function removeQuizOption(blockIndex: number, optionIndex: number): void {
+    const block = activity.value.blocks[blockIndex]
+    if (!block || block.kind !== 'quiz' || block.question.options.length <= MIN_OPTIONS) return
+    block.question.options.splice(optionIndex, 1)
+    fieldErrors.value = {}
+  }
+
+  function addShortAnswerSynonym(blockIndex: number): void {
+    const block = activity.value.blocks[blockIndex]
+    if (!block || block.kind !== 'shortanswer' || block.question.answers.length >= MAX_SHORT_ANSWER_VARIANTS) return
+    block.question.answers.push('')
+  }
+
+  function removeShortAnswerSynonym(blockIndex: number): void {
+    const block = activity.value.blocks[blockIndex]
+    if (!block || block.kind !== 'shortanswer' || block.question.answers.length <= 1) return
+    block.question.answers.splice(1)
+    const key = `blocks.${blockIndex}.question.answers.1`
+    fieldErrors.value = Object.fromEntries(Object.entries(fieldErrors.value).filter(([entryKey]) => entryKey !== key))
+  }
+
+  function errorOf(path: string): FieldError | undefined {
+    return fieldErrors.value[path]
+  }
+
+  function apply(response: ComboResponse): void {
+    const input = toComboInput(response)
+    activity.value = input
+    id.value = response.id
+    shareToken.value = response.shareToken
+    imageUrls.value = collectResponseUrls(response)
+    sourceFiles.value = {}
+    savedSnapshot.value = snapshotOf(input)
+    loadStatus.value = 'ready'
+  }
+
+  async function load(activityId: string): Promise<void> {
+    loadStatus.value = 'loading'
+    const startedEpoch = epoch
+    try {
+      const response = await authorizedRequest((accessToken) => comboApi.get(activityId, accessToken))
+      if (startedEpoch !== epoch) return
+      apply(response)
+    } catch (error) {
+      if (startedEpoch !== epoch) return
+      loadStatus.value = error instanceof ApiError && error.status === NOT_FOUND_STATUS ? 'notFound' : 'error'
+    }
+  }
+
+  function showFieldErrors(errors: Record<string, FieldError>): void {
+    fieldErrors.value = errors
+    saveStatus.value = 'invalid'
+  }
+
+  function validate(): boolean {
+    const parsed = comboInputSchema.safeParse(activity.value)
+    if (!parsed.success) {
+      showFieldErrors(issuesToFieldErrors(parsed.error.issues))
+      return false
+    }
+    fieldErrors.value = {}
+    return true
+  }
+
+  async function save(): Promise<boolean> {
+    if (saveStatus.value === 'saving') return false
+    const parsed = comboInputSchema.safeParse(activity.value)
+    if (!parsed.success) {
+      showFieldErrors(issuesToFieldErrors(parsed.error.issues))
+      return false
+    }
+    fieldErrors.value = {}
+    saveStatus.value = 'saving'
+    const startedEpoch = epoch
+    const input = cloneCombo(parsed.data)
+    try {
+      const currentId = id.value
+      const response = await authorizedRequest((accessToken) =>
+        currentId === null ? comboApi.create(input, accessToken) : comboApi.update(currentId, input, accessToken),
+      )
+      if (startedEpoch !== epoch) return false
+      id.value = response.id
+      shareToken.value = response.shareToken
+      Object.assign(imageUrls.value, collectResponseUrls(response))
+      savedSnapshot.value = JSON.stringify(input)
+      loadStatus.value = 'ready'
+      saveStatus.value = 'saved'
+      return true
+    } catch (error) {
+      if (startedEpoch !== epoch) return false
+      handleSaveError(error)
+      return false
+    }
+  }
+
+  function handleSaveError(error: unknown): void {
+    if (!(error instanceof ApiError)) {
+      saveStatus.value = 'failed'
+      return
+    }
+    if (error.status === CONFLICT_STATUS) saveStatus.value = 'limitReached'
+    else if (error.status === BAD_REQUEST_STATUS && error.reason === UNKNOWN_IMAGE_REASON) saveStatus.value = 'imageUnavailable'
+    else if (error.status === BAD_REQUEST_STATUS && error.issues.length > 0) showFieldErrors(issuesToFieldErrors(error.issues))
+    else saveStatus.value = 'failed'
+  }
+
+  function applyGeneratedDraft(draft: Omit<ComboInput, 'group' | 'customGradingScale'>): void {
+    reset()
+    activity.value = cloneCombo({
+      ...draft,
+      customGradingScale: null,
+      group: '',
+    })
+  }
+
+  function applyInlineGenerated(payload: { title: string; blocks: ComboBlock[] }): void {
+    if (payload.blocks.length === 0) return
+    activity.value.blocks = payload.blocks.slice(0, MAX_COMBO_BLOCKS)
+    if (activity.value.title.trim() === '') activity.value.title = payload.title
+    fieldErrors.value = {}
+    if (saveStatus.value === 'invalid') saveStatus.value = 'idle'
+  }
+
+  function reset(): void {
+    activity.value = newCombo()
+    id.value = null
+    shareToken.value = null
+    loadStatus.value = 'idle'
+    saveStatus.value = 'idle'
+    fieldErrors.value = {}
+    handoverId.value = null
+    imageUrls.value = {}
+    sourceFiles.value = {}
+    epoch++
+    savedSnapshot.value = JSON.stringify(activity.value)
+  }
+
+  return {
+    activity,
+    id,
+    shareToken,
+    loadStatus,
+    saveStatus,
+    fieldErrors,
+    handoverId,
+    isDirty,
+    canAddBlock,
+    canRemoveBlock,
+    invalidBlocks,
+    imageUrlOf,
+    imageSourceOf,
+    setBlockImage,
+    addBlock,
+    removeBlock,
+    moveBlock,
+    addQuizOption,
+    removeQuizOption,
+    addShortAnswerSynonym,
+    removeShortAnswerSynonym,
+    errorOf,
+    load,
+    validate,
+    save,
+    applyGeneratedDraft,
+    applyInlineGenerated,
+    reset,
+  }
+})

@@ -29,6 +29,29 @@
       </div>
     </fieldset>
 
+    <fieldset v-if="activityKind === COMBO_ACTIVITY" class="ai-activity-form__fieldset">
+      <legend class="ai-activity-form__legend">
+        {{ t('aiForm.comboKindsLabel') }}
+      </legend>
+      <div class="ai-activity-form__chips">
+        <label
+          v-for="blockKind in COMBO_BLOCK_KINDS"
+          :key="blockKind"
+          class="ai-activity-form__option"
+        >
+          <input
+            class="ai-activity-form__option-input"
+            type="checkbox"
+            :value="blockKind"
+            :checked="comboKinds.includes(blockKind)"
+            @change="toggleComboKind(blockKind)"
+          >
+          <span class="ai-activity-form__chip ai-activity-form__chip--multi">{{ t(`gameTypes.${blockKind}.name`) }}</span>
+        </label>
+      </div>
+      <p v-if="comboKindsError" class="ai-activity-form__error" role="alert">{{ comboKindsError }}</p>
+    </fieldset>
+
     <div class="ai-activity-form__field">
       <div class="ai-activity-form__field-head">
         <label class="ai-activity-form__label" for="ai-form-prompt">
@@ -353,12 +376,15 @@ import { GRADING_SCALES, GRADING_SCALE_TYPES, type GradingScaleType } from '@nat
 import { DEFAULT_LOCALE, SUPPORTED_LOCALES, isLocale, type Locale } from '@nataskium/shared/locales'
 import {
   ACTIVITY_KINDS,
+  COMBO_ACTIVITY,
+  COMBO_BLOCK_KINDS,
   DEFAULT_TIME_LIMIT_SECONDS,
   INTRO_THEME_KEYS,
   MAX_TIME_LIMIT_SECONDS,
   MIN_TIME_LIMIT_SECONDS,
   TIMER_MODES,
   type ActivityKind,
+  type ComboBlockKind,
   type IntroThemeKey,
   type QuizTimer,
 } from '@nataskium/shared/schemas'
@@ -393,6 +419,8 @@ const MAX_TIME_LIMIT_MINUTES = MAX_TIME_LIMIT_SECONDS / SECONDS_PER_MINUTE
 const { t, locale } = useI18n()
 
 const activityKind = ref<ActivityKind>('quiz')
+const comboKinds = ref<ComboBlockKind[]>([...COMBO_BLOCK_KINDS])
+const comboKindsError = ref('')
 const prompt = ref('')
 const promptError = ref('')
 const promptRef = ref<HTMLTextAreaElement | null>(null)
@@ -430,10 +458,21 @@ function chooseActivityKind(kind: ActivityKind): void {
   activityKind.value = kind
   clearStatus()
   countError.value = ''
+  comboKindsError.value = ''
   const { min, max } = COUNT_BOUNDS[kind]
   const clamped = Math.min(max, Math.max(min, itemCount.value))
   itemCount.value = clamped
   countText.value = String(clamped)
+}
+
+function toggleComboKind(kind: ComboBlockKind): void {
+  clearStatus()
+  comboKindsError.value = ''
+  if (comboKinds.value.includes(kind)) {
+    comboKinds.value = comboKinds.value.filter((item) => item !== kind)
+  } else {
+    comboKinds.value = [...comboKinds.value, kind]
+  }
 }
 
 function chooseAgeRange(age: AgeRange): void {
@@ -554,9 +593,12 @@ async function onSubmit(): Promise<void> {
 
   const isPromptValid = prompt.value.trim() !== ''
   promptError.value = isPromptValid ? '' : t('aiForm.promptRequired')
+  const isComboKindsValid = activityKind.value !== COMBO_ACTIVITY || comboKinds.value.length > 0
+  comboKindsError.value = isComboKindsValid ? '' : t('aiForm.comboKindsRequired')
   const isCountValid = validateCount()
   const isMinutesValid = validateMinutes()
 
+  if (!isComboKindsValid) return
   if (!isPromptValid) {
     promptRef.value?.focus()
     return
@@ -581,13 +623,24 @@ async function onSubmit(): Promise<void> {
     introTheme: introTheme.value,
   }
 
-  const result = await generate({
-    kind: activityKind.value,
-    prompt: prompt.value.trim(),
-    ageRange: ageRange.value,
-    count: itemCount.value,
-    language: language.value,
-  })
+  const result = await generate(
+    activityKind.value === COMBO_ACTIVITY
+      ? {
+          kind: COMBO_ACTIVITY,
+          prompt: prompt.value.trim(),
+          ageRange: ageRange.value,
+          count: itemCount.value,
+          language: language.value,
+          blockKinds: comboKinds.value,
+        }
+      : {
+          kind: activityKind.value,
+          prompt: prompt.value.trim(),
+          ageRange: ageRange.value,
+          count: itemCount.value,
+          language: language.value,
+        },
+  )
   if (result === null) return
 
   emit('generated', {
@@ -743,6 +796,38 @@ $switch-knob: 26px;
   .ai-activity-form__option-input:focus-visible + & {
     outline: 3px solid var(--focus-color);
     outline-offset: 2px;
+  }
+}
+
+.ai-activity-form__chip--multi {
+  gap: 8px;
+  background: var(--color-white);
+  color: var(--color-text-muted);
+
+  &::before {
+    content: '';
+    display: inline-grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    border: 2px solid rgb(var(--rgb-blue) / 0.35);
+    border-radius: 5px;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .ai-activity-form__option-input:checked + & {
+    border-color: var(--color-blue-dark);
+    background: var(--color-blue-dark);
+    color: var(--color-white);
+
+    &::before {
+      content: '✓';
+      border-color: var(--color-white);
+      background: var(--color-white);
+      color: var(--color-blue-dark);
+    }
   }
 }
 

@@ -54,7 +54,12 @@ const MANUAL_CHECKS = [
   ],
   ['pending_google_reauths', 'pending_google_reauths_state_hash_format_check', `CHECK ("state_hash" ~ '^[0-9a-f]{64}$')`],
   ['pending_google_reauths', 'pending_google_reauths_expires_after_created_check', 'CHECK ("expires_at" > "created_at")'],
-  ['quizzes', 'quizzes_grading_scale_check', `CHECK ("grading_scale" IN ('ten', 'five', 'letter'))`],
+  ['quizzes', 'quizzes_grading_scale_check', `CHECK ("grading_scale" IN ('ten', 'five', 'letter', 'custom'))`],
+  [
+    'quizzes',
+    'quizzes_custom_grading_scale_check',
+    `CHECK ( ("grading_scale" = 'custom' AND "custom_grading_scale" IS NOT NULL AND jsonb_typeof("custom_grading_scale") = 'array' AND jsonb_array_length("custom_grading_scale") BETWEEN 2 AND 12) OR ("grading_scale" IS DISTINCT FROM 'custom' AND "custom_grading_scale" IS NULL) )`,
+  ],
   ['quizzes', 'quizzes_title_not_empty_check', `CHECK ("title" <> '')`],
   ['quizzes', 'quizzes_share_token_not_empty_check', `CHECK ("share_token" <> '')`],
   ['quizzes', 'quizzes_timer_mode_check', `CHECK ("timer_mode" IN ('none', 'stopwatch', 'limit'))`],
@@ -65,7 +70,7 @@ const MANUAL_CHECKS = [
     `CHECK ( ("timer_mode" = 'limit' AND "time_limit_seconds" IS NOT NULL AND "time_limit_seconds" BETWEEN 60 AND 10800) OR ("timer_mode" <> 'limit' AND "time_limit_seconds" IS NULL) )`,
   ],
   ['quizzes', 'quizzes_intro_theme_check', `CHECK ("intro_theme" IN ('nataskium-night', 'nataskium-day'))`],
-  ['quizzes', 'quizzes_type_check', `CHECK ("type" IN ('quiz', 'matching', 'truefalse', 'fillblanks', 'groupsort', 'anagram', 'flippairs', 'crossword', 'wordsearch', 'rankorder', 'shortanswer'))`],
+  ['quizzes', 'quizzes_type_check', `CHECK ("type" IN ('quiz', 'matching', 'truefalse', 'fillblanks', 'groupsort', 'anagram', 'flippairs', 'crossword', 'wordsearch', 'rankorder', 'shortanswer', 'combo'))`],
   // CASE обязателен: в AND jsonb_array_length на не-массиве может вычислиться первым и бросить ошибку
   [
     'quizzes',
@@ -117,6 +122,11 @@ const MANUAL_CHECKS = [
     'quizzes',
     'quizzes_shortanswer_questions_check',
     `CHECK ( "type" <> 'shortanswer' OR ( jsonb_typeof("questions") = 'array' AND jsonb_array_length("questions") BETWEEN 1 AND 50 ) )`,
+  ],
+  [
+    'quizzes',
+    'quizzes_combo_blocks_check',
+    `CHECK ( "type" <> 'combo' OR ( jsonb_typeof("questions") = 'array' AND jsonb_array_length("questions") BETWEEN 2 AND 20 ) )`,
   ],
   ['library_groups', 'library_groups_slug_format_check', `CHECK ("slug" ~ '^[a-z][a-z0-9-]{1,39}$' AND "slug" <> 'quiz')`],
   [

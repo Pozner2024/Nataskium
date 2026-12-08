@@ -1,6 +1,7 @@
 import { onMounted, ref } from 'vue'
 import type { Activity, ActivityType } from '@/entities/activity'
 import { anagramApi } from '@/entities/anagram'
+import { comboApi } from '@/entities/combo'
 import { crosswordApi } from '@/entities/crossword'
 import { fillBlanksApi } from '@/entities/fill-blanks'
 import { flipPairsApi } from '@/entities/flip-pairs'
@@ -26,6 +27,7 @@ const REMOVE_APIS: Record<ActivityType, { remove: (id: string, accessToken: stri
   wordsearch: wordSearchApi,
   rankorder: rankOrderApi,
   shortanswer: shortAnswerApi,
+  combo: comboApi,
 }
 
 // Список общий для всех типов (GET /api/quizzes), удаление — через API своего типа

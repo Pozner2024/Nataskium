@@ -26,6 +26,8 @@ export const ACTIVITY_TYPES: Record<ActivityType, { icon: string; color: Activit
   rankorder: { icon: 'M4 5h10v3.5H4zM4 10.25h10v3.5H4zM4 15.5h10V19H4zM18 6v12M16 8l2-2 2 2M16 16l2 2 2-2', color: 'orange' },
   // Вопрос сверху и поле ввода с курсором снизу
   shortanswer: { icon: 'M4 5h16M4 9h10M4 13h16v6H4zM8 15v2', color: 'blue' },
+  // Микс блоков разных типов (2×2 сетка с разными фигурами)
+  combo: { icon: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 16.5h7M16.5 13v7', color: 'night' },
 }
 
 export const ACTIVITY_COUNT_KEYS: Record<ActivityType, { teacher: string; library: string }> = {
@@ -40,6 +42,7 @@ export const ACTIVITY_COUNT_KEYS: Record<ActivityType, { teacher: string; librar
   wordsearch: { teacher: 'teacher.activities.words', library: 'library.words' },
   rankorder: { teacher: 'teacher.activities.cards', library: 'library.cards' },
   shortanswer: { teacher: 'teacher.activities.questions', library: 'library.questions' },
+  combo: { teacher: 'teacher.activities.questions', library: 'library.questions' },
 }
 
 export const ACTIVITY_TYPE_ORDER: ActivityType[] = [...ACTIVITY_KINDS]

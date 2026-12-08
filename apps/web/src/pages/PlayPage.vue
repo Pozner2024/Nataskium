@@ -31,6 +31,7 @@
       <WordSearchPlay v-else-if="view.kind === 'wordsearch' && source" :source="source" :initial="view.initial" />
       <RankOrderPlay v-else-if="view.kind === 'rankorder' && source" :source="source" :initial="view.initial" />
       <ShortAnswerPlay v-else-if="view.kind === 'shortanswer' && source" :source="source" :initial="view.initial" />
+      <ComboPlay v-else-if="view.kind === 'combo' && source" :source="source" :initial="view.initial" />
       <section v-else-if="view.kind === 'notFound'" class="play-page">
         <div class="play-page__status">
           <p class="play-page__alert" role="alert">{{ t('play.notFound') }}</p>
@@ -57,6 +58,7 @@ import { DEFAULT_INTRO_THEME_KEY, type ActivityKind, type IntroThemeKey } from '
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { navigateTo, useI18n, useLocalePath, useRoute, useSeoMeta } from '#imports'
 import type { PlayAnagramResponse } from '@/entities/anagram'
+import type { PlayComboResponse } from '@/entities/combo'
 import type { PlayCrosswordResponse } from '@/entities/crossword'
 import type { PlayFillBlanksResponse } from '@/entities/fill-blanks'
 import type { PlayFlipPairsResponse } from '@/entities/flip-pairs'
@@ -71,6 +73,7 @@ import { ApiError, assertNever, isPlaySourceValid, type PlaySource } from '@/sha
 import { IntroPlayer } from '@/widgets/intro-player'
 import { PlayPanel } from '@/widgets/play-panel'
 import { AnagramPlay } from '@/widgets/anagram-play'
+import { ComboPlay } from '@/widgets/combo-play'
 import { CrosswordPlay } from '@/widgets/crossword-play'
 import { FillBlanksPlay } from '@/widgets/fill-blanks-play'
 import { FlipPairsPlay } from '@/widgets/flip-pairs-play'
@@ -99,6 +102,7 @@ type PlayView =
   | { kind: 'wordsearch'; initial: PlayWordSearchResponse }
   | { kind: 'rankorder'; initial: PlayRankOrderResponse }
   | { kind: 'shortanswer'; initial: PlayShortAnswerResponse }
+  | { kind: 'combo'; initial: PlayComboResponse }
 
 // Адрес страницы: ссылка учителя /play/<token> или задание библиотеки /library/quiz/<номер>-<slug>
 type PlayAddress = { kind: 'share'; token: string } | { kind: 'library'; slug: string }
@@ -152,6 +156,8 @@ const intro = computed(() => {
       return { typeLabel: t('play.intro.rankOrderType'), title: current.initial.title, hint: t('play.intro.rankOrderHint') }
     case 'shortanswer':
       return { typeLabel: t('play.intro.shortAnswerType'), title: current.initial.title, hint: t('play.intro.shortAnswerHint') }
+    case 'combo':
+      return { typeLabel: t('play.intro.comboType'), title: current.initial.title, hint: t('play.intro.comboHint') }
     default:
       return assertNever(current)
   }
@@ -170,6 +176,7 @@ const RULES_KEYS = {
   wordsearch: 'wordSearch',
   rankorder: 'rankOrder',
   shortanswer: 'shortAnswer',
+  combo: 'combo',
 } as const satisfies Record<ActivityKind, string>
 
 const rules = computed(() => {
@@ -217,6 +224,8 @@ async function loadView(from: PlaySource | null): Promise<PlayView> {
         return { kind: 'rankorder', initial: response }
       case 'shortanswer':
         return { kind: 'shortanswer', initial: response }
+      case 'combo':
+        return { kind: 'combo', initial: response }
       default:
         return assertNever(response)
     }
@@ -277,6 +286,7 @@ function teacherTheme(current: PlayView): IntroThemeKey {
     case 'wordsearch':
     case 'rankorder':
     case 'shortanswer':
+    case 'combo':
       return current.initial.introTheme
     default:
       return assertNever(current)

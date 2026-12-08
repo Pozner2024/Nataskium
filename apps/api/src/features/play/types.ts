@@ -1,6 +1,7 @@
-import type { GradingScaleType } from '@nataskium/shared/grading'
+import type { GradeThreshold, GradingScaleType, GradingScaleValue } from '@nataskium/shared/grading'
 import type {
   AnagramInput,
+  ComboInput,
   CrosswordInput,
   FillBlanksInput,
   FlipPairsInput,
@@ -126,6 +127,20 @@ export type PlayableShortAnswer = Pick<
 export type PlayShortAnswerSource = {
   // Только type = shortanswer; удалённые не находятся
   findByShareToken(token: string): Promise<PlayableShortAnswer | null>
+}
+
+export type PlayableCombo = Pick<
+  ComboInput,
+  'title' | 'showAnswers' | 'timer' | 'introTheme' | 'blocks'
+> & {
+  gradingScale: GradingScaleValue | null
+  customGradingScale: readonly GradeThreshold[] | null
+  updatedAt: Date
+}
+
+export type PlayComboSource = {
+  // Только type = combo; удалённые не находятся
+  findByShareToken(token: string): Promise<PlayableCombo | null>
 }
 
 // Порядок слов для ученика; в app.ts — secureShuffle, в тестах — детерминированный

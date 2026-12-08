@@ -145,6 +145,7 @@ describe('toPlayWordSearchResponse и getPlayActivity', () => {
       wordSearch: makeRepo(),
       rankOrder: empty,
       shortAnswer: empty,
+      combo: empty,
       imageUrl: () => null,
       shuffle: (items) => [...items],
     })

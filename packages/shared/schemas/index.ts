@@ -89,6 +89,7 @@ export {
   LIBRARY_SEARCH_MAX_LENGTH,
   LIBRARY_SEARCH_MIN_LENGTH,
   LIBRARY_THUMBNAIL_ANAGRAM_LETTERS,
+  LIBRARY_THUMBNAIL_COMBO_KINDS,
   LIBRARY_THUMBNAIL_DEFINITIONS,
   LIBRARY_THUMBNAIL_FLIP_PAIRS_CARDS,
   LIBRARY_THUMBNAIL_GROUPS,
@@ -123,6 +124,7 @@ export type {
 export {
   ACTIVITY_KINDS,
   ANAGRAM_ACTIVITY,
+  COMBO_ACTIVITY,
   CROSSWORD_ACTIVITY,
   FILL_BLANKS_ACTIVITY,
   FLIP_PAIRS_ACTIVITY,
@@ -412,7 +414,48 @@ export type {
   ShortAnswerResponseQuestion,
 } from './shortAnswer'
 export {
+  customGradeThresholdSchema,
+  customGradingScaleSchema,
+  gradingScaleValueSchema,
+} from './customGradingScale'
+export type { CustomGradeThreshold, CustomGradingScale } from './customGradingScale'
+export {
+  COMBO_BLOCK_KINDS,
+  MAX_COMBO_BLOCKS,
+  MIN_COMBO_BLOCKS,
+  comboBlockKindSchema,
+  comboBlockSchema,
+  comboBlocksSchema,
+  comboInputSchema,
+  comboResponseBlockSchema,
+  comboResponseSchema,
+  playComboAnswerSchema,
+  playComboBlockSchema,
+  playComboCheckInputSchema,
+  playComboCheckResponseSchema,
+  playComboFinishInputSchema,
+  playComboFinishResponseSchema,
+  playComboResponseSchema,
+  playComboReviewItemSchema,
+} from './combo'
+export type {
+  ComboBlock,
+  ComboBlockKind,
+  ComboInput,
+  ComboResponse,
+  ComboResponseBlock,
+  PlayComboAnswer,
+  PlayComboBlock,
+  PlayComboCheckInput,
+  PlayComboCheckResponse,
+  PlayComboFinishInput,
+  PlayComboFinishResponse,
+  PlayComboResponse,
+  PlayComboReviewItem,
+} from './combo'
+export {
   AI_AGE_RANGES,
+  AI_COMBO_MAX_BLOCKS,
   AI_DEFAULT_ITEM_COUNT,
   AI_GROUP_SORT_MAX_ITEMS,
   AI_ITEM_COUNT_BOUNDS,

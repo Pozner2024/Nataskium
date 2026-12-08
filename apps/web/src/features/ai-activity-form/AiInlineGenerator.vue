@@ -52,6 +52,30 @@
         </p>
       </div>
 
+      <fieldset v-if="kind === COMBO_ACTIVITY" class="ai-inline-generator__fieldset">
+        <legend class="ai-inline-generator__legend">
+          {{ t('aiForm.comboKindsLabel') }}
+        </legend>
+        <div class="ai-inline-generator__chips">
+          <label
+            v-for="blockKind in COMBO_BLOCK_KINDS"
+            :key="blockKind"
+            class="ai-inline-generator__option"
+          >
+            <input
+              class="ai-inline-generator__option-input"
+              type="checkbox"
+              :value="blockKind"
+              :checked="comboKinds.includes(blockKind)"
+              :disabled="isDisabled"
+              @change="toggleComboKind(blockKind)"
+            >
+            <span class="ai-inline-generator__chip ai-inline-generator__chip--multi">{{ t(`gameTypes.${blockKind}.name`) }}</span>
+          </label>
+        </div>
+        <p v-if="comboKindsError" class="ai-inline-generator__error" role="alert">{{ comboKindsError }}</p>
+      </fieldset>
+
       <fieldset class="ai-inline-generator__fieldset">
         <legend class="ai-inline-generator__legend">
           {{ t('aiForm.ageLabel') }}
@@ -162,7 +186,13 @@
 
 <script setup lang="ts">
 import { DEFAULT_LOCALE, SUPPORTED_LOCALES, isLocale, type Locale } from '@nataskium/shared/locales'
-import type { ActivityKind, AiGenerateResponse } from '@nataskium/shared/schemas'
+import {
+  COMBO_ACTIVITY,
+  COMBO_BLOCK_KINDS,
+  type ActivityKind,
+  type AiGenerateResponse,
+  type ComboBlockKind,
+} from '@nataskium/shared/schemas'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from '#imports'
 import {
@@ -201,6 +231,8 @@ const localError = ref('')
 const activeError = computed(() => localError.value || errorMessage.value)
 
 const isOpen = ref(false)
+const comboKinds = ref<ComboBlockKind[]>([...COMBO_BLOCK_KINDS])
+const comboKindsError = ref('')
 const prompt = ref('')
 const promptError = ref('')
 const promptRef = ref<HTMLTextAreaElement | null>(null)
@@ -245,6 +277,16 @@ function onPromptInput(): void {
 function chooseAgeRange(age: AgeRange): void {
   ageRange.value = age
   clearStatus()
+}
+
+function toggleComboKind(blockKind: ComboBlockKind): void {
+  clearStatus()
+  comboKindsError.value = ''
+  if (comboKinds.value.includes(blockKind)) {
+    comboKinds.value = comboKinds.value.filter((item) => item !== blockKind)
+  } else {
+    comboKinds.value = [...comboKinds.value, blockKind]
+  }
 }
 
 function formatCountError(error: 'range' | 'integer'): string {
@@ -304,13 +346,29 @@ async function onGenerate(): Promise<void> {
     return
   }
 
-  const result = await generate({
-    kind: props.kind,
-    prompt: prompt.value.trim(),
-    ageRange: ageRange.value,
-    count: itemCount.value,
-    language: language.value,
-  })
+  if (props.kind === COMBO_ACTIVITY && comboKinds.value.length === 0) {
+    comboKindsError.value = t('aiForm.comboKindsRequired')
+    return
+  }
+
+  const result = await generate(
+    props.kind === COMBO_ACTIVITY
+      ? {
+          kind: COMBO_ACTIVITY,
+          prompt: prompt.value.trim(),
+          ageRange: ageRange.value,
+          count: itemCount.value,
+          language: language.value,
+          blockKinds: comboKinds.value,
+        }
+      : {
+          kind: props.kind,
+          prompt: prompt.value.trim(),
+          ageRange: ageRange.value,
+          count: itemCount.value,
+          language: language.value,
+        },
+  )
   if (result === null) return
 
   isOpen.value = false
@@ -521,6 +579,38 @@ async function onGenerate(): Promise<void> {
   .ai-inline-generator__option-input:focus-visible + & {
     outline: 3px solid var(--focus-color);
     outline-offset: 2px;
+  }
+}
+
+.ai-inline-generator__chip--multi {
+  gap: 7px;
+  background: var(--color-white);
+  color: var(--color-text-muted);
+
+  &::before {
+    content: '';
+    display: inline-grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    border: 2px solid rgb(var(--rgb-blue) / 0.35);
+    border-radius: 5px;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .ai-inline-generator__option-input:checked + & {
+    border-color: var(--color-blue-dark);
+    background: var(--color-blue-dark);
+    color: var(--color-white);
+
+    &::before {
+      content: '✓';
+      border-color: var(--color-white);
+      background: var(--color-white);
+      color: var(--color-blue-dark);
+    }
   }
 }
 

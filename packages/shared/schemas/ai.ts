@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import {
   ANAGRAM_ACTIVITY,
+  COMBO_ACTIVITY,
   CROSSWORD_ACTIVITY,
   FILL_BLANKS_ACTIVITY,
   FLIP_PAIRS_ACTIVITY,
@@ -15,6 +16,13 @@ import {
 } from './activity'
 import { MAX_ANAGRAM_ITEMS, MIN_ANAGRAM_ITEMS, anagramItemsSchema } from './anagram'
 import { localeSchema } from './auth'
+import {
+  COMBO_BLOCK_KINDS,
+  MAX_COMBO_BLOCKS,
+  MIN_COMBO_BLOCKS,
+  comboBlockKindSchema,
+  comboBlockSchema,
+} from './combo'
 import { MAX_CROSSWORD_WORDS, MIN_CROSSWORD_WORDS, crosswordDraftItemsSchema } from './crossword'
 import { MAX_FILL_BLANKS, MIN_FILL_BLANKS, fillBlanksContentSchema } from './fillBlanks'
 import { MAX_FLIP_PAIRS, MIN_FLIP_PAIRS, flipPairsCardsSchema } from './flipPairs'
@@ -49,6 +57,7 @@ export const AI_QUIZ_MAX_QUESTIONS = 20
 export const AI_TRUE_FALSE_MAX_ITEMS = Math.min(20, MAX_TRUE_FALSE_ITEMS)
 export const AI_GROUP_SORT_MAX_ITEMS = Math.min(20, MAX_GROUP_SORT_TOTAL_ITEMS)
 export const AI_SHORT_ANSWER_MAX_QUESTIONS = Math.min(10, MAX_SHORT_ANSWER_QUESTIONS)
+export const AI_COMBO_MAX_BLOCKS = Math.min(12, MAX_COMBO_BLOCKS)
 
 export const AI_AGE_RANGES = ['3-5', '6-8', '9-11', '12-14', '15-17', 'university', 'professional', 'other'] as const
 export type AiAgeRange = (typeof AI_AGE_RANGES)[number]
@@ -65,6 +74,7 @@ export const AI_ITEM_COUNT_BOUNDS: Record<ActivityKind, { min: number; max: numb
   wordsearch: { min: MIN_WORD_SEARCH_WORDS, max: MAX_WORD_SEARCH_WORDS },
   rankorder: { min: MIN_RANK_ORDER_ITEMS, max: MAX_RANK_ORDER_ITEMS },
   shortanswer: { min: MIN_SHORT_ANSWER_QUESTIONS, max: AI_SHORT_ANSWER_MAX_QUESTIONS },
+  combo: { min: MIN_COMBO_BLOCKS, max: AI_COMBO_MAX_BLOCKS },
 }
 
 const commonAiFields = {
@@ -133,6 +143,16 @@ export const aiGenerateInputSchema = z.discriminatedUnion('kind', [
     kind: z.literal(SHORT_ANSWER_ACTIVITY),
     ...commonAiFields,
     count: countField(SHORT_ANSWER_ACTIVITY),
+  }),
+  z.strictObject({
+    kind: z.literal(COMBO_ACTIVITY),
+    ...commonAiFields,
+    count: countField(COMBO_ACTIVITY),
+    blockKinds: z
+      .array(comboBlockKindSchema)
+      .min(1)
+      .max(COMBO_BLOCK_KINDS.length)
+      .refine((kinds) => new Set(kinds).size === kinds.length, 'Duplicate block kinds'),
   }),
 ])
 
@@ -221,6 +241,11 @@ export const aiGenerateResponseSchema = z.discriminatedUnion('kind', [
       .array(shortAnswerQuestionSchema)
       .min(MIN_SHORT_ANSWER_QUESTIONS)
       .max(AI_SHORT_ANSWER_MAX_QUESTIONS),
+  }),
+  z.object({
+    kind: z.literal(COMBO_ACTIVITY),
+    title: requiredText(QUIZ_TITLE_MAX_LENGTH),
+    blocks: z.array(comboBlockSchema).min(MIN_COMBO_BLOCKS).max(AI_COMBO_MAX_BLOCKS),
   }),
 ])
 

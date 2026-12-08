@@ -1,0 +1,14 @@
+<template>
+  <ComboEditorPage :combo-id="id" />
+</template>
+
+<script setup lang="ts">
+import { computed } from 'vue'
+import { definePageMeta, useRoute } from '#imports'
+import ComboEditorPage from '@/pages/ComboEditorPage.vue'
+
+definePageMeta({ layout: 'teacher', middleware: ['teacher-auth'] })
+
+const route = useRoute()
+const id = computed(() => String(route.params.id))
+</script>

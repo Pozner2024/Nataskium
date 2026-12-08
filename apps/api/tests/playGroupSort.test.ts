@@ -71,6 +71,7 @@ describe('playGroupSort', () => {
       wordSearch: EMPTY,
       rankOrder: EMPTY,
       shortAnswer: EMPTY,
+      combo: EMPTY,
       imageUrl: () => null,
       shuffle,
     })

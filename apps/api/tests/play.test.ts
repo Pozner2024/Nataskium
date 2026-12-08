@@ -52,6 +52,7 @@ function setup(overrides: Partial<PlayableQuiz> = {}) {
     wordSearch: { findByShareToken: async () => null },
     rankOrder: { findByShareToken: async () => null },
     shortAnswer: { findByShareToken: async () => null },
+    combo: { findByShareToken: async () => null },
     imageUrl,
     shuffle: (items) => [...items],
   })
@@ -152,6 +153,7 @@ describe('getPlayQuiz', () => {
     wordSearch: { findByShareToken: async () => null },
     rankOrder: { findByShareToken: async () => null },
     shortAnswer: { findByShareToken: async () => null },
+    combo: { findByShareToken: async () => null },
       imageUrl: () => null,
       shuffle: (items) => [...items],
     })(TOKEN)

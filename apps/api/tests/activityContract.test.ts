@@ -37,6 +37,7 @@ const TOKENS: Record<ActivityKind, string> = {
   wordsearch: 'w'.repeat(22),
   rankorder: 'r'.repeat(22),
   shortanswer: 's'.repeat(22),
+  combo: 'b'.repeat(22),
 }
 
 const HEADS: Record<ActivityKind, unknown[]> = {
@@ -51,6 +52,10 @@ const HEADS: Record<ActivityKind, unknown[]> = {
   wordsearch: WORD_SEARCH_SAMPLE.grid.slice(0, 4),
   rankorder: [{ prompt: 'Расставьте планеты от Солнца', startLabel: 'Ближе', endLabel: 'Дальше' }],
   shortanswer: [{ text: 'Столица Франции?', imageId: null, answers: ['Париж'] }],
+  combo: [
+    { kind: 'truefalse', item: { statement: 'Земля круглая', answer: true } },
+    { kind: 'shortanswer', question: { text: 'Столица Франции?', imageId: null, answers: ['Париж'] } },
+  ],
 }
 
 const COPY_QUESTIONS: Record<ActivityKind, unknown> = {
@@ -88,6 +93,7 @@ const COPY_QUESTIONS: Record<ActivityKind, unknown> = {
     ],
   },
   shortanswer: HEADS.shortanswer,
+  combo: HEADS.combo,
 }
 
 describe('контракт типов заданий (ADR-0017)', () => {
@@ -134,6 +140,7 @@ describe('контракт типов заданий (ADR-0017)', () => {
       createWordSearch: vi.fn(async () => ({ id: 'id-wordsearch' })),
       createRankOrder: vi.fn(async () => ({ id: 'id-rankorder' })),
       createShortAnswer: vi.fn(async () => ({ id: 'id-shortanswer' })),
+      createCombo: vi.fn(async () => ({ id: 'id-combo' })),
     })
 
     const res = await take('teacher-1', 1)
@@ -315,6 +322,25 @@ describe('контракт типов заданий (ADR-0017)', () => {
           : null,
       ),
     }
+    const combo = {
+      findByShareToken: vi.fn(async (t: string) =>
+        t === TOKENS.combo
+          ? {
+              title: 'Combo',
+              showAnswers: true,
+              gradingScale: null,
+              customGradingScale: null,
+              timer: { mode: 'none' as const },
+              introTheme: 'nataskium-night' as const,
+              updatedAt: UPDATED_AT,
+              blocks: [
+                { kind: 'truefalse' as const, item: { statement: 'Земля круглая', answer: true } },
+                { kind: 'shortanswer' as const, question: { text: 'Столица Франции?', imageId: null, answers: ['Париж'] } },
+              ],
+            }
+          : null,
+      ),
+    }
 
     const get = makeGetPlayActivity({
       quizzes,
@@ -328,6 +354,7 @@ describe('контракт типов заданий (ADR-0017)', () => {
       wordSearch,
       rankOrder,
       shortAnswer,
+      combo,
       imageUrl: () => null,
       shuffle: (items) => [...items],
     })

@@ -174,6 +174,23 @@
       <rect class="game-type-preview__accent" x="112" y="72" width="32" height="30" rx="8" />
       <path class="game-type-preview__glyph" d="M122 87l4 4 8-9" />
     </svg>
+
+    <svg v-else-if="kind === 'combo'" viewBox="0 0 160 120" fill="none">
+      <rect class="game-type-preview__box" x="16" y="16" width="60" height="40" rx="8" />
+      <rect class="game-type-preview__bar" x="24" y="26" width="36" height="6" rx="3" />
+      <rect class="game-type-preview__accent" x="24" y="38" width="44" height="10" rx="4" />
+
+      <rect class="game-type-preview__yes" x="84" y="16" width="28" height="40" rx="8" />
+      <rect class="game-type-preview__no" x="116" y="16" width="28" height="40" rx="8" />
+
+      <rect class="game-type-preview__box" x="16" y="64" width="60" height="40" rx="8" />
+      <rect class="game-type-preview__bar" x="24" y="78" width="26" height="6" rx="3" />
+      <rect class="game-type-preview__accent" x="54" y="74" width="3" height="14" rx="1.5" />
+
+      <rect class="game-type-preview__accent" x="84" y="64" width="18" height="40" rx="6" />
+      <rect class="game-type-preview__box" x="106" y="64" width="18" height="40" rx="6" />
+      <rect class="game-type-preview__accent" x="128" y="64" width="16" height="40" rx="6" />
+    </svg>
   </span>
 </template>
 
@@ -200,6 +217,7 @@ const kind = computed<ActivityType>(() => {
     case 'wordsearch':
     case 'rankorder':
     case 'shortanswer':
+    case 'combo':
       return props.type
     default:
       return assertNever(props.type)

@@ -1,12 +1,15 @@
 import { assignCrosswordNumbers, splitCrosswordCells } from '@nataskium/shared/crossword'
 import {
   ANAGRAM_ACTIVITY,
+  COMBO_ACTIVITY,
   CROSSWORD_ACTIVITY,
   FILL_BLANKS_ACTIVITY,
   FLIP_PAIRS_ACTIVITY,
   GROUP_SORT_ACTIVITY,
   type PlayActivityResponse,
   type PlayAnagramResponse,
+  type PlayComboBlock,
+  type PlayComboResponse,
   type PlayCrosswordResponse,
   type PlayFillBlanksResponse,
   type PlayFlipPairsResponse,
@@ -22,6 +25,7 @@ import {
 } from '@nataskium/shared/schemas'
 import type {
   PlayAnagramSource,
+  PlayComboSource,
   PlayCrosswordSource,
   PlayFillBlanksSource,
   PlayFlipPairsSource,
@@ -35,6 +39,7 @@ import type {
   PlayTrueFalseSource,
   PlayWordSearchSource,
   PlayableAnagram,
+  PlayableCombo,
   PlayableCrossword,
   PlayableFillBlanks,
   PlayableFlipPairs,
@@ -45,6 +50,7 @@ import type {
   PlayableTrueFalse,
   PlayableWordSearch,
 } from '../types'
+import { assertNever } from '../../../shared/utils'
 import { toPlayQuizResponse } from './getPlayQuiz'
 import { isShareTokenFormat } from './loadPlayableQuiz'
 import { playQuizNotFound } from './playErrors'
@@ -244,6 +250,44 @@ export function toPlayShortAnswerResponse(
   }
 }
 
+export function toPlayComboResponse(
+  combo: PlayableCombo,
+  imageUrl: PlayImageUrl,
+  shuffle: PlayShuffle,
+): PlayComboResponse {
+  const urlOf = (imageId: string | null) => (imageId === null ? null : imageUrl(imageId))
+  const blocks: PlayComboBlock[] = combo.blocks.map((block) => {
+    switch (block.kind) {
+      case 'quiz':
+        return {
+          kind: 'quiz',
+          text: block.question.text,
+          imageUrl: urlOf(block.question.imageId),
+          options: block.question.options.map((option) => ({ text: option.text, imageUrl: urlOf(option.imageId) })),
+          selectCount: block.question.options.filter((option) => option.isCorrect).length,
+        }
+      case 'truefalse':
+        return { kind: 'truefalse', statement: block.item.statement }
+      case 'shortanswer':
+        return { kind: 'shortanswer', text: block.question.text, imageUrl: urlOf(block.question.imageId) }
+      case 'anagram':
+        return { kind: 'anagram', letters: scrambleWord(block.item.word, shuffle), hint: block.item.hint }
+      default:
+        return assertNever(block)
+    }
+  })
+
+  return {
+    type: COMBO_ACTIVITY,
+    title: combo.title,
+    showAnswers: combo.showAnswers,
+    version: quizVersion(combo),
+    timer: combo.timer,
+    introTheme: combo.introTheme,
+    blocks,
+  }
+}
+
 type GetPlayActivityDeps = {
   quizzes: PlayQuizSource
   matchings: PlayMatchingSource
@@ -256,6 +300,7 @@ type GetPlayActivityDeps = {
   wordSearch: PlayWordSearchSource
   rankOrder: PlayRankOrderSource
   shortAnswer: PlayShortAnswerSource
+  combo: PlayComboSource
   imageUrl: PlayImageUrl
   shuffle: PlayShuffle
 }
@@ -287,6 +332,8 @@ export function makeGetPlayActivity(deps: GetPlayActivityDeps) {
     if (rankOrder !== null) return toPlayRankOrderResponse(rankOrder, deps.imageUrl, deps.shuffle)
     const shortAnswer = await deps.shortAnswer.findByShareToken(shareToken)
     if (shortAnswer !== null) return toPlayShortAnswerResponse(shortAnswer, deps.imageUrl)
+    const combo = await deps.combo.findByShareToken(shareToken)
+    if (combo !== null) return toPlayComboResponse(combo, deps.imageUrl, deps.shuffle)
     throw playQuizNotFound()
   }
 }

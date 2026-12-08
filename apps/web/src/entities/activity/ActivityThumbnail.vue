@@ -160,6 +160,17 @@
           <span class="activity-thumbnail__shortanswer-cursor" />
         </span>
       </template>
+
+      <template v-else-if="thumbnail.type === 'combo'">
+        <span class="activity-thumbnail__combo">
+          <span class="activity-thumbnail__combo-badges">
+            <span v-for="blockKind in thumbnail.blockKinds" :key="blockKind" class="activity-thumbnail__combo-badge">
+              {{ t(`gameTypes.${blockKind}.name`) }}
+            </span>
+          </span>
+          <span v-if="thumbnail.previewText" class="activity-thumbnail__text">{{ thumbnail.previewText }}</span>
+        </span>
+      </template>
     </span>
   </span>
 </template>
@@ -204,6 +215,7 @@ const kind = computed(() => {
     case 'wordsearch':
     case 'rankorder':
     case 'shortanswer':
+    case 'combo':
       return props.thumbnail.type
     default:
       return assertNever(props.thumbnail)
@@ -582,5 +594,27 @@ $radius: 2cqw;
   height: 5.5cqw;
   border-radius: 999px;
   background: var(--preview-accent);
+}
+
+.activity-thumbnail__combo {
+  display: flex;
+  flex-direction: column;
+  gap: 3cqw;
+  width: 100%;
+}
+
+.activity-thumbnail__combo-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2cqw;
+}
+
+.activity-thumbnail__combo-badge {
+  @extend %plate;
+
+  padding: 1.2cqw 2.8cqw;
+  font-size: 4cqw;
+  font-weight: 700;
+  line-height: 1.2;
 }
 </style>

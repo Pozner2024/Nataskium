@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto'
 import {
   ANAGRAM_ACTIVITY,
   type AnagramInput,
+  COMBO_ACTIVITY,
+  type ComboInput,
   CROSSWORD_ACTIVITY,
   FILL_BLANKS_ACTIVITY,
   type FillBlanksInput,
@@ -23,6 +25,7 @@ import {
   type ShortAnswerInput,
   type TrueFalseInput,
   anagramInputSchema,
+  comboInputSchema,
   crosswordInputSchema,
   fillBlanksContentSchema,
   fillBlanksInputSchema,
@@ -41,6 +44,7 @@ import { ExternalServiceError, UnauthorizedError } from '../../../shared/errors'
 import { assertNever } from '../../../shared/utils'
 import type {
   LibraryCreateAnagramCopy,
+  LibraryCreateComboCopy,
   LibraryCreateCopy,
   LibraryCreateCrosswordCopy,
   LibraryCreateFillBlanksCopy,
@@ -76,6 +80,7 @@ export type TakeLibraryQuizDeps = {
   createWordSearch: LibraryCreateWordSearchCopy
   createRankOrder: LibraryCreateRankOrderCopy
   createShortAnswer: LibraryCreateShortAnswerCopy
+  createCombo: LibraryCreateComboCopy
   generateId?: () => string
 }
 
@@ -248,6 +253,51 @@ function remapShortAnswerImages(input: ShortAnswerInput, newId: () => string): {
     return { ...question, imageId: to }
   })
   return { input: { ...input, questions }, pairs }
+}
+
+function parseComboCopySource(number: number, row: LibraryQuizCopyRow): ComboInput {
+  const parsed = comboInputSchema.safeParse({
+    title: row.title,
+    showAnswers: row.showAnswers,
+    gradingScale: row.gradingScale,
+    customGradingScale: row.customGradingScale ?? null,
+    group: row.groupSlug,
+    timer: timerFromColumns(row.timerMode, row.timeLimitSeconds),
+    introTheme: row.introTheme,
+    blocks: row.questions,
+  })
+  if (!parsed.success) throw new Error(`Library combo #${number} does not match the combo schema`)
+  return parsed.data
+}
+
+function remapComboImages(input: ComboInput, newId: () => string): { input: ComboInput; pairs: ImagePair[] } {
+  const pairs: ImagePair[] = []
+  const remap = (imageId: string | null): string | null => {
+    if (imageId === null) return null
+    const to = newId()
+    pairs.push({ from: imageId, to })
+    return to
+  }
+  const blocks = input.blocks.map((block) => {
+    if (block.kind === 'quiz') {
+      return {
+        ...block,
+        question: {
+          ...block.question,
+          imageId: remap(block.question.imageId),
+          options: block.question.options.map((option) => ({ ...option, imageId: remap(option.imageId) })),
+        },
+      }
+    }
+    if (block.kind === 'shortanswer') {
+      return {
+        ...block,
+        question: { ...block.question, imageId: remap(block.question.imageId) },
+      }
+    }
+    return block
+  })
+  return { input: { ...input, blocks }, pairs }
 }
 
 // Каждой картинке — новый id: общие id нарушили бы «одна картинка — одно место», а удаление аккаунта автора
@@ -486,6 +536,29 @@ export function makeTakeLibraryQuiz(deps: TakeLibraryQuizDeps) {
     }
   }
 
+  async function takeCombo(teacherId: string, number: number, row: LibraryQuizCopyRow): Promise<LibraryTakeResponse> {
+    const source = parseComboCopySource(number, row)
+    if ((await deps.countQuizzes(teacherId)) >= MAX_QUIZZES_PER_TEACHER) throw quizLimitReached()
+
+    const { input, pairs } = remapComboImages(source, generateId)
+    const { imageCopier } = deps
+    if (pairs.length > 0 && imageCopier === null) throw imageStorageUnavailable()
+    if (imageCopier === null || pairs.length === 0) {
+      const created = await deps.createCombo(teacherId, input, { isPublic: false })
+      return { quizId: created.id, type: COMBO_ACTIVITY }
+    }
+
+    const newIds = pairs.map((pair) => pair.to)
+    try {
+      await copyImages(imageCopier, teacherId, pairs)
+      const created = await deps.createCombo(teacherId, input, { isPublic: false })
+      return { quizId: created.id, type: COMBO_ACTIVITY }
+    } catch (error) {
+      await discardCopies(imageCopier, newIds)
+      throw error
+    }
+  }
+
   return async function takeLibraryQuiz(teacherId: string, number: number): Promise<LibraryTakeResponse> {
     const row = await deps.library.findForCopy(number)
     if (row === null) throw libraryNotFound()
@@ -510,6 +583,8 @@ export function makeTakeLibraryQuiz(deps: TakeLibraryQuizDeps) {
         return takeRankOrder(teacherId, number, row)
       case SHORT_ANSWER_ACTIVITY:
         return takeShortAnswer(teacherId, number, row)
+      case COMBO_ACTIVITY:
+        return takeCombo(teacherId, number, row)
       case QUIZ_ACTIVITY:
         return takeQuiz(teacherId, number, row)
       default:

@@ -41,6 +41,7 @@ const COPY_SELECT = {
   title: true,
   showAnswers: true,
   gradingScale: true,
+  customGradingScale: true,
   groupSlug: true,
   timerMode: true,
   timeLimitSeconds: true,

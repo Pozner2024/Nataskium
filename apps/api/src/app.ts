@@ -63,12 +63,14 @@ import {
   PLAY_ROUTES_BASE_PATH,
   makeCheckAnagram,
   makeCheckAnswer,
+  makeCheckCombo,
   makeCheckCrossword,
   makeCheckRankOrder,
   makeCheckShortAnswer,
   makeCheckTrueFalse,
   makeCheckWordSearch,
   makeFinishAnagram,
+  makeFinishCombo,
   makeFinishCrossword,
   makeFinishFillBlanks,
   makeFinishGroupSort,
@@ -198,6 +200,16 @@ import {
   makeShortAnswerRouter,
   makeUpdateShortAnswer,
 } from './features/shortAnswer'
+import {
+  COMBO_ROUTES_BASE_PATH,
+  type ComboTransaction,
+  makeComboRepository,
+  makeComboRouter,
+  makeCreateCombo,
+  makeDeleteCombo,
+  makeGetCombo,
+  makeUpdateCombo,
+} from './features/combo'
 import type { Env } from './shared/config'
 import { AppError } from './shared/errors'
 import type { AiProvider, ImageStorage } from './shared/infrastructure'
@@ -258,6 +270,7 @@ function bodyLimitFor(c: Context): MiddlewareHandler {
   const { method, path } = c.req
   if (method === 'POST' && path === QUIZ_IMAGE_ROUTES_BASE_PATH) return skipBodyLimit
   if (path === QUIZ_ROUTES_BASE_PATH || path.startsWith(`${QUIZ_ROUTES_BASE_PATH}/`)) return quizBodyLimit
+  if (path === COMBO_ROUTES_BASE_PATH || path.startsWith(`${COMBO_ROUTES_BASE_PATH}/`)) return quizBodyLimit
   return defaultBodyLimit
 }
 
@@ -606,6 +619,24 @@ export function createApp({ env, prisma, limits, passwordHasher, emailSender, go
     }),
   )
 
+  // Комбинированный тест: тот же кабинет, лимит 100 заданий, картинки и лимитеры общие с викторинами
+  const combo = makeComboRepository(prisma)
+  const comboTransaction: ComboTransaction = (work) =>
+    prisma.$transaction((tx) => work({ combo: makeComboRepository(tx), images: makeQuizImageRepository(tx) }))
+  const comboWriteDeps = { combo, transaction: comboTransaction, imageFiles }
+  app.route(
+    COMBO_ROUTES_BASE_PATH,
+    makeComboRouter({
+      getCombo: makeGetCombo({ combo }),
+      createCombo: makeCreateCombo(comboWriteDeps),
+      updateCombo: makeUpdateCombo(comboWriteDeps),
+      deleteCombo: makeDeleteCombo(comboWriteDeps),
+      imageUrl,
+      requireAuth: makeRequireAuth(tokens.verifyAccessToken),
+      limiters: teacherActivityLimiters,
+    }),
+  )
+
   // Картинки викторин: загрузка учителем
   const uploadLimiter = (limit: { max: number; windowMs: number }) =>
     createRateLimiter({ ...limit, maxTrackedKeys: IMAGE_UPLOAD_LIMITS.maxTrackedKeys })
@@ -639,7 +670,7 @@ export function createApp({ env, prisma, limits, passwordHasher, emailSender, go
     finish: playLimiter(PLAY_LIMITS.finish),
   }
   const play = {
-    getPlayActivity: makeGetPlayActivity({ quizzes, matchings, trueFalses: trueFalse, fillBlanks, groupSort, anagram, flipPairs, crossword, wordSearch, rankOrder, shortAnswer, imageUrl, shuffle: secureShuffle }),
+    getPlayActivity: makeGetPlayActivity({ quizzes, matchings, trueFalses: trueFalse, fillBlanks, groupSort, anagram, flipPairs, crossword, wordSearch, rankOrder, shortAnswer, combo, imageUrl, shuffle: secureShuffle }),
     checkAnswer: makeCheckAnswer({ quizzes }),
     finishQuiz: makeFinishQuiz({ quizzes }),
     finishMatching: makeFinishMatching({ matchings }),
@@ -656,6 +687,8 @@ export function createApp({ env, prisma, limits, passwordHasher, emailSender, go
     checkRankOrder: makeCheckRankOrder({ rankOrder }),
     checkShortAnswer: makeCheckShortAnswer({ shortAnswer }),
     finishShortAnswer: makeFinishShortAnswer({ shortAnswer }),
+    checkCombo: makeCheckCombo({ combo }),
+    finishCombo: makeFinishCombo({ combo }),
   }
   app.route(
     PLAY_ROUTES_BASE_PATH,
@@ -707,6 +740,7 @@ export function createApp({ env, prisma, limits, passwordHasher, emailSender, go
         createWordSearch: makeCreateWordSearch({ wordSearch }),
         createRankOrder: makeCreateRankOrder(rankOrderWriteDeps),
         createShortAnswer: makeCreateShortAnswer(shortAnswerWriteDeps),
+        createCombo: makeCreateCombo(comboWriteDeps),
       }),
       requireAuth: makeRequireAuth(tokens.verifyAccessToken),
       clientIp: makeClientIpResolver(env.TRUSTED_PROXY_IPS),

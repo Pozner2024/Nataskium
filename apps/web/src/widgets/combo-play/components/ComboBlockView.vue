@@ -1,0 +1,739 @@
+<template>
+  <div class="combo-block-view">
+    <template v-if="block.kind === 'quiz'">
+      <div class="combo-block-view__card">
+        <img v-if="block.imageUrl" class="combo-block-view__image" :src="block.imageUrl" alt="">
+        <p ref="heading" class="combo-block-view__text" tabindex="-1">{{ block.text }}</p>
+      </div>
+      <p v-if="block.selectCount > 1" class="combo-block-view__hint">
+        {{ t('play.selectHint', { count: block.selectCount }) }}
+      </p>
+      <div class="combo-block-view__options">
+        <button
+          v-for="(option, optIndex) in block.options"
+          :key="optIndex"
+          class="combo-block-view__option"
+          :class="quizOptionClass(optIndex)"
+          type="button"
+          :disabled="disabled"
+          @click="toggleQuizOption(optIndex)"
+        >
+          <img v-if="option.imageUrl" class="combo-block-view__option-image" :src="option.imageUrl" alt="">
+          <span v-if="option.text">{{ option.text }}</span>
+        </button>
+      </div>
+    </template>
+
+    <template v-else-if="block.kind === 'truefalse'">
+      <div class="combo-block-view__card">
+        <p ref="heading" class="combo-block-view__text" tabindex="-1">{{ block.statement }}</p>
+      </div>
+      <div class="combo-block-view__tf-buttons">
+        <button
+          class="combo-block-view__tf-button combo-block-view__tf-button--yes"
+          :class="tfButtonClass(true)"
+          type="button"
+          :disabled="disabled"
+          @click="emit('submit', { kind: 'truefalse', answer: true })"
+        >
+          {{ t('play.trueFalse.yes') }}
+        </button>
+        <button
+          class="combo-block-view__tf-button combo-block-view__tf-button--no"
+          :class="tfButtonClass(false)"
+          type="button"
+          :disabled="disabled"
+          @click="emit('submit', { kind: 'truefalse', answer: false })"
+        >
+          {{ t('play.trueFalse.no') }}
+        </button>
+      </div>
+    </template>
+
+    <template v-else-if="block.kind === 'shortanswer'">
+      <div class="combo-block-view__card">
+        <img v-if="block.imageUrl" class="combo-block-view__image" :src="block.imageUrl" alt="">
+        <p ref="heading" class="combo-block-view__text" tabindex="-1">{{ block.text }}</p>
+      </div>
+      <form class="combo-block-view__sa-form" @submit.prevent="submitShortAnswer">
+        <input
+          v-model="shortAnswerDraft"
+          class="combo-block-view__input"
+          type="text"
+          autocomplete="off"
+          spellcheck="false"
+          :maxlength="SHORT_ANSWER_STUDENT_INPUT_MAX_LENGTH"
+          :placeholder="t('play.shortAnswer.placeholder')"
+          :disabled="disabled"
+        >
+        <button
+          class="combo-block-view__submit"
+          type="submit"
+          :disabled="disabled || shortAnswerDraft.trim() === ''"
+        >
+          {{ t('play.shortAnswer.submit') }}
+        </button>
+      </form>
+      <div
+        v-if="checkState?.kind === 'shortanswer'"
+        class="combo-block-view__feedback"
+        :class="checkState.correct ? 'combo-block-view__feedback--correct' : 'combo-block-view__feedback--wrong'"
+      >
+        <p class="combo-block-view__verdict">
+          {{ t(checkState.correct ? 'play.shortAnswer.verdictCorrect' : 'play.shortAnswer.verdictWrong') }}
+        </p>
+        <p v-if="!checkState.correct" class="combo-block-view__right">
+          {{ t('play.shortAnswer.correctAnswer', { answer: checkState.correctAnswer }) }}
+        </p>
+      </div>
+    </template>
+
+    <template v-else-if="block.kind === 'anagram'">
+      <div class="combo-block-view__card">
+        <p ref="heading" class="combo-block-view__text" tabindex="-1">
+          {{ block.hint || t('play.combo.anagramPrompt') }}
+        </p>
+      </div>
+      <div class="combo-block-view__anagram-slots">
+        <button
+          v-for="(letterIndex, slotIndex) in anagramSlots"
+          :key="`slot-${slotIndex}`"
+          :ref="(el) => setSlotEl(slotIndex, el)"
+          class="combo-block-view__tile"
+          :class="{
+            'combo-block-view__tile--placed': letterIndex !== null,
+            'combo-block-view__tile--empty': letterIndex === null,
+            'combo-block-view__tile--over': draggedLetter !== null && overSlotIndex === slotIndex,
+            'combo-block-view__tile--ghost': draggedLetter?.fromSlot === slotIndex,
+          }"
+          type="button"
+          :disabled="disabled || letterIndex === null"
+          @pointerdown="onSlotPointerDown($event, letterIndex, slotIndex)"
+          @click="onSlotClick(slotIndex)"
+        >
+          {{ letterIndex === null ? '' : block.letters[letterIndex] }}
+        </button>
+      </div>
+      <div class="combo-block-view__anagram-bank">
+        <button
+          v-for="(letter, letterIndex) in block.letters"
+          :key="`bank-${letterIndex}`"
+          class="combo-block-view__tile"
+          :class="{
+            'combo-block-view__tile--used': anagramSlots.includes(letterIndex),
+            'combo-block-view__tile--ghost': draggedLetter?.fromSlot === null && draggedLetter.letterIndex === letterIndex,
+          }"
+          type="button"
+          :disabled="disabled || anagramSlots.includes(letterIndex)"
+          @pointerdown="onBankPointerDown($event, letterIndex)"
+          @click="onBankClick(letterIndex)"
+        >
+          {{ letter }}
+        </button>
+      </div>
+      <button
+        class="combo-block-view__submit"
+        type="button"
+        :disabled="disabled || !isAnagramComplete"
+        @click="submitAnagram"
+      >
+        {{ t('play.shortAnswer.submit') }}
+      </button>
+      <div
+        v-if="draggedLetter"
+        class="combo-block-view__lifted"
+        :style="{ left: `${draggedLetter.x}px`, top: `${draggedLetter.y}px` }"
+        aria-hidden="true"
+      >
+        {{ block.letters[draggedLetter.letterIndex] }}
+      </div>
+      <div
+        v-if="checkState?.kind === 'anagram'"
+        class="combo-block-view__feedback"
+        :class="checkState.correct ? 'combo-block-view__feedback--correct' : 'combo-block-view__feedback--wrong'"
+      >
+        <p class="combo-block-view__verdict">
+          {{ t(checkState.correct ? 'play.shortAnswer.verdictCorrect' : 'play.shortAnswer.verdictWrong') }}
+        </p>
+        <p v-if="!checkState.correct" class="combo-block-view__right">
+          {{ t('play.shortAnswer.correctAnswer', { answer: checkState.rightWord }) }}
+        </p>
+      </div>
+    </template>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { SHORT_ANSWER_STUDENT_INPUT_MAX_LENGTH } from '@nataskium/shared/schemas'
+import { computed, onBeforeUnmount, ref, useTemplateRef } from 'vue'
+import { useI18n } from '#imports'
+import type { PlayComboAnswer, PlayComboBlock, PlayComboCheckResponse } from '@/entities/combo'
+import { focusInPlace } from '@/shared'
+
+const DRAG_THRESHOLD_PX = 6
+
+type DragState = {
+  letterIndex: number
+  fromSlot: number | null
+  x: number
+  y: number
+}
+
+const props = defineProps<{
+  block: PlayComboBlock
+  savedAnswer: PlayComboAnswer | null
+  checkState: PlayComboCheckResponse | null
+  disabled: boolean
+}>()
+
+const emit = defineEmits<{
+  submit: [answer: PlayComboAnswer]
+}>()
+
+const { t } = useI18n()
+const heading = useTemplateRef<HTMLElement>('heading')
+
+function restoreAnagramSlots(letters: readonly string[], savedWord: string | null): (number | null)[] {
+  if (savedWord === null) return letters.map(() => null)
+  const used = new Set<number>()
+  const chars = Array.from(savedWord)
+  return letters.map((_, slotIndex) => {
+    const ch = chars[slotIndex]
+    if (ch === undefined) return null
+    const lower = ch.toLocaleLowerCase()
+    const match = letters.findIndex((letter, i) => !used.has(i) && letter.toLocaleLowerCase() === lower)
+    if (match === -1) return null
+    used.add(match)
+    return match
+  })
+}
+
+const quizSelected = ref<number[]>(props.savedAnswer?.kind === 'quiz' ? [...props.savedAnswer.selected] : [])
+const shortAnswerDraft = ref<string>(props.savedAnswer?.kind === 'shortanswer' ? props.savedAnswer.answer : '')
+const anagramSlots = ref<(number | null)[]>(
+  props.block.kind === 'anagram'
+    ? restoreAnagramSlots(props.block.letters, props.savedAnswer?.kind === 'anagram' ? props.savedAnswer.word : null)
+    : [],
+)
+const isAnagramComplete = computed(() => anagramSlots.value.length > 0 && anagramSlots.value.every((v) => v !== null))
+
+const slotEls = new Map<number, HTMLElement>()
+const draggedLetter = ref<DragState | null>(null)
+const overSlotIndex = ref<number | null>(null)
+let pendingPress: { pointerId: number; letterIndex: number; fromSlot: number | null; startX: number; startY: number } | null = null
+let suppressNextClick = false
+
+function setSlotEl(slotIndex: number, el: unknown): void {
+  if (el instanceof HTMLElement) slotEls.set(slotIndex, el)
+  else slotEls.delete(slotIndex)
+}
+
+function findSlotAt(x: number, y: number): number | null {
+  for (const [slotIndex, el] of slotEls.entries()) {
+    const rect = el.getBoundingClientRect()
+    if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) {
+      return slotIndex
+    }
+  }
+  return null
+}
+
+function startPointerPress(event: PointerEvent, letterIndex: number, fromSlot: number | null): void {
+  if (props.disabled || event.button !== 0) return
+  pendingPress = { pointerId: event.pointerId, letterIndex, fromSlot, startX: event.clientX, startY: event.clientY }
+  window.addEventListener('pointermove', onWindowPointerMove)
+  window.addEventListener('pointerup', onWindowPointerUp)
+  window.addEventListener('pointercancel', onWindowPointerCancel)
+}
+
+function detachPointerListeners(): void {
+  window.removeEventListener('pointermove', onWindowPointerMove)
+  window.removeEventListener('pointerup', onWindowPointerUp)
+  window.removeEventListener('pointercancel', onWindowPointerCancel)
+}
+
+function onWindowPointerMove(event: PointerEvent): void {
+  if (!pendingPress || event.pointerId !== pendingPress.pointerId) return
+  if (draggedLetter.value === null) {
+    const dx = event.clientX - pendingPress.startX
+    const dy = event.clientY - pendingPress.startY
+    if (Math.hypot(dx, dy) < DRAG_THRESHOLD_PX) return
+    draggedLetter.value = {
+      letterIndex: pendingPress.letterIndex,
+      fromSlot: pendingPress.fromSlot,
+      x: event.clientX,
+      y: event.clientY,
+    }
+  } else {
+    draggedLetter.value = { ...draggedLetter.value, x: event.clientX, y: event.clientY }
+  }
+  overSlotIndex.value = findSlotAt(event.clientX, event.clientY)
+}
+
+function dropDragged(drag: DragState, x: number, y: number): void {
+  const targetSlot = findSlotAt(x, y)
+  const next = [...anagramSlots.value]
+  if (targetSlot !== null) {
+    const existing = next[targetSlot] ?? null
+    if (drag.fromSlot !== null) {
+      next[drag.fromSlot] = existing
+      next[targetSlot] = drag.letterIndex
+    } else {
+      next[targetSlot] = drag.letterIndex
+    }
+    anagramSlots.value = next
+    return
+  }
+  if (drag.fromSlot !== null) {
+    next[drag.fromSlot] = null
+    anagramSlots.value = next
+  }
+}
+
+function onWindowPointerUp(event: PointerEvent): void {
+  if (!pendingPress || event.pointerId !== pendingPress.pointerId) return
+  const drag = draggedLetter.value
+  detachPointerListeners()
+  pendingPress = null
+  draggedLetter.value = null
+  overSlotIndex.value = null
+  if (drag !== null) {
+    suppressNextClick = true
+    dropDragged(drag, event.clientX, event.clientY)
+    setTimeout(() => {
+      suppressNextClick = false
+    }, 0)
+  }
+}
+
+function onWindowPointerCancel(): void {
+  detachPointerListeners()
+  pendingPress = null
+  draggedLetter.value = null
+  overSlotIndex.value = null
+}
+
+onBeforeUnmount(detachPointerListeners)
+
+function onBankPointerDown(event: PointerEvent, letterIndex: number): void {
+  if (anagramSlots.value.includes(letterIndex)) return
+  startPointerPress(event, letterIndex, null)
+}
+
+function onSlotPointerDown(event: PointerEvent, letterIndex: number | null, slotIndex: number): void {
+  if (letterIndex === null) return
+  startPointerPress(event, letterIndex, slotIndex)
+}
+
+function onBankClick(letterIndex: number): void {
+  if (suppressNextClick || props.disabled || anagramSlots.value.includes(letterIndex)) return
+  const emptySlot = anagramSlots.value.indexOf(null)
+  if (emptySlot === -1) return
+  const next = [...anagramSlots.value]
+  next[emptySlot] = letterIndex
+  anagramSlots.value = next
+}
+
+function onSlotClick(slotIndex: number): void {
+  if (suppressNextClick || props.disabled) return
+  if (anagramSlots.value[slotIndex] === null) return
+  const next = [...anagramSlots.value]
+  next[slotIndex] = null
+  anagramSlots.value = next
+}
+
+function toggleQuizOption(optIndex: number): void {
+  if (props.disabled || props.block.kind !== 'quiz') return
+  if (props.block.selectCount === 1) {
+    quizSelected.value = [optIndex]
+    emit('submit', { kind: 'quiz', selected: [optIndex] })
+    return
+  }
+  if (quizSelected.value.includes(optIndex)) {
+    quizSelected.value = quizSelected.value.filter((item) => item !== optIndex)
+  } else {
+    quizSelected.value = [...quizSelected.value, optIndex]
+  }
+  if (quizSelected.value.length === props.block.selectCount) {
+    emit('submit', { kind: 'quiz', selected: [...quizSelected.value] })
+  }
+}
+
+function quizOptionClass(optIndex: number): Record<string, boolean> {
+  const isChosen =
+    props.savedAnswer?.kind === 'quiz'
+      ? props.savedAnswer.selected.includes(optIndex)
+      : quizSelected.value.includes(optIndex)
+  if (props.checkState?.kind !== 'quiz') {
+    return { 'combo-block-view__option--selected': isChosen }
+  }
+  const isCorrect = props.checkState.correct.includes(optIndex)
+  return {
+    'combo-block-view__option--correct': isCorrect,
+    'combo-block-view__option--wrong': isChosen && !isCorrect,
+  }
+}
+
+function tfButtonClass(value: boolean): Record<string, boolean> {
+  const isChosen = props.savedAnswer?.kind === 'truefalse' && props.savedAnswer.answer === value
+  if (props.checkState?.kind !== 'truefalse' || !isChosen) {
+    return { 'combo-block-view__tf-button--selected': isChosen }
+  }
+  return {
+    'combo-block-view__tf-button--correct': props.checkState.correct,
+    'combo-block-view__tf-button--wrong': !props.checkState.correct,
+  }
+}
+
+function submitShortAnswer(): void {
+  if (props.disabled) return
+  const trimmed = shortAnswerDraft.value.trim()
+  if (trimmed === '') return
+  emit('submit', { kind: 'shortanswer', answer: trimmed })
+}
+
+function submitAnagram(): void {
+  if (props.disabled || props.block.kind !== 'anagram' || !isAnagramComplete.value) return
+  const word = anagramSlots.value
+    .map((idx) => (idx !== null && props.block.kind === 'anagram' ? (props.block.letters[idx] ?? '') : ''))
+    .join('')
+  emit('submit', { kind: 'anagram', word })
+}
+
+defineExpose({ focus: () => focusInPlace(heading.value) })
+</script>
+
+<style scoped lang="scss">
+@use '@/assets/styles/breakpoints.module' as *;
+
+.combo-block-view {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 22px;
+
+  @include tablet {
+    gap: 18px;
+  }
+
+  @include desktop {
+    gap: 24px;
+    margin-top: 28px;
+  }
+}
+
+.combo-block-view__card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 20px 18px;
+  border-radius: 22px;
+  background: var(--g-surface);
+  box-shadow: inset 0 0 0 1px var(--g-line);
+  text-align: center;
+
+  @include tablet {
+    min-height: 160px;
+    padding: 28px 32px;
+  }
+
+  @include desktop {
+    min-height: 200px;
+    padding: 36px 44px;
+  }
+}
+
+.combo-block-view__image {
+  display: block;
+  max-width: 100%;
+  max-height: 220px;
+  border-radius: 14px;
+  object-fit: contain;
+
+  @include tablet {
+    max-height: 300px;
+  }
+}
+
+.combo-block-view__text {
+  margin: 0;
+  color: var(--g-text);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+
+  @include tablet {
+    font-size: 26px;
+  }
+
+  @include desktop {
+    font-size: 32px;
+  }
+}
+
+.combo-block-view__hint {
+  margin: 0;
+  color: var(--g-muted);
+  font-size: 14px;
+  text-align: center;
+}
+
+.combo-block-view__options {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+
+  @include tablet {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+
+.combo-block-view__option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 54px;
+  padding: 12px 16px;
+  border: 2px solid var(--g-line);
+  border-radius: 16px;
+  background: var(--g-surface);
+  color: var(--g-text);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &--selected {
+    border-color: var(--g-accent);
+  }
+
+  &--correct {
+    border-color: var(--g-ok);
+    background: var(--g-ok-soft);
+  }
+
+  &--wrong {
+    border-color: var(--g-bad);
+    background: var(--g-bad-soft);
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+.combo-block-view__option-image {
+  max-width: 100%;
+  max-height: 120px;
+  border-radius: 10px;
+  object-fit: contain;
+}
+
+.combo-block-view__tf-buttons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.combo-block-view__tf-button {
+  min-height: 60px;
+  padding: 14px 16px;
+  border: 2px solid var(--g-line);
+  border-radius: 18px;
+  background: var(--g-surface);
+  color: var(--g-text);
+  font: inherit;
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+
+  &--selected {
+    border-color: var(--g-accent);
+  }
+
+  &--correct {
+    border-color: var(--g-ok);
+    background: var(--g-ok-soft);
+  }
+
+  &--wrong {
+    border-color: var(--g-bad);
+    background: var(--g-bad-soft);
+  }
+}
+
+.combo-block-view__sa-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  @include tablet {
+    flex-direction: row;
+    gap: 12px;
+  }
+}
+
+.combo-block-view__input {
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 16px;
+  border: 2px solid var(--g-line);
+  border-radius: 16px;
+  background: var(--g-surface);
+  color: var(--g-text);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+
+  @include tablet {
+    flex: 1;
+    min-width: 0;
+    font-size: 18px;
+  }
+}
+
+.combo-block-view__submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 24px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-orange);
+  color: var(--color-white);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+
+  @include tablet {
+    flex: none;
+    width: auto;
+    min-width: 168px;
+    align-self: center;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+.combo-block-view__anagram-slots,
+.combo-block-view__anagram-bank {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.combo-block-view__tile {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  height: 48px;
+  padding: 0 10px;
+  border: 2px solid var(--g-line);
+  border-radius: 12px;
+  background: var(--g-surface);
+  color: var(--g-text);
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+
+  &--placed {
+    border-color: var(--g-accent);
+  }
+
+  &--empty {
+    border-style: dashed;
+    background: transparent;
+    cursor: default;
+  }
+
+  &--over {
+    border-style: solid;
+    border-color: var(--color-orange);
+    background: rgb(var(--rgb-orange) / 0.18);
+  }
+
+  &--ghost {
+    opacity: 0.15;
+  }
+
+  &--used {
+    border-style: dashed;
+    background: transparent;
+    opacity: 0.14;
+    cursor: default;
+  }
+
+  &:disabled:not(&--used):not(&--empty) {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+}
+
+.combo-block-view__lifted {
+  position: fixed;
+  z-index: var(--z-drag-chip);
+  display: grid;
+  place-items: center;
+  min-width: 48px;
+  height: 52px;
+  padding: 0 12px;
+  border: 2px solid var(--color-orange);
+  border-radius: 12px;
+  background: var(--g-surface);
+  color: var(--g-text);
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(1.08);
+  box-shadow: 0 8px 20px rgb(0 0 0 / 0.25);
+}
+
+.combo-block-view__feedback {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  text-align: center;
+
+  &--correct {
+    background: var(--g-ok-soft);
+    box-shadow: inset 0 0 0 2px var(--g-ok);
+  }
+
+  &--wrong {
+    background: var(--g-bad-soft);
+    box-shadow: inset 0 0 0 2px var(--g-bad);
+  }
+}
+
+.combo-block-view__verdict {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.combo-block-view__right {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+</style>

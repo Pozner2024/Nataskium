@@ -33,7 +33,7 @@
 
       <fieldset v-if="isGradingOpen" class="activity-settings__scales">
         <legend class="activity-settings__legend">{{ t('teacher.quizEditor.settings.scale') }}</legend>
-        <label v-for="scale in GRADING_SCALE_TYPES" :key="scale" class="activity-settings__scale">
+        <label v-for="scale in availableScales" :key="scale" class="activity-settings__scale">
           <input
             class="activity-settings__scale-input"
             type="radio"
@@ -47,7 +47,15 @@
         </label>
       </fieldset>
 
-      <table v-if="settings.gradingScale" class="activity-settings__thresholds">
+      <CustomScaleEditor
+        v-if="settings.gradingScale === CUSTOM_GRADING_SCALE"
+        ref="customScale"
+        :steps="customSteps"
+        :disabled="disabled"
+        @update="updateCustomScale"
+      />
+
+      <table v-else-if="settings.gradingScale" class="activity-settings__thresholds">
         <caption class="activity-settings__caption">{{ t('teacher.quizEditor.settings.thresholds') }}</caption>
         <tbody>
           <!-- Оценка в строке, а не в столбце: десять столбцов 10-балльной шкалы не помещаются на телефоне -->
@@ -123,7 +131,15 @@
 </template>
 
 <script setup lang="ts">
-import { GRADING_SCALES, GRADING_SCALE_TYPES, type GradingScaleType } from '@nataskium/shared/grading'
+import {
+  ALL_GRADING_SCALE_TYPES,
+  CUSTOM_GRADING_SCALE,
+  DEFAULT_CUSTOM_SCALE,
+  GRADING_SCALES,
+  GRADING_SCALE_TYPES,
+  type GradeThreshold,
+  type GradingScaleValue,
+} from '@nataskium/shared/grading'
 import {
   DEFAULT_TIME_LIMIT_SECONDS,
   MAX_TIME_LIMIT_SECONDS,
@@ -134,9 +150,10 @@ import {
   type IntroThemeKey,
   type QuizTimer,
 } from '@nataskium/shared/schemas'
-import { computed, ref, watch } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from '#imports'
 import { IntroThemePreview, findTheme } from '@/entities/intro-theme'
+import CustomScaleEditor from './components/CustomScaleEditor.vue'
 import type { ActivitySettingsValue } from './types'
 
 const SECONDS_PER_MINUTE = 60
@@ -184,13 +201,28 @@ const HINT_KEYS: Partial<Record<ActivityKind, { showAnswers: string; grading: st
   crossword: { showAnswers: 'teacher.crosswordSettings.showAnswersHint', grading: 'teacher.crosswordSettings.gradingHint' },
   wordsearch: { showAnswers: 'teacher.wordSearchSettings.showAnswersHint', grading: 'teacher.wordSearchSettings.gradingHint' },
   shortanswer: { showAnswers: 'teacher.shortAnswerSettings.showAnswersHint', grading: 'teacher.shortAnswerSettings.gradingHint' },
+  combo: { showAnswers: 'teacher.comboSettings.showAnswersHint', grading: 'teacher.comboSettings.gradingHint' },
 }
 
 const hintKeys = computed(
   () => HINT_KEYS[props.kind] ?? { showAnswers: 'teacher.quizEditor.settings.showAnswersHint', grading: 'teacher.quizEditor.settings.gradingHint' },
 )
 const hasGradingAndAnswers = computed(() => props.kind !== 'flippairs' && props.kind !== 'rankorder')
-const thresholds = computed(() => (props.settings.gradingScale ? GRADING_SCALES[props.settings.gradingScale] : []))
+const supportsCustomScale = computed(() => props.kind === 'combo')
+const availableScales = computed<readonly GradingScaleValue[]>(() =>
+  supportsCustomScale.value ? ALL_GRADING_SCALE_TYPES : GRADING_SCALE_TYPES,
+)
+const thresholds = computed(() => {
+  const scale = props.settings.gradingScale
+  if (!scale || scale === CUSTOM_GRADING_SCALE) return []
+  return GRADING_SCALES[scale]
+})
+const customSteps = computed<readonly GradeThreshold[]>(() =>
+  props.settings.customGradingScale && props.settings.customGradingScale.length > 0
+    ? props.settings.customGradingScale
+    : DEFAULT_CUSTOM_SCALE,
+)
+const customScaleRef = useTemplateRef<{ validate: () => boolean }>('customScale')
 // Включить оценку без шкалы нельзя: переключатель только открывает выбор, в задании шкала появляется с выбором
 const isGradingOpen = ref(props.settings.gradingScale !== null)
 const styles = INTRO_THEME_KEYS.map((key) => findTheme(key))
@@ -210,11 +242,23 @@ function setShowAnswers(event: Event): void {
 function toggleGrading(event: Event): void {
   isGradingOpen.value = (event.target as HTMLInputElement).checked
   if (isGradingOpen.value || props.settings.gradingScale === null) return
-  emit('update', { gradingScale: null })
+  emit('update', { gradingScale: null, customGradingScale: null })
 }
 
-function chooseScale(scale: GradingScaleType): void {
-  emit('update', { gradingScale: scale })
+function chooseScale(scale: GradingScaleValue): void {
+  if (scale === CUSTOM_GRADING_SCALE) {
+    const initial =
+      props.settings.customGradingScale && props.settings.customGradingScale.length > 0
+        ? props.settings.customGradingScale
+        : DEFAULT_CUSTOM_SCALE.map((step) => ({ ...step }))
+    emit('update', { gradingScale: CUSTOM_GRADING_SCALE, customGradingScale: initial })
+    return
+  }
+  emit('update', { gradingScale: scale, customGradingScale: null })
+}
+
+function updateCustomScale(steps: GradeThreshold[]): void {
+  emit('update', { customGradingScale: steps })
 }
 
 watch(
@@ -260,9 +304,11 @@ function onMinutesInput(value: string): void {
 }
 
 function validate(): boolean {
+  const isCustomValid =
+    props.settings.gradingScale === CUSTOM_GRADING_SCALE ? (customScaleRef.value?.validate() ?? true) : true
   if (props.settings.timer.mode !== 'limit') {
     minutesError.value = ''
-    return true
+    return isCustomValid
   }
   const parsed = minutesToSeconds(minutesText.value)
   if ('error' in parsed) {
@@ -273,7 +319,7 @@ function validate(): boolean {
   if (props.settings.timer.seconds !== parsed.seconds) {
     emit('update', { timer: { mode: 'limit', seconds: parsed.seconds } })
   }
-  return true
+  return isCustomValid
 }
 
 defineExpose({ validate })

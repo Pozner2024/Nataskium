@@ -3,6 +3,7 @@ import { shortAnswerKey } from '@nataskium/shared/short-answer'
 import { generateWordSearchLayout, wordSearchKey } from '@nataskium/shared/word-search'
 import {
   ANAGRAM_ACTIVITY,
+  COMBO_ACTIVITY,
   CROSSWORD_ACTIVITY,
   FILL_BLANKS_ACTIVITY,
   FLIP_PAIRS_ACTIVITY,
@@ -18,6 +19,7 @@ import {
   WORD_SEARCH_ACTIVITY,
   aiGenerateResponseSchema,
   anagramKey,
+  comboBlockSchema,
   crosswordDraftItemSchema,
   fillBlankKey,
   flipPairsKey,
@@ -28,6 +30,8 @@ import {
   wordSearchWordTextSchema,
   type AiGenerateInput,
   type AiGenerateResponse,
+  type ComboBlock,
+  type ComboBlockKind,
 } from '@nataskium/shared/schemas'
 import { parseQuizOutput } from './parseQuizOutput'
 import { extractJsonRecord } from './promptHelpers'
@@ -389,6 +393,55 @@ function parseShortAnswerOutput(raw: string, requestedCount: number): ActivityPa
   return validated.success ? { ok: true, data: validated.data } : { ok: false }
 }
 
+function stripAiComboBlockImages(block: ComboBlock): ComboBlock {
+  if (block.kind === 'quiz') {
+    return {
+      kind: 'quiz',
+      question: {
+        ...block.question,
+        imageId: null,
+        options: block.question.options.map((option) => ({ ...option, imageId: null })),
+      },
+    }
+  }
+  if (block.kind === 'shortanswer') {
+    return {
+      kind: 'shortanswer',
+      question: { ...block.question, imageId: null },
+    }
+  }
+  return block
+}
+
+function parseComboOutput(
+  raw: string,
+  requestedCount: number,
+  allowedKinds: readonly ComboBlockKind[],
+): ActivityParseResult {
+  const record = extractJsonRecord(raw)
+  if (record === null || !Array.isArray(record.blocks)) return { ok: false }
+
+  const allowed = new Set<ComboBlockKind>(allowedKinds)
+  const blocks: ComboBlock[] = []
+
+  for (const entry of record.blocks) {
+    if (blocks.length >= requestedCount) break
+    if (typeof entry !== 'object' || entry === null) continue
+    const candidate = entry as Record<string, unknown>
+    if (typeof candidate.kind !== 'string' || !allowed.has(candidate.kind as ComboBlockKind)) continue
+    const parsed = comboBlockSchema.safeParse(candidate)
+    if (!parsed.success) continue
+    blocks.push(stripAiComboBlockImages(parsed.data))
+  }
+
+  const validated = aiGenerateResponseSchema.safeParse({
+    kind: COMBO_ACTIVITY,
+    title: record.title,
+    blocks,
+  })
+  return validated.success ? { ok: true, data: validated.data } : { ok: false }
+}
+
 export function parseActivityOutput(raw: string, input: AiGenerateInput): ActivityParseResult {
   if (input.kind === QUIZ_ACTIVITY) return parseQuizOutput(raw, input.count)
   if (input.kind === MATCHING_ACTIVITY) return parseMatchingOutput(raw, input.count)
@@ -400,5 +453,6 @@ export function parseActivityOutput(raw: string, input: AiGenerateInput): Activi
   if (input.kind === WORD_SEARCH_ACTIVITY) return parseWordSearchOutput(raw, input.count)
   if (input.kind === RANK_ORDER_ACTIVITY) return parseRankOrderOutput(raw, input.count)
   if (input.kind === SHORT_ANSWER_ACTIVITY) return parseShortAnswerOutput(raw, input.count)
+  if (input.kind === COMBO_ACTIVITY) return parseComboOutput(raw, input.count, input.blockKinds)
   return parseAnagramOutput(raw, input.count)
 }

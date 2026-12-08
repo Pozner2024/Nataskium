@@ -22,6 +22,7 @@ export const LIBRARY_THUMBNAIL_GROUPS = 4
 export const LIBRARY_THUMBNAIL_ANAGRAM_LETTERS = 10
 export const LIBRARY_THUMBNAIL_FLIP_PAIRS_CARDS = 2
 export const LIBRARY_THUMBNAIL_WORD_SEARCH_SIZE = 4
+export const LIBRARY_THUMBNAIL_COMBO_KINDS = 4
 
 const ELLIPSIS = '…'
 
@@ -147,6 +148,15 @@ export const libraryThumbnailSchema = z.discriminatedUnion('type', [
     type: z.literal('shortanswer'),
     text: thumbnailText,
     imageUrl: imageUrlSchema,
+  }),
+  z.strictObject({
+    type: z.literal('combo'),
+    blockKinds: z
+      .array(z.enum(['quiz', 'truefalse', 'shortanswer', 'anagram']))
+      .min(1)
+      .max(LIBRARY_THUMBNAIL_COMBO_KINDS),
+    blockCount: z.number().int().min(2),
+    previewText: thumbnailText,
   }),
 ])
 

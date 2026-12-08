@@ -167,6 +167,7 @@ describe('play rankorder: getPlayActivity и checkRankOrder', () => {
       wordSearch: empty,
       rankOrder: makeDeps().rankOrder,
       shortAnswer: { findByShareToken: vi.fn().mockResolvedValue(null) } as never,
+      combo: { findByShareToken: vi.fn().mockResolvedValue(null) } as never,
       imageUrl: (id) => `https://cdn.example.com/${id}.webp`,
       // Даже если shuffle вернул исходный порядок, toPlayRankOrderResponse гарантирует сдвиг
       shuffle: (items) => [...items],
@@ -271,6 +272,7 @@ describe('toActivityThumbnail и takeLibraryQuiz для rankorder', () => {
       createWordSearch: vi.fn() as never,
       createRankOrder: vi.fn() as never,
       createShortAnswer: vi.fn() as never,
+      createCombo: vi.fn() as never,
     })
 
     await expect(take(TEACHER_ID, 42)).rejects.toBeInstanceOf(AppError)

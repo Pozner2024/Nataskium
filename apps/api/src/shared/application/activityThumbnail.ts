@@ -1,10 +1,12 @@
 import {
   ANAGRAM_ACTIVITY,
+  COMBO_ACTIVITY,
   CROSSWORD_ACTIVITY,
   FILL_BLANKS_ACTIVITY,
   FLIP_PAIRS_ACTIVITY,
   GROUP_SORT_ACTIVITY,
   LIBRARY_THUMBNAIL_ANAGRAM_LETTERS,
+  LIBRARY_THUMBNAIL_COMBO_KINDS,
   LIBRARY_THUMBNAIL_DEFINITIONS,
   LIBRARY_THUMBNAIL_FLIP_PAIRS_CARDS,
   LIBRARY_THUMBNAIL_GROUPS,
@@ -25,6 +27,7 @@ import {
   WORD_SEARCH_ACTIVITY,
   anagramItemSchema,
   clipThumbnailText,
+  comboBlockSchema,
   crosswordPlacedWordSchema,
   flipPairsCardSchema,
   groupSortGroupSchema,
@@ -161,6 +164,26 @@ export function toActivityThumbnail(row: ThumbnailSource, imageUrl: ImageUrl): L
         type: SHORT_ANSWER_ACTIVITY,
         text: clipText(question.text),
         imageUrl: question.imageId === null ? null : imageUrl(question.imageId),
+      }
+    }
+    case COMBO_ACTIVITY: {
+      const blocks = parseHead(row, comboBlockSchema)
+      if (blocks === null || blocks.length === 0 || row.questionCount < 2) return null
+      const blockKinds = [...new Set(blocks.map((block) => block.kind))].slice(0, LIBRARY_THUMBNAIL_COMBO_KINDS)
+      const first = blocks[0]!
+      const firstText =
+        first.kind === 'quiz'
+          ? first.question.text
+          : first.kind === 'truefalse'
+            ? first.item.statement
+            : first.kind === 'shortanswer'
+              ? first.question.text
+              : first.item.hint
+      return {
+        type: COMBO_ACTIVITY,
+        blockKinds,
+        blockCount: row.questionCount,
+        previewText: clipText(firstText),
       }
     }
     case QUIZ_ACTIVITY: {

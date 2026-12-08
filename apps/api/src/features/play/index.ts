@@ -1,11 +1,13 @@
 export { makeCheckAnagram } from './application/checkAnagram'
 export { makeCheckAnswer } from './application/checkAnswer'
+export { makeCheckCombo } from './application/checkCombo'
 export { makeCheckCrossword } from './application/checkCrossword'
 export { makeCheckRankOrder } from './application/checkRankOrder'
 export { makeCheckShortAnswer } from './application/checkShortAnswer'
 export { makeCheckTrueFalse } from './application/checkTrueFalse'
 export { makeCheckWordSearch } from './application/checkWordSearch'
 export { makeFinishAnagram } from './application/finishAnagram'
+export { makeFinishCombo } from './application/finishCombo'
 export { makeFinishCrossword } from './application/finishCrossword'
 export { makeFinishFillBlanks } from './application/finishFillBlanks'
 export { makeFinishGroupSort } from './application/finishGroupSort'
@@ -19,6 +21,7 @@ export { gradeTrueFalse } from './application/gradeTrueFalse'
 export {
   makeGetPlayActivity,
   toPlayAnagramResponse,
+  toPlayComboResponse,
   toPlayCrosswordResponse,
   toPlayFillBlanksResponse,
   toPlayGroupSortResponse,
@@ -31,6 +34,7 @@ export { PLAY_LIMITS } from './limits'
 export { PLAY_ROUTES_BASE_PATH, makePlayRouter } from './presentation/playRoutes'
 export type {
   PlayAnagramSource,
+  PlayComboSource,
   PlayCrosswordSource,
   PlayFillBlanksSource,
   PlayGroupSortSource,
@@ -43,6 +47,7 @@ export type {
   PlayTrueFalseSource,
   PlayWordSearchSource,
   PlayableAnagram,
+  PlayableCombo,
   PlayableCrossword,
   PlayableFillBlanks,
   PlayableGroupSort,

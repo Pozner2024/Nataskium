@@ -1,0 +1,268 @@
+<template>
+  <section class="combo-play">
+    <p class="combo-play__sr-only" role="status">{{ timer.announcement.value }}</p>
+
+    <p v-if="store.status === 'loading'" class="combo-play__loading" role="status">{{ t('play.loading') }}</p>
+
+    <div v-else-if="store.status === 'notFound'" class="combo-play__status">
+      <p class="combo-play__message" role="alert">{{ t('play.notFound') }}</p>
+    </div>
+
+    <div v-else-if="store.status === 'changed'" class="combo-play__status">
+      <p class="combo-play__message" role="alert">{{ t('play.changed') }}</p>
+      <button class="combo-play__button" type="button" @click="store.start()">{{ t('play.restart') }}</button>
+    </div>
+
+    <div v-else-if="store.status === 'failed'" class="combo-play__status">
+      <p class="combo-play__message" role="alert">{{ t('play.failed') }}</p>
+      <button class="combo-play__button" type="button" @click="store.retry()">{{ t('play.retry') }}</button>
+    </div>
+
+    <ComboResult v-else-if="store.phase === 'result'" />
+
+    <div v-else-if="store.block !== null" class="combo-play__screen">
+      <PlayTimerPortal>
+        <PlayTimer :mode="store.timer.mode" />
+      </PlayTimerPortal>
+
+      <EntranceCard
+        :swap-key="store.viewing"
+        items=".combo-block-view__card"
+        @entering="store.holdClock()"
+        @landed="onLanded"
+      >
+        <ComboBlockView
+          ref="card"
+          :key="store.viewing"
+          :block="store.block"
+          :saved-answer="store.answers[store.viewing] ?? null"
+          :check-state="store.checkState"
+          :disabled="!store.canAnswer"
+          @submit="onSubmit"
+        />
+      </EntranceCard>
+
+      <div class="combo-play__counter" :class="{ 'combo-play__counter--waiting': !landed }">
+        <button
+          class="combo-play__arrow"
+          type="button"
+          :aria-label="t('play.shortAnswer.prevQuestion')"
+          :disabled="!store.canPrev"
+          @click="store.prev()"
+        >
+          ‹
+        </button>
+        <span class="combo-play__progress" aria-hidden="true">
+          {{ store.viewing + 1 }} / {{ store.blocks.length }}
+        </span>
+        <button
+          class="combo-play__arrow"
+          type="button"
+          :aria-label="t('play.shortAnswer.nextQuestion')"
+          :disabled="!store.canForward"
+          @click="store.forward()"
+        >
+          ›
+        </button>
+      </div>
+    </div>
+  </section>
+</template>
+
+<script setup lang="ts">
+import { nextTick, onBeforeUnmount, onMounted, provide, ref, useTemplateRef, watch } from 'vue'
+import { useI18n, useSeoMeta } from '#imports'
+import type { PlayComboAnswer, PlayComboResponse } from '@/entities/combo'
+import {
+  EntranceCard,
+  PLAY_TIMER_KEY,
+  PlayTimer,
+  PlayTimerPortal,
+  usePlayerPause,
+  usePlayerScrollRelease,
+  usePlayerSound,
+} from '@/features/play-session'
+import type { PlaySource } from '@/shared'
+import ComboBlockView from './components/ComboBlockView.vue'
+import ComboResult from './components/ComboResult.vue'
+import { useComboPlayStore } from './store'
+import { useComboPlayTimer } from './useComboPlayTimer'
+
+const props = defineProps<{ source: PlaySource; initial?: PlayComboResponse }>()
+
+const { t } = useI18n()
+const store = useComboPlayStore()
+usePlayerPause(store.pauseClock, store.resumeClock)
+const card = useTemplateRef<{ focus: () => void }>('card')
+const landed = ref(false)
+
+const timer = useComboPlayTimer()
+provide(PLAY_TIMER_KEY, timer)
+usePlayerScrollRelease(() => store.status !== 'ready' || store.phase === 'result')
+
+useSeoMeta({ title: () => store.title, robots: 'noindex, nofollow' })
+
+const playSound = usePlayerSound()
+
+function onSubmit(answer: PlayComboAnswer): void {
+  playSound('select')
+  void store.submit(answer)
+}
+
+watch(
+  () => store.checkState,
+  (state) => {
+    if (state === null || store.viewing !== store.current) return
+    const saved = store.answers[store.viewing]
+    const ok =
+      state.kind === 'quiz'
+        ? saved?.kind === 'quiz' &&
+          saved.selected.length === state.correct.length &&
+          saved.selected.every((i) => state.correct.includes(i))
+        : state.correct
+    playSound(ok ? 'correct' : 'wrong')
+  },
+)
+
+async function moveFocus(): Promise<void> {
+  await nextTick()
+  if (!landed.value || store.busy || store.status !== 'ready' || store.phase === 'result') return
+  card.value?.focus()
+}
+
+function onLanded(played: boolean): void {
+  landed.value = true
+  if (played) store.restartClock()
+  void moveFocus()
+}
+
+onMounted(() => {
+  void store.start(props.source, props.initial)
+})
+onBeforeUnmount(() => {
+  store.dispose()
+})
+watch(() => [store.current, store.phase, store.busy, store.advancing, store.status], moveFocus)
+</script>
+
+<style scoped lang="scss">
+@use '@/assets/styles/mixins' as *;
+@use '@/assets/styles/breakpoints.module' as *;
+
+.combo-play {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 560px;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: 8px var(--gutter) 24px;
+  color: var(--g-text);
+
+  @include tablet {
+    max-width: 760px;
+    padding: 16px 0 24px;
+  }
+
+  @include desktop {
+    max-width: 1000px;
+  }
+
+  :fullscreen & {
+    @include desktop {
+      max-width: 1180px;
+    }
+  }
+}
+
+.combo-play__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.combo-play__loading {
+  margin: 48px 0 0;
+  color: var(--g-muted);
+  text-align: center;
+}
+
+.combo-play__status {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  margin-top: 32px;
+  text-align: center;
+}
+
+.combo-play__message {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.combo-play__button {
+  @include play-secondary;
+}
+
+.combo-play__screen {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  margin-block: auto;
+}
+
+.combo-play__counter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 20px;
+  transition: opacity 0.3s ease;
+
+  &--waiting {
+    visibility: hidden;
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.combo-play__arrow {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0 0 3px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--g-surface);
+  box-shadow: inset 0 0 0 1px var(--g-line);
+  color: var(--g-text);
+  font: inherit;
+  font-size: 22px;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+}
+
+.combo-play__progress {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--g-surface);
+  box-shadow: inset 0 0 0 1px var(--g-line);
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+}
+</style>

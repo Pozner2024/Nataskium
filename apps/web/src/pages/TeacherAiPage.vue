@@ -6,11 +6,12 @@
 
 <script setup lang="ts">
 import { newActivityPath } from '@nataskium/shared/routes'
-import { ANAGRAM_ACTIVITY, CROSSWORD_ACTIVITY, FILL_BLANKS_ACTIVITY, FLIP_PAIRS_ACTIVITY, GROUP_SORT_ACTIVITY, MATCHING_ACTIVITY, QUIZ_ACTIVITY, RANK_ORDER_ACTIVITY, SHORT_ANSWER_ACTIVITY, TRUE_FALSE_ACTIVITY, WORD_SEARCH_ACTIVITY } from '@nataskium/shared/schemas'
+import { ANAGRAM_ACTIVITY, COMBO_ACTIVITY, CROSSWORD_ACTIVITY, FILL_BLANKS_ACTIVITY, FLIP_PAIRS_ACTIVITY, GROUP_SORT_ACTIVITY, MATCHING_ACTIVITY, QUIZ_ACTIVITY, RANK_ORDER_ACTIVITY, SHORT_ANSWER_ACTIVITY, TRUE_FALSE_ACTIVITY, WORD_SEARCH_ACTIVITY } from '@nataskium/shared/schemas'
 import { navigateTo, useI18n, useLocalePath, useSeoMeta } from '#imports'
 import { AiActivityForm, CreateModeSwitch, type AiFormGeneratedPayload } from '@/features/ai-activity-form'
 import { authorizedRequest } from '@/features/auth'
 import { useAnagramEditorStore } from '@/widgets/anagram-editor'
+import { useComboEditorStore } from '@/widgets/combo-editor'
 import { useCrosswordEditorStore } from '@/widgets/crossword-editor'
 import { useFillBlanksEditorStore } from '@/widgets/fill-blanks-editor'
 import { useFlipPairsEditorStore } from '@/widgets/flip-pairs-editor'
@@ -35,6 +36,7 @@ const crosswordEditorStore = useCrosswordEditorStore()
 const wordSearchEditorStore = useWordSearchEditorStore()
 const rankOrderEditorStore = useRankOrderEditorStore()
 const shortAnswerEditorStore = useShortAnswerEditorStore()
+const comboEditorStore = useComboEditorStore()
 
 useSeoMeta({ title: () => t('aiForm.pageTitle'), robots: 'noindex, nofollow' })
 
@@ -108,6 +110,11 @@ async function onGenerated({ result, settings }: AiFormGeneratedPayload): Promis
     shortAnswerEditorStore.applyGeneratedDraft({
       ...sharedSettings,
       questions: result.questions,
+    })
+  } else if (result.kind === COMBO_ACTIVITY) {
+    comboEditorStore.applyGeneratedDraft({
+      ...sharedSettings,
+      blocks: result.blocks,
     })
   }
 
