@@ -175,7 +175,6 @@ export default {
   errorPage: {
     notFound: {
       title: 'Такой страницы нет',
-      description: 'Возможно, ссылка устарела или в ней опечатка.',
     },
     serverError: {
       title: 'Что-то пошло не так',

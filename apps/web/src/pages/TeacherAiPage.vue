@@ -1,7 +1,9 @@
 <template>
-  <h1 class="teacher-ai-page__title">{{ t('aiForm.pageTitle') }}</h1>
-  <CreateModeSwitch mode="ai" />
-  <AiActivityForm :run-authorized="authorizedRequest" @generated="onGenerated" />
+  <div class="teacher-ai-page">
+    <h1 class="teacher-ai-page__title">{{ t('aiForm.pageTitle') }}</h1>
+    <CreateModeSwitch mode="ai" />
+    <AiActivityForm :run-authorized="authorizedRequest" @generated="onGenerated" />
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -123,7 +125,26 @@ async function onGenerated({ result, settings }: AiFormGeneratedPayload): Promis
 </script>
 
 <style scoped lang="scss">
+@use '@/assets/styles/breakpoints.module' as *;
 @use '@/assets/styles/mixins' as *;
+
+.teacher-ai-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+
+  @include tablet {
+    max-width: 760px;
+    margin-inline: auto;
+    gap: 20px;
+  }
+
+  @include desktop {
+    padding-top: 12px;
+    gap: 24px;
+  }
+}
 
 .teacher-ai-page__title {
   @include section-title;

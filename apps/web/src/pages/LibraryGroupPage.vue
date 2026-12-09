@@ -39,13 +39,27 @@ onMounted(load)
 </script>
 
 <style scoped lang="scss">
+@use '@/assets/styles/breakpoints.module' as *;
 @use '@/assets/styles/mixins' as *;
 
 .library-group-page {
   display: flex;
   flex-direction: column;
   gap: 16px;
+  width: 100%;
+  max-width: calc(var(--container-max) + 2 * var(--gutter));
+  margin-inline: auto;
   padding: 16px var(--gutter) 32px;
+
+  @include tablet {
+    gap: 20px;
+    padding: 24px var(--gutter) 48px;
+  }
+
+  @include desktop {
+    gap: 24px;
+    padding: 32px var(--gutter) 64px;
+  }
 }
 
 .library-group-page__back {

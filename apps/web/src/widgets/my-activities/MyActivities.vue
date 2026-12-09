@@ -8,17 +8,19 @@
     </div>
 
     <template v-else-if="activities.length > 0">
-      <NuxtLink class="my-activities__create" :to="localePath(TEACHER_PATHS.create)">
-        <span class="my-activities__create-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>
-        </span>
-        <span class="my-activities__create-text">
-          <span class="my-activities__create-title">{{ t('teacher.activities.create') }}</span>
-          <span class="my-activities__create-hint">{{ t('teacher.activities.createHint') }}</span>
-        </span>
-      </NuxtLink>
+      <div class="my-activities__toolbar">
+        <NuxtLink class="my-activities__create" :to="localePath(TEACHER_PATHS.create)">
+          <span class="my-activities__create-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>
+          </span>
+          <span class="my-activities__create-text">
+            <span class="my-activities__create-title">{{ t('teacher.activities.create') }}</span>
+            <span class="my-activities__create-hint">{{ t('teacher.activities.createHint') }}</span>
+          </span>
+        </NuxtLink>
 
-      <ViewToggle :view="view" @update:view="setView" />
+        <ViewToggle class="my-activities__view" :view="view" @update:view="setView" />
+      </div>
 
       <ul class="my-activities__list" :class="`my-activities__list--${view}`">
         <li v-for="activity in activities" :key="activity.id">
@@ -119,6 +121,27 @@ onBeforeUnmount(() => clearTimeout(resetTimer))
   display: flex;
   flex-direction: column;
   gap: 16px;
+
+  @include tablet {
+    gap: 20px;
+  }
+}
+
+.my-activities__toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  @include tablet {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+  }
+}
+
+.my-activities__view {
+  flex: none;
 }
 
 .my-activities__create {
@@ -133,6 +156,11 @@ onBeforeUnmount(() => clearTimeout(resetTimer))
   color: var(--color-text);
   text-decoration: none;
   transition: background-color 0.2s ease;
+
+  @include tablet {
+    flex: 1;
+    max-width: 480px;
+  }
 
   &:hover {
     background: rgb(var(--rgb-orange) / 0.06);
@@ -194,10 +222,12 @@ onBeforeUnmount(() => clearTimeout(resetTimer))
 
   @include tablet {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
   }
 
   @include desktop {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 20px;
   }
 }
 

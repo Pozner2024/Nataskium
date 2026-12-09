@@ -1,11 +1,11 @@
 <template>
   <div class="teacher-settings">
-    <section class="teacher-settings__section" :aria-labelledby="`${id}-language`">
+    <section class="teacher-settings__section teacher-settings__section--language" :aria-labelledby="`${id}-language`">
       <h2 :id="`${id}-language`" class="teacher-settings__title">{{ t('teacher.settings.language.title') }}</h2>
       <LanguageSwitcher class="teacher-settings__language" />
     </section>
 
-    <section class="teacher-settings__section" :aria-labelledby="`${id}-password`">
+    <section class="teacher-settings__section teacher-settings__section--password" :aria-labelledby="`${id}-password`">
       <h2 :id="`${id}-password`" class="teacher-settings__title">{{ t('teacher.settings.password.title') }}</h2>
       <ChangePasswordForm
         v-if="hasPassword"
@@ -18,13 +18,13 @@
       <p v-else class="teacher-settings__note">{{ t('teacher.settings.password.googleOnly') }}</p>
     </section>
 
-    <section class="teacher-settings__section" :aria-labelledby="`${id}-subscription`">
+    <section class="teacher-settings__section teacher-settings__section--subscription" :aria-labelledby="`${id}-subscription`">
       <h2 :id="`${id}-subscription`" class="teacher-settings__title">{{ t('teacher.settings.subscription.title') }}</h2>
       <p class="teacher-settings__plan">{{ t('teacher.settings.subscription.plan') }}</p>
       <p class="teacher-settings__note">{{ t('teacher.settings.subscription.soon') }}</p>
     </section>
 
-    <section class="teacher-settings__section" :aria-labelledby="`${id}-account`">
+    <section class="teacher-settings__section teacher-settings__section--account" :aria-labelledby="`${id}-account`">
       <h2 :id="`${id}-account`" class="teacher-settings__title">{{ t('teacher.settings.account.title') }}</h2>
       <button class="teacher-settings__logout" type="button" @click="logout">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 8l-4 4 4 4M6 12h10" /></svg>
@@ -74,12 +74,26 @@ const hasPassword = computed(() => auth.teacher?.hasPassword ?? true)
 </script>
 
 <style scoped lang="scss">
+@use '@/assets/styles/breakpoints.module' as *;
 @use '@/assets/styles/mixins' as *;
 
 .teacher-settings {
   display: flex;
   flex-direction: column;
   gap: 12px;
+
+  @include tablet {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      'language subscription'
+      'password account';
+    gap: 20px;
+  }
+
+  @include desktop {
+    gap: 24px;
+  }
 }
 
 .teacher-settings__section {
@@ -89,6 +103,38 @@ const hasPassword = computed(() => auth.teacher?.hasPassword ?? true)
   padding: 20px;
   border-radius: 22px;
   @include card-surface;
+
+  @include tablet {
+    padding: 24px;
+  }
+
+  @include desktop {
+    padding: 28px;
+  }
+}
+
+.teacher-settings__section--language {
+  @include tablet {
+    grid-area: language;
+  }
+}
+
+.teacher-settings__section--password {
+  @include tablet {
+    grid-area: password;
+  }
+}
+
+.teacher-settings__section--subscription {
+  @include tablet {
+    grid-area: subscription;
+  }
+}
+
+.teacher-settings__section--account {
+  @include tablet {
+    grid-area: account;
+  }
 }
 
 .teacher-settings__title {
@@ -96,6 +142,10 @@ const hasPassword = computed(() => auth.teacher?.hasPassword ?? true)
   font-size: 18px;
   font-weight: 700;
   line-height: 1.3;
+
+  @include tablet {
+    font-size: 20px;
+  }
 }
 
 .teacher-settings__language {

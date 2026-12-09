@@ -61,6 +61,7 @@ onMounted(load)
 </script>
 
 <style scoped lang="scss">
+@use '@/assets/styles/breakpoints.module' as *;
 @use '@/assets/styles/mixins' as *;
 
 $tile-radius: 22px;
@@ -74,6 +75,15 @@ $nat-viewbox-width: 710;
   margin: 0;
   padding: 0;
   list-style: none;
+
+  @include tablet {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  @include desktop {
+    gap: 20px;
+  }
 }
 
 .library-group-tiles__tile {
@@ -90,6 +100,15 @@ $nat-viewbox-width: 710;
   min-height: 176px;
   padding: 14px 12px;
   border-radius: $tile-radius;
+
+  @include tablet {
+    min-height: 196px;
+  }
+
+  @include desktop {
+    min-height: 236px;
+    padding: 18px 16px;
+  }
   overflow: hidden;
   container-type: inline-size;
   border: 1px solid rgb(var(--tile-rgb) / 0.25);
@@ -170,6 +189,11 @@ $nat-viewbox-width: 710;
   text-decoration: none;
   -webkit-tap-highlight-color: transparent;
 
+  @include desktop {
+    margin: 0 -16px -18px;
+    padding: 14px 16px 18px;
+  }
+
   // Рамка фокуса — на всей плитке: у плитки overflow: hidden, рамку ссылки она бы обрезала
   &:focus-visible {
     outline: none;
@@ -197,6 +221,10 @@ $nat-viewbox-width: 710;
   line-height: 1.2;
   hyphens: auto;
   overflow-wrap: break-word;
+
+  @include desktop {
+    font-size: 19px;
+  }
 }
 
 // Нат живёт отдельно от ссылки: нажатие оживляет его, а не уводит со страницы

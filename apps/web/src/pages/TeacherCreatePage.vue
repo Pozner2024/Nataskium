@@ -1,7 +1,9 @@
 <template>
-  <h1 class="teacher-create-page__title">{{ t('teacher.create.title') }}</h1>
-  <CreateModeSwitch mode="manual" />
-  <ActivityTypePicker @select="select" />
+  <div class="teacher-create-page">
+    <h1 class="teacher-create-page__title">{{ t('teacher.create.title') }}</h1>
+    <CreateModeSwitch mode="manual" />
+    <ActivityTypePicker @select="select" />
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -22,7 +24,25 @@ async function select(type: ActivityType) {
 </script>
 
 <style scoped lang="scss">
+@use '@/assets/styles/breakpoints.module' as *;
 @use '@/assets/styles/mixins' as *;
+
+.teacher-create-page {
+  @include container;
+
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  @include tablet {
+    gap: 20px;
+  }
+
+  @include desktop {
+    padding-top: 12px;
+    gap: 24px;
+  }
+}
 
 .teacher-create-page__title {
   @include section-title;

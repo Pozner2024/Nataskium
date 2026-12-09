@@ -34,6 +34,8 @@ const localePath = useLocalePath()
 </script>
 
 <style scoped lang="scss">
+@use '@/assets/styles/breakpoints.module' as *;
+
 .create-mode-switch {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -43,6 +45,10 @@ const localePath = useLocalePath()
   border: 1px solid rgb(var(--rgb-blue) / 0.14);
   border-radius: 22px;
   background: rgb(var(--rgb-blue) / 0.08);
+
+  @include tablet {
+    max-width: 440px;
+  }
 }
 
 .create-mode-switch__tab {

@@ -180,7 +180,6 @@ const messages: Messages = {
   errorPage: {
     notFound: {
       title: 'This page does not exist',
-      description: 'The link may be outdated or contain a typo.',
     },
     serverError: {
       title: 'Something went wrong',

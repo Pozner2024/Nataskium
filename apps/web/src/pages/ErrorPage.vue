@@ -4,7 +4,7 @@
     <NatGear compact />
     <p v-if="status" class="error-page__code">{{ status }}</p>
     <h1 class="error-page__title">{{ text.title }}</h1>
-    <p class="error-page__description">{{ text.description }}</p>
+    <p v-if="text.description" class="error-page__description">{{ text.description }}</p>
     <AppButton color="blue" :to="localePath('/')">{{ t('errorPage.home') }}</AppButton>
   </main>
 </template>
@@ -25,8 +25,10 @@ const localePath = useLocalePath()
 
 // Текст ошибки с сервера не показываем: в нём могут быть внутренние детали
 const text = computed(() => {
-  const base = props.status === NOT_FOUND_CODE ? 'errorPage.notFound' : 'errorPage.serverError'
-  return { title: t(`${base}.title`), description: t(`${base}.description`) }
+  if (props.status === NOT_FOUND_CODE) {
+    return { title: t('errorPage.notFound.title'), description: '' }
+  }
+  return { title: t('errorPage.serverError.title'), description: t('errorPage.serverError.description') }
 })
 
 useSeoMeta({ title: () => text.value.title, robots: 'noindex, nofollow' })
@@ -60,7 +62,11 @@ useSeoMeta({ title: () => text.value.title, robots: 'noindex, nofollow' })
 .error-page__title {
   @include section-title;
 
-  margin: 12px 0;
+  margin: 12px 0 32px;
+
+  &:has(+ .error-page__description) {
+    margin-bottom: 12px;
+  }
 }
 
 .error-page__description {

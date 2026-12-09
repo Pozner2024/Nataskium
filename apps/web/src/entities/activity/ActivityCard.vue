@@ -48,6 +48,7 @@ const countKey = computed(() => ACTIVITY_COUNT_KEYS[props.activity.type].teacher
 </script>
 
 <style scoped lang="scss">
+@use '@/assets/styles/breakpoints.module' as *;
 @use '@/assets/styles/mixins' as *;
 
 .activity-card {
@@ -65,6 +66,10 @@ const countKey = computed(() => ACTIVITY_COUNT_KEYS[props.activity.type].teacher
   gap: 12px;
   height: 100%;
   padding: 12px;
+
+  @include desktop {
+    padding: 14px;
+  }
 }
 
 .activity-card--row:has(.activity-card__preview) {
@@ -72,6 +77,18 @@ const countKey = computed(() => ACTIVITY_COUNT_KEYS[props.activity.type].teacher
   align-items: center;
   gap: 12px;
   padding: 12px;
+
+  @include tablet {
+    grid-template-columns: 160px minmax(0, 1fr) auto;
+    gap: 16px;
+    padding: 14px;
+  }
+
+  @include desktop {
+    grid-template-columns: 184px minmax(0, 1fr) auto;
+    gap: 20px;
+    padding: 16px;
+  }
 }
 
 .activity-card__preview {
@@ -156,5 +173,14 @@ const countKey = computed(() => ACTIVITY_COUNT_KEYS[props.activity.type].teacher
 // Кнопки прижаты к низу: в ряду плиток с заголовками разной длины они стоят на одной линии
 .activity-card--tile .activity-card__actions {
   margin-top: auto;
+}
+
+.activity-card--row:has(.activity-card__preview) .activity-card__actions {
+  @include tablet {
+    grid-column: 3;
+    justify-self: end;
+    flex-wrap: nowrap;
+    margin-top: 0;
+  }
 }
 </style>

@@ -180,7 +180,6 @@ const messages: Messages = {
   errorPage: {
     notFound: {
       title: 'Diese Seite gibt es nicht',
-      description: 'Vielleicht ist der Link veraltet oder enthält einen Tippfehler.',
     },
     serverError: {
       title: 'Etwas ist schiefgelaufen',

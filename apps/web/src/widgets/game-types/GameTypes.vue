@@ -1,5 +1,6 @@
 <template>
-  <section id="games" class="game-types" aria-labelledby="game-types-title">
+  <section id="games" class="game-types" aria-labelledby="game-types-title" data-pcb>
+    <PcbGlow />
     <div class="game-types__inner">
       <h2 id="game-types-title" class="game-types__title">{{ t('home.gameTypes.title') }}</h2>
       <p class="game-types__subtitle">{{ t('home.gameTypes.subtitle') }}</p>
@@ -33,6 +34,7 @@ import { gameTypePath } from '@nataskium/shared/routes'
 import { computed, ref } from 'vue'
 import { useI18n, useLocalePath } from '#imports'
 import { ACTIVITY_TYPE_ORDER, GameTypeCard, type ActivityType } from '@/entities/activity'
+import { PcbGlow } from '@/shared'
 
 const FEATURED_GAME_TYPES: readonly ActivityType[] = ['quiz', 'crossword', 'wordsearch']
 const COLLAPSED_WIDE_COUNT = 6

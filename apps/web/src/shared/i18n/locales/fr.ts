@@ -181,7 +181,6 @@ const messages: Messages = {
   errorPage: {
     notFound: {
       title: "Cette page n'existe pas",
-      description: 'Le lien est peut-être obsolète ou contient une faute de frappe.',
     },
     serverError: {
       title: "Une erreur s'est produite",

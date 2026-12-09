@@ -1,6 +1,8 @@
 <template>
-  <h1 class="teacher-activities-page__title">{{ t('teacher.activities.title') }}</h1>
-  <ManageActivities />
+  <div class="teacher-activities-page">
+    <h1 class="teacher-activities-page__title">{{ t('teacher.activities.title') }}</h1>
+    <ManageActivities />
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -13,7 +15,25 @@ useSeoMeta({ title: () => t('teacher.activities.title'), robots: 'noindex, nofol
 </script>
 
 <style scoped lang="scss">
+@use '@/assets/styles/breakpoints.module' as *;
 @use '@/assets/styles/mixins' as *;
+
+.teacher-activities-page {
+  @include container;
+
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  @include tablet {
+    gap: 20px;
+  }
+
+  @include desktop {
+    padding-top: 12px;
+    gap: 24px;
+  }
+}
 
 .teacher-activities-page__title {
   @include section-title;

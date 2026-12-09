@@ -1,24 +1,28 @@
 <template>
   <div class="library-browser">
-    <form v-if="!type" class="library-browser__search" role="search" @submit.prevent="applySearch">
-      <label class="library-browser__search-label" for="library-search">{{ t('library.searchLabel') }}</label>
-      <div class="library-browser__search-row">
-        <input
-          id="library-search"
-          v-model="search"
-          class="library-browser__search-input"
-          type="search"
-          :maxlength="LIBRARY_SEARCH_MAX_LENGTH"
-          :placeholder="t('library.searchPlaceholder')"
-          :aria-invalid="isSearchTooShort"
-          :aria-describedby="isSearchTooShort ? 'library-search-hint' : undefined"
-        >
-        <button class="library-browser__search-button" type="submit">{{ t('library.search') }}</button>
-      </div>
-      <p v-if="isSearchTooShort" id="library-search-hint" class="library-browser__hint" role="alert">
-        {{ t('library.searchTooShort', { min: LIBRARY_SEARCH_MIN_LENGTH }) }}
-      </p>
-    </form>
+    <div v-if="!type || showList" class="library-browser__toolbar">
+      <form v-if="!type" class="library-browser__search" role="search" @submit.prevent="applySearch">
+        <label class="library-browser__search-label" for="library-search">{{ t('library.searchLabel') }}</label>
+        <div class="library-browser__search-row">
+          <input
+            id="library-search"
+            v-model="search"
+            class="library-browser__search-input"
+            type="search"
+            :maxlength="LIBRARY_SEARCH_MAX_LENGTH"
+            :placeholder="t('library.searchPlaceholder')"
+            :aria-invalid="isSearchTooShort"
+            :aria-describedby="isSearchTooShort ? 'library-search-hint' : undefined"
+          >
+          <button class="library-browser__search-button" type="submit">{{ t('library.search') }}</button>
+        </div>
+        <p v-if="isSearchTooShort" id="library-search-hint" class="library-browser__hint" role="alert">
+          {{ t('library.searchTooShort', { min: LIBRARY_SEARCH_MIN_LENGTH }) }}
+        </p>
+      </form>
+
+      <ViewToggle v-if="showList" class="library-browser__view" :view="view" @update:view="setView" />
+    </div>
 
     <p v-if="status === 'loading'" class="library-browser__loading" role="status">{{ t('library.loading') }}</p>
 
@@ -32,8 +36,6 @@
     </p>
 
     <template v-else>
-      <ViewToggle :view="view" @update:view="setView" />
-
       <ul class="library-browser__list" :class="`library-browser__list--${view}`">
         <li v-for="quiz in quizzes" :key="quiz.number" class="library-browser__card">
           <IntroThemePreview :tone="findTheme(quiz.introTheme).tone">
@@ -118,6 +120,7 @@ const {
   applySearch,
 } = useLibraryBrowser(() => props.group ?? null, () => props.type)
 const { view, setView } = useLibraryView()
+const showList = computed(() => status.value !== 'loading' && status.value !== 'error' && quizzes.value.length > 0)
 
 const emptyText = computed(() => {
   if (props.type !== undefined) return t('gameTypes.noExamples')
@@ -172,12 +175,38 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   gap: 16px;
+
+  @include tablet {
+    gap: 20px;
+  }
+}
+
+.library-browser__toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  @include tablet {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px;
+  }
 }
 
 .library-browser__search {
   display: flex;
   flex-direction: column;
   gap: 8px;
+
+  @include tablet {
+    flex: 1;
+    max-width: 560px;
+  }
+}
+
+.library-browser__view {
+  flex: none;
 }
 
 .library-browser__search-label {
@@ -300,15 +329,21 @@ onMounted(async () => {
 
   @include tablet {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
   }
 
   @include desktop {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 20px;
   }
 }
 
 .library-browser__list--list {
   gap: 10px;
+
+  @include tablet {
+    gap: 12px;
+  }
 }
 
 .library-browser__card {
@@ -319,12 +354,28 @@ onMounted(async () => {
   padding: 12px;
   border-radius: 22px;
   @include card-surface;
+
+  @include desktop {
+    padding: 14px;
+  }
 }
 
 .library-browser__list--list .library-browser__card {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
   align-items: center;
+
+  @include tablet {
+    grid-template-columns: 160px minmax(0, 1fr) auto;
+    gap: 16px;
+    padding: 14px;
+  }
+
+  @include desktop {
+    grid-template-columns: 184px minmax(0, 1fr) auto;
+    gap: 20px;
+    padding: 16px;
+  }
 }
 
 .library-browser__info {
@@ -350,6 +401,12 @@ onMounted(async () => {
   justify-self: start;
   width: min(100%, 220px);
   margin-top: 0;
+
+  @include tablet {
+    grid-column: 3;
+    justify-self: end;
+    width: auto;
+  }
 }
 
 .library-browser__title {
