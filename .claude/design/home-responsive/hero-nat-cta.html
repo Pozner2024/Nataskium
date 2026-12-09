@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nataskium — варианты вызова Ната в HomeHero</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --color-blue: #4573f4;
+      --color-blue-light: #93b0f9;
+      --color-blue-dark: #2549c5;
+      --color-green: #5ba339;
+      --color-green-light: #7cc858;
+      --color-orange: #e98d34;
+      --color-orange-light: #eeb05e;
+      --color-orange-dark: #c67127;
+      --color-text: #1a2140;
+      --color-text-muted: #5c6584;
+      --color-white: #ffffff;
+      --color-night: #171b3a;
+
+      --rgb-blue: 69 115 244;
+      --rgb-blue-light: 147 176 249;
+      --rgb-orange: 233 141 52;
+      --rgb-footer-night: 23 27 58;
+
+      --font-display: 'Unbounded', 'Arial Black', system-ui, sans-serif;
+      --font-body: 'Onest', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 32px 20px 120px;
+      font-family: var(--font-body);
+      color: var(--color-text);
+      background: #eef3f9;
+    }
+
+    .wrap {
+      max-width: 780px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .head h1 {
+      margin: 0 0 6px;
+      font-family: var(--font-display);
+      font-size: 22px;
+    }
+
+    .head p {
+      margin: 0;
+      color: var(--color-text-muted);
+      font-size: 15px;
+    }
+
+    .card {
+      background: #fff;
+      border: 1px solid rgb(var(--rgb-blue) / 0.14);
+      border-radius: 24px;
+      padding: 24px 28px;
+      box-shadow: 0 12px 30px rgb(var(--rgb-footer-night) / 0.06);
+    }
+
+    .card__tag {
+      display: inline-block;
+      margin-bottom: 14px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgb(var(--rgb-blue) / 0.1);
+      color: var(--color-blue-dark);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .card__tag--rec {
+      background: rgb(var(--rgb-orange) / 0.16);
+      color: var(--color-orange-dark);
+    }
+
+    .hero-point {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      max-width: 540px;
+    }
+
+    .hero-icon {
+      flex: none;
+      width: 36px;
+      height: 36px;
+      margin-top: 3px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, var(--color-orange-light), var(--color-orange));
+      color: #fff;
+    }
+
+    .hero-icon svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    .hero-body {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .hero-text {
+      margin: 0;
+      font-size: 16px;
+      line-height: 1.5;
+    }
+
+    /* Вариант 1: компактная пилюля «Спросить Ната →» */
+    .nat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 38px;
+      padding: 7px 14px 7px 10px;
+      border: 1.5px solid rgb(var(--rgb-orange) / 0.45);
+      border-radius: 999px;
+      background: rgb(var(--rgb-orange) / 0.08);
+      color: var(--color-orange-dark);
+      font: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .nat-pill:hover {
+      background: rgb(var(--rgb-orange) / 0.16);
+      border-color: var(--color-orange);
+      transform: translateY(-1px);
+    }
+
+    .nat-pill__dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--color-night);
+      color: var(--color-blue-light);
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .nat-pill__arrow {
+      transition: transform 0.2s ease;
+    }
+
+    .nat-pill:hover .nat-pill__arrow {
+      transform: translateX(3px);
+    }
+
+    /* Вариант 1b: текстовая кнопка-ссылка в синем акценте */
+    .nat-link-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 0;
+      border: 0;
+      background: none;
+      color: var(--color-blue-dark);
+      font: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: color 0.15s ease;
+    }
+
+    .nat-link-btn:hover {
+      color: var(--color-blue);
+    }
+
+    .nat-link-btn:hover .nat-pill__arrow {
+      transform: translateX(3px);
+    }
+
+    /* Вариант 2: интерактивная фраза внутри текста */
+    .nat-inline {
+      display: inline;
+      padding: 0 2px;
+      border: 0;
+      border-bottom: 2px dashed var(--color-orange);
+      border-radius: 4px 4px 0 0;
+      background: transparent;
+      color: var(--color-text);
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .nat-inline:hover {
+      background: rgb(var(--rgb-orange) / 0.16);
+      color: var(--color-orange-dark);
+    }
+
+    /* Вариант 3 (1 + 3): подсказка связи с ярлычком */
+    .hint-note {
+      margin: 12px 0 0;
+      font-size: 13px;
+      color: var(--color-text-muted);
+    }
+
+    /* Имитация нижнего ярлычка Ната */
+    .launcher-wrap {
+      position: fixed;
+      right: 24px;
+      bottom: 0;
+      z-index: 50;
+    }
+
+    .launcher {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 10px 16px 10px;
+      background: var(--color-text);
+      border: 1.5px solid rgb(var(--rgb-blue-light) / 0.35);
+      border-bottom: none;
+      border-radius: 26px 26px 0 0;
+      color: var(--color-blue-light);
+      font-family: var(--font-body);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 -6px 22px rgb(var(--rgb-footer-night) / 0.28);
+      transform: translateY(8px);
+      transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+    }
+
+    .launcher.is-peek,
+    .launcher:hover {
+      transform: translateY(-2px);
+      border-color: var(--color-blue-light);
+      box-shadow: 0 -10px 28px rgb(var(--rgb-blue) / 0.4);
+    }
+
+    .launcher__face {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--color-night);
+      border: 1.5px solid rgb(var(--rgb-blue-light) / 0.5);
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+      margin-bottom: 3px;
+    }
+
+    /* Тост при клике */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%) translateY(20px);
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: var(--color-night);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      box-shadow: 0 10px 28px rgb(var(--rgb-footer-night) / 0.3);
+    }
+
+    .toast.is-show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="head">
+      <h1>Вызов Ната в HomeHero — варианты</h1>
+      <p>Наведи и кликни по кнопкам в карточках — обрати внимание на ярлычок Ната в правом нижнем углу.</p>
+    </div>
+
+    <!-- Вариант 1A -->
+    <section class="card">
+      <span class="card__tag card__tag--rec">Вариант 1A (рекомендуемый) — пилюля «Спросить Ната» + подмигивание ярлычка</span>
+      <div class="hero-point">
+        <span class="hero-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 17.5h6M10 21h4" />
+            <path d="M12 2.5a6.5 6.5 0 0 0-3.8 11.8c.5.4.8.9.8 1.5v1.7h6v-1.7c0-.6.3-1.1.8-1.5A6.5 6.5 0 0 0 12 2.5Z" />
+          </svg>
+        </span>
+        <div class="hero-body">
+          <p class="hero-text">Обращайтесь к Нату, вашему виртуальному помощнику: он подскажет, с чего начать, и поможет собрать интерактивное задание быстрее.</p>
+          <button type="button" class="nat-pill" data-open-nat data-peek>
+            <span class="nat-pill__dot">🤖</span>
+            Спросить Ната
+            <span class="nat-pill__arrow">→</span>
+          </button>
+        </div>
+      </div>
+      <p class="hint-note">При наведении на кнопку ярлычок Ната в правом нижнем углу приподнимается, показывая где он живёт.</p>
+    </section>
+
+    <!-- Вариант 1B -->
+    <section class="card">
+      <span class="card__tag">Вариант 1B — лёгкая текстовая кнопка-ссылка</span>
+      <div class="hero-point">
+        <span class="hero-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 17.5h6M10 21h4" />
+            <path d="M12 2.5a6.5 6.5 0 0 0-3.8 11.8c.5.4.8.9.8 1.5v1.7h6v-1.7c0-.6.3-1.1.8-1.5A6.5 6.5 0 0 0 12 2.5Z" />
+          </svg>
+        </span>
+        <div class="hero-body">
+          <p class="hero-text">Обращайтесь к Нату, вашему виртуальному помощнику: он подскажет, с чего начать, и поможет собрать интерактивное задание быстрее.</p>
+          <button type="button" class="nat-link-btn" data-open-nat data-peek>
+            Открыть помощника Ната
+            <span class="nat-pill__arrow">→</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Вариант 2 -->
+    <section class="card">
+      <span class="card__tag">Вариант 2 — кликабельная фраза прямо в тексте</span>
+      <div class="hero-point">
+        <span class="hero-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 17.5h6M10 21h4" />
+            <path d="M12 2.5a6.5 6.5 0 0 0-3.8 11.8c.5.4.8.9.8 1.5v1.7h6v-1.7c0-.6.3-1.1.8-1.5A6.5 6.5 0 0 0 12 2.5Z" />
+          </svg>
+        </span>
+        <div class="hero-body">
+          <p class="hero-text">
+            <button type="button" class="nat-inline" data-open-nat data-peek>Обращайтесь к Нату</button>, вашему виртуальному помощнику: он подскажет, с чего начать, и поможет собрать интерактивное задание быстрее.
+          </p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="launcher-wrap">
+    <button id="launcher" type="button" class="launcher" data-open-nat>
+      <span class="launcher__face">🤖</span>
+      Нат
+    </button>
+  </div>
+
+  <div id="toast" class="toast">Оверлей Ната открыт!</div>
+
+  <script>
+    const launcher = document.getElementById('launcher')
+    const toast = document.getElementById('toast')
+    let toastTimer
+
+    document.querySelectorAll('[data-peek]').forEach((el) => {
+      el.addEventListener('mouseenter', () => launcher.classList.add('is-peek'))
+      el.addEventListener('mouseleave', () => launcher.classList.remove('is-peek'))
+      el.addEventListener('focus', () => launcher.classList.add('is-peek'))
+      el.addEventListener('blur', () => launcher.classList.remove('is-peek'))
+    })
+
+    document.querySelectorAll('[data-open-nat]').forEach((el) => {
+      el.addEventListener('click', () => {
+        toast.classList.add('is-show')
+        clearTimeout(toastTimer)
+        toastTimer = setTimeout(() => toast.classList.remove('is-show'), 1800)
+      })
+    })
+  </script>
+</body>
+</html>

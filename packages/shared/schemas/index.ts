@@ -469,3 +469,12 @@ export {
   aiQuizResponseSchema,
 } from './ai'
 export type { AiAgeRange, AiGenerateInput, AiGenerateResponse, AiQuizQuestion, AiQuizResponse } from './ai'
+export {
+  ASSISTANT_ANSWER_MAX_LENGTH,
+  ASSISTANT_CONTEXTS,
+  ASSISTANT_QUESTION_MAX_LENGTH,
+  assistantAskInputSchema,
+  assistantAskResponseSchema,
+  assistantContextSchema,
+} from './assistant'
+export type { AssistantAskInput, AssistantAskResponse, AssistantContext } from './assistant'

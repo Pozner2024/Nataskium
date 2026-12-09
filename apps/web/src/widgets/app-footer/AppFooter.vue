@@ -1,13 +1,16 @@
 <template>
   <footer ref="root" class="app-footer" :class="{ 'app-footer--paused': isPaused }">
     <FooterCity />
-    <FooterNav class="app-footer__nav" />
+    <div class="app-footer__nav">
+      <FooterNav class="app-footer__nav-inner" />
+    </div>
     <div class="app-footer__bottom">
       <NuxtLink class="app-footer__logo" :to="localePath('/')">
         <AppLogo on-dark />
       </NuxtLink>
       <!-- Название не повторяем: его даёт лого рядом -->
       <p class="app-footer__copyright">© {{ currentYear }}</p>
+      <LanguageSwitcher class="app-footer__language" />
     </div>
   </footer>
 </template>
@@ -15,6 +18,7 @@
 <script setup lang="ts">
 import { useTemplateRef } from 'vue'
 import { useLocalePath, useState } from '#imports'
+import { LanguageSwitcher } from '@/features/language-switcher'
 import { AppLogo, useOffscreenPause } from '@/shared'
 import FooterCity from './components/FooterCity.vue'
 import FooterNav from './components/FooterNav.vue'
@@ -48,6 +52,14 @@ const currentYear = useState('footer-year', () => new Date().getFullYear())
   isolation: isolate;
   padding: 24px var(--gutter);
 
+  @include tablet {
+    padding: 32px var(--gutter);
+  }
+
+  @include desktop {
+    padding: 40px var(--gutter);
+  }
+
   // Узор только в левом нижнем углу блока, к остальной части плавно угасает
   &::before {
     content: '';
@@ -64,17 +76,59 @@ const currentYear = useState('footer-year', () => new Date().getFullYear())
 
 }
 
+.app-footer__nav-inner {
+  @include container;
+}
+
 .app-footer__bottom {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 8px 16px;
   margin-inline: var(--gutter);
-  padding: 6px 0 10px;
+  // Запас справа под фиксированный лаунчер NatAssistant в правом нижнем углу
+  padding: 6px 96px 10px 0;
   border-top: 1px solid rgb(var(--rgb-night-text) / 0.2);
 
   @include tablet {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
     padding: 12px 0 16px;
+  }
+}
+
+.app-footer__language {
+  color: var(--color-night-text);
+
+  @include tablet {
+    justify-self: end;
+    // Запас справа под фиксированный лаунчер NatAssistant, чтобы © оставался строго по центру полосы
+    margin-right: 100px;
+  }
+
+  :deep(.language-switcher__trigger) {
+    min-height: 36px;
+    padding: 0;
+    border-radius: 4px;
+    font-size: 14px;
+
+    @include tablet {
+      font-size: 15px;
+    }
+
+    &:hover,
+    &:focus-visible {
+      background: none;
+      color: var(--color-white);
+    }
+  }
+
+  :deep(.language-switcher__menu) {
+    @include tablet {
+      right: 0;
+      left: auto;
+    }
   }
 }
 
@@ -91,6 +145,11 @@ const currentYear = useState('footer-year', () => new Date().getFullYear())
   padding-top: 4px;
   color: var(--color-night-text);
   font-size: 14px;
+
+  @include tablet {
+    justify-self: center;
+    padding-top: 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

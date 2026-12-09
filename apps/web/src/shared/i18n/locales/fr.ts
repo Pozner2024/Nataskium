@@ -26,6 +26,8 @@ const messages: Messages = {
     menu: 'Menu',
     openMenu: 'Ouvrir le menu',
     closeMenu: 'Fermer le menu',
+    help: 'Aide',
+    account: 'Compte',
     logout: 'Se déconnecter',
   },
   auth: {
@@ -214,8 +216,9 @@ const messages: Messages = {
       titleLine2: 'apprendre en',
       titleMark: "s'amusant",
       pointCreate: 'Créez une activité interactive en quelques minutes et envoyez le lien à vos élèves.',
-      pointGrading: 'Décidez vous-même de mettre une note ou non, et selon quels critères.',
-      pointNat: 'Faites appel à Nat, votre assistant virtuel\u00a0: il vous indique par où commencer et vous aide à créer une activité interactive plus rapidement.',
+      pointGrading: 'Décidez vous-même d’afficher ou non les bonnes réponses, de noter vos élèves et selon quel barème.',
+      pointNatAction: 'Faites appel à Nat',
+      pointNatRest: ', votre assistant virtuel\u00a0: il vous indique par où commencer et vous aide à créer une activité interactive plus rapidement.',
       cta: 'Créer une activité gratuitement',
       ctaAi: 'Générer avec l’IA',
     },
@@ -243,7 +246,7 @@ const messages: Messages = {
       stepShare: 'Envoyez le lien à vos élèves et laissez-les apprendre avec plaisir.',
     },
     gameTypes: {
-      title: 'Découvrez nos jeux',
+      title: 'Découvrez nos modèles d’activités',
       subtitle: 'Choisissez un jeu pour voir comment il fonctionne et découvrir des exemples d’activités prêtes à l’emploi.',
       showMore: 'Plus de modèles',
       showLess: 'Moins',
@@ -258,6 +261,7 @@ const messages: Messages = {
   viewToggle: { label: 'Affichage', tiles: 'Vignettes', list: 'Liste' },
   footer: {
     navigation: 'Navigation',
+    support: 'Assistance',
     about: 'À propos',
     author: 'Créé par Natallia Pazniak',
     privacy: 'Politique de confidentialité',
@@ -1636,6 +1640,87 @@ const messages: Messages = {
       busy: 'L’IA traite déjà une autre demande. Patientez quelques secondes et réessayez',
       unavailable: 'La génération par IA est temporairement indisponible. Veuillez réessayer plus tard',
       network: 'Impossible de joindre le serveur. Vérifiez votre connexion et réessayez',
+    },
+  },
+  natAssistant: {
+    launcherLabel: 'Demander',
+    launcherAria: 'Ouvrir l’assistant Nat',
+    closeAria: 'Fermer l’assistant',
+    resetButton: '← Toutes les questions',
+    greetingTitle: 'Bonjour, je suis Nat\u00a0!',
+    inputPlaceholder: 'Posez une question à Nat',
+    sendAria: 'Envoyer la question',
+    typingAria: 'Nat rédige une réponse',
+    rateLimitGuest:
+      'La limite horaire de questions libres pour les visiteurs est atteinte. Choisissez une question ci-dessous ou connectez-vous à votre compte enseignant.',
+    rateLimitTeacher:
+      'Trop de questions libres pour le moment — réessayez un peu plus tard ou choisissez l’une des questions fréquentes ci-dessous.',
+    unavailableAnswer:
+      'Je ne peux pas répondre aux questions libres pour le moment — réessayez dans un instant ou choisissez une question ci-dessous.',
+    contextSub: {
+      home: 'Comment puis-je vous aider\u00a0?',
+      library: 'Je peux vous aider à choisir et réutiliser une activité prête à l’emploi.',
+      editor: 'Comment puis-je vous aider dans l’éditeur d’activité\u00a0?',
+      teacher: 'Comment puis-je vous aider dans votre espace enseignant\u00a0?',
+      auth: 'Besoin d’aide pour la connexion ou l’inscription\u00a0?',
+    },
+    articles: {
+      gradingScale: {
+        chip: 'Comment régler le barème\u00a0?',
+        title: 'Barèmes de notation\u00a0: prêts et personnalisés',
+        answer:
+          'Activez la notation dans les paramètres de l’activité et choisissez un barème (sur 10, sur 5, A–F) ou créez le vôtre. La note dépend uniquement du pourcentage de bonnes réponses — la vitesse n’intervient pas.',
+        keywords: 'bareme, note, notation, pourcentage, personnalis, echelle',
+      },
+      shareLink: {
+        chip: 'Comment partager une activité\u00a0?',
+        title: 'Partager le lien avec la classe',
+        answer:
+          'Cliquez sur «\u00a0Partager\u00a0» pour copier un lien unique et envoyez-le à votre classe. Les élèves ouvrent la page d’activité directement, sans inscription.',
+        keywords: 'partag, lien, envoy, classe, acces, url',
+      },
+      resultsPrivacy: {
+        chip: 'Les résultats sont-ils enregistrés\u00a0?',
+        title: 'Pourquoi les résultats ne sont pas stockés',
+        answer:
+          'Nous ne collectons ni ne stockons les données des élèves. Le serveur vérifie les réponses et affiche immédiatement le pourcentage et la note sur l’écran de l’élève — rien n’est conservé dans l’espace enseignant.',
+        keywords: 'resultat, enregistr, donnee, confidentialit, eleve, stock',
+      },
+      createActivity: {
+        chip: 'Par où commencer\u00a0?',
+        title: 'Créer votre première activité',
+        answer:
+          'Connectez-vous à votre espace enseignant, choisissez un type de jeu (quiz, associations, mots croisés, tri par groupes, etc.), ajoutez vos questions et partagez le lien.',
+        keywords: 'commenc, creer, enseignant, jeu, quiz, mots croises, premier',
+      },
+      libraryTake: {
+        chip: 'Comment reprendre une activité\u00a0?',
+        title: 'Activités prêtes de la bibliothèque',
+        answer:
+          'Ouvrez l’activité qui vous plaît dans la bibliothèque — vous pouvez l’essayer immédiatement ou la copier dans votre espace enseignant pour l’adapter à votre classe.',
+        keywords: 'bibliotheque, pret, copi, reprendr, modele',
+      },
+      authStudentNoAccount: {
+        chip: 'Les élèves ont-ils besoin d’un compte\u00a0?',
+        title: 'Accès élève sans inscription',
+        answer:
+          'Non, aucune inscription n’est nécessaire pour les élèves. Ils ouvrent simplement le lien envoyé par l’enseignant et commencent tout de suite.',
+        keywords: 'eleve, compte, inscript, besoin, sans compte',
+      },
+      authHowToSignIn: {
+        chip: 'Comment se connecter\u00a0?',
+        title: 'Connexion et inscription enseignant',
+        answer:
+          'Vous pouvez vous inscrire avec votre adresse e-mail et un mot de passe, ou vous connecter en un clic avec votre compte Google.',
+        keywords: 'connect, connexion, inscript, google, email, mail',
+      },
+      authForgotPassword: {
+        chip: 'Mot de passe oublié\u00a0?',
+        title: 'Réinitialiser le mot de passe',
+        answer:
+          'Cliquez sur «\u00a0Mot de passe oublié\u00a0?\u00a0» sous le formulaire de connexion et saisissez votre e-mail — nous vous enverrons un lien pour en choisir un nouveau.',
+        keywords: 'mot de passe, oubli, reinitialis, recuper',
+      },
     },
   },
 }

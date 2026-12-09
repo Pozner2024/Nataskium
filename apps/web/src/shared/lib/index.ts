@@ -1,6 +1,8 @@
 export { assertNever } from './assertNever'
 export { createSeededRandom } from './random'
 export { useOffscreenPause } from './useOffscreenPause'
+export { useNatEyes } from './useNatEyes'
+export { useNatAssistantControl } from './useNatAssistantControl'
 export { initPcbGlow } from './pcbGlow'
 export { useSiteTitle } from './useSiteTitle'
 export { focusInPlace } from './focusInPlace'

@@ -25,6 +25,8 @@ const messages: Messages = {
     menu: 'Menu',
     openMenu: 'Open menu',
     closeMenu: 'Close menu',
+    help: 'Help',
+    account: 'Account',
     logout: 'Sign out',
   },
   auth: {
@@ -213,8 +215,9 @@ const messages: Messages = {
       titleLine2: 'learn',
       titleMark: 'with fun',
       pointCreate: 'Create an interactive activity in a couple of minutes and send the link to your students.',
-      pointGrading: 'You decide whether to give a grade and which grading criteria to use.',
-      pointNat: 'Ask Nat, your virtual assistant: he will suggest where to start and help you put together an interactive activity faster.',
+      pointGrading: 'You decide whether to show the correct answers, give students a grade, and which grading scale to use.',
+      pointNatAction: 'Ask Nat',
+      pointNatRest: ', your virtual assistant: he will suggest where to start and help you put together an interactive activity faster.',
       cta: 'Create an activity for free',
       ctaAi: 'Generate with AI',
     },
@@ -242,7 +245,7 @@ const messages: Messages = {
       stepShare: 'Send the link to your students and let them learn with pleasure.',
     },
     gameTypes: {
-      title: 'Get to know our games',
+      title: 'Explore our activity templates',
       subtitle: 'Select a game to see how it works and browse ready-made examples.',
       showMore: 'More templates',
       showLess: 'Less',
@@ -257,6 +260,7 @@ const messages: Messages = {
   viewToggle: { label: 'List view', tiles: 'Tiles', list: 'List' },
   footer: {
     navigation: 'Navigation',
+    support: 'Support',
     about: 'About',
     author: 'Created by Natallia Pazniak',
     privacy: 'Privacy policy',
@@ -1635,6 +1639,87 @@ const messages: Messages = {
       busy: 'AI is busy with another request. Wait a few seconds and try again',
       unavailable: 'AI generation is temporarily unavailable. Please try again later',
       network: 'Could not reach the server. Check your connection and try again',
+    },
+  },
+  natAssistant: {
+    launcherLabel: 'Ask',
+    launcherAria: 'Open Nat assistant',
+    closeAria: 'Close assistant',
+    resetButton: '← All questions',
+    greetingTitle: 'Hi, I’m Nat!',
+    inputPlaceholder: 'Ask Nat a question',
+    sendAria: 'Send question',
+    typingAria: 'Nat is typing an answer',
+    rateLimitGuest:
+      'You’ve reached the hourly limit for guest questions. Pick a question below or sign in to a teacher account to keep asking.',
+    rateLimitTeacher:
+      'Too many custom questions right now — please try again a bit later, or pick one of the quick questions below.',
+    unavailableAnswer:
+      'I can’t answer custom questions right now — please try again in a moment or pick one of the quick questions below.',
+    contextSub: {
+      home: 'How can I help?',
+      library: 'I can help you pick and reuse a ready-made activity.',
+      editor: 'How can I help you in the activity editor?',
+      teacher: 'How can I help you in your teacher dashboard?',
+      auth: 'Need help signing in or creating a teacher account?',
+    },
+    articles: {
+      gradingScale: {
+        chip: 'How do grading scales work?',
+        title: 'Grading scales: built-in & custom',
+        answer:
+          'Enable grading in your activity settings and pick 10-point, 5-point, US A–F, or create your own scale. Grades depend only on the percentage of correct answers — speed and points do not affect them.',
+        keywords: 'grade, grading, scale, score, percent, custom, mark',
+      },
+      shareLink: {
+        chip: 'How do I share an activity?',
+        title: 'Sharing a link with your class',
+        answer:
+          'Click “Share” to copy a unique link and send it to your class chat. Students open the activity page right away without signing up.',
+        keywords: 'share, link, send, class, token, student, url',
+      },
+      resultsPrivacy: {
+        chip: 'Are student results saved?',
+        title: 'Why results are not stored',
+        answer:
+          'We do not collect or store student data. The server checks answers and immediately shows the percentage and grade on the student’s screen — results are not saved in the teacher dashboard.',
+        keywords: 'result, save, store, data, privacy, student, report',
+      },
+      createActivity: {
+        chip: 'How do I get started?',
+        title: 'Creating your first activity',
+        answer:
+          'Sign in to the teacher dashboard, pick a game type (quiz, matching, crossword, group sort, and more), add your questions, and share the link with your students.',
+        keywords: 'start, create, teacher, game, quiz, crossword, first',
+      },
+      libraryTake: {
+        chip: 'How do I reuse a library activity?',
+        title: 'Ready-made library activities',
+        answer:
+          'Open any activity in the library — you can try it right away or copy it to your teacher dashboard to customize it for your class.',
+        keywords: 'library, ready, copy, reuse, template',
+      },
+      authStudentNoAccount: {
+        chip: 'Do students need an account?',
+        title: 'No registration for students',
+        answer:
+          'No, students do not need an account. Just send them the activity link — they open it and start playing right away.',
+        keywords: 'student, account, register, signup, sign up',
+      },
+      authHowToSignIn: {
+        chip: 'How do teachers sign in?',
+        title: 'Teacher sign-in & registration',
+        answer:
+          'Teachers can register with an email and password or sign in with one click using a Google account.',
+        keywords: 'sign in, login, register, google, email, teacher',
+      },
+      authForgotPassword: {
+        chip: 'Forgot your password?',
+        title: 'Resetting your password',
+        answer:
+          'Click “Forgot password?” below the sign-in form and enter your email — we will send you a link to set a new password.',
+        keywords: 'password, forgot, reset, recover',
+      },
     },
   },
 }

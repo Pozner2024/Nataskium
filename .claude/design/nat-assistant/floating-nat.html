@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Нат-помощник — чистовой макет (375 px)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --blue: #4573F4;
+      --blue-light: #93B0F9;
+      --blue-dark: #2549C5;
+      --green: #5BA339;
+      --orange: #E98D34;
+      --night: #171B3A;
+      --night-card: #1F254D;
+      --night-border: rgb(147 176 249 / 0.28);
+      --night-text: #9FA9D6;
+      --text: #1A2140;
+      --text-muted: #5C6584;
+      --border: #E2E7F4;
+      --font-head: 'Unbounded', system-ui, sans-serif;
+      --font-body: 'Onest', system-ui, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-body);
+      color: var(--text);
+      background: #F4F7FC;
+      min-height: 100vh;
+      padding: 24px 16px 48px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 22px;
+    }
+
+    .topbar {
+      width: 100%;
+      max-width: 780px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 16px 20px;
+      box-shadow: 0 8px 24px rgb(26 33 64 / 0.05);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .topbar__title {
+      font-family: var(--font-head);
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 3px;
+    }
+
+    .topbar__sub {
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: #EEF2FA;
+      padding: 4px;
+      border-radius: 12px;
+      gap: 4px;
+    }
+
+    .segmented button {
+      border: none;
+      background: transparent;
+      font-family: var(--font-body);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      padding: 7px 11px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .segmented button.active {
+      background: #fff;
+      color: var(--text);
+      box-shadow: 0 2px 8px rgb(26 33 64 / 0.08);
+    }
+
+    /* 375px Mobile Frame */
+    .phone {
+      width: 375px;
+      height: 710px;
+      border-radius: 36px;
+      background: #fff;
+      border: 8px solid #1E243C;
+      box-shadow: 0 28px 60px rgb(26 33 64 / 0.18);
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Mock Nataskium Pages */
+    .mock-page {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 16px 16px, rgb(69 115 244 / 0.06) 1.5px, transparent 1.5px),
+        #FFFFFF;
+      background-size: 22px 22px;
+      padding: 20px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .mock-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .mock-logo {
+      font-family: var(--font-head);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--blue);
+    }
+
+    .mock-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: #EEF2FA;
+      color: var(--text-muted);
+    }
+
+    .mock-btn {
+      border: none;
+      border-radius: 10px;
+      background: var(--orange);
+      color: #fff;
+      font-family: var(--font-body);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 8px 13px;
+    }
+
+    .mock-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 15px;
+      box-shadow: 0 4px 14px rgb(26 33 64 / 0.04);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .mock-card__title {
+      font-family: var(--font-head);
+      font-size: 13.5px;
+      color: var(--text);
+      line-height: 1.35;
+    }
+
+    .mock-card__text {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .mock-option {
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      font-size: 12.5px;
+      color: var(--text);
+      background: #FAFCFF;
+    }
+
+    /* ============================================================
+       PEEKING LAUNCHER (Favicon Colors + Animated Eyes)
+       ============================================================ */
+    .launcher-wrap {
+      position: absolute;
+      right: 16px;
+      bottom: 0;
+      z-index: 6;
+      transition: transform 0.24s ease, opacity 0.2s ease;
+    }
+
+    .phone:not(.collapsed) .launcher-wrap {
+      opacity: 0;
+      transform: translateY(24px);
+      pointer-events: none;
+    }
+
+    .fab-peek {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: #1A2140;
+      border: 1.5px solid rgb(147 176 249 / 0.35);
+      border-bottom: none;
+      border-radius: 26px 26px 0 0;
+      padding: 10px 15px 9px;
+      cursor: pointer;
+      box-shadow: 0 -6px 22px rgb(26 33 64 / 0.28);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      transform: translateY(7px);
+    }
+
+    .fab-peek:hover {
+      transform: translateY(0);
+      box-shadow: 0 -8px 26px rgb(26 33 64 / 0.36);
+    }
+
+    .fab-peek__tag {
+      font-size: 11px;
+      font-weight: 600;
+      color: #93B0F9;
+      margin-top: 3px;
+    }
+
+    /* ============================================================
+       FLOATING CLOUDS OVERLAY (Expressive Wave + Spring Choreography)
+       ============================================================ */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgb(23 27 58 / 0.46);
+      backdrop-filter: blur(7px);
+      z-index: 10;
+      padding: 14px 14px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      gap: 10px;
+      opacity: 1;
+      clip-path: circle(150% at 88% 95%);
+      transition:
+        clip-path 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.28s ease;
+    }
+
+    .phone.collapsed .overlay {
+      opacity: 0;
+      clip-path: circle(0% at 88% 95%);
+      pointer-events: none;
+      transition:
+        clip-path 0.34s cubic-bezier(0.4, 0, 0.2, 1),
+        opacity 0.24s ease 0.08s;
+    }
+
+    .overlay__top {
+      margin-bottom: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      transition:
+        opacity 0.28s ease 0.24s,
+        transform 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) 0.24s;
+    }
+
+    .phone.collapsed .overlay__top {
+      opacity: 0;
+      transform: translateY(-18px) scale(0.8);
+      transition: opacity 0.16s ease, transform 0.18s ease;
+    }
+
+    .reset-pill {
+      border: 1px solid rgb(147 176 249 / 0.3);
+      background: rgb(23 27 58 / 0.86);
+      color: #D7E3FF;
+      font-family: var(--font-body);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease;
+    }
+
+    .reset-pill.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .close-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid rgb(147 176 249 / 0.3);
+      background: rgb(23 27 58 / 0.88);
+      color: #D7E3FF;
+      font-size: 19px;
+      line-height: 1;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      margin-left: auto;
+    }
+
+    .close-btn:hover {
+      background: #232A57;
+    }
+
+    /* Nat Greeting Row (Flat Nat without glow) */
+    .hero-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+    }
+
+    .hero-nat {
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      filter: drop-shadow(0 8px 16px rgb(12 15 36 / 0.38));
+      opacity: 1;
+      transform: translate(0, 0) scale(1) rotate(0deg);
+      transition:
+        opacity 0.26s ease 0.08s,
+        transform 0.58s cubic-bezier(0.34, 1.56, 0.64, 1) 0.08s;
+    }
+
+    .phone.collapsed .hero-nat {
+      opacity: 0;
+      transform: translate(110px, 110px) scale(0.35) rotate(-18deg);
+      transition: opacity 0.2s ease, transform 0.26s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .hero-nat__float {
+      animation: natGentleFloat 3.2s ease-in-out infinite;
+    }
+
+    @keyframes natGentleFloat {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      50% { transform: translateY(-6px) rotate(2deg); }
+    }
+
+    .hero-bubble {
+      background: var(--night);
+      border: 1px solid var(--night-border);
+      color: #F2F5FF;
+      border-radius: 20px 20px 20px 6px;
+      padding: 12px 15px;
+      box-shadow: 0 14px 32px rgb(12 15 36 / 0.36);
+      transform-origin: left bottom;
+      opacity: 1;
+      transform: translate(0, 0) scale(1);
+      transition:
+        opacity 0.28s ease 0.2s,
+        transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 0.2s;
+    }
+
+    .phone.collapsed .hero-bubble {
+      opacity: 0;
+      transform: translate(-18px, 26px) scale(0.55);
+      transition: opacity 0.16s ease, transform 0.2s ease;
+    }
+
+    .hero-bubble__title {
+      font-family: var(--font-head);
+      font-size: 13.5px;
+      font-weight: 600;
+      margin-bottom: 3px;
+    }
+
+    .hero-bubble__sub {
+      font-size: 12.5px;
+      color: var(--night-text);
+      line-height: 1.4;
+    }
+
+    /* Floating Answer Stack */
+    .feed {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 290px;
+      overflow-y: auto;
+      padding-right: 2px;
+      scrollbar-width: none;
+    }
+
+    .feed::-webkit-scrollbar { display: none; }
+
+    .msg {
+      max-width: 90%;
+      padding: 11px 14px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      border-radius: 18px;
+      box-shadow: 0 10px 24px rgb(12 15 36 / 0.3);
+    }
+
+    .msg--user {
+      align-self: flex-end;
+      background: var(--blue);
+      color: #fff;
+      border-bottom-right-radius: 5px;
+      transform-origin: right bottom;
+      animation: bubblePop 0.36s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .msg--bot {
+      align-self: flex-start;
+      background: var(--night);
+      border: 1px solid var(--night-border);
+      color: #EEF2FF;
+      border-bottom-left-radius: 5px;
+      transform-origin: left bottom;
+      animation: bubblePop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .msg--bot strong {
+      display: block;
+      color: #fff;
+      margin-bottom: 4px;
+      font-size: 13px;
+    }
+
+    .typing-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 2px;
+    }
+
+    .typing-dots span {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #93B0F9;
+      animation: dotPulse 0.85s ease-in-out infinite;
+    }
+
+    .typing-dots span:nth-child(2) { animation-delay: 0.15s; }
+    .typing-dots span:nth-child(3) { animation-delay: 0.3s; }
+
+    @keyframes dotPulse {
+      0%, 80%, 100% { opacity: 0.35; transform: translateY(0); }
+      40% { opacity: 1; transform: translateY(-4px); }
+    }
+
+    @keyframes bubblePop {
+      from { opacity: 0; transform: translateY(20px) scale(0.68); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Quick Question Chips (Expressive Stagger) */
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip {
+      border: 1px solid rgb(147 176 249 / 0.36);
+      background: rgb(23 27 58 / 0.92);
+      color: #DCE5FF;
+      font-family: var(--font-body);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 7px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      text-align: left;
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      transition:
+        background 0.15s ease,
+        border-color 0.15s ease,
+        opacity 0.26s ease calc(0.28s + var(--i, 0) * 0.085s),
+        transform 0.46s cubic-bezier(0.34, 1.56, 0.64, 1) calc(0.28s + var(--i, 0) * 0.085s);
+    }
+
+    .phone.collapsed .chip {
+      opacity: 0;
+      transform: translateY(34px) scale(0.75);
+      transition: opacity 0.14s ease, transform 0.18s ease;
+    }
+
+    .chip:hover {
+      background: #252E60;
+      border-color: #93B0F9;
+      transform: translateY(-2px);
+    }
+
+    /* Bottom Composer Pill */
+    .composer-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--night);
+      border: 1px solid rgb(147 176 249 / 0.34);
+      border-radius: 999px;
+      padding: 6px 6px 6px 16px;
+      box-shadow: 0 12px 30px rgb(12 15 36 / 0.42);
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      transition:
+        opacity 0.28s ease 0.22s,
+        transform 0.46s cubic-bezier(0.34, 1.4, 0.64, 1) 0.22s,
+        border-color 0.15s ease;
+    }
+
+    .phone.collapsed .composer-pill {
+      opacity: 0;
+      transform: translateY(52px) scale(0.9);
+      transition: opacity 0.15s ease, transform 0.2s ease;
+    }
+
+    .composer-pill:focus-within {
+      border-color: #93B0F9;
+    }
+
+    .composer-pill input {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: #fff;
+      font-family: var(--font-body);
+      font-size: 13px;
+      outline: none;
+    }
+
+    .composer-pill input::placeholder {
+      color: var(--night-text);
+    }
+
+    .composer-pill button {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: none;
+      background: var(--blue);
+      color: #fff;
+      font-size: 15px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .composer-pill button:hover {
+      background: var(--blue-dark);
+    }
+
+    /* Nat Eye Animation (from AppLogo.vue) */
+    .nat-logo-eye {
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+
+    .nat-eyes-blink .nat-logo-eye {
+      animation: nat-blink 0.17s ease-in-out;
+    }
+
+    .nat-eyes-happy {
+      fill: none;
+      stroke: #FFFFFF;
+      stroke-width: 16;
+      stroke-linecap: round;
+      opacity: 0;
+    }
+
+    .nat-is-happy .nat-eyes-open { opacity: 0; }
+    .nat-is-happy .nat-eyes-happy { opacity: 1; }
+
+    @keyframes nat-blink {
+      50% { transform: scaleY(0.08); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .nat-eyes-blink .nat-logo-eye,
+      .hero-nat__float,
+      .typing-dots span { animation: none; }
+      .overlay, .overlay__top, .hero-nat, .hero-bubble, .chip, .composer-pill, .launcher-wrap {
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div>
+      <div class="topbar__title">Чистовой макет · Парящий Нат (375 px)</div>
+      <div class="topbar__sub">Переключай страницу, чтобы увидеть контекстные вопросы, или задай вопрос Нату внизу</div>
+    </div>
+    <div class="segmented" id="pageSwitcher">
+      <button class="active" data-page="editor">Редактор</button>
+      <button data-page="home">Главная</button>
+      <button data-page="play">/play (учащийся)</button>
+    </div>
+  </header>
+
+  <div class="phone" id="phone">
+    <!-- Dynamic Mock Background Page -->
+    <div class="mock-page" id="mockPage"></div>
+
+    <!-- Collapsed Peeking Launcher -->
+    <div class="launcher-wrap">
+      <button class="fab-peek" onclick="setCollapsed(false)" aria-label="Открыть помощника Ната">
+        <span data-nat="36"></span>
+        <span class="fab-peek__tag">Спросить</span>
+      </button>
+    </div>
+
+    <!-- Floating Clouds Overlay -->
+    <div class="overlay" onclick="onOverlayClick(event)">
+      <div class="overlay__top" onclick="event.stopPropagation()">
+        <button class="reset-pill" id="resetBtn" onclick="resetDialog()">← Все вопросы</button>
+        <button class="close-btn" onclick="setCollapsed(true)" aria-label="Закрыть">×</button>
+      </div>
+
+      <div class="hero-row" onclick="event.stopPropagation()">
+        <div class="hero-nat">
+          <div class="hero-nat__float" id="heroNat" data-nat="56"></div>
+        </div>
+        <div class="hero-bubble">
+          <div class="hero-bubble__title">Привет, я Нат!</div>
+          <div class="hero-bubble__sub" id="heroSub">Чем я могу помочь?</div>
+        </div>
+      </div>
+
+      <div class="feed" id="feed" onclick="event.stopPropagation()"></div>
+
+      <div class="chips" id="chips" onclick="event.stopPropagation()"></div>
+
+      <form class="composer-pill" onclick="event.stopPropagation()" onsubmit="onAskSubmit(event)">
+        <input id="questionInput" type="text" placeholder="Задай вопрос Нату" />
+        <button type="submit" aria-label="Отправить">↑</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const HELP_KB = [
+      {
+        id: 'scale',
+        pages: ['editor', 'home'],
+        chip: 'Как настроить шкалу оценок?',
+        title: 'Шкалы оценок: готовые и свои',
+        answer: 'В настройках задания включи оценивание и выбери 10-балльную, 5-балльную, американскую (A–F) или создай свою шкалу. Оценка считается строго по проценту правильных ответов — скорость и очки не влияют.',
+        keywords: ['шкал', 'оцен', 'балл', 'процент', 'своя']
+      },
+      {
+        id: 'share',
+        pages: ['editor'],
+        chip: 'Как поделиться заданием?',
+        title: 'Как поделиться ссылкой с классом',
+        answer: 'Нажми кнопку «Поделиться» — скопируется уникальная ссылка. Отправь её в чат класса: учащиеся откроют страницу задания сразу, без регистрации и паролей.',
+        keywords: ['ссыл', 'подел', 'отправ', 'класс', 'токен']
+      },
+      {
+        id: 'results',
+        pages: ['editor', 'home'],
+        chip: 'Сохраняются ли результаты?',
+        title: 'Почему результаты не сохраняются',
+        answer: 'Мы не собираем и не храним данные учащихся. Сервер проверяет ответы и сразу показывает процент и оценку на экране учащегося — в кабинете учителя результаты не сохраняются.',
+        keywords: ['результ', 'сохран', 'данн', 'учащ', 'приват']
+      },
+      {
+        id: 'start',
+        pages: ['home'],
+        chip: 'С чего начать учителю?',
+        title: 'Как создать первое задание',
+        answer: 'Зарегистрируйся или войди через Google, выбери тип игры (викторина, пары, кроссворд, сортировка и др.), добавь вопросы и поделись ссылкой с учащимися.',
+        keywords: ['начат', 'созда', 'регистр', 'учител', 'игр']
+      },
+      {
+        id: 'play-how',
+        pages: ['play'],
+        chip: 'Нужна ли регистрация?',
+        title: 'Вход без регистрации',
+        answer: 'Нет, аккаунт не нужен! Просто отвечай на вопросы — в конце я сразу покажу твой процент правильных ответов и оценку, если учитель её включил.',
+        keywords: ['регистр', 'войти', 'аккаунт', 'учащ']
+      },
+      {
+        id: 'play-speed',
+        pages: ['play'],
+        chip: 'Влияет ли время на оценку?',
+        title: 'Влияет ли скорость на оценку',
+        answer: 'Нет, не спеши! Оценка зависит только от процента правильных ответов — можно спокойно подумать над каждым вопросом.',
+        keywords: ['врем', 'скорост', 'таймер', 'оцен', 'спеш']
+      },
+      {
+        id: 'play-retry',
+        pages: ['play'],
+        chip: 'Можно ли пройти ещё раз?',
+        title: 'Повторное прохождение задания',
+        answer: 'Да, ты можешь обновить страницу или нажать «Пройти ещё раз» на экране результата, чтобы закрепить тему.',
+        keywords: ['еще раз', 'ещё раз', 'повтор', 'заново', 'пройти']
+      }
+    ];
+
+    const MOCK_PAGES = {
+      editor: {
+        sub: 'Чем я могу помочь на странице редактора?',
+        html: `
+          <div class="mock-nav">
+            <span class="mock-logo">Nataskium</span>
+            <button class="mock-btn">Поделиться</button>
+          </div>
+          <div class="mock-card">
+            <div class="mock-card__title">Викторина: Планеты</div>
+            <div class="mock-card__text">Оценивание включено · 10-балльная шкала</div>
+          </div>
+          <div class="mock-card">
+            <div class="mock-card__title">Вопрос 1 из 5</div>
+            <div class="mock-option">Меркурий — ближайшая к Солнцу</div>
+            <div class="mock-option">Венера — самая горячая планета</div>
+          </div>
+        `
+      },
+      home: {
+        sub: 'Чем я могу помочь? Расскажу, как устроен Nataskium.',
+        html: `
+          <div class="mock-nav">
+            <span class="mock-logo">Nataskium</span>
+            <span class="mock-badge">Главная</span>
+          </div>
+          <div class="mock-card">
+            <div class="mock-card__title">Обучающие игры и задания с честным оцениванием</div>
+            <div class="mock-card__text">Создай задание за пару минут и отправь ссылку учащимся — без регистрации.</div>
+          </div>
+          <div class="mock-card">
+            <div class="mock-card__title">Типы заданий</div>
+            <div class="mock-option">Викторина · Правда/Ложь · Соответствия</div>
+            <div class="mock-option">Кроссворд · Анаграммы · Сортировка</div>
+          </div>
+        `
+      },
+      play: {
+        sub: 'Привет! Подскажу, как пройти это задание.',
+        html: `
+          <div class="mock-nav">
+            <span class="mock-logo">Nataskium</span>
+            <span class="mock-badge">Задание · 2 / 5</span>
+          </div>
+          <div class="mock-card">
+            <div class="mock-card__title">Какая планета известна своими кольцами?</div>
+            <div class="mock-option">А · Марс</div>
+            <div class="mock-option">Б · Сатурн</div>
+            <div class="mock-option">В · Венера</div>
+          </div>
+        `
+      }
+    };
+
+    let currentPage = 'editor';
+
+    function natFaviconSvg(size) {
+      return `
+        <svg class="nat-anim-svg" width="${size}" height="${size}" viewBox="460 180 284 328" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path fill="#93B0F9" d="M584.5 186.4c-18 7.5-26.3 29.4-17.7 46.9 3.8 7.6 11 14.7 17.7 17.3l4.5 1.7 0 16.8 0 16.9 8-0 8-0 0-17c0-15.4 0.2-17.1 1.8-17.6 8.5-2.7 17.8-10.7 21.3-18.7 5.4-11.9 2.5-28.5-6.6-38.5-8.5-9.5-24.7-12.9-37-7.8z"/>
+          <path fill="#FFFFFF" fill-rule="evenodd" d="M573.6 287.6c-61.3 11.1-109.1 69.8-102.8 126.1 6.4 56.1 50.3 95 110.7 98.1 35.7 1.9 65.1-5.1 84.8-20.2 5.8-4.4 5.7-4.4 5.7-0.1 0 10.1 3.2 11.5 26.9 11.5 18.5-0 18.9-0 21.4-2.4 1.4-1.3 2.9-3.5 3.2-4.8 0.3-1.3 0.4-26.2 0.2-55.3-0.4-59-0.3-57.8-7.7-76.2-15.2-37.9-55.1-69.4-97.4-76.8-11-1.9-34.2-1.9-45 0.1zm47.6 50.8c24.2 6.2 40.8 20.7 48.3 42.3 11.7 33.6-0.9 66.7-31.1 81.4-22.6 11.1-61.7 11-84.3-0.2-38.4-19-46.8-73.6-16.2-104.7 19-19.2 52.2-26.7 83.3-18.8z"/>
+          <g class="nat-eyes-open">
+            <rect class="nat-logo-eye" fill="#FFFFFF" x="550" y="376" width="30" height="64" rx="15"/>
+            <rect class="nat-logo-eye" fill="#FFFFFF" x="614" y="376" width="30" height="64" rx="15"/>
+          </g>
+          <g class="nat-eyes-happy">
+            <path d="M549 418 Q565 386 581 418"/>
+            <path d="M613 418 Q629 386 645 418"/>
+          </g>
+        </svg>`;
+    }
+
+    function attachEyeAnimation(svg) {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const openGroup = svg.querySelector('.nat-eyes-open');
+      if (!openGroup) return;
+
+      function blink() {
+        openGroup.classList.remove('nat-eyes-blink');
+        void openGroup.getBoundingClientRect();
+        openGroup.classList.add('nat-eyes-blink');
+      }
+
+      function nextBlink() {
+        setTimeout(() => {
+          blink();
+          if (Math.random() < 0.25) setTimeout(blink, 260);
+          nextBlink();
+        }, 1800 + Math.random() * 3200);
+      }
+
+      function nextHappy() {
+        setTimeout(() => {
+          svg.classList.add('nat-is-happy');
+          setTimeout(() => svg.classList.remove('nat-is-happy'), 1500);
+          nextHappy();
+        }, 6500 + Math.random() * 5500);
+      }
+
+      nextBlink();
+      nextHappy();
+    }
+
+    document.querySelectorAll('[data-nat]').forEach(el => {
+      el.innerHTML = natFaviconSvg(el.getAttribute('data-nat'));
+      attachEyeAnimation(el.querySelector('svg'));
+    });
+
+    function renderPage(pageKey) {
+      currentPage = pageKey;
+      const page = MOCK_PAGES[pageKey];
+      document.getElementById('mockPage').innerHTML = page.html;
+      document.getElementById('heroSub').textContent = page.sub;
+      resetDialog();
+      renderChips();
+    }
+
+    function renderChips() {
+      const items = HELP_KB.filter(item => item.pages.includes(currentPage));
+      document.getElementById('chips').innerHTML = items.map((item, idx) => `
+        <button class="chip" style="--i:${idx}" onclick="pickArticle('${item.id}')">${item.chip}</button>
+      `).join('');
+    }
+
+    function flashHappyNat() {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const svg = document.querySelector('#heroNat svg');
+      if (!svg) return;
+      svg.classList.add('nat-is-happy');
+      setTimeout(() => svg.classList.remove('nat-is-happy'), 950);
+    }
+
+    function appendReply(userText, botTitle, botBody) {
+      const feed = document.getElementById('feed');
+
+      const u = document.createElement('div');
+      u.className = 'msg msg--user';
+      u.textContent = userText;
+      feed.appendChild(u);
+      feed.scrollTop = feed.scrollHeight;
+
+      const typing = document.createElement('div');
+      typing.className = 'msg msg--bot';
+      typing.innerHTML = '<div class="typing-dots"><span></span><span></span><span></span></div>';
+      setTimeout(() => {
+        feed.appendChild(typing);
+        feed.scrollTop = feed.scrollHeight;
+      }, 110);
+
+      setTimeout(() => {
+        typing.remove();
+        const b = document.createElement('div');
+        b.className = 'msg msg--bot';
+        b.innerHTML = botTitle ? `<strong>${botTitle}</strong>${botBody}` : botBody;
+        feed.appendChild(b);
+        feed.scrollTop = feed.scrollHeight;
+        document.getElementById('resetBtn').classList.add('visible');
+        flashHappyNat();
+      }, 480);
+    }
+
+    function pickArticle(id) {
+      const item = HELP_KB.find(x => x.id === id);
+      if (!item) return;
+      appendReply(item.chip, item.title, item.answer);
+    }
+
+    function onAskSubmit(e) {
+      e.preventDefault();
+      const inp = document.getElementById('questionInput');
+      const raw = inp.value.trim();
+      if (!raw) return;
+      inp.value = '';
+
+      const q = raw.toLowerCase();
+      const match = HELP_KB.find(item =>
+        item.title.toLowerCase().includes(q) ||
+        item.chip.toLowerCase().includes(q) ||
+        item.keywords.some(k => q.includes(k))
+      );
+
+      if (match) {
+        appendReply(raw, match.title, match.answer);
+      } else {
+        appendReply(
+          raw,
+          null,
+          'Пока я знаю ответы на частые вопросы про шкалы оценок, ссылки для учащихся и создание заданий — выбери один из чипсов ниже или переформулируй вопрос.'
+        );
+      }
+    }
+
+    function resetDialog() {
+      document.getElementById('feed').innerHTML = '';
+      document.getElementById('resetBtn').classList.remove('visible');
+      const inp = document.getElementById('questionInput');
+      if (inp) inp.value = '';
+    }
+
+    function setCollapsed(collapsed) {
+      document.getElementById('phone').classList.toggle('collapsed', collapsed);
+      if (!collapsed) {
+        setTimeout(flashHappyNat, 320);
+      }
+    }
+
+    function onOverlayClick(e) {
+      if (e.target.classList.contains('overlay')) setCollapsed(true);
+    }
+
+    document.querySelectorAll('#pageSwitcher button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#pageSwitcher button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderPage(btn.dataset.page);
+      });
+    });
+
+    renderPage('editor');
+  </script>
+</body>
+</html>

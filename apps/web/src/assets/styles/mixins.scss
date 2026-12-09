@@ -1,3 +1,5 @@
+@use 'breakpoints.module' as *;
+
 $list-marker-size: 26px;
 $list-marker-gap: 14px;
 $board-tile-size: 320px;
@@ -10,6 +12,12 @@ $board-white: '@/assets/images/pcb-white.webp';
   line-height: 1.5;
 }
 
+@mixin container {
+  width: 100%;
+  max-width: var(--container-max);
+  margin-inline: auto;
+}
+
 @mixin section-title {
   margin: 0;
   font-family: var(--font-display);
@@ -17,6 +25,16 @@ $board-white: '@/assets/images/pcb-white.webp';
   font-weight: 700;
   line-height: 1.2;
   overflow-wrap: break-word;
+
+  @include tablet {
+    font-size: 32px;
+    line-height: 1.18;
+  }
+
+  @include desktop {
+    font-size: 36px;
+    line-height: 1.15;
+  }
 }
 
 // Белая карточка на белом фоне с узором платы: отделяется рамкой и мягкой тенью
@@ -31,6 +49,16 @@ $board-white: '@/assets/images/pcb-white.webp';
   flex-direction: column;
   gap: 24px;
   padding: 8px var(--gutter) 48px;
+
+  @include tablet {
+    gap: 32px;
+    padding: 24px var(--gutter) 64px;
+  }
+
+  @include desktop {
+    gap: 40px;
+    padding: 32px var(--gutter) 88px;
+  }
 }
 
 // $mask — картинка маркера: цвет идёт из $color, поэтому один файл SVG подходит к любому цвету бренда

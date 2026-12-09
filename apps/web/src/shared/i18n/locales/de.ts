@@ -25,6 +25,8 @@ const messages: Messages = {
     menu: 'Menü',
     openMenu: 'Menü öffnen',
     closeMenu: 'Menü schließen',
+    help: 'Hilfe',
+    account: 'Konto',
     logout: 'Abmelden',
   },
   auth: {
@@ -213,8 +215,9 @@ const messages: Messages = {
       titleLine2: 'lernen mit',
       titleMark: 'Spaß',
       pointCreate: 'Erstellen Sie in wenigen Minuten eine interaktive Aufgabe und schicken Sie den Link an Ihre Klasse.',
-      pointGrading: 'Entscheiden Sie selbst, ob Sie eine Note vergeben und nach welchen Kriterien Sie bewerten.',
-      pointNat: 'Fragen Sie Nat, Ihren virtuellen Assistenten: Er zeigt Ihnen, wo Sie anfangen, und hilft Ihnen, eine interaktive Aufgabe schneller zu erstellen.',
+      pointGrading: 'Entscheiden Sie selbst, ob richtige Antworten angezeigt werden, ob Sie eine Note vergeben und nach welcher Notenskala.',
+      pointNatAction: 'Fragen Sie Nat',
+      pointNatRest: ', Ihren virtuellen Assistenten: Er zeigt Ihnen, wo Sie anfangen, und hilft Ihnen, eine interaktive Aufgabe schneller zu erstellen.',
       cta: 'Aufgabe kostenlos erstellen',
       ctaAi: 'Mit KI generieren',
     },
@@ -242,7 +245,7 @@ const messages: Messages = {
       stepShare: 'Schicken Sie den Link an Ihre Klasse – und viel Spaß beim Lernen!',
     },
     gameTypes: {
-      title: 'Lernen Sie unsere Spiele kennen',
+      title: 'Entdecken Sie unsere Aufgabenvorlagen',
       subtitle: 'Wählen Sie ein Spiel: Wir zeigen, wie es funktioniert, und welche fertigen Aufgaben es dazu gibt.',
       showMore: 'Mehr Vorlagen',
       showLess: 'Weniger',
@@ -257,6 +260,7 @@ const messages: Messages = {
   viewToggle: { label: 'Listenansicht', tiles: 'Kacheln', list: 'Liste' },
   footer: {
     navigation: 'Navigation',
+    support: 'Support',
     about: 'Über das Projekt',
     author: 'Erstellt von Natallia Pazniak',
     privacy: 'Datenschutzerklärung',
@@ -1635,6 +1639,87 @@ const messages: Messages = {
       busy: 'Die KI bearbeitet gerade eine andere Anfrage. Warten Sie kurz und versuchen Sie es erneut',
       unavailable: 'Die KI-Generierung ist vorübergehend nicht verfügbar. Bitte versuchen Sie es später erneut',
       network: 'Server nicht erreichbar. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut',
+    },
+  },
+  natAssistant: {
+    launcherLabel: 'Fragen',
+    launcherAria: 'Assistent Nat öffnen',
+    closeAria: 'Assistent schließen',
+    resetButton: '← Alle Fragen',
+    greetingTitle: 'Hallo, ich bin Nat!',
+    inputPlaceholder: 'Stellen Sie Nat eine Frage',
+    sendAria: 'Frage senden',
+    typingAria: 'Nat schreibt eine Antwort',
+    rateLimitGuest:
+      'Das stündliche Limit für freie Fragen ohne Anmeldung ist erreicht. Wählen Sie eine Frage unten oder melden Sie sich mit Ihrem Lehrerkonto an.',
+    rateLimitTeacher:
+      'Zu viele freie Fragen in kurzer Zeit — versuchen Sie es etwas später erneut oder wählen Sie eine der häufigen Fragen unten.',
+    unavailableAnswer:
+      'Derzeit kann ich leider keine freien Fragen beantworten — versuchen Sie es gleich noch einmal oder wählen Sie eine Frage unten.',
+    contextSub: {
+      home: 'Wie kann ich helfen?',
+      library: 'Ich helfe Ihnen, eine fertige Aufgabe auszuwählen und zu übernehmen.',
+      editor: 'Wie kann ich Ihnen im Aufgaben-Editor helfen?',
+      teacher: 'Wie kann ich Ihnen im Lehrerbereich helfen?',
+      auth: 'Brauchen Sie Hilfe bei Anmeldung oder Registrierung?',
+    },
+    articles: {
+      gradingScale: {
+        chip: 'Wie funktionieren Notenskalen?',
+        title: 'Notenskalen: vorgegeben & eigene',
+        answer:
+          'Aktivieren Sie die Bewertung in den Aufgabeneinstellungen und wählen Sie eine 10er-, 5er-, A–F-Skala oder erstellen Sie Ihre eigene. Die Note richtet sich ausschließlich nach dem Anteil richtiger Antworten — Tempo und Punkte zählen nicht.',
+        keywords: 'note, skala, bewert, prozent, eigene, punkte',
+      },
+      shareLink: {
+        chip: 'Wie teile ich eine Aufgabe?',
+        title: 'Link mit der Klasse teilen',
+        answer:
+          'Klicken Sie auf „Teilen“, um einen eindeutigen Link zu kopieren, und senden Sie ihn an Ihre Klasse. Lernende öffnen die Aufgabenseite direkt ohne Registrierung.',
+        keywords: 'teil, link, senden, klasse, zugang, url',
+      },
+      resultsPrivacy: {
+        chip: 'Werden Ergebnisse gespeichert?',
+        title: 'Warum Ergebnisse nicht gespeichert werden',
+        answer:
+          'Wir erheben und speichern keine Daten von Lernenden. Der Server prüft die Antworten und zeigt Prozentwert und Note direkt auf dem Bildschirm an — im Lehrerbereich werden keine Ergebnisse gespeichert.',
+        keywords: 'ergebnis, speicher, daten, datenschutz, lernend, schuler',
+      },
+      createActivity: {
+        chip: 'Wie fange ich an?',
+        title: 'Erste Aufgabe erstellen',
+        answer:
+          'Melden Sie sich im Lehrerbereich an, wählen Sie einen Spieltyp (Quiz, Zuordnung, Kreuzworträtsel, Sortieren usw.), fügen Sie Fragen hinzu und teilen Sie den Link.',
+        keywords: 'anfang, start, erstell, lehrer, spiel, quiz, kreuzwort',
+      },
+      libraryTake: {
+        chip: 'Wie übernehme ich eine Aufgabe?',
+        title: 'Fertige Aufgaben aus der Bibliothek',
+        answer:
+          'Öffnen Sie eine passende Aufgabe in der Bibliothek — Sie können sie sofort testen oder in Ihren Lehrerbereich kopieren und für Ihre Klasse anpassen.',
+        keywords: 'bibliothek, fertig, kopier, ubernehm, vorlage',
+      },
+      authStudentNoAccount: {
+        chip: 'Brauchen Lernende ein Konto?',
+        title: 'Zugang ohne Registrierung',
+        answer:
+          'Nein, Lernende benötigen kein Konto. Sie erhalten einfach den Link zur Aufgabenseite und können sofort starten.',
+        keywords: 'lernend, schuler, konto, registrier, account',
+      },
+      authHowToSignIn: {
+        chip: 'Wie melden sich Lehrkräfte an?',
+        title: 'Anmeldung & Registrierung',
+        answer:
+          'Lehrkräfte können sich mit E-Mail und Passwort registrieren oder mit einem Klick über Google anmelden.',
+        keywords: 'anmeld, login, registrier, google, email, lehrkraft',
+      },
+      authForgotPassword: {
+        chip: 'Passwort vergessen?',
+        title: 'Passwort zurücksetzen',
+        answer:
+          'Klicken Sie unter dem Anmeldeformular auf „Passwort vergessen?“ und geben Sie Ihre E-Mail ein — wir senden Ihnen einen Link für ein neues Passwort.',
+        keywords: 'passwort, vergess, zurucksetz, wiederherstell',
+      },
     },
   },
 }

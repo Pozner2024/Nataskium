@@ -1,0 +1,955 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nataskium — превью адаптации главной (768px / 1280px / 1440px)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --color-blue: #4573f4;
+      --color-blue-light: #93b0f9;
+      --color-blue-dark: #2549c5;
+      --color-green: #5ba339;
+      --color-green-light: #7cc858;
+      --color-green-dark: #46872b;
+      --color-orange: #e98d34;
+      --color-orange-light: #eeb05e;
+      --color-orange-dark: #c67127;
+      --color-text: #1a2140;
+      --color-text-muted: #5c6584;
+      --color-white: #ffffff;
+      --color-night: #171b3a;
+
+      --rgb-blue: 69 115 244;
+      --rgb-green: 91 163 57;
+      --rgb-orange: 233 141 52;
+
+      --font-display: 'Unbounded', 'Arial Black', system-ui, sans-serif;
+      --font-body: 'Onest', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      --container-max: 1120px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: var(--font-body);
+      color: var(--color-text);
+      background: #e5eaf1;
+    }
+
+    /* Панель управления превью */
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px 20px;
+      padding: 12px 20px;
+      background: var(--color-night);
+      color: #fff;
+      border-bottom: 1px solid rgb(147 176 249 / 0.25);
+      box-shadow: 0 8px 24px rgb(23 27 58 / 0.25);
+    }
+
+    .toolbar__group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .toolbar__label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #9fa9d6;
+      margin-right: 4px;
+    }
+
+    .toolbar__btn {
+      padding: 6px 11px;
+      border: 1px solid rgb(147 176 249 / 0.32);
+      border-radius: 999px;
+      background: transparent;
+      color: #e2e8f8;
+      font-family: var(--font-body);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .toolbar__btn:hover {
+      border-color: var(--color-blue-light);
+      color: #fff;
+    }
+
+    .toolbar__btn.is-active {
+      background: var(--color-blue);
+      border-color: var(--color-blue);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    /* Холст эмулируемого экрана */
+    .stage {
+      padding: 24px 16px 64px;
+      display: flex;
+      justify-content: center;
+      overflow-x: auto;
+    }
+
+    .viewport {
+      width: 768px;
+      background: var(--color-white);
+      border-radius: 18px;
+      box-shadow: 0 20px 60px rgb(23 27 58 / 0.18);
+      overflow: hidden;
+      transition: width 0.25s ease;
+      --gutter: 32px;
+    }
+
+    .viewport[data-screen="1280"] {
+      width: 1280px;
+      --gutter: 40px;
+    }
+
+    .viewport[data-screen="1440"] {
+      width: 1440px;
+      --gutter: 40px;
+    }
+
+    /* Шапка */
+    .header {
+      position: relative;
+      height: 68px;
+      border-bottom: 1px solid rgb(var(--rgb-blue) / 0.12);
+      background: rgb(255 255 255 / 0.92);
+      padding: 0 var(--gutter);
+    }
+
+    .header__inner {
+      height: 100%;
+      max-width: var(--container-max);
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .logo {
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--color-text);
+      letter-spacing: -0.02em;
+    }
+
+    .logo span { color: var(--color-blue); }
+
+    .burger {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      border: 1px solid rgb(var(--rgb-blue) / 0.18);
+      display: grid;
+      place-items: center;
+      color: var(--color-text);
+      font-size: 18px;
+    }
+
+    /* Общие секции */
+    .section {
+      position: relative;
+      padding: 28px var(--gutter) 64px;
+      background:
+        radial-gradient(circle at 96% 8%, rgb(var(--rgb-blue) / 0.08), transparent 36%),
+        radial-gradient(circle at 4% 88%, rgb(var(--rgb-orange) / 0.07), transparent 34%),
+        var(--color-white);
+    }
+
+    .viewport[data-screen="1280"] .section,
+    .viewport[data-screen="1440"] .section {
+      padding: 40px var(--gutter) 88px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: var(--container-max);
+      margin: 0 auto;
+    }
+
+    .section-title {
+      margin: 0 0 28px;
+      font-family: var(--font-display);
+      font-size: 32px;
+      font-weight: 700;
+      line-height: 1.18;
+    }
+
+    .viewport[data-screen="1280"] .section-title,
+    .viewport[data-screen="1440"] .section-title {
+      font-size: 36px;
+      margin-bottom: 36px;
+    }
+
+    .body-text {
+      margin: 0;
+      font-size: 16px;
+      line-height: 1.5;
+      color: var(--color-text);
+    }
+
+    .viewport[data-screen="1280"] .body-text,
+    .viewport[data-screen="1440"] .body-text {
+      font-size: 17px;
+      line-height: 1.55;
+    }
+
+    .card-surface {
+      background: linear-gradient(160deg, #ffffff 0%, #f7faff 100%);
+      border: 1px solid rgb(var(--rgb-blue) / 0.14);
+      box-shadow: 0 10px 26px rgb(var(--rgb-blue) / 0.08);
+    }
+
+    /* Плашка Ната (точные пропорции ViewBox) */
+    .nat-box {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border-radius: 26px;
+      border: 2px dashed rgb(var(--rgb-blue) / 0.32);
+      background: linear-gradient(135deg, rgb(var(--rgb-blue) / 0.08), rgb(var(--rgb-orange) / 0.08));
+      color: var(--color-blue-dark);
+      font-size: 13px;
+      font-weight: 600;
+      text-align: center;
+      user-select: none;
+    }
+
+    .nat-box small {
+      font-weight: 500;
+      color: var(--color-text-muted);
+      font-size: 11px;
+    }
+
+    /* ============ 1. HOME HERO ============ */
+    .hero {
+      padding-top: 40px;
+    }
+
+    .viewport[data-screen="1280"] .hero,
+    .viewport[data-screen="1440"] .hero {
+      padding-top: 56px;
+    }
+
+    .hero__inner {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      column-gap: 32px;
+      row-gap: 24px;
+      align-items: center;
+    }
+
+    .hero__title {
+      grid-column: 1 / -1;
+      margin: 0 0 6px;
+      font-family: var(--font-display);
+      font-size: 40px;
+      font-weight: 700;
+      line-height: 1.15;
+    }
+
+    .hero__mark {
+      position: relative;
+      display: inline-block;
+    }
+
+    .hero__wave {
+      position: absolute;
+      left: 0;
+      bottom: -12px;
+      width: 100%;
+      height: 12px;
+      fill: none;
+      stroke: var(--color-orange);
+      stroke-width: 5px;
+      stroke-linecap: round;
+    }
+
+    .hero__points {
+      grid-column: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .hero__point {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+    }
+
+    .hero__icon {
+      flex: none;
+      width: 36px;
+      height: 36px;
+      margin-top: 2px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-weight: 700;
+      font-size: 16px;
+    }
+
+    .hero__icon--blue { background: linear-gradient(135deg, var(--color-blue-light), var(--color-blue)); }
+    .hero__icon--green { background: linear-gradient(135deg, var(--color-green-light), var(--color-green)); }
+    .hero__icon--orange { background: linear-gradient(135deg, var(--color-orange-light), var(--color-orange)); }
+
+    .hero__nat {
+      grid-column: 2;
+      grid-row: 2 / 4;
+      display: flex;
+      justify-content: center;
+    }
+
+    .hero__nat .nat-box {
+      width: 300px;
+      height: 160px;
+    }
+
+    .hero__actions {
+      grid-column: 1 / -1;
+      display: flex;
+      gap: 6px;
+      width: fit-content;
+      padding: 6px;
+      border-radius: 999px;
+      border: 1px solid rgb(var(--rgb-blue) / 0.14);
+      background: rgb(var(--rgb-blue) / 0.08);
+    }
+
+    .btn {
+      padding: 12px 22px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 15px;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn--primary {
+      background: var(--color-blue);
+      color: #fff;
+      box-shadow: 0 6px 16px rgb(var(--rgb-blue) / 0.28);
+    }
+
+    .btn--ghost {
+      color: var(--color-blue-dark);
+    }
+
+    /* Hero Вариант B на планшете: 2 колонки целиком */
+    .viewport[data-screen="768"][data-hero="B"] .hero__inner {
+      grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+      row-gap: 18px;
+    }
+
+    .viewport[data-screen="768"][data-hero="B"] .hero__title {
+      grid-column: 1;
+      font-size: 32px;
+    }
+
+    .viewport[data-screen="768"][data-hero="B"] .hero__nat {
+      grid-column: 2;
+      grid-row: 1 / 4;
+    }
+
+    .viewport[data-screen="768"][data-hero="B"] .hero__nat .nat-box {
+      width: 310px;
+      height: 175px;
+    }
+
+    /* Hero на десктопе (всегда 2 колонки split) */
+    .viewport[data-screen="1280"] .hero__inner,
+    .viewport[data-screen="1440"] .hero__inner {
+      grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+      column-gap: 48px;
+      row-gap: 24px;
+    }
+
+    .viewport[data-screen="1280"] .hero__title,
+    .viewport[data-screen="1440"] .hero__title {
+      grid-column: 1;
+      font-size: 44px;
+      margin-bottom: 4px;
+    }
+
+    .viewport[data-screen="1280"] .hero__nat,
+    .viewport[data-screen="1440"] .hero__nat {
+      grid-column: 2;
+      grid-row: 1 / 4;
+    }
+
+    .viewport[data-screen="1280"] .hero__nat .nat-box,
+    .viewport[data-screen="1440"] .hero__nat .nat-box {
+      width: 460px;
+      height: 240px;
+    }
+
+    .viewport[data-screen="1280"] .hero__actions,
+    .viewport[data-screen="1440"] .hero__actions {
+      grid-column: 1;
+    }
+
+    /* ============ 2. HOW IT WORKS ============ */
+    .how-works__grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px;
+    }
+
+    .viewport[data-screen="1280"] .how-works__grid,
+    .viewport[data-screen="1440"] .how-works__grid {
+      gap: 32px;
+    }
+
+    .how-works__nat {
+      grid-column: 1 / -1;
+      display: flex;
+      justify-content: center;
+    }
+
+    .how-works__nat .nat-box {
+      width: 345px;
+      height: 190px;
+    }
+
+    .viewport[data-screen="1280"] .how-works__nat .nat-box,
+    .viewport[data-screen="1440"] .how-works__nat .nat-box {
+      width: 408px;
+      height: 225px;
+    }
+
+    .role-card {
+      border-radius: 24px;
+      padding: 24px;
+    }
+
+    .viewport[data-screen="1280"] .role-card,
+    .viewport[data-screen="1440"] .role-card {
+      padding: 32px;
+    }
+
+    .role-card__title {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin: 0 0 12px;
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+
+    .role-card__dot {
+      flex: none;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      margin-top: 7px;
+    }
+
+    /* ============ 3. WHY US ============ */
+    .why-us__grid {
+      display: grid;
+      grid-template-columns: minmax(240px, 0.78fr) minmax(0, 1.22fr);
+      column-gap: 36px;
+      align-items: center;
+    }
+
+    .viewport[data-screen="1280"] .why-us__grid,
+    .viewport[data-screen="1440"] .why-us__grid {
+      grid-template-columns: minmax(340px, 0.85fr) minmax(0, 1.15fr);
+      column-gap: 56px;
+    }
+
+    .why-us__nat {
+      display: flex;
+      justify-content: center;
+    }
+
+    .why-us__nat .nat-box {
+      width: 260px;
+      height: 170px;
+    }
+
+    .viewport[data-screen="1280"] .why-us__nat .nat-box,
+    .viewport[data-screen="1440"] .why-us__nat .nat-box {
+      width: 336px;
+      height: 213px;
+    }
+
+    .why-us__list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .why-us__item {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+
+    .why-us__check {
+      flex: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: rgb(var(--rgb-green) / 0.14);
+      color: var(--color-green-dark);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 13px;
+      margin-top: 2px;
+    }
+
+    /* ============ 4. HOW TO START ============ */
+    /* Вариант A: шапка + 3 карточки в ряд */
+    .how-start__head {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 24px;
+      margin-bottom: 24px;
+    }
+
+    .how-start__head .section-title { margin-bottom: 0; }
+
+    .how-start__nat .nat-box {
+      width: 240px;
+      height: 160px;
+    }
+
+    .viewport[data-screen="1280"] .how-start__nat .nat-box,
+    .viewport[data-screen="1440"] .how-start__nat .nat-box {
+      width: 290px;
+      height: 195px;
+    }
+
+    .how-start__steps {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .viewport[data-screen="1280"] .how-start__steps,
+    .viewport[data-screen="1440"] .how-start__steps {
+      gap: 24px;
+    }
+
+    .step-card {
+      border-radius: 22px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .viewport[data-screen="1280"] .step-card,
+    .viewport[data-screen="1440"] .step-card {
+      padding: 28px;
+    }
+
+    .step-card__num {
+      font-family: var(--font-display);
+      font-size: 28px;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    /* Вариант B: 2 колонки (шаги списком слева, Нат справа) */
+    .viewport[data-start="B"] .how-start__wrap {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(240px, 0.8fr);
+      column-gap: 40px;
+      align-items: center;
+    }
+
+    .viewport[data-start="B"] .how-start__head {
+      display: contents;
+    }
+
+    .viewport[data-start="B"] .how-start__head .section-title {
+      grid-column: 1 / -1;
+      margin-bottom: 24px;
+    }
+
+    .viewport[data-start="B"] .how-start__steps {
+      grid-column: 1;
+      grid-row: 2;
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+
+    .viewport[data-start="B"] .step-card {
+      flex-direction: row;
+      align-items: flex-start;
+      padding: 0;
+      background: none;
+      border: none;
+      box-shadow: none;
+    }
+
+    .viewport[data-start="B"] .how-start__nat {
+      grid-column: 2;
+      grid-row: 2;
+      display: flex;
+      justify-content: center;
+    }
+
+    .viewport[data-start="B"] .how-start__nat .nat-box {
+      width: 280px;
+      height: 220px;
+    }
+
+    /* ============ 5. GAME TYPES ============ */
+    .game-types__sub {
+      max-width: 60ch;
+      margin: -16px 0 24px;
+      color: var(--color-text-muted);
+    }
+
+    .game-types__list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .viewport[data-screen="1280"] .game-types__list,
+    .viewport[data-screen="1440"] .game-types__list {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .game-card {
+      border-radius: 22px;
+      padding: 12px;
+      display: grid;
+      grid-template-columns: 88px minmax(0, 1fr);
+      gap: 14px;
+      align-items: center;
+      height: 100%;
+    }
+
+    .game-card__thumb {
+      width: 88px;
+      height: 88px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, rgb(var(--rgb-blue) / 0.14), rgb(var(--rgb-orange) / 0.14));
+      display: grid;
+      place-items: center;
+      font-size: 26px;
+    }
+
+    .game-card__title {
+      margin: 0 0 4px;
+      font-weight: 700;
+      font-size: 16px;
+    }
+
+    .game-card__desc {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.4;
+      color: var(--color-text-muted);
+    }
+
+    /* Вариант A на 768px: 3-я карточка по центру */
+    .viewport[data-screen="768"][data-games="A"] .game-card:nth-child(3) {
+      grid-column: 1 / -1;
+      width: calc(50% - 8px);
+      justify-self: center;
+    }
+
+    .game-types__more {
+      margin-top: 24px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .game-types__more-btn {
+      padding: 12px 24px;
+      border-radius: 999px;
+      border: 1.5px solid rgb(var(--rgb-blue) / 0.28);
+      background: #fff;
+      color: var(--color-blue-dark);
+      font-weight: 600;
+      font-size: 15px;
+    }
+
+    .viewport[data-games="C"] .game-types__more {
+      display: none;
+    }
+
+    .badge {
+      display: inline-block;
+      margin-left: 8px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-family: var(--font-body);
+      font-size: 11px;
+      font-weight: 600;
+      vertical-align: middle;
+      background: rgb(var(--rgb-orange) / 0.16);
+      color: var(--color-orange-dark);
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <div class="toolbar__group">
+      <span class="toolbar__label">Экран:</span>
+      <button class="toolbar__btn is-active" data-set="screen" data-val="768">Планшет 768px</button>
+      <button class="toolbar__btn" data-set="screen" data-val="1280">Ноутбук 1280px</button>
+      <button class="toolbar__btn" data-set="screen" data-val="1440">Десктоп 1440px</button>
+    </div>
+
+    <div class="toolbar__group">
+      <span class="toolbar__label">1. Hero (768px):</span>
+      <button class="toolbar__btn is-active" data-set="hero" data-val="A">A: H1 во всю ширину</button>
+      <button class="toolbar__btn" data-set="hero" data-val="B">B: 2 колонки сразу</button>
+    </div>
+
+    <div class="toolbar__group">
+      <span class="toolbar__label">2. Как начать:</span>
+      <button class="toolbar__btn is-active" data-set="start" data-val="A">A: 3 карточки в ряд</button>
+      <button class="toolbar__btn" data-set="start" data-val="B">B: 2 колонки (зигзаг)</button>
+    </div>
+
+    <div class="toolbar__group">
+      <span class="toolbar__label">3. Игры (свёрнуто):</span>
+      <button class="toolbar__btn is-active" data-set="games" data-val="A">A: 3 (3-я по центру на 768px)</button>
+      <button class="toolbar__btn" data-set="games" data-val="B">B: 6 карточек</button>
+      <button class="toolbar__btn" data-set="games" data-val="C">C: все 12 сразу</button>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div id="viewport" class="viewport" data-screen="768" data-hero="A" data-start="A" data-games="A">
+      <header class="header">
+        <div class="header__inner">
+          <div class="logo">Natask<span>ium</span></div>
+          <div class="burger">☰</div>
+        </div>
+      </header>
+
+      <!-- 1. HERO -->
+      <section class="section hero">
+        <div class="container hero__inner">
+          <h1 class="hero__title">
+            Учи легко,<br />
+            учись
+            <span class="hero__mark">
+              весело
+              <svg class="hero__wave" viewBox="0 0 120 12" preserveAspectRatio="none">
+                <path d="M3 8 Q 10 0 17 8 T 31 8 T 45 8 T 59 8 T 73 8 T 87 8 T 101 8 T 115 8" />
+              </svg>
+            </span>
+          </h1>
+
+          <ul class="hero__points">
+            <li class="hero__point">
+              <span class="hero__icon hero__icon--blue">+</span>
+              <p class="body-text">Создайте интерактивное задание за пару минут и отправьте ссылку учащимся.</p>
+            </li>
+            <li class="hero__point">
+              <span class="hero__icon hero__icon--green">▮</span>
+              <p class="body-text">Решайте сами, показывать ли правильные ответы, ставить ли оценку учащимся и по какой шкале.</p>
+            </li>
+            <li class="hero__point">
+              <span class="hero__icon hero__icon--orange">✦</span>
+              <p class="body-text">Обращайтесь к Нату, вашему виртуальному помощнику: он подскажет, с чего начать, и поможет собрать интерактивное задание быстрее.</p>
+            </li>
+          </ul>
+
+          <div class="hero__nat">
+            <div class="nat-box">
+              🤖 NatStudy
+              <small>пропорции 850×435</small>
+            </div>
+          </div>
+
+          <div class="hero__actions">
+            <a class="btn btn--primary" href="#!">Создать задание бесплатно</a>
+            <a class="btn btn--ghost" href="#!">Сгенерировать с AI</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. HOW IT WORKS -->
+      <section class="section">
+        <div class="container">
+          <h2 class="section-title">Как это работает</h2>
+          <div class="how-works__grid">
+            <div class="how-works__nat">
+              <div class="nat-box">
+                🤖🤖 NatStudents
+                <small>два Ната за ноутбуками</small>
+              </div>
+            </div>
+
+            <article class="role-card card-surface">
+              <h3 class="role-card__title">
+                <span class="role-card__dot" style="background: var(--color-blue)"></span>
+                Учителя и репетиторы
+              </h3>
+              <p class="body-text">Создают наборы заданий и сами решают, ставить ли оценку. Если оценка нужна, выбирают готовые критерии оценивания или создают свои. Когда задание готово, остаётся отправить учащимся ссылку.</p>
+            </article>
+
+            <article class="role-card card-surface">
+              <h3 class="role-card__title">
+                <span class="role-card__dot" style="background: var(--color-green)"></span>
+                Учащиеся и студенты
+              </h3>
+              <p class="body-text">Отвечают на вопросы с личных телефонов, планшетов и компьютеров или с устройств в классе. Регистрироваться не нужно: достаточно открыть ссылку. В конце задания сразу видят свой результат и оценку.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. WHY US -->
+      <section class="section">
+        <div class="container">
+          <h2 class="section-title">Почему выбирают Nataskium</h2>
+          <div class="why-us__grid">
+            <div class="why-us__nat">
+              <div class="nat-box">
+                🤖🎵 NatMusic
+                <small>слева — чередование с Hero</small>
+              </div>
+            </div>
+            <ul class="why-us__list">
+              <li class="why-us__item"><span class="why-us__check">✓</span><p class="body-text">Оценка считается честно — только по проценту правильных ответов, без гонки на время.</p></li>
+              <li class="why-us__item"><span class="why-us__check">✓</span><p class="body-text">Готовые шкалы (5-балльная, 10-балльная, A–F) и возможность создать свою шкалу.</p></li>
+              <li class="why-us__item"><span class="why-us__check">✓</span><p class="body-text">Учащимся не нужен аккаунт — достаточно открыть ссылку в браузере.</p></li>
+              <li class="why-us__item"><span class="why-us__check">✓</span><p class="body-text">Безопасность данных детей: мы не собираем и не храним результаты учащихся.</p></li>
+              <li class="why-us__item"><span class="why-us__check">✓</span><p class="body-text">AI-помощник генерирует вопросы по теме и экономит время на подготовке.</p></li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. HOW TO START -->
+      <section class="section">
+        <div class="container how-start__wrap">
+          <div class="how-start__head">
+            <h2 class="section-title">Как начать <span class="badge">вариант 2</span></h2>
+            <div class="how-start__nat">
+              <div class="nat-box">
+                🤖⚙️ NatGear
+                <small>пропорции 610×500</small>
+              </div>
+            </div>
+          </div>
+
+          <ol class="how-start__steps">
+            <li class="step-card card-surface">
+              <span class="step-card__num" style="color: var(--color-blue)">1</span>
+              <p class="body-text">Выберите формат игры: викторина, кроссворд, пары, сортировка или комбо.</p>
+            </li>
+            <li class="step-card card-surface">
+              <span class="step-card__num" style="color: var(--color-green-dark)">2</span>
+              <p class="body-text">Добавьте свои вопросы вручную или сгенерируйте заготовку с помощью AI.</p>
+            </li>
+            <li class="step-card card-surface">
+              <span class="step-card__num" style="color: var(--color-orange-dark)">3</span>
+              <p class="body-text">Настройте шкалу оценок и отправьте готовую ссылку классу.</p>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- 5. GAME TYPES -->
+      <section class="section">
+        <div class="container">
+          <h2 class="section-title">Шаблоны игр <span class="badge">вариант 3</span></h2>
+          <p class="body-text game-types__sub">12 интерактивных форматов под разные уроки — от быстрой разминки до проверки темы.</p>
+          <div id="gamesList" class="game-types__list"></div>
+          <div class="game-types__more">
+            <button type="button" class="game-types__more-btn">Больше шаблонов</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const GAMES = [
+      { icon: '❓', title: 'Викторина', desc: 'Вопросы с вариантами ответа и мгновенной проверкой.' },
+      { icon: '🧩', title: 'Кроссворд', desc: 'Автоматическая сетка слов по вашим определениям.' },
+      { icon: '🔍', title: 'Поиск слов', desc: 'Найдите спрятанные слова в буквенном поле.' },
+      { icon: '🔗', title: 'Найди пару', desc: 'Соединяйте термины с определениями или переводами.' },
+      { icon: '🃏', title: 'Переверни карточки', desc: 'Тренировка памяти на парах карточек.' },
+      { icon: '✍️', title: 'Заполни пропуски', desc: 'Вставьте подходящие слова в предложения.' },
+      { icon: '🗂️', title: 'Сортировка по группам', desc: 'Разложите карточки по категориям.' },
+      { icon: '🔤', title: 'Анаграмма', desc: 'Соберите слово из перепутанных букв.' },
+      { icon: '✅', title: 'Правда или ложь', desc: 'Быстрая проверка утверждений по теме.' },
+      { icon: '📊', title: 'Порядок действий', desc: 'Расставьте события или шаги в верной последовательности.' },
+      { icon: '💬', title: 'Короткий ответ', desc: 'Ввод точного ответа с клавиатуры.' },
+      { icon: '🎯', title: 'Комбо-задание', desc: 'Соберите несколько форматов в одну контрольную.' },
+    ]
+
+    const viewport = document.getElementById('viewport')
+    const gamesList = document.getElementById('gamesList')
+
+    function renderGames() {
+      const mode = viewport.dataset.games
+      const count = mode === 'C' ? 12 : mode === 'B' ? 6 : 3
+      gamesList.innerHTML = GAMES.slice(0, count).map((g) => `
+        <article class="game-card card-surface">
+          <div class="game-card__thumb">${g.icon}</div>
+          <div>
+            <h3 class="game-card__title">${g.title}</h3>
+            <p class="game-card__desc">${g.desc}</p>
+          </div>
+        </article>
+      `).join('')
+    }
+
+    document.querySelectorAll('.toolbar__btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.set
+        const val = btn.dataset.val
+        viewport.dataset[key] = val
+        document.querySelectorAll(`.toolbar__btn[data-set="${key}"]`).forEach((b) => {
+          b.classList.toggle('is-active', b === btn)
+        })
+        if (key === 'games') renderGames()
+      })
+    })
+
+    renderGames()
+  </script>
+</body>
+</html>

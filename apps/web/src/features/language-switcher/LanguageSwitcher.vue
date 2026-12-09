@@ -1,10 +1,10 @@
 <template>
-  <details ref="root" class="language-switcher">
+  <details ref="root" class="language-switcher" :class="{ 'language-switcher--compact': compact }" @toggle="onToggle">
     <summary class="language-switcher__trigger" :aria-label="t('language.switcherLabel')">
-      <span class="language-switcher__label">{{ t('language.label') }}</span>
+      <span v-if="!compact" class="language-switcher__label">{{ t('language.label') }}</span>
       <span class="language-switcher__current" :lang="locale">
         <span aria-hidden="true">{{ currentLanguage.flag }}</span>
-        {{ currentLanguage.name }}
+        {{ compact ? currentLanguage.code.toUpperCase() : currentLanguage.name }}
       </span>
     </summary>
     <ul class="language-switcher__menu" :aria-label="t('language.switcherLabel')">
@@ -34,10 +34,14 @@
 </template>
 
 <script setup lang="ts">
-import { computed, useTemplateRef } from 'vue'
+import { computed, onBeforeUnmount, useTemplateRef } from 'vue'
 import { NuxtLink } from '#components'
 import { useI18n, useSwitchLocalePath } from '#imports'
 import type { Locale } from '@nataskium/shared/locales'
+
+withDefaults(defineProps<{
+  compact?: boolean
+}>(), { compact: false })
 
 const { locale, locales, t } = useI18n()
 const switchLocalePath = useSwitchLocalePath()
@@ -72,6 +76,34 @@ const currentLanguage = computed(
 function closeMenu() {
   root.value?.removeAttribute('open')
 }
+
+function onOutsideClick(event: MouseEvent) {
+  if (!root.value?.contains(event.target as Node)) closeMenu()
+}
+
+function onKeydown(event: KeyboardEvent) {
+  if (event.key !== 'Escape') return
+  closeMenu()
+  root.value?.querySelector<HTMLElement>('summary')?.focus()
+}
+
+function listenDismiss(isOpen: boolean) {
+  if (isOpen) {
+    document.addEventListener('pointerdown', onOutsideClick)
+    document.addEventListener('keydown', onKeydown)
+  } else {
+    document.removeEventListener('pointerdown', onOutsideClick)
+    document.removeEventListener('keydown', onKeydown)
+  }
+}
+
+function onToggle() {
+  listenDismiss(Boolean(root.value?.open))
+}
+
+onBeforeUnmount(() => {
+  listenDismiss(false)
+})
 </script>
 
 <style scoped lang="scss">
@@ -182,6 +214,20 @@ function closeMenu() {
 .language-switcher__check {
   margin-left: auto;
   color: var(--color-blue);
+}
+
+.language-switcher--compact {
+  .language-switcher__trigger {
+    gap: 5px;
+    padding: 6px 8px;
+  }
+
+  .language-switcher__menu {
+    top: calc(100% + 6px);
+    right: 0;
+    bottom: auto;
+    left: auto;
+  }
 }
 
 </style>

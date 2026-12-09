@@ -17,6 +17,7 @@
   --focus-color: var(--color-text);
 
   --rgb-blue: 69 115 244;
+  --rgb-blue-light: 147 176 249;
   --rgb-green: 91 163 57;
   --rgb-orange: 233 141 52;
   --rgb-white: 255 255 255;
@@ -38,12 +39,19 @@
   --nat-unit: min(0.6px, calc((100vw - 32px) / 710));
 
   --gutter: 20px;
+  --container-max: 1120px;
 
   --header-height: 56px;
   --tabs-height: 56px;
 
   @include tablet {
+    --gutter: 32px;
     --header-height: 68px;
+  }
+
+  @include desktop {
+    --gutter: 40px;
+    --tabs-height: 0px;
   }
 
   --z-pre-footer: 1;
@@ -56,9 +64,11 @@
   --z-player-bar: calc(var(--z-fill-blanks-tray) + 1);
   --z-player-rail: calc(var(--z-player-bar) + 1);
   --z-player-controls: calc(var(--z-player-rail) + 1);
-  --z-header: calc(var(--z-player-controls) + 1);
+  --z-nat-assistant-launcher: calc(var(--z-player-controls) + 1);
+  --z-header: calc(var(--z-nat-assistant-launcher) + 1);
   --z-language-menu: calc(var(--z-header) + 1);
   --z-drag-chip: calc(var(--z-language-menu) + 1);
+  --z-nat-assistant-overlay: calc(var(--z-drag-chip) + 1);
 
   --font-display: 'Unbounded', 'Arial Black', system-ui, sans-serif;
   --font-body: 'Onest', system-ui, -apple-system, 'Segoe UI', sans-serif;

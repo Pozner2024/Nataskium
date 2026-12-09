@@ -47,6 +47,7 @@ const { t } = useI18n()
   align-items: center;
   gap: 12px;
   width: 100%;
+  height: 100%;
   padding: 12px;
   border-radius: 22px;
   @include card-surface;

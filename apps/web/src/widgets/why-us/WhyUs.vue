@@ -1,20 +1,22 @@
 <template>
   <section class="why-us" aria-labelledby="why-us-title" data-pcb>
     <PcbGlow />
-    <h2 id="why-us-title" class="why-us__title">{{ t('home.whyUs.title') }}</h2>
+    <div class="why-us__inner">
+      <h2 id="why-us-title" class="why-us__title">{{ t('home.whyUs.title') }}</h2>
 
-    <div class="why-us__nat">
-      <NatMusic compact />
+      <div class="why-us__nat">
+        <NatMusic compact />
+      </div>
+
+      <ul class="why-us__list">
+        <li v-for="reason in reasons" :key="reason.key" class="why-us__item">
+          <p class="why-us__text">
+            <strong class="why-us__lead">{{ reason.title }}</strong>
+            {{ reason.text }}
+          </p>
+        </li>
+      </ul>
     </div>
-
-    <ul class="why-us__list">
-      <li v-for="reason in reasons" :key="reason.key" class="why-us__item">
-        <p class="why-us__text">
-          <strong class="why-us__lead">{{ reason.title }}</strong>
-          {{ reason.text }}
-        </p>
-      </li>
-    </ul>
   </section>
 </template>
 
@@ -36,6 +38,7 @@ const reasons = computed(() =>
 </script>
 
 <style scoped lang="scss">
+@use '@/assets/styles/breakpoints.module' as *;
 @use '@/assets/styles/mixins' as *;
 
 .why-us {
@@ -49,8 +52,34 @@ const reasons = computed(() =>
   background: var(--color-white);
 }
 
+.why-us__inner {
+  @include container;
+
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+
+  @include tablet {
+    display: grid;
+    grid-template-columns: minmax(240px, 0.78fr) minmax(0, 1.22fr);
+    column-gap: 36px;
+    row-gap: 28px;
+    align-items: center;
+  }
+
+  @include desktop {
+    grid-template-columns: minmax(340px, 0.85fr) minmax(0, 1.15fr);
+    column-gap: 56px;
+    row-gap: 36px;
+  }
+}
+
 .why-us__title {
   @include section-title;
+
+  @include tablet {
+    grid-column: 1 / -1;
+  }
 }
 
 .why-us__nat {
@@ -58,6 +87,14 @@ const reasons = computed(() =>
 
   display: flex;
   justify-content: center;
+
+  @include tablet {
+    --nat-unit: 0.46px;
+  }
+
+  @include desktop {
+    --nat-unit: 0.56px;
+  }
 }
 
 .why-us__list {
@@ -67,6 +104,14 @@ const reasons = computed(() =>
   margin: 0;
   padding: 0;
   list-style: none;
+
+  @include tablet {
+    gap: 20px;
+  }
+
+  @include desktop {
+    gap: 22px;
+  }
 }
 
 .why-us__item {
@@ -77,6 +122,11 @@ const reasons = computed(() =>
 
 .why-us__text {
   @include body-text;
+
+  @include desktop {
+    font-size: 17px;
+    line-height: 1.55;
+  }
 }
 
 .why-us__lead {

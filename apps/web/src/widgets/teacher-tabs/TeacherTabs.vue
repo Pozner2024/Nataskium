@@ -34,10 +34,16 @@ const localePath = useLocalePath()
 </script>
 
 <style scoped lang="scss">
+@use '@/assets/styles/breakpoints.module' as *;
+
 .teacher-tabs {
   border-bottom: 1px solid rgb(var(--rgb-blue) / 0.13);
   background: var(--color-white);
   box-shadow: 0 8px 20px rgb(var(--rgb-night) / 0.08);
+
+  @include desktop {
+    display: none;
+  }
 }
 
 .teacher-tabs__list {

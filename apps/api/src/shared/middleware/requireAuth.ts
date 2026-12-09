@@ -6,6 +6,7 @@ declare module 'hono' {
   // eslint-disable-next-line no-unused-vars
   interface ContextVariableMap {
     teacherId: string
+    optionalTeacherId?: string
   }
 }
 
@@ -24,6 +25,24 @@ export function makeRequireAuth(verifyAccessToken: VerifyAccessToken): Middlewar
     if (claims === null) throw new UnauthorizedError()
 
     c.set('teacherId', claims.teacherId)
+    await next()
+  }
+}
+
+export function makeOptionalAuth(verifyAccessToken: VerifyAccessToken): MiddlewareHandler {
+  return async (c, next) => {
+    const authorization = c.req.header(AUTHORIZATION_HEADER)
+    if (authorization === undefined) {
+      await next()
+      return
+    }
+
+    if (!authorization.startsWith(BEARER_PREFIX)) throw new UnauthorizedError()
+
+    const claims = await verifyAccessToken(authorization.slice(BEARER_PREFIX.length))
+    if (claims === null) throw new UnauthorizedError()
+
+    c.set('optionalTeacherId', claims.teacherId)
     await next()
   }
 }

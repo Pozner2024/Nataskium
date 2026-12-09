@@ -7,9 +7,6 @@
           <NuxtLink v-if="item.to" class="footer-nav__link" :to="item.to">{{ item.label }}</NuxtLink>
           <a v-else class="footer-nav__link" :href="item.href">{{ item.label }}</a>
         </li>
-        <li v-if="group.id === 'navigation'" class="footer-nav__item footer-nav__item--language">
-          <LanguageSwitcher />
-        </li>
       </ul>
     </nav>
   </div>
@@ -18,7 +15,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from '#imports'
-import { LanguageSwitcher } from '@/features/language-switcher'
 import { SITE_LINKS, useSiteLink, useUnroutedPath } from '@/shared'
 import type { ResolvedSiteLink } from '@/shared'
 
@@ -39,29 +35,54 @@ const GROUPS = computed<FooterGroup[]>(() => [
   {
     id: 'navigation',
     title: t('footer.navigation'),
-    items: [SITE_LINKS.home, SITE_LINKS.login, SITE_LINKS.register, SITE_LINKS.library, SITE_LINKS.pricing].map(resolveLink),
+    items: [SITE_LINKS.home, SITE_LINKS.library, SITE_LINKS.pricing, SITE_LINKS.login, SITE_LINKS.register].map(resolveLink),
+  },
+  {
+    id: 'support',
+    title: t('footer.support'),
+    items: [
+      resolveLink(SITE_LINKS.faq),
+      resolveLink(SITE_LINKS.help),
+      { label: t('footer.contact', { email: CONTACT_EMAIL }), href: `mailto:${CONTACT_EMAIL}` },
+    ],
   },
   {
     id: 'about',
     title: t('footer.about'),
     items: [
-      resolveLink(SITE_LINKS.faq),
       // Заглушки: заменить на настоящие адреса
       { label: t('footer.author'), href: unroutedPath('/author') },
       { label: t('footer.privacy'), href: unroutedPath('/privacy') },
       { label: t('footer.refund'), href: unroutedPath('/refund') },
-      { label: t('footer.contact', { email: CONTACT_EMAIL }), href: `mailto:${CONTACT_EMAIL}` },
-      resolveLink(SITE_LINKS.help),
     ],
   },
 ])
 </script>
 
 <style scoped lang="scss">
+@use '@/assets/styles/breakpoints.module' as *;
+
 .footer-nav {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 24px;
+
+  @include tablet {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 32px;
+  }
+
+  @include desktop {
+    gap: 48px;
+  }
+}
+
+.footer-nav__group:last-child {
+  grid-column: 1 / -1;
+
+  @include tablet {
+    grid-column: auto;
+  }
 }
 
 .footer-nav__title {
@@ -70,6 +91,11 @@ const GROUPS = computed<FooterGroup[]>(() => [
   font-family: var(--font-display);
   font-size: 14px;
   font-weight: 700;
+
+  @include tablet {
+    margin-bottom: 12px;
+    font-size: 15px;
+  }
 }
 
 .footer-nav__list {
@@ -90,31 +116,17 @@ const GROUPS = computed<FooterGroup[]>(() => [
   border-radius: 4px;
   text-decoration: none;
 
+  @include tablet {
+    min-height: 36px;
+    font-size: 15px;
+  }
+
   &:hover {
     color: var(--color-white);
   }
 
   &:active {
     color: var(--color-blue-light);
-  }
-}
-
-// Переключатель остаётся частью навигационной колонки и выглядит как остальные ссылки футера.
-.footer-nav__item--language :deep(.language-switcher) {
-  width: 100%;
-  color: var(--color-night-text);
-}
-
-.footer-nav__item--language :deep(.language-switcher__trigger) {
-  min-height: 32px;
-  padding: 0;
-  border-radius: 4px;
-  font-size: 14px;
-
-  &:hover,
-  &:focus-visible {
-    background: none;
-    color: var(--color-white);
   }
 }
 </style>

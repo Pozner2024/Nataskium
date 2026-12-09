@@ -10,6 +10,12 @@ import {
   makeGenerateActivity,
 } from './features/ai'
 import {
+  ASSISTANT_LIMITS,
+  ASSISTANT_ROUTES_BASE_PATH,
+  makeAskAssistant,
+  makeAssistantRouter,
+} from './features/assistant'
+import {
   AUTH_ROUTES_BASE_PATH,
   type AuthLimits,
   type EmailSender,
@@ -218,6 +224,7 @@ import {
   createRateLimiter,
   makeErrorHandler,
   makeClientIpResolver,
+  makeOptionalAuth,
   makeRequireAuth,
   nonErrorHandler,
   notFoundHandler,
@@ -768,6 +775,27 @@ export function createApp({ env, prisma, limits, passwordHasher, emailSender, go
       },
       slotLimits: AI_LIMITS.concurrent,
       busyRetryAfterSeconds: AI_LIMITS.busyRetryAfterSeconds,
+    }),
+  )
+
+  const assistantLimiter = (limit: { max: number; windowMs: number }) =>
+    createRateLimiter({ ...limit, maxTrackedKeys: ASSISTANT_LIMITS.maxTrackedKeys })
+  app.route(
+    ASSISTANT_ROUTES_BASE_PATH,
+    makeAssistantRouter({
+      askAssistant: makeAskAssistant({ provider: aiProvider }),
+      optionalAuth: makeOptionalAuth(tokens.verifyAccessToken),
+      clientIp: makeClientIpResolver(env.TRUSTED_PROXY_IPS),
+      limiters: {
+        perGuestMinute: assistantLimiter(ASSISTANT_LIMITS.perGuestMinute),
+        perGuestHour: assistantLimiter(ASSISTANT_LIMITS.perGuestHour),
+        guestGlobalDay: assistantLimiter(ASSISTANT_LIMITS.guestGlobalDay),
+        perTeacherMinute: assistantLimiter(ASSISTANT_LIMITS.perTeacherMinute),
+        perTeacherDay: assistantLimiter(ASSISTANT_LIMITS.perTeacherDay),
+        globalDay: assistantLimiter(ASSISTANT_LIMITS.globalDay),
+      },
+      slotLimits: ASSISTANT_LIMITS.concurrent,
+      busyRetryAfterSeconds: ASSISTANT_LIMITS.busyRetryAfterSeconds,
     }),
   )
 

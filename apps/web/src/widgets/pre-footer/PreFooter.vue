@@ -68,6 +68,7 @@ const SMALL_STARS: StarPoint[] = [
 </script>
 
 <style scoped lang="scss">
+@use '@/assets/styles/breakpoints.module' as *;
 @use '@/assets/styles/mixins' as *;
 
 // --rgb-night-sky — цвет верха sky.webp
@@ -82,6 +83,14 @@ const SMALL_STARS: StarPoint[] = [
   margin-bottom: calc(-1 * var(--overlap));
   padding: 32px var(--gutter) calc(var(--padding-bottom) + var(--overlap));
   text-align: center;
+
+  @include tablet {
+    padding-top: 48px;
+  }
+
+  @include desktop {
+    padding-top: 64px;
+  }
   background:
     linear-gradient(
         to bottom,
@@ -116,6 +125,12 @@ const SMALL_STARS: StarPoint[] = [
   animation-play-state: paused !important;
 }
 
+.pre-footer__content {
+  @include container;
+
+  max-width: 680px;
+}
+
 .pre-footer__title {
   @include section-title;
 
@@ -145,6 +160,14 @@ const SMALL_STARS: StarPoint[] = [
   display: flex;
   justify-content: center;
   margin-top: var(--nat-gap);
+
+  @include tablet {
+    --nat-unit: 0.44px;
+  }
+
+  @include desktop {
+    --nat-unit: 0.52px;
+  }
 }
 
 .pre-footer__stars {

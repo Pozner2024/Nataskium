@@ -1,0 +1,1191 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Парящий Нат — современные фишки (Nataskium)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --blue: #4573F4;
+      --blue-light: #93B0F9;
+      --blue-dark: #2549C5;
+      --green: #5BA339;
+      --orange: #E98D34;
+      --night: #171B3A;
+      --night-card: #1F254D;
+      --night-border: rgb(159 169 214 / 0.24);
+      --night-text: #9FA9D6;
+      --text: #1A2140;
+      --text-muted: #5C6584;
+      --border: #E2E7F4;
+      --font-head: 'Unbounded', system-ui, sans-serif;
+      --font-body: 'Onest', system-ui, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-body);
+      color: var(--text);
+      background: #F4F7FC;
+      min-height: 100vh;
+      padding: 24px 16px 64px;
+    }
+
+    .topbar {
+      max-width: 1220px;
+      margin: 0 auto 28px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 18px 22px;
+      box-shadow: 0 8px 24px rgb(26 33 64 / 0.05);
+    }
+
+    .topbar__title {
+      font-family: var(--font-head);
+      font-size: 17px;
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+
+    .topbar__sub {
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .phones-grid {
+      max-width: 1220px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(340px, 375px));
+      justify-content: center;
+      gap: 28px;
+    }
+
+    @media (max-width: 1160px) {
+      .phones-grid {
+        grid-template-columns: repeat(auto-fit, minmax(340px, 375px));
+      }
+    }
+
+    .variant-col {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .variant-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 0 4px;
+    }
+
+    .variant-meta__name {
+      font-family: var(--font-head);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .variant-meta__tag {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: var(--night);
+      color: #D7E3FF;
+    }
+
+    .variant-desc {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      line-height: 1.45;
+      padding: 0 4px 4px;
+      min-height: 40px;
+    }
+
+    /* 375px Mobile Frame */
+    .phone {
+      width: 375px;
+      height: 700px;
+      border-radius: 34px;
+      background: #fff;
+      border: 8px solid #1E243C;
+      box-shadow: 0 24px 50px rgb(26 33 64 / 0.16);
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Mock Nataskium page */
+    .mock-page {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 16px 16px, rgb(69 115 244 / 0.06) 1.5px, transparent 1.5px),
+        #FFFFFF;
+      background-size: 22px 22px;
+      padding: 18px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .mock-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .mock-logo {
+      font-family: var(--font-head);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--blue);
+    }
+
+    .mock-share-btn {
+      border: none;
+      border-radius: 10px;
+      background: var(--orange);
+      color: #fff;
+      font-family: var(--font-body);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 8px 13px;
+      cursor: pointer;
+    }
+
+    .mock-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: 0 4px 12px rgb(26 33 64 / 0.04);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      position: relative;
+    }
+
+    .mock-card__title {
+      font-family: var(--font-head);
+      font-size: 13px;
+      color: var(--text);
+    }
+
+    .mock-line {
+      height: 10px;
+      border-radius: 6px;
+      background: #E8EDF7;
+    }
+
+    .mock-line--med { width: 78%; }
+    .mock-line--short { width: 50%; }
+
+    .mock-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 8px;
+      border-radius: 10px;
+      background: #F7F9FD;
+      font-size: 12px;
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .mock-toggle {
+      width: 34px;
+      height: 19px;
+      border-radius: 999px;
+      background: var(--blue);
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .mock-toggle::after {
+      content: '';
+      position: absolute;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #fff;
+      top: 3px;
+      right: 3px;
+    }
+
+    /* Peeking favicon launcher */
+    .phone-launcher {
+      position: absolute;
+      right: 16px;
+      bottom: 0;
+      z-index: 6;
+      transition: transform 0.25s ease, opacity 0.2s ease;
+    }
+
+    .phone:not(.collapsed) .phone-launcher {
+      opacity: 0;
+      transform: translateY(20px);
+      pointer-events: none;
+    }
+
+    .fab-peek {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: #1A2140;
+      border: 1.5px solid rgb(147 176 249 / 0.35);
+      border-bottom: none;
+      border-radius: 26px 26px 0 0;
+      padding: 10px 15px 9px;
+      cursor: pointer;
+      box-shadow: 0 -6px 22px rgb(26 33 64 / 0.28);
+      transition: transform 0.2s ease;
+      transform: translateY(7px);
+    }
+
+    .fab-peek:hover { transform: translateY(0); }
+
+    .fab-peek__tag {
+      font-size: 11px;
+      font-weight: 600;
+      color: #93B0F9;
+      margin-top: 3px;
+    }
+
+    /* Base Floating Clouds Overlay (chosen Format 1 + flat Nat) */
+    .f-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgb(23 27 58 / 0.42);
+      backdrop-filter: blur(6px);
+      z-index: 10;
+      padding: 14px 14px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      gap: 10px;
+      transition: opacity 0.24s ease, transform 0.24s ease;
+    }
+
+    .phone.collapsed .f-overlay,
+    .phone.xray-mode .f-overlay,
+    .phone.island-mode .f-overlay {
+      opacity: 0;
+      transform: translateY(18px);
+      pointer-events: none;
+    }
+
+    .f-top {
+      margin-bottom: auto;
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .close-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1px solid rgb(159 169 214 / 0.3);
+      background: rgb(23 27 58 / 0.85);
+      color: #D7E3FF;
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    .f-hero {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+    }
+
+    .f-nat {
+      flex-shrink: 0;
+      background: #171B3A;
+      border: 1px solid rgb(147 176 249 / 0.28);
+      border-radius: 18px;
+      padding: 8px;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 10px 24px rgb(12 15 36 / 0.32);
+    }
+
+    .f-bubble {
+      background: #171B3A;
+      border: 1px solid rgb(147 176 249 / 0.28);
+      color: #F2F5FF;
+      border-radius: 20px 20px 20px 6px;
+      padding: 12px 14px;
+      box-shadow: 0 14px 30px rgb(12 15 36 / 0.34);
+    }
+
+    .f-bubble__title {
+      font-family: var(--font-head);
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 3px;
+    }
+
+    .f-bubble__sub {
+      font-size: 12.5px;
+      color: var(--night-text);
+      line-height: 1.4;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip {
+      border: 1px solid rgb(147 176 249 / 0.36);
+      background: rgb(23 27 58 / 0.92);
+      color: #D7E3FF;
+      font-family: var(--font-body);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 7px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .chip:hover {
+      background: #252E60;
+      border-color: #93B0F9;
+    }
+
+    .chip--accent {
+      border-color: rgb(233 141 52 / 0.6);
+      background: #2C243B;
+      color: #FFD5A6;
+    }
+
+    .chip--accent:hover {
+      background: #3D2E47;
+    }
+
+    .pill-composer {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #171B3A;
+      border: 1px solid rgb(147 176 249 / 0.32);
+      border-radius: 999px;
+      padding: 6px 6px 6px 14px;
+      box-shadow: 0 12px 30px rgb(12 15 36 / 0.42);
+    }
+
+    .pill-composer input {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: #fff;
+      font-family: var(--font-body);
+      font-size: 13px;
+      outline: none;
+    }
+
+    .pill-composer input::placeholder { color: var(--night-text); }
+
+    .pill-composer button {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: none;
+      background: var(--blue);
+      color: #fff;
+      font-size: 15px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    /* ============================================================
+       IDEA 1: TAP-TO-EXPLAIN (X-RAY MODE)
+       ============================================================ */
+    .xray-bar {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      z-index: 25;
+      background: #171B3A;
+      border: 1px solid #93B0F9;
+      border-radius: 16px;
+      padding: 10px 12px;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 12px 28px rgb(12 15 36 / 0.45);
+      transform: translateY(-90px);
+      opacity: 0;
+      transition: transform 0.25s ease, opacity 0.2s ease;
+    }
+
+    .phone.xray-mode .xray-bar {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    .xray-bar__text {
+      font-size: 12px;
+      line-height: 1.35;
+      color: #DCE5FF;
+    }
+
+    .xray-target {
+      transition: outline 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+    }
+
+    .phone.xray-mode .xray-target {
+      cursor: pointer;
+      outline: 2px dashed var(--blue);
+      outline-offset: 4px;
+      box-shadow: 0 0 0 6px rgb(69 115 244 / 0.14);
+    }
+
+    .phone.xray-mode .xray-target:hover {
+      outline-color: var(--orange);
+      box-shadow: 0 0 0 8px rgb(233 141 52 / 0.22);
+    }
+
+    .xray-popover {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      bottom: 16px;
+      z-index: 26;
+      background: #171B3A;
+      border: 1.5px solid #93B0F9;
+      border-radius: 22px;
+      padding: 14px;
+      color: #fff;
+      box-shadow: 0 18px 40px rgb(12 15 36 / 0.52);
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .xray-popover.show { display: flex; }
+
+    .xray-popover__head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .xray-popover__title {
+      font-family: var(--font-head);
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    .xray-popover__body {
+      font-size: 12.5px;
+      color: #C7D0F0;
+      line-height: 1.45;
+    }
+
+    .xray-popover__actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .mini-btn {
+      border: none;
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-family: var(--font-body);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .mini-btn--primary { background: var(--blue); color: #fff; }
+    .mini-btn--ghost { background: rgb(255 255 255 / 0.1); color: #D7E3FF; }
+
+    /* ============================================================
+       IDEA 2: DYNAMIC ISLAND TOP PILL
+       ============================================================ */
+    .island {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      z-index: 25;
+      background: #171B3A;
+      border: 1px solid rgb(147 176 249 / 0.45);
+      border-radius: 22px;
+      padding: 10px 12px;
+      color: #fff;
+      box-shadow: 0 14px 32px rgb(12 15 36 / 0.46);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transform: translateY(-100px);
+      opacity: 0;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+    }
+
+    .phone.island-mode .island {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    .island__info {
+      flex: 1;
+      min-width: 0;
+      cursor: pointer;
+    }
+
+    .island__step {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #93B0F9;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .island__text {
+      font-size: 12px;
+      color: #F2F5FF;
+      line-height: 1.3;
+      margin-top: 2px;
+    }
+
+    .island__next {
+      border: none;
+      border-radius: 999px;
+      background: var(--blue);
+      color: #fff;
+      font-family: var(--font-body);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 7px 11px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* ============================================================
+       IDEA 3: SWIPE MINI-CARDS + LIVE COMMAND ACTIONS
+       ============================================================ */
+    .story-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .story-track {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+    }
+
+    .story-track::-webkit-scrollbar { display: none; }
+
+    .story-card {
+      flex: 0 0 84%;
+      scroll-snap-align: start;
+      background: #171B3A;
+      border: 1px solid rgb(147 176 249 / 0.32);
+      border-radius: 20px;
+      padding: 13px 14px;
+      color: #fff;
+      box-shadow: 0 12px 26px rgb(12 15 36 / 0.36);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .story-card__badge {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #93B0F9;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .story-card__title {
+      font-family: var(--font-head);
+      font-size: 12.5px;
+      font-weight: 600;
+      line-height: 1.35;
+    }
+
+    .story-card__text {
+      font-size: 12px;
+      color: #C7D0F0;
+      line-height: 1.42;
+    }
+
+    .story-dots {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: #D7E3FF;
+      padding: 0 4px;
+    }
+
+    .live-actions {
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .live-actions.show { display: flex; }
+
+    .action-row {
+      width: 100%;
+      border: 1px solid rgb(147 176 249 / 0.4);
+      background: #1F254D;
+      color: #fff;
+      border-radius: 14px;
+      padding: 10px 12px;
+      font-family: var(--font-body);
+      font-size: 12.5px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgb(12 15 36 / 0.32);
+    }
+
+    .action-row:hover {
+      background: #283166;
+      border-color: #93B0F9;
+    }
+
+    .action-row__tag {
+      font-size: 11px;
+      color: #93B0F9;
+      font-weight: 500;
+    }
+
+    .toast {
+      position: absolute;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-60px);
+      z-index: 30;
+      background: #1F254D;
+      border: 1px solid rgb(124 200 88 / 0.55);
+      color: #C5F2AE;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      box-shadow: 0 10px 24px rgb(12 15 36 / 0.4);
+      opacity: 0;
+      transition: all 0.22s ease;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    /* Nat Eye Animation (from AppLogo.vue) */
+    .nat-logo-eye {
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+
+    .nat-eyes-blink .nat-logo-eye {
+      animation: nat-blink 0.17s ease-in-out;
+    }
+
+    .nat-eyes-happy {
+      fill: none;
+      stroke: #FFFFFF;
+      stroke-width: 16;
+      stroke-linecap: round;
+      opacity: 0;
+    }
+
+    .nat-is-happy .nat-eyes-open { opacity: 0; }
+    .nat-is-happy .nat-eyes-happy { opacity: 1; }
+
+    @keyframes nat-blink {
+      50% { transform: scaleY(0.08); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .nat-eyes-blink .nat-logo-eye { animation: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar__title">Парящий Нат (плоский, цвета футера) — 3 современные фишки</div>
+    <div class="topbar__sub">Все 3 макета построены на твоём выбранном первом варианте. Покликай каждую фишку прямо на экранах ниже!</div>
+  </header>
+
+  <main class="phones-grid">
+
+    <!-- ============================================================
+         IDEA 1: TAP-TO-EXPLAIN
+         ============================================================ -->
+    <div class="variant-col">
+      <div class="variant-meta">
+        <span class="variant-meta__name">1 · «Ткни в непонятное»</span>
+        <span class="variant-meta__tag">Tap-to-Explain</span>
+      </div>
+      <div class="variant-desc">Нажми «🎯 Показать, что непонятно», а затем тапни по любому подсвеченному блоку на странице.</div>
+
+      <div class="phone" id="phone1">
+        <div class="mock-page">
+          <div class="mock-nav">
+            <span class="mock-logo">Nataskium</span>
+            <button class="mock-share-btn xray-target" onclick="explainBlock('share')">Поделиться</button>
+          </div>
+
+          <div class="mock-card">
+            <div class="mock-card__title">Викторина: Космос</div>
+            <div class="mock-line mock-line--med"></div>
+            <div class="mock-row xray-target" onclick="explainBlock('scale')">
+              <span>Шкала оценок · 10-балльная</span>
+              <span class="mock-toggle"></span>
+            </div>
+          </div>
+
+          <div class="mock-card xray-target" onclick="explainBlock('questions')">
+            <div class="mock-card__title">Вопросы (5)</div>
+            <div class="mock-line"></div>
+            <div class="mock-line mock-line--short"></div>
+          </div>
+        </div>
+
+        <!-- X-Ray Top Bar -->
+        <div class="xray-bar">
+          <span class="xray-bar__text">🎯 Нажми на любой подсвеченный блок — Нат объяснит его</span>
+          <button class="mini-btn mini-btn--ghost" onclick="exitXray()">Выйти</button>
+        </div>
+
+        <!-- X-Ray Explanation Popover -->
+        <div class="xray-popover" id="xrayPopover">
+          <div class="xray-popover__head">
+            <span data-nat="32"></span>
+            <div class="xray-popover__title" id="xrayTitle">Шкала оценок</div>
+          </div>
+          <div class="xray-popover__body" id="xrayBody"></div>
+          <div class="xray-popover__actions">
+            <button class="mini-btn mini-btn--primary" onclick="exitXray()">Понятно</button>
+            <button class="mini-btn mini-btn--ghost" onclick="hideXrayPopover()">Ткнуть в другое</button>
+          </div>
+        </div>
+
+        <div class="phone-launcher">
+          <button class="fab-peek" onclick="setCollapsed('phone1', false)">
+            <span data-nat="36"></span>
+            <span class="fab-peek__tag">Спросить</span>
+          </button>
+        </div>
+
+        <div class="f-overlay">
+          <div class="f-top">
+            <button class="close-btn" onclick="setCollapsed('phone1', true)">×</button>
+          </div>
+
+          <div class="f-hero">
+            <div class="f-nat" data-nat="40"></div>
+            <div class="f-bubble">
+              <div class="f-bubble__title">Привет, я Нат!</div>
+              <div class="f-bubble__sub">Чем я могу помочь? Можешь спросить или просто ткнуть в непонятный блок.</div>
+            </div>
+          </div>
+
+          <div class="chips">
+            <button class="chip chip--accent" onclick="enterXray()">🎯 Показать, что непонятно</button>
+            <button class="chip" onclick="enterXray('scale')">Про шкалы оценок</button>
+            <button class="chip" onclick="enterXray('share')">Как поделиться?</button>
+          </div>
+
+          <form class="pill-composer" onsubmit="event.preventDefault(); enterXray('scale');">
+            <input type="text" placeholder="Спросить Ната..." />
+            <button type="submit">↑</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================================
+         IDEA 2: DYNAMIC ISLAND TOP PILL
+         ============================================================ -->
+    <div class="variant-col">
+      <div class="variant-meta">
+        <span class="variant-meta__name">2 · Островок-гид сверху</span>
+        <span class="variant-meta__tag">Dynamic Island</span>
+      </div>
+      <div class="variant-desc">Нажми «📌 Закрепить шаги сверху» — Нат свернётся в пилюлю сверху и проведёт по шагам, не закрывая страницу.</div>
+
+      <div class="phone" id="phone2">
+        <div class="mock-page" style="padding-top: 22px;">
+          <div class="mock-nav">
+            <span class="mock-logo">Nataskium</span>
+            <button class="mock-share-btn">Поделиться</button>
+          </div>
+
+          <div class="mock-card">
+            <div class="mock-card__title">Викторина: Космос</div>
+            <div class="mock-line mock-line--med"></div>
+            <div class="mock-row">
+              <span>Шкала оценок · 10-балльная</span>
+              <span class="mock-toggle"></span>
+            </div>
+          </div>
+
+          <div class="mock-card">
+            <div class="mock-card__title">Вопросы (5)</div>
+            <div class="mock-line"></div>
+            <div class="mock-line mock-line--short"></div>
+          </div>
+        </div>
+
+        <!-- Dynamic Island Pill -->
+        <div class="island" id="islandPill">
+          <span data-nat="28"></span>
+          <div class="island__info" onclick="closeIsland()">
+            <div class="island__step" id="islandStep">Шаг 1 из 3</div>
+            <div class="island__text" id="islandText">Добавь вопросы и включи шкалу оценок</div>
+          </div>
+          <button class="island__next" id="islandBtn" onclick="nextIslandStep()">Дальше →</button>
+        </div>
+
+        <div class="phone-launcher">
+          <button class="fab-peek" onclick="setCollapsed('phone2', false)">
+            <span data-nat="36"></span>
+            <span class="fab-peek__tag">Спросить</span>
+          </button>
+        </div>
+
+        <div class="f-overlay">
+          <div class="f-top">
+            <button class="close-btn" onclick="setCollapsed('phone2', true)">×</button>
+          </div>
+
+          <div class="f-hero">
+            <div class="f-nat" data-nat="40"></div>
+            <div class="f-bubble">
+              <div class="f-bubble__title">Привет, я Нат!</div>
+              <div class="f-bubble__sub">Чтобы не запоминать инструкцию, я могу закрепиться сверху и подсказывать по шагам.</div>
+            </div>
+          </div>
+
+          <div class="chips">
+            <button class="chip chip--accent" onclick="openIsland()">📌 Закрепить шаги сверху</button>
+            <button class="chip" onclick="openIsland()">Как запустить для класса?</button>
+          </div>
+
+          <form class="pill-composer" onsubmit="event.preventDefault(); openIsland();">
+            <input type="text" placeholder="Спросить Ната..." />
+            <button type="submit">↑</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================================
+         IDEA 3: SWIPE MINI-CARDS + LIVE COMMAND ACTIONS
+         ============================================================ -->
+    <div class="variant-col">
+      <div class="variant-meta">
+        <span class="variant-meta__name">3 · Свайп-карточки + команды</span>
+        <span class="variant-meta__tag">Мини-сторис</span>
+      </div>
+      <div class="variant-desc">Полистай карточки влево/вправо и попробуй ввести в поле внизу слово «шкал» или «ссыл».</div>
+
+      <div class="phone" id="phone3">
+        <div class="toast" id="toast3">Готово!</div>
+
+        <div class="mock-page">
+          <div class="mock-nav">
+            <span class="mock-logo">Nataskium</span>
+            <button class="mock-share-btn">Поделиться</button>
+          </div>
+          <div class="mock-card">
+            <div class="mock-card__title">Викторина: Космос</div>
+            <div class="mock-line mock-line--med"></div>
+            <div class="mock-row">
+              <span>Шкала оценок · 10-балльная</span>
+              <span class="mock-toggle"></span>
+            </div>
+          </div>
+          <div class="mock-card"><div class="mock-line"></div><div class="mock-line mock-line--short"></div></div>
+        </div>
+
+        <div class="phone-launcher">
+          <button class="fab-peek" onclick="setCollapsed('phone3', false)">
+            <span data-nat="36"></span>
+            <span class="fab-peek__tag">Спросить</span>
+          </button>
+        </div>
+
+        <div class="f-overlay">
+          <div class="f-top">
+            <button class="close-btn" onclick="setCollapsed('phone3', true)">×</button>
+          </div>
+
+          <div class="f-hero">
+            <div class="f-nat" data-nat="40"></div>
+            <div class="f-bubble">
+              <div class="f-bubble__title">Привет, я Нат!</div>
+              <div class="f-bubble__sub">Листай карточки или начни печатать — сразу предложу быстрые действия.</div>
+            </div>
+          </div>
+
+          <!-- Swipeable Mini-Cards -->
+          <div class="story-wrap" id="storyWrap">
+            <div class="story-track" id="storyTrack">
+              <div class="story-card">
+                <div class="story-card__badge">Карточка 1 / 3 · Оценивание</div>
+                <div class="story-card__title">Только по проценту ответов</div>
+                <div class="story-card__text">Скорость и очки не влияют на оценку — только доля правильных ответов.</div>
+              </div>
+              <div class="story-card">
+                <div class="story-card__badge">Карточка 2 / 3 · Шкалы</div>
+                <div class="story-card__title">Готовые или своя шкала</div>
+                <div class="story-card__text">Выбери 10-балльную, 5-балльную, A–F или задай свои границы процентов.</div>
+              </div>
+              <div class="story-card">
+                <div class="story-card__badge">Карточка 3 / 3 · Учащиеся</div>
+                <div class="story-card__title">Вход по ссылке без аккаунта</div>
+                <div class="story-card__text">Учащийся открывает ссылку, проходит игру и сразу видит свою оценку.</div>
+              </div>
+            </div>
+            <div class="story-dots">
+              <span>← свайпни карточки →</span>
+              <button class="chip" style="padding:4px 9px;font-size:11px;" onclick="scrollStories()">Следующая →</button>
+            </div>
+          </div>
+
+          <!-- Live Command Actions on typing -->
+          <div class="live-actions" id="liveActions"></div>
+
+          <div class="chips" id="quickChips3">
+            <button class="chip" onclick="simulateType('шкал')">Ввести «шкал»</button>
+            <button class="chip" onclick="simulateType('ссыл')">Ввести «ссыл»</button>
+          </div>
+
+          <form class="pill-composer" onsubmit="event.preventDefault();">
+            <input id="cmdInput" type="text" placeholder="Начни писать: шкал, ссыл..." oninput="onCmdInput(this.value)" />
+            <button type="submit">↑</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    function natFaviconSvg(size) {
+      return `
+        <svg class="nat-anim-svg" width="${size}" height="${size}" viewBox="460 180 284 328" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path fill="#93B0F9" d="M584.5 186.4c-18 7.5-26.3 29.4-17.7 46.9 3.8 7.6 11 14.7 17.7 17.3l4.5 1.7 0 16.8 0 16.9 8-0 8-0 0-17c0-15.4 0.2-17.1 1.8-17.6 8.5-2.7 17.8-10.7 21.3-18.7 5.4-11.9 2.5-28.5-6.6-38.5-8.5-9.5-24.7-12.9-37-7.8z"/>
+          <path fill="#FFFFFF" fill-rule="evenodd" d="M573.6 287.6c-61.3 11.1-109.1 69.8-102.8 126.1 6.4 56.1 50.3 95 110.7 98.1 35.7 1.9 65.1-5.1 84.8-20.2 5.8-4.4 5.7-4.4 5.7-0.1 0 10.1 3.2 11.5 26.9 11.5 18.5-0 18.9-0 21.4-2.4 1.4-1.3 2.9-3.5 3.2-4.8 0.3-1.3 0.4-26.2 0.2-55.3-0.4-59-0.3-57.8-7.7-76.2-15.2-37.9-55.1-69.4-97.4-76.8-11-1.9-34.2-1.9-45 0.1zm47.6 50.8c24.2 6.2 40.8 20.7 48.3 42.3 11.7 33.6-0.9 66.7-31.1 81.4-22.6 11.1-61.7 11-84.3-0.2-38.4-19-46.8-73.6-16.2-104.7 19-19.2 52.2-26.7 83.3-18.8z"/>
+          <g class="nat-eyes-open">
+            <rect class="nat-logo-eye" fill="#FFFFFF" x="550" y="376" width="30" height="64" rx="15"/>
+            <rect class="nat-logo-eye" fill="#FFFFFF" x="614" y="376" width="30" height="64" rx="15"/>
+          </g>
+          <g class="nat-eyes-happy">
+            <path d="M549 418 Q565 386 581 418"/>
+            <path d="M613 418 Q629 386 645 418"/>
+          </g>
+        </svg>`;
+    }
+
+    function attachEyeAnimation(svg) {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const openGroup = svg.querySelector('.nat-eyes-open');
+      if (!openGroup) return;
+
+      function blink() {
+        openGroup.classList.remove('nat-eyes-blink');
+        void openGroup.getBoundingClientRect();
+        openGroup.classList.add('nat-eyes-blink');
+      }
+
+      function nextBlink() {
+        setTimeout(() => {
+          blink();
+          if (Math.random() < 0.25) setTimeout(blink, 260);
+          nextBlink();
+        }, 1800 + Math.random() * 3200);
+      }
+
+      function nextHappy() {
+        setTimeout(() => {
+          svg.classList.add('nat-is-happy');
+          setTimeout(() => svg.classList.remove('nat-is-happy'), 1500);
+          nextHappy();
+        }, 6500 + Math.random() * 5500);
+      }
+
+      nextBlink();
+      nextHappy();
+    }
+
+    document.querySelectorAll('[data-nat]').forEach(el => {
+      el.innerHTML = natFaviconSvg(el.getAttribute('data-nat'));
+      attachEyeAnimation(el.querySelector('svg'));
+    });
+
+    function setCollapsed(phoneId, collapsed) {
+      const p = document.getElementById(phoneId);
+      p.classList.remove('xray-mode', 'island-mode');
+      p.classList.toggle('collapsed', collapsed);
+    }
+
+    /* IDEA 1: Tap-to-Explain */
+    const XRAY_DATA = {
+      share: {
+        title: 'Кнопка «Поделиться»',
+        body: 'Копирует короткую ссылку на страницу задания. Учащиеся открывают её без регистрации и сразу начинают игру.'
+      },
+      scale: {
+        title: 'Шкала оценок',
+        body: 'Если включена — сервис выставит оценку строго по проценту правильных ответов. Можно выбрать готовую или создать свою.'
+      },
+      questions: {
+        title: 'Блок вопросов',
+        body: 'Здесь добавляются и редактируются вопросы задания. Их порядок можно менять, а правильные ответы проверяются на сервере.'
+      }
+    };
+
+    function enterXray(autoKey) {
+      const p = document.getElementById('phone1');
+      p.classList.remove('collapsed');
+      p.classList.add('xray-mode');
+      if (autoKey) explainBlock(autoKey);
+    }
+
+    function explainBlock(key) {
+      const p = document.getElementById('phone1');
+      if (!p.classList.contains('xray-mode')) return;
+      const item = XRAY_DATA[key];
+      document.getElementById('xrayTitle').textContent = item.title;
+      document.getElementById('xrayBody').textContent = item.body;
+      document.getElementById('xrayPopover').classList.add('show');
+    }
+
+    function hideXrayPopover() {
+      document.getElementById('xrayPopover').classList.remove('show');
+    }
+
+    function exitXray() {
+      document.getElementById('xrayPopover').classList.remove('show');
+      document.getElementById('phone1').classList.remove('xray-mode');
+    }
+
+    /* IDEA 2: Dynamic Island */
+    const ISLAND_STEPS = [
+      'Добавь вопросы и включи шкалу оценок',
+      'Нажми оранжевую кнопку «Поделиться»',
+      'Отправь ссылку классу — готово! 🎉'
+    ];
+    let islandIdx = 0;
+
+    function updateIsland() {
+      document.getElementById('islandStep').textContent = `Шаг ${islandIdx + 1} из ${ISLAND_STEPS.length}`;
+      document.getElementById('islandText').textContent = ISLAND_STEPS[islandIdx];
+      document.getElementById('islandBtn').textContent =
+        islandIdx < ISLAND_STEPS.length - 1 ? 'Дальше →' : 'Готово ✓';
+    }
+
+    function openIsland() {
+      islandIdx = 0;
+      updateIsland();
+      const p = document.getElementById('phone2');
+      p.classList.remove('collapsed');
+      p.classList.add('island-mode');
+    }
+
+    function nextIslandStep() {
+      if (islandIdx < ISLAND_STEPS.length - 1) {
+        islandIdx++;
+        updateIsland();
+      } else {
+        closeIsland();
+      }
+    }
+
+    function closeIsland() {
+      document.getElementById('phone2').classList.remove('island-mode');
+    }
+
+    /* IDEA 3: Swipe Cards + Live Command Actions */
+    let storyPos = 0;
+    function scrollStories() {
+      const track = document.getElementById('storyTrack');
+      storyPos = (storyPos + 1) % 3;
+      track.scrollTo({ left: storyPos * 280, behavior: 'smooth' });
+    }
+
+    const COMMANDS = [
+      { keys: ['шкал', 'оцен', 'балл'], label: '⚡ Открыть «Мои шкалы оценок»', tag: 'Переход', toast: 'Открываем раздел шкал оценок →' },
+      { keys: ['шкал', 'оцен'], label: '📘 Как считается оценка по процентам', tag: 'Подсказка', toast: 'Оценка зависит только от % верных ответов' },
+      { keys: ['ссыл', 'подел', 'учащ'], label: '⚡ Скопировать ссылку на задание', tag: 'Действие', toast: 'Ссылка скопирована в буфер обмена ✓' },
+      { keys: ['ссыл', 'учащ', 'регистр'], label: '📘 Нужна ли регистрация учащемуся', tag: 'Подсказка', toast: 'Регистрация учащемуся не нужна!' }
+    ];
+
+    function onCmdInput(val) {
+      const q = val.trim().toLowerCase();
+      const box = document.getElementById('liveActions');
+      const story = document.getElementById('storyWrap');
+      if (!q) {
+        box.classList.remove('show');
+        story.style.display = 'flex';
+        return;
+      }
+      const matches = COMMANDS.filter(c => c.keys.some(k => k.includes(q) || q.includes(k)));
+      story.style.display = 'none';
+      box.classList.add('show');
+      box.innerHTML = matches.length
+        ? matches.map((m, i) => `
+            <button class="action-row" onclick="showToast('${m.toast}')">
+              <span>${m.label}</span>
+              <span class="action-row__tag">${m.tag}</span>
+            </button>
+          `).join('')
+        : `<button class="action-row" onclick="showToast('Спрашиваем Ната: ${q}')"><span>💬 Спросить Ната: «${val}»</span><span class="action-row__tag">Чат</span></button>`;
+    }
+
+    function simulateType(word) {
+      const inp = document.getElementById('cmdInput');
+      inp.value = word;
+      inp.focus();
+      onCmdInput(word);
+    }
+
+    let toastTimer;
+    function showToast(text) {
+      const t = document.getElementById('toast3');
+      t.textContent = text;
+      t.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+    }
+  </script>
+</body>
+</html>

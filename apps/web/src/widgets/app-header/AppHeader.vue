@@ -32,30 +32,104 @@
     </nav>
 
     <div class="app-header__bar">
-      <NuxtLink class="app-header__logo" :to="localePath('/')" @click="closeMenu">
-        <AppLogo />
-      </NuxtLink>
+      <div class="app-header__inner">
+        <NuxtLink class="app-header__logo" :to="localePath('/')" @click="closeMenu">
+          <AppLogo />
+        </NuxtLink>
 
-      <button
-        ref="burger"
-        class="app-header__burger"
-        :class="{ 'app-header__burger--open': isMenuOpen }"
-        type="button"
-        :aria-label="isMenuOpen ? t('header.closeMenu') : t('header.openMenu')"
-        :aria-expanded="isMenuOpen"
-        aria-controls="app-header-menu"
-        @click="toggleMenu"
-      >
-        <span class="app-header__line app-header__line--blue" />
-        <span class="app-header__line app-header__line--green" />
-        <span class="app-header__line app-header__line--orange" />
-      </button>
+        <nav class="app-header__nav" :aria-label="t('header.menu')">
+          <component
+            :is="item.to ? NuxtLink : 'a'"
+            v-for="item in desktopNavLinks"
+            :key="item.label"
+            class="app-header__nav-link"
+            v-bind="desktopLinkProps(item)"
+            @click="closeDropdowns"
+          >
+            {{ item.label }}
+          </component>
+
+          <details ref="helpMenu" class="app-header__dropdown" @toggle="onDropdownToggle('help')">
+            <summary class="app-header__nav-link app-header__dropdown-trigger">
+              {{ t('header.help') }}
+            </summary>
+            <ul class="app-header__dropdown-menu">
+              <li v-for="item in helpLinks" :key="item.label">
+                <component
+                  :is="item.to ? NuxtLink : 'a'"
+                  class="app-header__dropdown-item"
+                  v-bind="desktopLinkProps(item)"
+                  @click="closeDropdowns"
+                >
+                  {{ item.label }}
+                </component>
+              </li>
+            </ul>
+          </details>
+        </nav>
+
+        <div class="app-header__bar-right">
+          <template v-if="auth.isAuthenticated">
+            <NuxtLink class="app-header__cta app-header__cta--orange" :to="createActivityLink.to" @click="closeAll">
+              {{ createActivityLink.label }}
+            </NuxtLink>
+            <LanguageSwitcher compact class="app-header__bar-language" />
+            <details ref="accountMenu" class="app-header__dropdown app-header__account" @toggle="onDropdownToggle('account')">
+              <summary class="app-header__account-trigger" :aria-label="t('header.account')">
+                <span class="app-header__avatar" aria-hidden="true">{{ accountInitials }}</span>
+              </summary>
+              <ul class="app-header__dropdown-menu app-header__dropdown-menu--end">
+                <li>
+                  <NuxtLink class="app-header__dropdown-item" :to="settingsLink.to" @click="closeDropdowns">
+                    {{ settingsLink.label }}
+                  </NuxtLink>
+                </li>
+                <li>
+                  <button class="app-header__dropdown-item app-header__dropdown-button" type="button" @click="logout">
+                    {{ t('header.logout') }}
+                  </button>
+                </li>
+              </ul>
+            </details>
+          </template>
+
+          <template v-else>
+            <LanguageSwitcher compact class="app-header__bar-language" />
+            <component
+              :is="registerLink.to ? NuxtLink : 'a'"
+              class="app-header__bar-register"
+              v-bind="desktopLinkProps(registerLink)"
+              @click="closeAll"
+            >
+              {{ registerLink.label }}
+            </component>
+            <NuxtLink class="app-header__cta app-header__cta--blue" :to="loginLink.to" @click="closeAll">
+              {{ loginLink.label }}
+            </NuxtLink>
+          </template>
+
+          <button
+            ref="burger"
+            class="app-header__burger"
+            :class="{ 'app-header__burger--open': isMenuOpen }"
+            type="button"
+            :aria-label="isMenuOpen ? t('header.closeMenu') : t('header.openMenu')"
+            :aria-expanded="isMenuOpen"
+            aria-controls="app-header-menu"
+            @click="toggleMenu"
+          >
+            <span class="app-header__line app-header__line--blue" />
+            <span class="app-header__line app-header__line--green" />
+            <span class="app-header__line app-header__line--orange" />
+          </button>
+        </div>
+      </div>
     </div>
   </header>
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { NuxtLink } from '#components'
 import { useI18n, useLocalePath, useRoute } from '#imports'
 import { logout as signOut, useAuthStore } from '@/features/auth'
@@ -68,6 +142,10 @@ const SITE_GROUPS: SiteLink[][] = [
   [SITE_LINKS.faq, SITE_LINKS.help],
 ]
 const TEACHER_GROUP: SiteLink[] = [SITE_LINKS.createActivity, SITE_LINKS.myActivities, SITE_LINKS.settings]
+const DESKTOP_GUEST_NAV: SiteLink[] = [SITE_LINKS.library, SITE_LINKS.pricing]
+const DESKTOP_TEACHER_NAV: SiteLink[] = [SITE_LINKS.myActivities, SITE_LINKS.library, SITE_LINKS.pricing]
+const HELP_LINKS: SiteLink[] = [SITE_LINKS.faq, SITE_LINKS.help]
+const DESKTOP_MEDIA = '(min-width: 1200px)'
 
 // summary — кнопка переключателя языка (<details>)
 const FOCUSABLE = 'a[href], button:not([disabled]), summary'
@@ -76,6 +154,8 @@ const isMenuOpen = ref(false)
 const menu = useTemplateRef<HTMLElement>('menu')
 const groups = useTemplateRef<HTMLElement>('groups')
 const burger = useTemplateRef<HTMLButtonElement>('burger')
+const helpMenu = useTemplateRef<HTMLDetailsElement>('helpMenu')
+const accountMenu = useTemplateRef<HTMLDetailsElement>('accountMenu')
 const route = useRoute()
 const auth = useAuthStore()
 
@@ -86,8 +166,25 @@ const resolveLink = useSiteLink()
 const menuGroups = computed(() =>
   (auth.isAuthenticated ? [TEACHER_GROUP, ...SITE_GROUPS] : SITE_GROUPS).map((group) => group.map(resolveLink)),
 )
+const desktopNavLinks = computed(() =>
+  (auth.isAuthenticated ? DESKTOP_TEACHER_NAV : DESKTOP_GUEST_NAV).map(resolveLink),
+)
+const helpLinks = computed(() => HELP_LINKS.map(resolveLink))
 const loginLink = computed(() => resolveLink(SITE_LINKS.login))
 const registerLink = computed(() => resolveLink(SITE_LINKS.register))
+const createActivityLink = computed(() => resolveLink(SITE_LINKS.createActivity))
+const settingsLink = computed(() => resolveLink(SITE_LINKS.settings))
+const accountInitials = computed(() => {
+  const name = auth.teacher?.displayName?.trim()
+  if (name) {
+    const words = name.split(/\s+/).filter(Boolean)
+    const first = words[0]?.[0] ?? ''
+    const second = words[1]?.[0] ?? ''
+    return (first + second).toUpperCase()
+  }
+  const fallback = auth.teacher?.email?.trim() || t('header.account')
+  return (fallback[0] ?? '').toUpperCase()
+})
 
 function toggleMenu() {
   isMenuOpen.value = !isMenuOpen.value
@@ -97,14 +194,59 @@ function closeMenu() {
   isMenuOpen.value = false
 }
 
+function closeDropdowns() {
+  helpMenu.value?.removeAttribute('open')
+  accountMenu.value?.removeAttribute('open')
+}
+
+function closeAll() {
+  closeMenu()
+  closeDropdowns()
+}
+
 async function logout() {
   // Сервер не подтвердил выход — меню остаётся открытым с кнопкой «Выйти»
   if (!(await signOut())) return
-  closeMenu()
+  closeAll()
 }
 
 function linkProps({ to, href }: ResolvedSiteLink) {
   return to ? { to, exactActiveClass: 'app-header__item--active' } : { href }
+}
+
+function desktopLinkProps({ to, href }: ResolvedSiteLink) {
+  return to ? { to, exactActiveClass: 'app-header__nav-link--active' } : { href }
+}
+
+function onDropdownOutsideClick(event: MouseEvent) {
+  const target = event.target as Node
+  if (helpMenu.value?.contains(target) || accountMenu.value?.contains(target)) return
+  closeDropdowns()
+}
+
+function onDropdownKeydown(event: KeyboardEvent) {
+  if (event.key !== 'Escape') return
+  const opened = helpMenu.value?.open ? helpMenu.value : accountMenu.value?.open ? accountMenu.value : null
+  if (!opened) return
+  closeDropdowns()
+  opened.querySelector<HTMLElement>('summary')?.focus()
+}
+
+function listenDropdownDismiss(isOpen: boolean) {
+  if (isOpen) {
+    document.addEventListener('pointerdown', onDropdownOutsideClick)
+    document.addEventListener('keydown', onDropdownKeydown)
+  } else {
+    document.removeEventListener('pointerdown', onDropdownOutsideClick)
+    document.removeEventListener('keydown', onDropdownKeydown)
+  }
+}
+
+function onDropdownToggle(name: 'help' | 'account') {
+  const current = name === 'help' ? helpMenu.value : accountMenu.value
+  const other = name === 'help' ? accountMenu.value : helpMenu.value
+  if (current?.open) other?.removeAttribute('open')
+  listenDropdownDismiss(Boolean(helpMenu.value?.open || accountMenu.value?.open))
 }
 
 function lockPageScroll(isLocked: boolean) {
@@ -161,11 +303,23 @@ watch(isMenuOpen, async (isOpen) => {
   burger.value?.focus({ preventScroll: true })
 })
 
-watch(() => route.fullPath, closeMenu)
+watch(() => route.fullPath, closeAll)
+
+let desktopMedia: MediaQueryList | null = null
+function onDesktopMediaChange(event: MediaQueryListEvent) {
+  if (event.matches && isMenuOpen.value) closeMenu()
+}
+
+onMounted(() => {
+  desktopMedia = window.matchMedia(DESKTOP_MEDIA)
+  desktopMedia.addEventListener('change', onDesktopMediaChange)
+})
 
 onBeforeUnmount(() => {
+  desktopMedia?.removeEventListener('change', onDesktopMediaChange)
   lockPageScroll(false)
   listenKeydown(false)
+  listenDropdownDismiss(false)
 })
 </script>
 
@@ -201,11 +355,276 @@ $menu-divider: 1px solid rgb(var(--rgb-blue) / 0.13);
   position: relative;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
   min-height: var(--bar-height);
   padding: 6px var(--gutter);
   background: var(--color-white);
+
+  @include tablet {
+    border-bottom: 1px solid rgb(var(--rgb-blue) / 0.12);
+  }
+}
+
+.app-header__inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+}
+
+.app-header__nav {
+  display: none;
+
+  @include desktop {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+}
+
+.app-header__nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  color: var(--color-text);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.25;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  list-style: none;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+
+  &:hover {
+    background: rgb(var(--rgb-blue) / 0.1);
+  }
+
+  &:active {
+    background: rgb(var(--rgb-blue) / 0.18);
+  }
+}
+
+.app-header__nav-link--active {
+  background: rgb(var(--rgb-blue) / 0.1);
+  color: var(--color-blue-dark);
+  font-weight: 600;
+}
+
+.app-header__dropdown {
+  position: relative;
+}
+
+.app-header__dropdown-trigger,
+.app-header__account-trigger {
+  &::-webkit-details-marker {
+    display: none;
+  }
+
+  &::after {
+    content: '';
+    width: 7px;
+    height: 7px;
+    margin: 0 2px 3px 2px;
+    border-right: 2px solid currentcolor;
+    border-bottom: 2px solid currentcolor;
+    transform: rotate(45deg);
+    transition: transform 0.2s ease;
+  }
+}
+
+.app-header__dropdown[open] {
+  > .app-header__dropdown-trigger,
+  > .app-header__account-trigger {
+    background: rgb(var(--rgb-blue) / 0.12);
+
+    &::after {
+      margin-bottom: -2px;
+      transform: rotate(225deg);
+    }
+  }
+}
+
+.app-header__dropdown-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: var(--z-language-menu);
+  display: grid;
+  gap: 2px;
+  min-width: 210px;
+  margin: 0;
+  padding: 6px;
+  border: 1px solid rgb(var(--rgb-blue) / 0.16);
+  border-radius: 14px;
+  background: var(--color-white);
+  box-shadow: 0 12px 28px rgb(var(--rgb-night) / 0.16);
+  list-style: none;
+}
+
+.app-header__dropdown-menu--end {
+  right: 0;
+  left: auto;
+  min-width: 180px;
+}
+
+.app-header__dropdown-item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  color: var(--color-text);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.25;
+  text-decoration: none;
+  transition: background-color 0.2s ease;
+
+  &:hover {
+    background: rgb(var(--rgb-blue) / 0.1);
+  }
+
+  &:active {
+    background: rgb(var(--rgb-blue) / 0.18);
+  }
+}
+
+.app-header__dropdown-button {
+  border: 0;
+  background: none;
+  color: var(--color-blue-dark);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.app-header__bar-right {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+}
+
+.app-header__bar-language,
+.app-header__cta {
+  display: none;
+
+  @include tablet {
+    display: inline-flex;
+  }
+}
+
+.app-header__bar-register,
+.app-header__account {
+  display: none;
+
+  @include desktop {
+    display: inline-flex;
+  }
+}
+
+.app-header__bar-register {
+  align-items: center;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  color: var(--color-blue-dark);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: background-color 0.2s ease;
+
+  &:hover {
+    background: rgb(var(--rgb-blue) / 0.08);
+  }
+
+  &:active {
+    background: rgb(var(--rgb-blue) / 0.16);
+  }
+}
+
+.app-header__cta {
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 8px 18px;
+  border-radius: 999px;
+  color: var(--color-white);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-decoration: none;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+
+  &:active {
+    transform: scale(0.98);
+  }
+}
+
+.app-header__cta--blue {
+  background: var(--color-blue);
+
+  @media (hover: hover) {
+    &:hover {
+      box-shadow: 0 0 0 3px rgb(var(--rgb-blue) / 0.3);
+    }
+  }
+}
+
+.app-header__cta--orange {
+  background: var(--color-orange);
+
+  @media (hover: hover) {
+    &:hover {
+      box-shadow: 0 0 0 3px rgb(var(--rgb-orange) / 0.35);
+    }
+  }
+}
+
+.app-header__account-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 4px 10px 4px 4px;
+  border-radius: 999px;
+  color: var(--color-text);
+  cursor: pointer;
+  list-style: none;
+  transition: background-color 0.2s ease;
+
+  &:hover {
+    background: rgb(var(--rgb-blue) / 0.1);
+  }
+}
+
+.app-header__avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--color-blue);
+  color: var(--color-white);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.02em;
 }
 
 .app-header__dim {
@@ -217,6 +636,10 @@ $menu-divider: 1px solid rgb(var(--rgb-blue) / 0.13);
   transition:
     opacity $menu-duration ease,
     visibility 0s $menu-duration;
+
+  @include desktop {
+    display: none;
+  }
 }
 
 .app-header--menu-open .app-header__dim {
@@ -243,6 +666,10 @@ $menu-divider: 1px solid rgb(var(--rgb-blue) / 0.13);
   transition:
     transform $menu-duration $menu-easing,
     visibility 0s $menu-duration;
+
+  @include desktop {
+    display: none;
+  }
 }
 
 .app-header--menu-open .app-header__menu {
@@ -383,10 +810,15 @@ li:nth-child(3n + 3) > .app-header__item::before {
 
 .app-header__logo {
   display: flex;
+  flex: none;
   align-items: center;
   // Не меньше 120px: иначе глаза робо-«a» меньше 2px и моргание с улыбкой не читаются
   width: 120px;
   min-height: 44px;
+
+  @include tablet {
+    width: 136px;
+  }
 }
 
 .app-header__burger {
@@ -416,6 +848,10 @@ li:nth-child(3n + 3) > .app-header__item::before {
 
   &:active {
     background: rgb(var(--rgb-blue) / 0.2);
+  }
+
+  @include desktop {
+    display: none;
   }
 }
 

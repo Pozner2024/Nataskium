@@ -1,0 +1,1248 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Нат-помощник — современные форматы (Nataskium)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --blue: #4573F4;
+      --blue-light: #93B0F9;
+      --blue-dark: #2549C5;
+      --green: #5BA339;
+      --orange: #E98D34;
+      --night: #171B3A;
+      --night-card: #1F254D;
+      --night-border: rgb(159 169 214 / 0.22);
+      --night-text: #9FA9D6;
+      --text: #1A2140;
+      --text-muted: #5C6584;
+      --border: #E2E7F4;
+      --font-head: 'Unbounded', system-ui, sans-serif;
+      --font-body: 'Onest', system-ui, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-body);
+      color: var(--text);
+      background: #F4F7FC;
+      min-height: 100vh;
+      padding: 24px 16px 64px;
+    }
+
+    .topbar {
+      max-width: 1220px;
+      margin: 0 auto 28px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 18px 22px;
+      box-shadow: 0 8px 24px rgb(26 33 64 / 0.05);
+    }
+
+    .topbar__title {
+      font-family: var(--font-head);
+      font-size: 17px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .topbar__sub {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: #EEF2FA;
+      padding: 4px;
+      border-radius: 12px;
+      gap: 4px;
+    }
+
+    .segmented button {
+      border: none;
+      background: transparent;
+      font-family: var(--font-body);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      padding: 8px 12px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .segmented button.active {
+      background: #fff;
+      color: var(--text);
+      box-shadow: 0 2px 8px rgb(26 33 64 / 0.08);
+    }
+
+    /* Phones layout */
+    .phones-grid {
+      max-width: 1220px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(340px, 375px));
+      justify-content: center;
+      gap: 28px;
+    }
+
+    @media (max-width: 1160px) {
+      .phones-grid {
+        grid-template-columns: repeat(auto-fit, minmax(340px, 375px));
+      }
+    }
+
+    .variant-col {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .variant-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 0 4px;
+    }
+
+    .variant-meta__name {
+      font-family: var(--font-head);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .variant-meta__tag {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: var(--night);
+      color: #D7E3FF;
+    }
+
+    .variant-desc {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      line-height: 1.45;
+      padding: 0 4px 4px;
+      min-height: 38px;
+    }
+
+    /* 375px Mobile Frame */
+    .phone {
+      width: 375px;
+      height: 700px;
+      border-radius: 34px;
+      background: #fff;
+      border: 8px solid #1E243C;
+      box-shadow: 0 24px 50px rgb(26 33 64 / 0.16);
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Mock Nataskium Editor Page */
+    .mock-page {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 16px 16px, rgb(69 115 244 / 0.06) 1.5px, transparent 1.5px),
+        #FFFFFF;
+      background-size: 22px 22px;
+      padding: 18px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      transition: filter 0.25s ease;
+    }
+
+    .mock-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .mock-logo {
+      font-family: var(--font-head);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--blue);
+    }
+
+    .mock-share-btn {
+      border: none;
+      border-radius: 10px;
+      background: var(--orange);
+      color: #fff;
+      font-family: var(--font-body);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 12px;
+      position: relative;
+      z-index: 1;
+      transition: box-shadow 0.25s ease, transform 0.25s ease;
+    }
+
+    .mock-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: 0 4px 12px rgb(26 33 64 / 0.04);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .mock-card__title {
+      font-family: var(--font-head);
+      font-size: 13px;
+      color: var(--text);
+    }
+
+    .mock-line {
+      height: 10px;
+      border-radius: 6px;
+      background: #E8EDF7;
+    }
+
+    .mock-line--med { width: 78%; }
+    .mock-line--short { width: 52%; }
+
+    .mock-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 4px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .mock-toggle {
+      width: 36px;
+      height: 20px;
+      border-radius: 999px;
+      background: var(--blue);
+      position: relative;
+    }
+
+    .mock-toggle::after {
+      content: '';
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #fff;
+      top: 3px;
+      right: 3px;
+    }
+
+    /* Peeking launcher (favicon style) */
+    .phone-launcher {
+      position: absolute;
+      right: 16px;
+      bottom: 0;
+      z-index: 6;
+      transition: transform 0.25s ease, opacity 0.2s ease;
+    }
+
+    .phone:not(.collapsed) .phone-launcher {
+      opacity: 0;
+      transform: translateY(20px);
+      pointer-events: none;
+    }
+
+    .fab-peek {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: #1A2140;
+      border: 1.5px solid rgb(147 176 249 / 0.35);
+      border-bottom: none;
+      border-radius: 26px 26px 0 0;
+      padding: 10px 15px 9px;
+      cursor: pointer;
+      box-shadow: 0 -6px 22px rgb(26 33 64 / 0.28);
+      transition: transform 0.2s ease;
+      transform: translateY(7px);
+    }
+
+    .fab-peek:hover {
+      transform: translateY(0);
+    }
+
+    .fab-peek__tag {
+      font-size: 11px;
+      font-weight: 600;
+      color: #93B0F9;
+      margin-top: 3px;
+    }
+
+    /* Shared Close Button */
+    .close-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1px solid rgb(159 169 214 / 0.25);
+      background: rgb(255 255 255 / 0.08);
+      color: #D7E3FF;
+      font-size: 17px;
+      line-height: 1;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .close-btn:hover {
+      background: rgb(255 255 255 / 0.16);
+    }
+
+    /* Shared Chips & Composer (Footer Night Colors) */
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip {
+      border: 1px solid rgb(147 176 249 / 0.35);
+      background: rgb(23 27 58 / 0.88);
+      color: #D7E3FF;
+      font-family: var(--font-body);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 7px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .chip:hover {
+      background: #252E60;
+      border-color: #93B0F9;
+    }
+
+    .chip--accent {
+      border-color: rgb(233 141 52 / 0.55);
+      background: rgb(233 141 52 / 0.18);
+      color: #FFD5A6;
+    }
+
+    .chip--accent:hover {
+      background: rgb(233 141 52 / 0.3);
+    }
+
+    .pill-composer {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #171B3A;
+      border: 1px solid rgb(147 176 249 / 0.3);
+      border-radius: 999px;
+      padding: 6px 6px 6px 14px;
+      box-shadow: 0 12px 30px rgb(12 15 36 / 0.42);
+    }
+
+    .pill-composer input {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: #fff;
+      font-family: var(--font-body);
+      font-size: 13px;
+      outline: none;
+    }
+
+    .pill-composer input::placeholder {
+      color: var(--night-text);
+    }
+
+    .pill-composer button {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: none;
+      background: var(--blue);
+      color: #fff;
+      font-size: 15px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    /* ============================================================
+       FORMAT 1: FLOATING CLOUDS (No rectangular box)
+       ============================================================ */
+    .f1-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgb(23 27 58 / 0.42);
+      backdrop-filter: blur(6px);
+      z-index: 10;
+      padding: 16px 14px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      gap: 10px;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    .phone.collapsed .f1-overlay {
+      opacity: 0;
+      transform: translateY(20px);
+      pointer-events: none;
+    }
+
+    .f1-top {
+      margin-bottom: auto;
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .f1-hero {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+    }
+
+    .f1-nat-wrap {
+      flex-shrink: 0;
+      animation: natFloat 3.4s ease-in-out infinite;
+    }
+
+    .f1-bubble {
+      background: #171B3A;
+      border: 1px solid rgb(147 176 249 / 0.28);
+      color: #F2F5FF;
+      border-radius: 20px 20px 20px 6px;
+      padding: 12px 14px;
+      box-shadow: 0 14px 32px rgb(12 15 36 / 0.35);
+    }
+
+    .f1-bubble__title {
+      font-family: var(--font-head);
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 3px;
+    }
+
+    .f1-bubble__sub {
+      font-size: 12.5px;
+      color: var(--night-text);
+      line-height: 1.4;
+    }
+
+    .f1-feed {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 280px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .f1-msg {
+      max-width: 88%;
+      padding: 10px 13px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      border-radius: 18px;
+      box-shadow: 0 8px 20px rgb(12 15 36 / 0.28);
+    }
+
+    .f1-msg--bot {
+      align-self: flex-start;
+      background: #171B3A;
+      border: 1px solid var(--night-border);
+      color: #EEF2FF;
+      border-bottom-left-radius: 5px;
+    }
+
+    .f1-msg--user {
+      align-self: flex-end;
+      background: var(--blue);
+      color: #fff;
+      border-bottom-right-radius: 5px;
+    }
+
+    /* ============================================================
+       FORMAT 2: GROWING CAPSULE (Compact -> Expands on demand)
+       ============================================================ */
+    .f2-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgb(23 27 58 / 0.22);
+      z-index: 8;
+      transition: opacity 0.25s ease;
+    }
+
+    .phone.collapsed .f2-backdrop {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .f2-capsule {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 12px;
+      z-index: 10;
+      background: #171B3A;
+      border: 1px solid rgb(147 176 249 / 0.28);
+      border-radius: 26px;
+      padding: 14px;
+      color: #fff;
+      box-shadow: 0 18px 42px rgb(12 15 36 / 0.45);
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      max-height: 82%;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+    }
+
+    .phone.collapsed .f2-capsule {
+      transform: translateY(115%);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .f2-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .f2-head__left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .f2-title {
+      font-family: var(--font-head);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .f2-sub {
+      font-size: 12px;
+      color: var(--night-text);
+      margin-top: 2px;
+    }
+
+    .f2-answer-area {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 310px;
+      overflow-y: auto;
+      padding-top: 4px;
+      border-top: 1px solid rgb(159 169 214 / 0.16);
+    }
+
+    .f2-capsule.expanded .f2-answer-area {
+      display: flex;
+    }
+
+    .f2-reset {
+      align-self: flex-start;
+      border: none;
+      background: transparent;
+      color: #93B0F9;
+      font-family: var(--font-body);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 2px 0;
+    }
+
+    /* ============================================================
+       FORMAT 3: NAT SITTING ON TOP OF FLOATING CARD + SPOTLIGHT
+       ============================================================ */
+    .f3-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgb(23 27 58 / 0.45);
+      backdrop-filter: blur(2px);
+      z-index: 8;
+      transition: opacity 0.25s ease;
+    }
+
+    .phone.collapsed .f3-backdrop,
+    .phone.spotlight-mode .f3-backdrop {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .f3-card-wrap {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 12px;
+      z-index: 10;
+      padding-top: 42px; /* room for Nat breaking the top edge */
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+    }
+
+    .phone.collapsed .f3-card-wrap,
+    .phone.spotlight-mode .f3-card-wrap {
+      transform: translateY(112%);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .f3-nat-top {
+      position: absolute;
+      top: 0;
+      left: 20px;
+      z-index: 12;
+      animation: natFloat 3.6s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    .f3-card {
+      background: #171B3A;
+      border: 1px solid rgb(147 176 249 / 0.28);
+      border-radius: 26px;
+      overflow: hidden;
+      box-shadow: 0 20px 44px rgb(12 15 36 / 0.48);
+      display: flex;
+      flex-direction: column;
+      max-height: 510px;
+    }
+
+    .f3-head {
+      padding: 16px 14px 12px 104px; /* space next to Nat sitting on top-left */
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid rgb(159 169 214 / 0.18);
+    }
+
+    .f3-body {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+      max-height: 330px;
+      background:
+        radial-gradient(circle at 14px 14px, rgb(159 169 214 / 0.07) 1.2px, transparent 1.2px),
+        #171B3A;
+      background-size: 20px 20px;
+    }
+
+    .step-card {
+      background: var(--night-card);
+      border: 1px solid var(--night-border);
+      border-radius: 15px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .step-card__head {
+      font-weight: 700;
+      font-size: 12.5px;
+      color: #fff;
+    }
+
+    .step-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 12px;
+      color: #C7D0F0;
+      line-height: 1.4;
+    }
+
+    .step-num {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: rgb(147 176 249 / 0.2);
+      color: #93B0F9;
+      font-weight: 700;
+      font-size: 11px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .f3-footer {
+      padding: 10px 12px 12px;
+      border-top: 1px solid rgb(159 169 214 / 0.16);
+      background: #131733;
+    }
+
+    /* Spotlight Mode on Phone 3 */
+    .spotlight-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 15;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    .phone.spotlight-mode .spotlight-layer {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .phone.spotlight-mode #shareBtn3 {
+      z-index: 20;
+      box-shadow: 0 0 0 6px rgb(233 141 52 / 0.35), 0 0 0 9999px rgb(23 27 58 / 0.72);
+      transform: scale(1.05);
+    }
+
+    .spotlight-tip {
+      position: absolute;
+      top: 66px;
+      right: 14px;
+      left: 14px;
+      background: #171B3A;
+      border: 1.5px solid #93B0F9;
+      border-radius: 20px;
+      padding: 14px;
+      color: #fff;
+      box-shadow: 0 16px 36px rgb(8 10 26 / 0.55);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      z-index: 22;
+    }
+
+    .spotlight-tip::before {
+      content: '';
+      position: absolute;
+      top: -8px;
+      right: 36px;
+      width: 14px;
+      height: 14px;
+      background: #171B3A;
+      border-left: 1.5px solid #93B0F9;
+      border-top: 1.5px solid #93B0F9;
+      transform: rotate(45deg);
+    }
+
+    .spotlight-tip__btn {
+      margin-top: 8px;
+      border: none;
+      border-radius: 9px;
+      background: var(--blue);
+      color: #fff;
+      font-family: var(--font-body);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      cursor: pointer;
+    }
+
+    /* Nat animations */
+    @keyframes natFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+
+    .nat-logo-eye,
+    .nat-3d-eye {
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+
+    .nat-eyes-blink .nat-logo-eye,
+    .nat-eyes-blink .nat-3d-eye {
+      animation: nat-blink 0.17s ease-in-out;
+    }
+
+    .nat-eyes-happy {
+      fill: none;
+      stroke-linecap: round;
+      opacity: 0;
+    }
+
+    .nat-is-happy .nat-eyes-open { opacity: 0; }
+    .nat-is-happy .nat-eyes-happy { opacity: 1; }
+
+    @keyframes nat-blink {
+      50% { transform: scaleY(0.08); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .f1-nat-wrap, .f3-nat-top { animation: none; }
+      .nat-eyes-blink .nat-logo-eye,
+      .nat-eyes-blink .nat-3d-eye { animation: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div>
+      <div class="topbar__title">Современные форматы Нат-помощника (375 px)</div>
+      <div class="topbar__sub">Переключай объёмного и плоского Ната, кликай по вопросам и попробуй «✨ Покажи на экране» в 3-м макете</div>
+    </div>
+    <div class="controls">
+      <div class="segmented" id="natStyleToggle">
+        <button class="active" data-style="3d">Объёмный Нат (3D)</button>
+        <button data-style="flat">Плоский Нат (фавиконка)</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="phones-grid">
+
+    <!-- ============================================================
+         FORMAT 1: FLOATING CLOUDS
+         ============================================================ -->
+    <div class="variant-col">
+      <div class="variant-meta">
+        <span class="variant-meta__name">1 · Парящие облачка</span>
+        <span class="variant-meta__tag">Без коробки</span>
+      </div>
+      <div class="variant-desc">Страница мягко размывается, а реплики, чипсы и капсула ввода «парят» в воздухе.</div>
+
+      <div class="phone" id="phone1">
+        <div class="mock-page">
+          <div class="mock-nav"><span class="mock-logo">Nataskium</span><button class="mock-share-btn">Поделиться</button></div>
+          <div class="mock-card">
+            <div class="mock-card__title">Викторина: Космос</div>
+            <div class="mock-line mock-line--med"></div>
+            <div class="mock-line mock-line--short"></div>
+            <div class="mock-row"><span>Шкала оценок (10-балльная)</span><span class="mock-toggle"></span></div>
+          </div>
+          <div class="mock-card"><div class="mock-line"></div><div class="mock-line mock-line--med"></div><div class="mock-line mock-line--short"></div></div>
+        </div>
+
+        <div class="phone-launcher">
+          <button class="fab-peek" onclick="setCollapsed('phone1', false)">
+            <span data-nat-launcher="36"></span>
+            <span class="fab-peek__tag">Спросить</span>
+          </button>
+        </div>
+
+        <div class="f1-overlay">
+          <div class="f1-top">
+            <button class="close-btn" onclick="setCollapsed('phone1', true)">×</button>
+          </div>
+
+          <div class="f1-hero">
+            <div class="f1-nat-wrap" data-nat-hero="76"></div>
+            <div class="f1-bubble">
+              <div class="f1-bubble__title">Привет, я Нат!</div>
+              <div class="f1-bubble__sub">Чем я могу помочь? Выбери вопрос или напиши свой.</div>
+            </div>
+          </div>
+
+          <div class="f1-feed" id="f1-feed"></div>
+
+          <div class="chips">
+            <button class="chip" onclick="askF1('Как настроить шкалу оценок?')">Про шкалы оценок</button>
+            <button class="chip" onclick="askF1('Как поделиться заданием?')">Как поделиться?</button>
+            <button class="chip" onclick="askF1('Сохраняются ли результаты?')">Про результаты</button>
+          </div>
+
+          <form class="pill-composer" onsubmit="sendF1(event)">
+            <input id="f1-input" type="text" placeholder="Спросить Ната..." />
+            <button type="submit">↑</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================================
+         FORMAT 2: GROWING CAPSULE
+         ============================================================ -->
+    <div class="variant-col">
+      <div class="variant-meta">
+        <span class="variant-meta__name">2 · Растущая капсула</span>
+        <span class="variant-meta__tag">Компакт → ответ</span>
+      </div>
+      <div class="variant-desc">Сначала открывается компактно (видно страницу), а при клике на вопрос плавно растёт вверх.</div>
+
+      <div class="phone" id="phone2">
+        <div class="mock-page">
+          <div class="mock-nav"><span class="mock-logo">Nataskium</span><button class="mock-share-btn">Поделиться</button></div>
+          <div class="mock-card">
+            <div class="mock-card__title">Викторина: Космос</div>
+            <div class="mock-line mock-line--med"></div>
+            <div class="mock-line mock-line--short"></div>
+            <div class="mock-row"><span>Шкала оценок (10-балльная)</span><span class="mock-toggle"></span></div>
+          </div>
+          <div class="mock-card"><div class="mock-line"></div><div class="mock-line mock-line--med"></div><div class="mock-line mock-line--short"></div></div>
+        </div>
+
+        <div class="f2-backdrop" onclick="setCollapsed('phone2', true)"></div>
+
+        <div class="phone-launcher">
+          <button class="fab-peek" onclick="setCollapsed('phone2', false)">
+            <span data-nat-launcher="36"></span>
+            <span class="fab-peek__tag">Спросить</span>
+          </button>
+        </div>
+
+        <div class="f2-capsule" id="f2-capsule">
+          <div class="f2-head">
+            <div class="f2-head__left">
+              <div data-nat-hero="56"></div>
+              <div>
+                <div class="f2-title">Привет, я Нат!</div>
+                <div class="f2-sub">Чем я могу помочь?</div>
+              </div>
+            </div>
+            <button class="close-btn" onclick="setCollapsed('phone2', true)">×</button>
+          </div>
+
+          <div class="f2-answer-area" id="f2-feed">
+            <button class="f2-reset" onclick="resetF2()">← Свернуть диалог</button>
+          </div>
+
+          <div class="chips">
+            <button class="chip" onclick="askF2('Как настроить шкалу оценок?')">Как настроить шкалу?</button>
+            <button class="chip" onclick="askF2('Как поделиться заданием?')">Поделиться ссылкой</button>
+            <button class="chip" onclick="askF2('Нужна ли регистрация учащемуся?')">Нужна ли регистрация?</button>
+          </div>
+
+          <form class="pill-composer" onsubmit="sendF2(event)">
+            <input id="f2-input" type="text" placeholder="Задай вопрос Нату..." />
+            <button type="submit">↑</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================================
+         FORMAT 3: NAT SITTING ON TOP OF FLOATING CARD + SPOTLIGHT
+         ============================================================ -->
+    <div class="variant-col">
+      <div class="variant-meta">
+        <span class="variant-meta__name">3 · Нат поверх карточки</span>
+        <span class="variant-meta__tag">+ Луч на элемент</span>
+      </div>
+      <div class="variant-desc">Нат выходит за край плавающей карточки. Нажми «✨ Покажи на экране», чтобы увидеть контекстный луч.</div>
+
+      <div class="phone" id="phone3">
+        <div class="mock-page">
+          <div class="mock-nav">
+            <span class="mock-logo">Nataskium</span>
+            <button class="mock-share-btn" id="shareBtn3">Поделиться</button>
+          </div>
+          <div class="mock-card">
+            <div class="mock-card__title">Викторина: Космос</div>
+            <div class="mock-line mock-line--med"></div>
+            <div class="mock-line mock-line--short"></div>
+            <div class="mock-row"><span>Шкала оценок (10-балльная)</span><span class="mock-toggle"></span></div>
+          </div>
+          <div class="mock-card"><div class="mock-line"></div><div class="mock-line mock-line--med"></div><div class="mock-line mock-line--short"></div></div>
+        </div>
+
+        <div class="f3-backdrop" onclick="setCollapsed('phone3', true)"></div>
+
+        <div class="phone-launcher">
+          <button class="fab-peek" onclick="setCollapsed('phone3', false)">
+            <span data-nat-launcher="36"></span>
+            <span class="fab-peek__tag">Спросить</span>
+          </button>
+        </div>
+
+        <!-- Spotlight overlay -->
+        <div class="spotlight-layer" onclick="closeSpotlight()">
+          <div class="spotlight-tip" onclick="event.stopPropagation()">
+            <div data-nat-hero="60"></div>
+            <div>
+              <div style="font-weight:700;font-size:13px;margin-bottom:3px;">Вот кнопка «Поделиться»</div>
+              <div style="font-size:12px;color:#C7D0F0;line-height:1.4;">Нажми её — скопируется ссылка для класса. Учащимся регистрация не нужна.</div>
+              <button class="spotlight-tip__btn" onclick="closeSpotlight()">Понятно, вернуть Ната</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="f3-card-wrap">
+          <div class="f3-nat-top" data-nat-hero="82"></div>
+          <div class="f3-card">
+            <div class="f3-head">
+              <div>
+                <div class="f2-title">Привет, я Нат!</div>
+                <div class="f2-sub">Чем я могу помочь?</div>
+              </div>
+              <button class="close-btn" onclick="setCollapsed('phone3', true)">×</button>
+            </div>
+
+            <div class="f3-body" id="f3-feed">
+              <div class="step-card">
+                <div class="step-card__head">Как запустить задание для класса</div>
+                <div class="step-row"><span class="step-num">1</span><span>Добавь вопросы и при желании включи шкалу оценок.</span></div>
+                <div class="step-row"><span class="step-num">2</span><span>Нажми «Поделиться» — скопируется короткая ссылка.</span></div>
+                <div class="step-row"><span class="step-num">3</span><span>Учащиеся откроют ссылку без регистрации и сразу увидят результат.</span></div>
+              </div>
+
+              <div class="chips">
+                <button class="chip chip--accent" onclick="openSpotlight()">✨ Покажи на экране</button>
+                <button class="chip" onclick="askF3('Как настроить шкалу оценок?')">Про шкалы оценок</button>
+                <button class="chip" onclick="askF3('Сохраняются ли результаты?')">Про результаты</button>
+              </div>
+            </div>
+
+            <div class="f3-footer">
+              <form class="pill-composer" onsubmit="sendF3(event)">
+                <input id="f3-input" type="text" placeholder="Задай вопрос Нату..." />
+                <button type="submit">↑</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    const ANSWERS = {
+      'Как настроить шкалу оценок?':
+        'В настройках задания включи оценивание и выбери готовую шкалу (10-балльную, 5-балльную или A–F) либо создай свою с нужными процентами.',
+      'Как поделиться заданием?':
+        'Нажми оранжевую кнопку «Поделиться» в правом верхнем углу и отправь ссылку в чат класса. Регистрация учащимся не нужна.',
+      'Сохраняются ли результаты?':
+        'Нет, данные учащихся не сохраняются. Сервер проверяет ответы и сразу показывает процент и оценку на экране учащегося.',
+      'Нужна ли регистрация учащемуся?':
+        'Нет! Учащийся просто открывает ссылку и сразу проходит задание. Аккаунт нужен только учителю.'
+    };
+
+    let uid = 0;
+
+    function natFaviconSvg(size) {
+      return `
+        <svg class="nat-anim-svg" width="${size}" height="${size}" viewBox="460 180 284 328" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path fill="#93B0F9" d="M584.5 186.4c-18 7.5-26.3 29.4-17.7 46.9 3.8 7.6 11 14.7 17.7 17.3l4.5 1.7 0 16.8 0 16.9 8-0 8-0 0-17c0-15.4 0.2-17.1 1.8-17.6 8.5-2.7 17.8-10.7 21.3-18.7 5.4-11.9 2.5-28.5-6.6-38.5-8.5-9.5-24.7-12.9-37-7.8z"/>
+          <path fill="#FFFFFF" fill-rule="evenodd" d="M573.6 287.6c-61.3 11.1-109.1 69.8-102.8 126.1 6.4 56.1 50.3 95 110.7 98.1 35.7 1.9 65.1-5.1 84.8-20.2 5.8-4.4 5.7-4.4 5.7-0.1 0 10.1 3.2 11.5 26.9 11.5 18.5-0 18.9-0 21.4-2.4 1.4-1.3 2.9-3.5 3.2-4.8 0.3-1.3 0.4-26.2 0.2-55.3-0.4-59-0.3-57.8-7.7-76.2-15.2-37.9-55.1-69.4-97.4-76.8-11-1.9-34.2-1.9-45 0.1zm47.6 50.8c24.2 6.2 40.8 20.7 48.3 42.3 11.7 33.6-0.9 66.7-31.1 81.4-22.6 11.1-61.7 11-84.3-0.2-38.4-19-46.8-73.6-16.2-104.7 19-19.2 52.2-26.7 83.3-18.8z"/>
+          <g class="nat-eyes-open">
+            <rect class="nat-logo-eye" fill="#FFFFFF" x="550" y="376" width="30" height="64" rx="15"/>
+            <rect class="nat-logo-eye" fill="#FFFFFF" x="614" y="376" width="30" height="64" rx="15"/>
+          </g>
+          <g class="nat-eyes-happy" stroke="#FFFFFF" stroke-width="16">
+            <path d="M549 418 Q565 386 581 418"/>
+            <path d="M613 418 Q629 386 645 418"/>
+          </g>
+        </svg>`;
+    }
+
+    function nat3dSvg(size) {
+      const id = ++uid;
+      return `
+        <svg class="nat-anim-svg" width="${size}" height="${size}" viewBox="95 38 330 395" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="v${id}" cx="38%" cy="30%" r="80%">
+              <stop offset="0" stop-color="#2B3150"/>
+              <stop offset=".55" stop-color="#0B0E1C"/>
+              <stop offset="1" stop-color="#03040A"/>
+            </radialGradient>
+            <linearGradient id="b${id}" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#FFFFFF"/>
+              <stop offset=".6" stop-color="#E6EAF4"/>
+              <stop offset="1" stop-color="#B9C3DA"/>
+            </linearGradient>
+            <radialGradient id="ball${id}" cx="35%" cy="30%" r="70%">
+              <stop offset="0" stop-color="#C9DCFF"/>
+              <stop offset=".5" stop-color="#4573F4"/>
+              <stop offset="1" stop-color="#2549C5"/>
+            </radialGradient>
+            <filter id="g${id}" x="-60%" y="-60%" width="220%" height="220%">
+              <feGaussianBlur stdDeviation="4" result="blur"/>
+              <feMerge>
+                <feMergeNode in="blur"/>
+                <feMergeNode in="SourceGraphic"/>
+              </feMerge>
+            </filter>
+          </defs>
+          <!-- Antenna -->
+          <path d="M256 142 L256 88" stroke="#C5D0EC" stroke-width="12" stroke-linecap="round"/>
+          <circle cx="256" cy="74" r="24" fill="url(#ball${id})"/>
+          <circle cx="247" cy="65" r="7" fill="#fff" opacity="0.6"/>
+          <!-- Real volumetric body -->
+          <image href="../../../apps/web/src/shared/nat/images/body-front.webp" x="105" y="135" width="300" height="291"/>
+          <!-- Visor & glowing animated eyes -->
+          <ellipse cx="290" cy="275" rx="104" ry="90" fill="url(#b${id})"/>
+          <ellipse cx="293" cy="278" rx="90" ry="76" fill="url(#v${id})"/>
+          <ellipse cx="262" cy="230" rx="42" ry="14" fill="#fff" opacity="0.16"/>
+          <g filter="url(#g${id})">
+            <g class="nat-eyes-open">
+              <rect class="nat-3d-eye" x="260" y="256" width="14" height="46" rx="7" fill="#7CD4FF"/>
+              <rect class="nat-3d-eye" x="316" y="256" width="14" height="46" rx="7" fill="#7CD4FF"/>
+            </g>
+            <g class="nat-eyes-happy" stroke="#7CD4FF" stroke-width="11">
+              <path d="M251 287 Q267 263 283 287"/>
+              <path d="M307 287 Q323 263 339 287"/>
+            </g>
+          </g>
+        </svg>`;
+    }
+
+    function attachEyeAnimation(svg) {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const openGroup = svg.querySelector('.nat-eyes-open');
+      if (!openGroup) return;
+
+      function blink() {
+        openGroup.classList.remove('nat-eyes-blink');
+        void openGroup.getBoundingClientRect();
+        openGroup.classList.add('nat-eyes-blink');
+      }
+
+      function nextBlink() {
+        if (!svg.isConnected) return;
+        setTimeout(() => {
+          if (!svg.isConnected) return;
+          blink();
+          if (Math.random() < 0.25) setTimeout(blink, 260);
+          nextBlink();
+        }, 1800 + Math.random() * 3200);
+      }
+
+      function nextHappy() {
+        if (!svg.isConnected) return;
+        setTimeout(() => {
+          if (!svg.isConnected) return;
+          svg.classList.add('nat-is-happy');
+          setTimeout(() => svg.classList.remove('nat-is-happy'), 1500);
+          nextHappy();
+        }, 6500 + Math.random() * 5500);
+      }
+
+      nextBlink();
+      nextHappy();
+    }
+
+    function renderNats(style) {
+      document.querySelectorAll('[data-nat-launcher]').forEach(el => {
+        el.innerHTML = natFaviconSvg(el.getAttribute('data-nat-launcher'));
+        attachEyeAnimation(el.querySelector('svg'));
+      });
+      document.querySelectorAll('[data-nat-hero]').forEach(el => {
+        const size = Number(el.getAttribute('data-nat-hero'));
+        el.innerHTML = style === '3d' ? nat3dSvg(size) : natFaviconSvg(Math.round(size * 0.72));
+        attachEyeAnimation(el.querySelector('svg'));
+      });
+    }
+
+    renderNats('3d');
+
+    document.querySelectorAll('#natStyleToggle button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#natStyleToggle button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderNats(btn.dataset.style);
+      });
+    });
+
+    function getReply(q) {
+      if (ANSWERS[q]) return ANSWERS[q];
+      const low = q.toLowerCase();
+      if (low.includes('шкал') || low.includes('оцен')) return ANSWERS['Как настроить шкалу оценок?'];
+      if (low.includes('ссыл') || low.includes('подел')) return ANSWERS['Как поделиться заданием?'];
+      if (low.includes('результ')) return ANSWERS['Сохраняются ли результаты?'];
+      if (low.includes('регистр')) return ANSWERS['Нужна ли регистрация учащемуся?'];
+      return 'Отличный вопрос! В живой версии я найду точный ответ в базе знаний или покажу нужную кнопку прямо на экране.';
+    }
+
+    function addBubble(feedId, text, who) {
+      const feed = document.getElementById(feedId);
+      const div = document.createElement('div');
+      div.className = `f1-msg f1-msg--${who}`;
+      div.textContent = text;
+      feed.appendChild(div);
+      feed.scrollTop = feed.scrollHeight;
+    }
+
+    function askF1(q) {
+      addBubble('f1-feed', q, 'user');
+      setTimeout(() => addBubble('f1-feed', getReply(q), 'bot'), 220);
+    }
+
+    function sendF1(e) {
+      e.preventDefault();
+      const inp = document.getElementById('f1-input');
+      const v = inp.value.trim();
+      if (!v) return;
+      inp.value = '';
+      askF1(v);
+    }
+
+    function askF2(q) {
+      document.getElementById('f2-capsule').classList.add('expanded');
+      addBubble('f2-feed', q, 'user');
+      setTimeout(() => addBubble('f2-feed', getReply(q), 'bot'), 220);
+    }
+
+    function sendF2(e) {
+      e.preventDefault();
+      const inp = document.getElementById('f2-input');
+      const v = inp.value.trim();
+      if (!v) return;
+      inp.value = '';
+      askF2(v);
+    }
+
+    function resetF2() {
+      const cap = document.getElementById('f2-capsule');
+      cap.classList.remove('expanded');
+      const feed = document.getElementById('f2-feed');
+      feed.querySelectorAll('.f1-msg').forEach(el => el.remove());
+    }
+
+    function askF3(q) {
+      addBubble('f3-feed', q, 'user');
+      setTimeout(() => addBubble('f3-feed', getReply(q), 'bot'), 220);
+    }
+
+    function sendF3(e) {
+      e.preventDefault();
+      const inp = document.getElementById('f3-input');
+      const v = inp.value.trim();
+      if (!v) return;
+      inp.value = '';
+      askF3(v);
+    }
+
+    function setCollapsed(phoneId, collapsed) {
+      const phone = document.getElementById(phoneId);
+      phone.classList.remove('spotlight-mode');
+      phone.classList.toggle('collapsed', collapsed);
+    }
+
+    function openSpotlight() {
+      document.getElementById('phone3').classList.add('spotlight-mode');
+    }
+
+    function closeSpotlight() {
+      document.getElementById('phone3').classList.remove('spotlight-mode');
+    }
+  </script>
+</body>
+</html>
