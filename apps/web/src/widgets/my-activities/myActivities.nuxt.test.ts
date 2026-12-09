@@ -7,6 +7,7 @@ import { matchingApi } from '@/entities/matching'
 import { quizApi } from '@/entities/quiz'
 import { trueFalseApi } from '@/entities/true-false'
 import TeacherActivitiesPage from '@/pages/TeacherActivitiesPage.vue'
+import { useMyActivitiesStore } from './store'
 
 const { navigateToMock } = vi.hoisted(() => ({ navigateToMock: vi.fn() }))
 mockNuxtImport('navigateTo', () => navigateToMock)
@@ -20,6 +21,7 @@ const QUIZZES = [
 beforeEach(() => {
   vi.restoreAllMocks()
   navigateToMock.mockReset()
+  useMyActivitiesStore().clear()
   useAuthStore().setSession({ accessToken: 'access-1', teacher: TEACHER })
 })
 
@@ -241,5 +243,97 @@ describe('Мои задания: заполнение пропусков', () =>
 
     expect(removeFillBlanks).toHaveBeenCalledWith('f1', 'access-1')
     expect(removeQuiz).not.toHaveBeenCalled()
+  })
+})
+
+describe('Мои задания: SWR-кэш', () => {
+  it('отдаёт кэш без повторного loading в той же сессии и обновляет список в фоне', async () => {
+    const list = vi.spyOn(quizApi, 'list').mockResolvedValueOnce({ quizzes: QUIZZES })
+    const first = await mountPage()
+    first.unmount()
+
+    let resolveRefresh!: (value: Awaited<ReturnType<typeof quizApi.list>>) => void
+    list.mockImplementationOnce(() => new Promise((resolve) => {
+      resolveRefresh = resolve
+    }))
+
+    const second = await mountSuspended(TeacherActivitiesPage)
+
+    expect(second.find('.my-activities__loading').exists()).toBe(false)
+    expect(second.text()).toContain('Столицы')
+    expect(list).toHaveBeenCalledTimes(2)
+
+    resolveRefresh({ quizzes: [{ ...QUIZZES[0]!, title: 'Столицы Европы' }] })
+    await flushPromises()
+
+    expect(second.text()).toContain('Столицы Европы')
+    expect(second.text()).not.toContain('Дроби')
+  })
+
+  it('ошибка фонового обновления сохраняет кэш и не показывает ошибку', async () => {
+    const list = vi.spyOn(quizApi, 'list').mockResolvedValueOnce({ quizzes: QUIZZES })
+    const first = await mountPage()
+    first.unmount()
+
+    list.mockRejectedValueOnce(new Error('network'))
+    const second = await mountPage()
+
+    expect(second.find('[role="alert"]').exists()).toBe(false)
+    expect(second.text()).toContain('Столицы')
+  })
+
+  it('очищает кэш при выходе из аккаунта (logout)', async () => {
+    vi.spyOn(quizApi, 'list').mockResolvedValueOnce({ quizzes: QUIZZES })
+    const wrapper = await mountPage()
+    expect(wrapper.text()).toContain('Столицы')
+
+    useAuthStore().clearSession()
+    await flushPromises()
+
+    expect(useMyActivitiesStore().activities).toEqual([])
+    expect(wrapper.text()).not.toContain('Столицы')
+  })
+
+  it('сбрасывает кэш при смене sessionVersion', async () => {
+    const list = vi.spyOn(quizApi, 'list').mockResolvedValueOnce({ quizzes: QUIZZES })
+    const first = await mountPage()
+    first.unmount()
+
+    useAuthStore().setSession({ accessToken: 'access-2', teacher: TEACHER })
+    list.mockImplementationOnce(() => new Promise(() => {}))
+
+    const second = await mountSuspended(TeacherActivitiesPage)
+
+    expect(second.find('.my-activities__loading').exists()).toBe(true)
+    expect(second.text()).not.toContain('Столицы')
+  })
+
+  it('не отдаёт кэш другого учителя при смене teacher.id', async () => {
+    const list = vi.spyOn(quizApi, 'list').mockResolvedValueOnce({ quizzes: QUIZZES })
+    const first = await mountPage()
+    first.unmount()
+
+    // Меняем teacher.id без инкремента sessionVersion — проверяем именно проверку ownerId
+    useAuthStore().teacher = { ...TEACHER, id: 't2', email: 'qa-boris@example.test' }
+    list.mockImplementationOnce(() => new Promise(() => {}))
+
+    const second = await mountSuspended(TeacherActivitiesPage)
+
+    expect(second.find('.my-activities__loading').exists()).toBe(true)
+    expect(second.text()).not.toContain('Столицы')
+  })
+
+  it('не записывает ответ в кэш, если учитель вышел до завершения запроса', async () => {
+    let resolveList!: (value: Awaited<ReturnType<typeof quizApi.list>>) => void
+    vi.spyOn(quizApi, 'list').mockImplementationOnce(() => new Promise((resolve) => {
+      resolveList = resolve
+    }))
+
+    await mountSuspended(TeacherActivitiesPage)
+    useAuthStore().clearSession()
+    resolveList({ quizzes: QUIZZES })
+    await flushPromises()
+
+    expect(useMyActivitiesStore().activities).toEqual([])
   })
 })

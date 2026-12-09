@@ -1,8 +1,6 @@
 <template>
   <div class="combo-editor">
-    <p v-if="store.loadStatus === 'loading'" class="combo-editor__loading" role="status">
-      {{ t('teacher.comboEditor.loading') }}
-    </p>
+    <EditorSkeleton v-if="store.loadStatus === 'loading'" :label="t('teacher.comboEditor.loading')" />
 
     <div v-else-if="store.loadStatus === 'notFound'" class="combo-editor__problem">
       <p role="alert">{{ t('teacher.comboEditor.notFound') }}</p>
@@ -163,7 +161,7 @@ import { imageApi, playUrl, type UploadedImage } from '@/entities/quiz'
 import { ActivitySettings, GroupSelect, type ActivitySettingsValue } from '@/features/activity-settings'
 import { AiInlineGenerator } from '@/features/ai-activity-form'
 import { authorizedRequest } from '@/features/auth'
-import { AppConfirmDialog, TEACHER_PATHS } from '@/shared'
+import { AppConfirmDialog, EditorSkeleton, TEACHER_PATHS } from '@/shared'
 import ComboBlockCard from './components/ComboBlockCard.vue'
 import { issueText } from './comboErrors'
 import { useComboEditorStore } from './store'

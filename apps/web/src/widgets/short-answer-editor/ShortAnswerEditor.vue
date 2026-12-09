@@ -1,8 +1,6 @@
 <template>
   <div class="short-answer-editor">
-    <p v-if="store.loadStatus === 'loading'" class="short-answer-editor__loading" role="status">
-      {{ t('teacher.shortAnswerEditor.loading') }}
-    </p>
+    <EditorSkeleton v-if="store.loadStatus === 'loading'" :label="t('teacher.shortAnswerEditor.loading')" />
 
     <div v-else-if="store.loadStatus === 'notFound'" class="short-answer-editor__problem">
       <p role="alert">{{ t('teacher.shortAnswerEditor.notFound') }}</p>
@@ -305,7 +303,7 @@ import { ActivitySettings, GroupSelect, type ActivitySettingsValue } from '@/fea
 import { AiInlineGenerator } from '@/features/ai-activity-form'
 import { authorizedRequest } from '@/features/auth'
 import { ImageField } from '@/features/image-field'
-import { AppConfirmDialog, TEACHER_PATHS } from '@/shared'
+import { AppConfirmDialog, EditorSkeleton, TEACHER_PATHS } from '@/shared'
 import { issueText } from './shortAnswerErrors'
 import { useShortAnswerEditorStore } from './store'
 

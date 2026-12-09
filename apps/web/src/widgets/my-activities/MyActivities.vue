@@ -1,6 +1,27 @@
 <template>
   <div class="my-activities">
-    <p v-if="status === 'loading'" class="my-activities__loading" role="status">{{ t('teacher.activities.loading') }}</p>
+    <div v-if="status === 'loading'" class="my-activities__loading">
+      <p class="my-activities__status" role="status">{{ t('teacher.activities.loading') }}</p>
+      <div class="my-activities__toolbar" aria-hidden="true">
+        <AppSkeleton class="my-activities__skeleton-create" height="76px" radius="22px" />
+        <AppSkeleton width="104px" height="44px" radius="14px" />
+      </div>
+      <ul class="my-activities__list" :class="`my-activities__list--${view}`" aria-hidden="true">
+        <li
+          v-for="n in SKELETON_COUNT"
+          :key="n"
+          class="my-activities__skeleton-card"
+          :class="`my-activities__skeleton-card--${view}`"
+        >
+          <AppSkeleton class="my-activities__skeleton-preview" aspect-ratio="16 / 10" radius="14px" />
+          <div class="my-activities__skeleton-info">
+            <AppSkeleton width="76%" height="20px" radius="8px" />
+            <AppSkeleton width="54%" height="15px" radius="6px" />
+            <AppSkeleton width="42%" height="22px" radius="999px" />
+          </div>
+        </li>
+      </ul>
+    </div>
 
     <div v-else-if="status === 'error'" class="my-activities__error">
       <p role="alert">{{ t('teacher.activities.loadError') }}</p>
@@ -56,7 +77,7 @@ import { useI18n, useLocalePath } from '#imports'
 import { ActivityCard, ActivityThumbnail, type Activity } from '@/entities/activity'
 import { IntroThemePreview, findTheme } from '@/entities/intro-theme'
 import { playUrl } from '@/entities/quiz'
-import { AppButton, AppEmptyState, TEACHER_PATHS, useStoredView, ViewToggle } from '@/shared'
+import { AppButton, AppEmptyState, AppSkeleton, TEACHER_PATHS, useStoredView, ViewToggle } from '@/shared'
 import ActivityMenu from './components/ActivityMenu.vue'
 import ShareLinkButton from './components/ShareLinkButton.vue'
 import type { ActivitiesStatus, ShareLinkStatus } from './types'
@@ -77,6 +98,8 @@ const VIEW_STORAGE_KEY = 'nataskium.activities-view'
 
 // Сколько кнопка показывает «Ссылка скопирована» перед возвратом к обычной подписи
 const COPY_STATUS_MS = 2500
+
+const SKELETON_COUNT = 4
 
 const { t } = useI18n()
 const localePath = useLocalePath()
@@ -125,6 +148,62 @@ onBeforeUnmount(() => clearTimeout(resetTimer))
   @include tablet {
     gap: 20px;
   }
+}
+
+.my-activities__loading {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 45vh;
+
+  @include tablet {
+    gap: 20px;
+  }
+}
+
+.my-activities__skeleton-create {
+  @include tablet {
+    flex: 1;
+    max-width: 480px;
+  }
+}
+
+.my-activities__skeleton-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 22px;
+  @include card-surface;
+
+  @include desktop {
+    padding: 14px;
+  }
+}
+
+.my-activities__skeleton-card--list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  align-items: center;
+
+  @include tablet {
+    grid-template-columns: 160px minmax(0, 1fr);
+    gap: 16px;
+    padding: 14px;
+  }
+
+  @include desktop {
+    grid-template-columns: 184px minmax(0, 1fr);
+    gap: 20px;
+    padding: 16px;
+  }
+}
+
+.my-activities__skeleton-info {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 4px;
 }
 
 .my-activities__toolbar {

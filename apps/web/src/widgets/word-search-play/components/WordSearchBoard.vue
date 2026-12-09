@@ -266,15 +266,15 @@ function cellClasses(row: number, col: number): Record<string, boolean> {
 }
 
 .ws-board__cell--c0 {
-  background: #bfdbfe;
+  background: color-mix(in srgb, var(--color-blue) 28%, var(--color-white));
 }
 
 .ws-board__cell--c1 {
-  background: #bbf7d0;
+  background: color-mix(in srgb, var(--color-green) 30%, var(--color-white));
 }
 
 .ws-board__cell--c2 {
-  background: #fed7aa;
+  background: color-mix(in srgb, var(--color-orange) 32%, var(--color-white));
 }
 
 .ws-board__cell--c3 {
@@ -306,8 +306,8 @@ function cellClasses(row: number, col: number): Record<string, boolean> {
 
 .ws-board__cell--wrong {
   border-color: var(--g-bad);
-  background: rgb(239 68 68 / 0.22);
-  color: var(--color-night);
+  background: var(--g-bad-soft);
+  color: var(--g-text);
   animation: ws-shake 0.36s ease;
 }
 

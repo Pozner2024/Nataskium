@@ -170,7 +170,7 @@ const videoSrc = computed(() => {
     }
 
     &--graphite {
-      background: #3b404c;
+      background: var(--color-graphite);
       color: var(--color-white);
     }
   }

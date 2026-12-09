@@ -13,6 +13,7 @@
   --color-orange-dark: #c67127;
   --color-text: #1a2140;
   --color-text-muted: #5c6584;
+  --color-graphite: #3b404c;
   --color-white: #ffffff;
   --focus-color: var(--color-text);
 
@@ -20,6 +21,7 @@
   --rgb-blue-light: 147 176 249;
   --rgb-green: 91 163 57;
   --rgb-orange: 233 141 52;
+  --rgb-text: 26 33 64;
   --rgb-white: 255 255 255;
 
   // Только для перехода к ночному небу в PreFooter
@@ -78,6 +80,10 @@
 *::before,
 *::after {
   box-sizing: border-box;
+}
+
+html {
+  scrollbar-gutter: stable;
 }
 
 html,

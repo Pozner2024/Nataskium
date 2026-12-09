@@ -6,7 +6,7 @@
           <span class="teacher-tabs__icon" aria-hidden="true">
             <svg viewBox="0 0 24 24"><path :d="tab.icon" /></svg>
           </span>
-          <span class="teacher-tabs__label">{{ t(tab.labelKey) }}</span>
+          <span class="teacher-tabs__label" :data-label="t(tab.labelKey)">{{ t(tab.labelKey) }}</span>
         </NuxtLink>
       </li>
     </ul>
@@ -146,10 +146,23 @@ const localePath = useLocalePath()
 }
 
 .teacher-tabs__label {
+  display: inline-grid;
+  place-items: center;
   font-size: 12px;
   font-weight: 500;
   line-height: 1.2;
   white-space: nowrap;
+
+  &::after {
+    content: attr(data-label);
+    content: attr(data-label) / '';
+    height: 0;
+    overflow: hidden;
+    font-weight: 700;
+    visibility: hidden;
+    pointer-events: none;
+    user-select: none;
+  }
 
   .teacher-tabs__tab[aria-current='page'] & {
     font-weight: 700;

@@ -46,7 +46,7 @@
             v-bind="desktopLinkProps(item)"
             @click="closeDropdowns"
           >
-            {{ item.label }}
+            <span class="app-header__nav-label" :data-label="item.label">{{ item.label }}</span>
           </component>
 
           <details ref="helpMenu" class="app-header__dropdown" @toggle="onDropdownToggle('help')">
@@ -414,6 +414,22 @@ $menu-divider: 1px solid rgb(var(--rgb-blue) / 0.13);
   background: rgb(var(--rgb-blue) / 0.1);
   color: var(--color-blue-dark);
   font-weight: 600;
+}
+
+.app-header__nav-label {
+  display: inline-grid;
+  place-items: center;
+
+  &::after {
+    content: attr(data-label);
+    content: attr(data-label) / '';
+    height: 0;
+    overflow: hidden;
+    font-weight: 600;
+    visibility: hidden;
+    pointer-events: none;
+    user-select: none;
+  }
 }
 
 .app-header__dropdown {

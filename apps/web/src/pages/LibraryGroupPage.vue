@@ -48,6 +48,7 @@ onMounted(load)
   gap: 16px;
   width: 100%;
   max-width: calc(var(--container-max) + 2 * var(--gutter));
+  min-height: 50vh;
   margin-inline: auto;
   padding: 16px var(--gutter) 32px;
 

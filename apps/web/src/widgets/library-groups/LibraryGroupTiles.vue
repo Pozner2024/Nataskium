@@ -1,6 +1,6 @@
 <template>
   <nav class="library-group-tiles" :aria-label="t('library.groupsLabel')">
-    <ul class="library-group-tiles__grid">
+    <ul v-if="groups.length > 0" class="library-group-tiles__grid">
       <li
         v-for="group in groups"
         :key="group.slug"
@@ -18,6 +18,11 @@
         </div>
       </li>
     </ul>
+    <ul v-else-if="!isFailed" class="library-group-tiles__grid" aria-hidden="true">
+      <li v-for="n in SKELETON_COUNT" :key="n" class="library-group-tiles__skeleton">
+        <AppSkeleton height="100%" radius="22px" />
+      </li>
+    </ul>
   </nav>
 </template>
 
@@ -27,7 +32,7 @@ import { type Component, onMounted } from 'vue'
 import { NuxtLink } from '#components'
 import { useI18n, useLocalePath } from '#imports'
 import { useLibraryGroups } from '@/entities/library'
-import { NatBrain, NatGalaxy, NatGeometry, NatLetters } from '@/shared'
+import { AppSkeleton, NatBrain, NatGalaxy, NatGeometry, NatLetters } from '@/shared'
 import StillNat from './components/StillNat.vue'
 
 type Accent = 'blue' | 'green' | 'orange'
@@ -48,9 +53,11 @@ const ACCENT_BY_GROUP: Partial<Record<string, Accent>> = {
   skills: 'orange',
 }
 
+const SKELETON_COUNT = 8
+
 const { t } = useI18n()
 const localePath = useLocalePath()
-const { groups, load } = useLibraryGroups()
+const { groups, isFailed, load } = useLibraryGroups()
 
 function tileModifier(slug: string): string {
   if (NAT_BY_GROUP[slug]) return 'library-group-tiles__tile--nat'
@@ -72,6 +79,7 @@ $nat-viewbox-width: 710;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-auto-rows: 1fr;
   gap: 12px;
+  min-height: 740px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -79,10 +87,24 @@ $nat-viewbox-width: 710;
   @include tablet {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 16px;
+    min-height: 408px;
   }
 
   @include desktop {
     gap: 20px;
+    min-height: 492px;
+  }
+}
+
+.library-group-tiles__skeleton {
+  min-height: 176px;
+
+  @include tablet {
+    min-height: 196px;
+  }
+
+  @include desktop {
+    min-height: 236px;
   }
 }
 

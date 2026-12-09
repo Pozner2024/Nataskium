@@ -1,8 +1,6 @@
 <template>
   <div class="anagram-editor">
-    <p v-if="store.loadStatus === 'loading'" class="anagram-editor__loading" role="status">
-      {{ t('teacher.anagramEditor.loading') }}
-    </p>
+    <EditorSkeleton v-if="store.loadStatus === 'loading'" :label="t('teacher.anagramEditor.loading')" />
 
     <div v-else-if="store.loadStatus === 'notFound'" class="anagram-editor__problem">
       <p role="alert">{{ t('teacher.anagramEditor.notFound') }}</p>
@@ -208,7 +206,7 @@ import { playUrl } from '@/entities/quiz'
 import { ActivitySettings, GroupSelect, type ActivitySettingsValue } from '@/features/activity-settings'
 import { AiInlineGenerator } from '@/features/ai-activity-form'
 import { authorizedRequest } from '@/features/auth'
-import { AppConfirmDialog, TEACHER_PATHS } from '@/shared'
+import { AppConfirmDialog, EditorSkeleton, TEACHER_PATHS } from '@/shared'
 import { issueText } from './anagramErrors'
 import { useAnagramEditorStore } from './store'
 

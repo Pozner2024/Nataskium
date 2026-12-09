@@ -535,37 +535,37 @@ $controls-bottom-wide: 18px;
 // летящей плитки считается не от окна. Всё, что поверх игры, живёт внутри корня (иначе не видно в полном экране)
 .intro-player {
   // Тема по умолчанию — ночной кадр. Под другой кадр ролика меняется только набор переменных
-  --g-text: #ffffff;
-  --g-muted: rgb(255 255 255 / 0.88);
-  --g-surface: rgb(255 255 255 / 0.12);
-  --g-surface-hover: rgb(255 255 255 / 0.2);
-  --g-chip: rgb(255 255 255 / 0.16);
-  --g-line: rgb(255 255 255 / 0.5);
-  --g-divider: rgb(255 255 255 / 0.2);
-  --g-sticky: #171b3a;
-  --g-accent: #93b0f9;
-  --g-accent-soft: rgb(147 176 249 / 0.28);
-  --g-ok: #7cc858;
+  --g-text: var(--color-white);
+  --g-muted: rgb(var(--rgb-white) / 0.88);
+  --g-surface: rgb(var(--rgb-white) / 0.12);
+  --g-surface-hover: rgb(var(--rgb-white) / 0.2);
+  --g-chip: rgb(var(--rgb-white) / 0.16);
+  --g-line: rgb(var(--rgb-white) / 0.5);
+  --g-divider: rgb(var(--rgb-white) / 0.2);
+  --g-sticky: var(--color-night);
+  --g-accent: var(--color-blue-light);
+  --g-accent-soft: rgb(var(--rgb-blue-light) / 0.28);
+  --g-ok: var(--color-green-light);
   --g-ok-soft: rgb(124 200 88 / 0.22);
-  --g-on-ok: #171b3a;
+  --g-on-ok: var(--color-night);
   --g-bad: #ff9b9b;
   --g-bad-soft: rgb(255 155 155 / 0.2);
-  --g-on-bad: #171b3a;
-  --g-action: #e98d34;
-  --g-action-text: #1a2140;
-  --g-hand: #2549c5;
-  --g-timer-track: rgb(255 255 255 / 0.12);
-  --g-timer-fill: #ffffff;
-  --g-timer-fill-rgb: 255 255 255;
-  --g-timer-text: #ffffff;
-  --g-timer-tick: #171b3a;
-  --g-timer-low: #e98d34;
-  --g-timer-low-rgb: 233 141 52;
-  --g-focus: #ffffff;
-  --g-scrim-top: rgb(23 27 58 / 0.65);
-  --g-scrim-bottom: rgb(23 27 58 / 0.85);
-  --g-more: rgb(23 27 58 / 0.75);
-  --g-card-scrim: rgb(23 27 58 / 0.85);
+  --g-on-bad: var(--color-night);
+  --g-action: var(--color-orange);
+  --g-action-text: var(--color-text);
+  --g-hand: var(--color-blue-dark);
+  --g-timer-track: rgb(var(--rgb-white) / 0.12);
+  --g-timer-fill: var(--color-white);
+  --g-timer-fill-rgb: var(--rgb-white);
+  --g-timer-text: var(--color-white);
+  --g-timer-tick: var(--color-night);
+  --g-timer-low: var(--color-orange);
+  --g-timer-low-rgb: var(--rgb-orange);
+  --g-focus: var(--color-white);
+  --g-scrim-top: rgb(var(--rgb-footer-night) / 0.65);
+  --g-scrim-bottom: rgb(var(--rgb-footer-night) / 0.85);
+  --g-more: rgb(var(--rgb-footer-night) / 0.75);
+  --g-card-scrim: rgb(var(--rgb-footer-night) / 0.85);
 
   --player-rail-width: 0px;
 
@@ -609,34 +609,34 @@ $controls-bottom-wide: 18px;
 }
 
 .intro-player--light {
-  --g-text: #1a2140;
+  --g-text: var(--color-text);
   --g-muted: #3b4263;
-  --g-surface: rgb(255 255 255 / 0.62);
-  --g-surface-hover: rgb(255 255 255 / 0.82);
-  --g-chip: rgb(255 255 255 / 0.78);
-  --g-line: rgb(26 33 64 / 0.55);
-  --g-divider: rgb(26 33 64 / 0.22);
-  --g-sticky: rgb(255 255 255 / 0.96);
-  --g-accent: #2549c5;
+  --g-surface: rgb(var(--rgb-white) / 0.62);
+  --g-surface-hover: rgb(var(--rgb-white) / 0.82);
+  --g-chip: rgb(var(--rgb-white) / 0.78);
+  --g-line: rgb(var(--rgb-text) / 0.55);
+  --g-divider: rgb(var(--rgb-text) / 0.22);
+  --g-sticky: rgb(var(--rgb-white) / 0.96);
+  --g-accent: var(--color-blue-dark);
   --g-accent-soft: rgb(37 73 197 / 0.16);
   --g-ok: #2f7a14;
   --g-ok-soft: rgb(70 135 43 / 0.2);
-  --g-on-ok: #ffffff;
+  --g-on-ok: var(--color-white);
   --g-bad: #c73a3a;
   --g-bad-soft: rgb(199 58 58 / 0.16);
-  --g-on-bad: #ffffff;
-  --g-focus: #1a2140;
-  --g-timer-track: rgb(69 115 244 / 0.12);
-  --g-timer-fill: #4573f4;
-  --g-timer-fill-rgb: 69 115 244;
-  --g-timer-text: #2549c5;
-  --g-timer-tick: #2549c5;
+  --g-on-bad: var(--color-white);
+  --g-focus: var(--color-text);
+  --g-timer-track: rgb(var(--rgb-blue) / 0.12);
+  --g-timer-fill: var(--color-blue);
+  --g-timer-fill-rgb: var(--rgb-blue);
+  --g-timer-text: var(--color-blue-dark);
+  --g-timer-tick: var(--color-blue-dark);
   --g-timer-low: #a35a1a;
   --g-timer-low-rgb: 163 90 26;
-  --g-scrim-top: rgb(255 255 255 / 0.45);
-  --g-scrim-bottom: rgb(255 255 255 / 0.72);
-  --g-more: rgb(255 255 255 / 0.8);
-  --g-card-scrim: rgb(255 255 255 / 0.9);
+  --g-scrim-top: rgb(var(--rgb-white) / 0.45);
+  --g-scrim-bottom: rgb(var(--rgb-white) / 0.72);
+  --g-more: rgb(var(--rgb-white) / 0.8);
+  --g-card-scrim: rgb(var(--rgb-white) / 0.9);
 }
 
 // Колонка с таймером на широком экране лежит поверх левого поля слота
@@ -1120,7 +1120,7 @@ $controls-bottom-wide: 18px;
   left: 0;
   z-index: var(--z-player-more);
   height: 36px;
-  background: linear-gradient(rgb(255 255 255 / 0), var(--g-more));
+  background: linear-gradient(rgb(var(--rgb-white) / 0), var(--g-more));
   pointer-events: none;
 }
 

@@ -1,8 +1,6 @@
 <template>
   <div class="rank-order-editor">
-    <p v-if="store.loadStatus === 'loading'" class="rank-order-editor__loading" role="status">
-      {{ t('teacher.rankOrderEditor.loading') }}
-    </p>
+    <EditorSkeleton v-if="store.loadStatus === 'loading'" :label="t('teacher.rankOrderEditor.loading')" />
 
     <div v-else-if="store.loadStatus === 'notFound'" class="rank-order-editor__problem">
       <p role="alert">{{ t('teacher.rankOrderEditor.notFound') }}</p>
@@ -281,7 +279,7 @@ import { ActivitySettings, GroupSelect, type ActivitySettingsValue } from '@/fea
 import { AiInlineGenerator } from '@/features/ai-activity-form'
 import { authorizedRequest } from '@/features/auth'
 import { ImageField } from '@/features/image-field'
-import { AppConfirmDialog, TEACHER_PATHS } from '@/shared'
+import { AppConfirmDialog, EditorSkeleton, TEACHER_PATHS } from '@/shared'
 import { issueText } from './rankOrderErrors'
 import { useRankOrderEditorStore } from './store'
 

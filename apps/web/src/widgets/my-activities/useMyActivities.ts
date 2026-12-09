@@ -1,4 +1,4 @@
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import type { Activity, ActivityType } from '@/entities/activity'
 import { anagramApi } from '@/entities/anagram'
 import { comboApi } from '@/entities/combo'
@@ -12,7 +12,8 @@ import { rankOrderApi } from '@/entities/rank-order'
 import { shortAnswerApi } from '@/entities/short-answer'
 import { trueFalseApi } from '@/entities/true-false'
 import { wordSearchApi } from '@/entities/word-search'
-import { authorizedRequest } from '@/features/auth'
+import { authorizedRequest, useAuthStore } from '@/features/auth'
+import { useMyActivitiesStore } from './store'
 import type { ActivitiesStatus } from './types'
 
 const REMOVE_APIS: Record<ActivityType, { remove: (id: string, accessToken: string) => Promise<void> }> = {
@@ -30,22 +31,38 @@ const REMOVE_APIS: Record<ActivityType, { remove: (id: string, accessToken: stri
   combo: comboApi,
 }
 
-// Список общий для всех типов (GET /api/quizzes), удаление — через API своего типа
+// Список общий для всех типов (GET /api/quizzes), удаление — через API своего типа.
+// Кэш привязан к teacher.id и sessionVersion: при возврате на вкладку список показывается сразу и обновляется в фоне,
+// а при выходе или смене аккаунта сбрасывается.
 export function useMyActivities() {
-  const activities = ref<Activity[]>([])
-  const status = ref<ActivitiesStatus>('loading')
+  const auth = useAuthStore()
+  const store = useMyActivitiesStore()
+
+  const hasValidCache = () => store.isValidFor(auth.teacher?.id ?? null, auth.sessionVersion)
+
+  const activities = computed<Activity[]>(() => (hasValidCache() ? store.activities : []))
+  const status = ref<ActivitiesStatus>(hasValidCache() ? 'ready' : 'loading')
   const isRemoveFailed = ref(false)
   const isRemoving = ref(false)
 
   async function load(): Promise<void> {
     isRemoveFailed.value = false
-    status.value = 'loading'
+    const requestOwnerId = auth.teacher?.id ?? null
+    const hadCache = hasValidCache()
+    if (!hadCache) {
+      store.clear()
+      status.value = 'loading'
+    }
+    const loadGeneration = store.startLoad()
+
     try {
       const { quizzes } = await authorizedRequest((accessToken) => quizApi.list(accessToken))
-      activities.value = quizzes
-      status.value = 'ready'
+      if (!auth.isAuthenticated || auth.teacher?.id !== requestOwnerId) return
+      if (store.setActivities(quizzes, requestOwnerId, auth.sessionVersion, loadGeneration)) {
+        status.value = 'ready'
+      }
     } catch {
-      status.value = 'error'
+      if (!hadCache) status.value = 'error'
     }
   }
 
@@ -57,7 +74,7 @@ export function useMyActivities() {
     try {
       const api = REMOVE_APIS[activity.type]
       await authorizedRequest((accessToken) => api.remove(activity.id, accessToken))
-      activities.value = activities.value.filter((item) => item.id !== activity.id)
+      store.removeById(activity.id)
     } catch {
       isRemoveFailed.value = true
     } finally {

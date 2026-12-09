@@ -275,7 +275,7 @@ $colon-em: 0.28;
   --gap: calc(var(--length) * var(--step) / var(--duration) - var(--width));
 
   fill: none;
-  stroke: rgb(255 255 255 / 1);
+  stroke: var(--color-white);
   stroke-width: 3px;
   stroke-dasharray: calc(var(--width) * 1px) calc(var(--gap) * 1px);
   transform: rotate(calc(var(--width) * -90deg / var(--r) / 3.14159265));

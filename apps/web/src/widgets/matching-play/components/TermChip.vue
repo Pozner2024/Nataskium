@@ -132,17 +132,17 @@ defineProps<{
 
 // Копия в руке — position: fixed у родителя; transform здесь на самой плитке, а не на её предках
 .term-chip--lifted {
-  border-color: #ffffff;
+  border-color: var(--color-white);
   background: var(--g-hand);
   box-shadow: 0 22px 40px rgb(0 0 0 / 0.45);
-  color: #ffffff;
+  color: var(--color-white);
   transform: translate3d(var(--lift-x, 0), var(--lift-y, 0), 0) rotate(-3deg) scale(1.06);
   transition: none;
   cursor: grabbing;
   pointer-events: none;
 
   .term-chip__grip {
-    color: #cfdcff;
+    color: rgb(var(--rgb-white) / 0.78);
   }
 }
 

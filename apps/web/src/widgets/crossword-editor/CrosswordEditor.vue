@@ -1,8 +1,6 @@
 <template>
   <div class="crossword-editor">
-    <div v-if="store.loadStatus === 'loading'" class="crossword-editor__state" role="status">
-      {{ t('teacher.crosswordEditor.loading') }}
-    </div>
+    <EditorSkeleton v-if="store.loadStatus === 'loading'" :label="t('teacher.crosswordEditor.loading')" />
 
     <div v-else-if="store.loadStatus === 'notFound'" class="crossword-editor__state">
       <p>{{ t('teacher.crosswordEditor.notFound') }}</p>
@@ -220,7 +218,7 @@ import { playUrl } from '@/entities/quiz'
 import { ActivitySettings, GroupSelect, type ActivitySettingsValue } from '@/features/activity-settings'
 import { AiInlineGenerator } from '@/features/ai-activity-form'
 import { authorizedRequest } from '@/features/auth'
-import { AppConfirmDialog, TEACHER_PATHS } from '@/shared'
+import { AppConfirmDialog, EditorSkeleton, TEACHER_PATHS } from '@/shared'
 import CrosswordPreviewGrid from './components/CrosswordPreviewGrid.vue'
 import { issueText } from './crosswordErrors'
 import { useCrosswordEditorStore } from './store'

@@ -1,6 +1,6 @@
 <template>
   <div class="fill-blanks-editor">
-    <p v-if="store.loadStatus === 'loading'" class="fill-blanks-editor__loading" role="status">{{ t('teacher.fillBlanksEditor.loading') }}</p>
+    <EditorSkeleton v-if="store.loadStatus === 'loading'" :label="t('teacher.fillBlanksEditor.loading')" />
 
     <div v-else-if="store.loadStatus === 'notFound'" class="fill-blanks-editor__problem">
       <p role="alert">{{ t('teacher.fillBlanksEditor.notFound') }}</p>
@@ -213,7 +213,7 @@ import { playUrl } from '@/entities/quiz'
 import { ActivitySettings, GroupSelect, type ActivitySettingsValue } from '@/features/activity-settings'
 import { AiInlineGenerator } from '@/features/ai-activity-form'
 import { authorizedRequest } from '@/features/auth'
-import { AppConfirmDialog, TEACHER_PATHS } from '@/shared'
+import { AppConfirmDialog, EditorSkeleton, TEACHER_PATHS } from '@/shared'
 import { issueText } from './fillBlanksErrors'
 import { wrapSelectionAsBlank } from './fillBlanksParser'
 import { useFillBlanksEditorStore } from './store'

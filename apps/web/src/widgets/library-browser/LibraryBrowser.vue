@@ -24,7 +24,20 @@
       <ViewToggle v-if="showList" class="library-browser__view" :view="view" @update:view="setView" />
     </div>
 
-    <p v-if="status === 'loading'" class="library-browser__loading" role="status">{{ t('library.loading') }}</p>
+    <div v-if="status === 'loading'" class="library-browser__loading">
+      <p class="library-browser__sr-only" role="status">{{ t('library.loading') }}</p>
+      <ul class="library-browser__list" :class="`library-browser__list--${view}`" aria-hidden="true">
+        <li v-for="n in SKELETON_COUNT" :key="n" class="library-browser__card">
+          <AppSkeleton aspect-ratio="16 / 10" radius="14px" />
+          <div class="library-browser__skeleton-info">
+            <AppSkeleton width="78%" height="20px" radius="8px" />
+            <AppSkeleton width="52%" height="15px" radius="6px" />
+            <AppSkeleton width="40%" height="22px" radius="999px" />
+          </div>
+          <AppSkeleton class="library-browser__skeleton-action" height="44px" radius="14px" />
+        </li>
+      </ul>
+    </div>
 
     <div v-else-if="status === 'error'" class="library-browser__error">
       <p role="alert">{{ t('library.loadError') }}</p>
@@ -87,7 +100,7 @@ import { IntroThemePreview, findTheme } from '@/entities/intro-theme'
 import { type LibraryListItem, libraryApi, useLibraryGroups } from '@/entities/library'
 import { authorizedRequest, restoreSession, useAuthStore } from '@/features/auth'
 import { TakeLibraryQuizButton, type TakenActivity, takenEditPath } from '@/features/take-library-quiz'
-import { AUTH_PATHS, ViewToggle } from '@/shared'
+import { AUTH_PATHS, AppSkeleton, ViewToggle } from '@/shared'
 import LibraryLoginDialog from './components/LibraryLoginDialog.vue'
 import { useLibraryBrowser } from './useLibraryBrowser'
 import { useLibraryView } from './useLibraryView'
@@ -97,6 +110,8 @@ const props = defineProps<{
   group?: string
   type?: ActivityKind
 }>()
+
+const SKELETON_COUNT = 4
 
 const { t } = useI18n()
 
@@ -292,12 +307,36 @@ onMounted(async () => {
   font-weight: 500;
 }
 
-.library-browser__loading,
 .library-browser__empty {
   margin: 24px 0 0;
   color: var(--color-text-muted);
   font-weight: 500;
   text-align: center;
+}
+
+.library-browser__loading {
+  min-height: 45vh;
+}
+
+.library-browser__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.library-browser__skeleton-info {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 4px;
+}
+
+.library-browser__skeleton-action {
+  margin-top: auto;
 }
 
 .library-browser__error {

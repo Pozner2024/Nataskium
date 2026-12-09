@@ -175,7 +175,7 @@ onBeforeUnmount(() => {
   border: 1px solid rgb(var(--rgb-text) / 0.12);
   border-radius: 14px;
   background: var(--color-white);
-  box-shadow: 0 12px 28px rgb(20 32 49 / 0.18);
+  box-shadow: 0 12px 28px rgb(var(--rgb-night) / 0.18);
   list-style: none;
 }
 
