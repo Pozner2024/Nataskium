@@ -8,9 +8,10 @@
       {{ announcementText }}
     </p>
 
-    <div
-      ref="gridRef"
-      class="flip-pairs-board__grid"
+    <EntranceCard items=".flip-pairs-board__card">
+      <div
+        ref="gridRef"
+        class="flip-pairs-board__grid"
       :class="[
         `flip-pairs-board__grid--cols-${gridLayout.desktop}`,
         {
@@ -49,14 +50,7 @@
       >
         <span class="flip-pairs-board__inner">
           <span class="flip-pairs-board__face flip-pairs-board__face--back" aria-hidden="true">
-            <svg class="flip-pairs-board__back-circuit" viewBox="0 0 64 64" focusable="false">
-              <path d="M12 20h10l4 4M52 44H42l-4-4M44 12v10l-4 4M20 52V42l4-4" />
-              <rect x="24" y="24" width="16" height="16" rx="4" />
-              <circle class="flip-pairs-board__back-node" cx="12" cy="20" r="2.2" />
-              <circle class="flip-pairs-board__back-node" cx="52" cy="44" r="2.2" />
-              <circle class="flip-pairs-board__back-node" cx="44" cy="12" r="2.2" />
-              <circle class="flip-pairs-board__back-node" cx="20" cy="52" r="2.2" />
-            </svg>
+            <NatBadgeIcon class="flip-pairs-board__back-nat" :paused="true" />
           </span>
 
           <span
@@ -92,13 +86,15 @@
         </span>
       </button>
     </div>
+    </EntranceCard>
   </div>
 </template>
 
 <script setup lang="ts">
 import { type ComponentPublicInstance, computed, ref, watch } from 'vue'
 import { useI18n } from '#imports'
-import { PlayTimer, PlayTimerPortal } from '@/features/play-session'
+import { EntranceCard, PlayTimer, PlayTimerPortal } from '@/features/play-session'
+import { NatBadgeIcon } from '@/shared'
 import { useFlipPairsPlayStore } from '../store'
 
 const { t } = useI18n()
@@ -296,12 +292,15 @@ function cardAriaLabel(index: number, text: string, hasImage: boolean): string {
       transform: translateY(-2px);
 
       .flip-pairs-board__face--back {
-        border-color: var(--g-accent);
-        background: var(--g-surface-hover);
+        border-color: rgb(var(--rgb-white) / 0.6);
+        box-shadow:
+          inset 0 1px 0 rgb(var(--rgb-white) / 0.35),
+          0 6px 16px rgb(var(--rgb-night) / 0.28);
+        filter: brightness(1.06);
       }
 
-      .flip-pairs-board__back-circuit {
-        opacity: 0.92;
+      .flip-pairs-board__back-nat {
+        transform: scale(1.06);
       }
     }
   }
@@ -364,31 +363,23 @@ function cardAriaLabel(index: number, text: string, hasImage: boolean): string {
 }
 
 .flip-pairs-board__face--back {
-  border: 1.5px solid var(--g-line);
-  background: var(--g-accent-soft);
-  backdrop-filter: blur(8px);
-  box-shadow: 0 2px 10px rgb(var(--rgb-night) / 0.08);
+  border: 1.5px solid rgb(var(--rgb-white) / 0.28);
+  background: linear-gradient(155deg, var(--color-blue) 0%, var(--color-blue-dark) 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(var(--rgb-white) / 0.26),
+    0 3px 12px rgb(var(--rgb-night) / 0.22);
   transition:
     border-color 0.2s ease,
-    background-color 0.2s ease;
+    box-shadow 0.2s ease,
+    filter 0.2s ease;
 }
 
-.flip-pairs-board__back-circuit {
-  width: 56%;
-  max-width: 72px;
+.flip-pairs-board__back-nat {
+  width: 52%;
+  max-width: 68px;
   height: auto;
-  fill: none;
-  stroke: var(--g-accent);
-  stroke-width: 1.75;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  opacity: 0.58;
-  transition: opacity 0.2s ease;
-}
-
-.flip-pairs-board__back-node {
-  fill: var(--g-accent);
-  stroke: none;
+  filter: drop-shadow(0 2px 6px rgb(var(--rgb-night) / 0.2));
+  transition: transform 0.2s ease;
 }
 
 .flip-pairs-board__face--front {
@@ -585,7 +576,7 @@ function cardAriaLabel(index: number, text: string, hasImage: boolean): string {
   .flip-pairs-board__inner,
   .flip-pairs-board__face--back,
   .flip-pairs-board__face--front,
-  .flip-pairs-board__back-circuit {
+  .flip-pairs-board__back-nat {
     transition: none;
   }
 
