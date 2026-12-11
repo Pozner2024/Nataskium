@@ -72,7 +72,7 @@ describe('takeLibraryQuiz: сопоставление', () => {
     expect(await take(TEACHER, NUMBER)).toEqual({ quizId: 'new-matching-id', type: 'matching' })
     expect(createMatching).toHaveBeenCalledWith(
       TEACHER,
-      { title: 'Животные', showAnswers: false, gradingScale: 'five', group: 'other', timer: { mode: 'limit', seconds: 600 }, introTheme: 'nataskium-day', pairs: PAIRS },
+      { title: 'Животные', showAnswers: false, gradingScale: 'five', customGradingScale: null, group: 'other', timer: { mode: 'limit', seconds: 600 }, introTheme: 'nataskium-day', pairs: PAIRS },
       { isPublic: false },
     )
     expect(createQuiz).not.toHaveBeenCalled()

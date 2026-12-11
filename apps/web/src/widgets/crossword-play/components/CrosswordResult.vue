@@ -6,7 +6,7 @@
     <div v-if="store.result" class="crossword-result__score">
       <p class="crossword-result__percent">{{ store.result.percent }}%</p>
       <p v-if="store.result.grade !== null" class="crossword-result__grade">
-        {{ t('play.result.grade', { grade: store.result.grade }) }}
+        {{ t('play.result.grade', { grade: formatGradeLabel(store.result.grade, t) }) }}
       </p>
     </div>
 
@@ -39,6 +39,7 @@
 import { computed } from 'vue'
 import { useI18n } from '#imports'
 import { formatClock } from '@/features/play-session'
+import { formatGradeLabel } from '@/shared'
 import { useCrosswordPlayStore } from '../store'
 
 const { t } = useI18n()

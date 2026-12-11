@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { introThemeKeySchema } from './introTheme'
-import { quizIdSchema, quizInputSchema, quizTimerSchema, requiredText, shareTokenSchema, versionSchema } from './quiz'
+import { customGradingScaleResponseSchema, refineCustomGradingScale } from './customGradingScale'
+import { quizBaseSettingsSchema, quizIdSchema, quizTimerSchema, requiredText, shareTokenSchema, versionSchema } from './quiz'
 import { quizResultSchema } from './quizResponses'
 
 // Дублируются в CHECK quizzes_matching_pairs_check (ADR-0013)
@@ -34,15 +35,19 @@ const matchingPairsSchema = z
   })
 
 // Настройки — те же, что у викторины: название, показ ответов, шкала, раздел, таймер
-const matchingSettingsSchema = quizInputSchema.pick({ title: true, showAnswers: true, gradingScale: true, group: true, timer: true, introTheme: true })
+const matchingSettingsSchema = quizBaseSettingsSchema
 
-export const matchingInputSchema = matchingSettingsSchema.extend({ pairs: matchingPairsSchema }).strict()
+export const matchingInputSchema = matchingSettingsSchema
+  .extend({ pairs: matchingPairsSchema })
+  .strict()
+  .superRefine(refineCustomGradingScale)
 
 // Ответ кабинета на create/get/update
 export const matchingResponseSchema = z.object({
   matching: matchingSettingsSchema.extend({
     id: quizIdSchema,
     shareToken: shareTokenSchema,
+    customGradingScale: customGradingScaleResponseSchema,
     timer: quizTimerSchema,
     introTheme: introThemeKeySchema,
     pairs: z.array(z.object({ term: z.string(), definition: z.string() })).max(MAX_MATCHING_PAIRS),

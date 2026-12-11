@@ -13,7 +13,9 @@ const SHARE_TOKEN_BYTES = 16
 const INPUT: TrueFalseInput = {
   title: 'Факты',
   showAnswers: true,
+  shuffleQuestions: false,
   gradingScale: 'five',
+  customGradingScale: null,
   group: 'other',
   timer: { mode: 'none' },
   introTheme: 'nataskium-night',

@@ -37,7 +37,7 @@ function setup(overrides: Partial<LibraryPlayRouterDeps> = {}) {
     findShareToken: vi.fn(async (_number: number) => SHARE_TOKEN),
     getPlayActivity: vi.fn(async (_token: string) => ({
       type: 'truefalse' as const,
-      trueFalse: { title: 'T', showAnswers: true, version: 'v1', timer: { mode: 'none' as const }, introTheme: 'nataskium-day' as const, statements: ['a'] },
+      trueFalse: { title: 'T', showAnswers: true, shuffleQuestions: false, version: 'v1', timer: { mode: 'none' as const }, introTheme: 'nataskium-day' as const, statements: ['a'] },
     })),
     checkAnswer: vi.fn(async () => ({ correct: [0] })),
     finishQuiz: vi.fn(async () => ({ result: RESULT })),

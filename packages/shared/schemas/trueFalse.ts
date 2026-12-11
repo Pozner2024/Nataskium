@@ -1,7 +1,8 @@
 import { z } from 'zod'
 import { introThemeKeySchema } from './introTheme'
 import { matchingKey } from './matching'
-import { quizIdSchema, quizInputSchema, quizTimerSchema, requiredText, shareTokenSchema, versionSchema } from './quiz'
+import { customGradingScaleResponseSchema, refineCustomGradingScale } from './customGradingScale'
+import { quizBaseSettingsSchema, quizIdSchema, quizTimerSchema, requiredText, shareTokenSchema, versionSchema } from './quiz'
 import { quizResultSchema } from './quizResponses'
 
 // Дублируются в CHECK quizzes_truefalse_items_check
@@ -28,15 +29,20 @@ const trueFalseItemsSchema = z
   })
 
 // Настройки — те же, что у викторины: название, показ ответов, шкала, раздел, таймер
-const trueFalseSettingsSchema = quizInputSchema.pick({ title: true, showAnswers: true, gradingScale: true, group: true, timer: true, introTheme: true })
+const trueFalseSettingsSchema = quizBaseSettingsSchema
 
-export const trueFalseInputSchema = trueFalseSettingsSchema.extend({ items: trueFalseItemsSchema }).strict()
+export const trueFalseInputSchema = trueFalseSettingsSchema
+  .extend({ shuffleQuestions: z.boolean().default(false), items: trueFalseItemsSchema })
+  .strict()
+  .superRefine(refineCustomGradingScale)
 
 // Ответ кабинета на create/get/update
 export const trueFalseResponseSchema = z.object({
   trueFalse: trueFalseSettingsSchema.extend({
     id: quizIdSchema,
     shareToken: shareTokenSchema,
+    shuffleQuestions: z.boolean().optional(),
+    customGradingScale: customGradingScaleResponseSchema,
     timer: quizTimerSchema,
     introTheme: introThemeKeySchema,
     items: z.array(z.object({ statement: z.string(), answer: z.boolean() })).max(MAX_TRUE_FALSE_ITEMS),
@@ -50,6 +56,7 @@ export const playTrueFalseResponseSchema = z.object({
     .object({
       title: z.string(),
       showAnswers: z.boolean(),
+      shuffleQuestions: z.boolean().optional(),
       version: z.string().min(1),
       timer: quizTimerSchema,
       introTheme: introThemeKeySchema,

@@ -1,14 +1,19 @@
 import { z } from 'zod'
 import { CUSTOM_GRADING_SCALE } from '../grading'
 import { ANAGRAM_WORD_MAX_LENGTH, anagramItemSchema } from './anagram'
-import { customGradingScaleSchema, gradingScaleValueSchema } from './customGradingScale'
+import {
+  customGradingScaleResponseSchema,
+  customGradingScaleSchema,
+  gradingScaleValueSchema,
+  refineCustomGradingScale,
+} from './customGradingScale'
 import { introThemeKeySchema } from './introTheme'
 import {
   MAX_OPTIONS,
   PLAY_VERSION_MAX_LENGTH,
   imageIdSchema,
   quizIdSchema,
-  quizInputSchema,
+  quizBaseSettingsSchema,
   quizQuestionSchema,
   quizTimerSchema,
   shareTokenSchema,
@@ -58,7 +63,7 @@ export const comboBlocksSchema = z
     })
   })
 
-const comboBaseSettingsSchema = quizInputSchema.pick({
+const comboBaseSettingsSchema = quizBaseSettingsSchema.pick({
   title: true,
   showAnswers: true,
   group: true,
@@ -68,19 +73,13 @@ const comboBaseSettingsSchema = quizInputSchema.pick({
 
 export const comboInputSchema = comboBaseSettingsSchema
   .extend({
+    shuffleQuestions: z.boolean().default(false),
     gradingScale: gradingScaleValueSchema.nullable().default(null),
     customGradingScale: customGradingScaleSchema.nullable().default(null),
     blocks: comboBlocksSchema,
   })
   .strict()
-  .superRefine((value, ctx) => {
-    if (value.gradingScale === CUSTOM_GRADING_SCALE && value.customGradingScale === null) {
-      ctx.addIssue({ code: 'custom', path: ['customGradingScale'], message: 'Custom grading scale is required' })
-    }
-    if (value.gradingScale !== CUSTOM_GRADING_SCALE && value.customGradingScale !== null) {
-      ctx.addIssue({ code: 'custom', path: ['customGradingScale'], message: 'Custom grading scale must be null' })
-    }
-  })
+  .superRefine(refineCustomGradingScale)
 
 const imageUrlSchema = z.url({ protocol: /^https?$/ }).nullable()
 
@@ -123,8 +122,9 @@ export const comboResponseBlockSchema = z.discriminatedUnion('kind', [
 export const comboResponseSchema = comboBaseSettingsSchema.extend({
   id: quizIdSchema,
   shareToken: shareTokenSchema,
+  shuffleQuestions: z.boolean().optional(),
   gradingScale: gradingScaleValueSchema.nullable(),
-  customGradingScale: z.array(z.object({ minPercent: z.number().int(), label: z.string() })).nullable(),
+  customGradingScale: customGradingScaleResponseSchema,
   timer: quizTimerSchema,
   introTheme: introThemeKeySchema,
   blocks: z.array(comboResponseBlockSchema).max(MAX_COMBO_BLOCKS),
@@ -163,6 +163,7 @@ export const playComboResponseSchema = z
     type: z.literal('combo'),
     title: z.string(),
     showAnswers: z.boolean(),
+    shuffleQuestions: z.boolean().optional(),
     version: z.string().min(1),
     timer: quizTimerSchema,
     introTheme: introThemeKeySchema,

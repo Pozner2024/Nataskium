@@ -4,7 +4,7 @@ import {
   PLAY_VERSION_MAX_LENGTH,
   imageIdSchema,
   quizIdSchema,
-  quizInputSchema,
+  quizBaseSettingsSchema,
   quizTimerSchema,
   requiredText,
   shareTokenSchema,
@@ -71,7 +71,7 @@ export const rankOrderContentSchema = z.strictObject({
   items: rankOrderItemsSchema,
 })
 
-const rankOrderBaseSettingsSchema = quizInputSchema.pick({
+const rankOrderBaseSettingsSchema = quizBaseSettingsSchema.pick({
   title: true,
   group: true,
   timer: true,

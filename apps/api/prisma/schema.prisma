@@ -137,6 +137,7 @@ model Quiz {
   title              String
   shareToken         String    @unique @map("share_token")
   showAnswers        Boolean   @default(true) @map("show_answers")
+  shuffleQuestions   Boolean   @default(false) @map("shuffle_questions")
   gradingScale       String?   @map("grading_scale")
   // Собственная шкала оценок [{ minPercent, label }] при grading_scale = 'custom' (2–12 ступеней)
   customGradingScale Json?     @map("custom_grading_scale")

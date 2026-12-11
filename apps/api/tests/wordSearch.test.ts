@@ -27,6 +27,7 @@ const INPUT: WordSearchInput = {
   title: 'Космос',
   showAnswers: true,
   gradingScale: 'five',
+  customGradingScale: null,
   group: 'other',
   timer: { mode: 'none' },
   introTheme: 'nataskium-night',

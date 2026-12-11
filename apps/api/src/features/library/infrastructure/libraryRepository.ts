@@ -40,6 +40,7 @@ const COPY_SELECT = {
   type: true,
   title: true,
   showAnswers: true,
+  shuffleQuestions: true,
   gradingScale: true,
   customGradingScale: true,
   groupSlug: true,

@@ -8,7 +8,7 @@ import {
   timerFromColumns,
   timerToColumns,
 } from '@nataskium/shared/schemas'
-import type { Prisma } from '../../../generated/prisma/client'
+import { Prisma } from '../../../generated/prisma/client'
 import { isForeignKeyViolation, isUniqueViolation } from '../../../shared/infrastructure'
 import type { FillBlanksRepository, StoredFillBlanks } from '../types'
 
@@ -18,6 +18,7 @@ const FILL_BLANKS_SELECT = {
   shareToken: true,
   showAnswers: true,
   gradingScale: true,
+  customGradingScale: true,
   groupSlug: true,
   timerMode: true,
   timeLimitSeconds: true,
@@ -40,6 +41,7 @@ function toStoredFillBlanks(row: FillBlanksRow): StoredFillBlanks {
     title: row.title,
     showAnswers: row.showAnswers,
     gradingScale: row.gradingScale,
+    customGradingScale: row.customGradingScale,
     group: row.groupSlug,
     timer: timerFromColumns(row.timerMode, row.timeLimitSeconds),
     introTheme: storedIntroThemeSchema.parse(row.introTheme),
@@ -62,6 +64,7 @@ function toColumns(input: FillBlanksInput) {
     title: input.title,
     showAnswers: input.showAnswers,
     gradingScale: input.gradingScale,
+    customGradingScale: input.customGradingScale === null ? Prisma.DbNull : input.customGradingScale,
     groupSlug: input.group,
     ...timerToColumns(input.timer),
     introTheme: input.introTheme,

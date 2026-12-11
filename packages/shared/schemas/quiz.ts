@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { GRADING_SCALE_TYPES } from '../grading'
+import { customGradingScaleSchema, gradingScaleValueSchema, refineCustomGradingScale } from './customGradingScale'
 import { DEFAULT_INTRO_THEME_KEY, introThemeKeySchema } from './introTheme'
 import { DEFAULT_GROUP_SLUG, groupSlugSchema } from './library'
 import { CONTROL_CHARS_EXCEPT_NEWLINE, hasNoUnsafeChars } from './textChars'
@@ -117,27 +117,33 @@ export const timerToColumns = (timer: QuizTimer): { timerMode: QuizTimer['mode']
   timeLimitSeconds: timer.mode === 'limit' ? timer.seconds : null,
 })
 
-export const quizInputSchema = z
-  .object({
-    title: requiredText(QUIZ_TITLE_MAX_LENGTH),
-    showAnswers: z.boolean(),
-    gradingScale: z.enum(GRADING_SCALE_TYPES).nullable(),
-    // Раздел библиотеки; если не указан (пустая строка или отсутствует), попадает в «Разное»
-    group: z
-      .string()
-      .transform((slug) => (slug === '' ? DEFAULT_GROUP_SLUG : slug))
-      .pipe(groupSlugSchema)
-      .default(DEFAULT_GROUP_SLUG),
-    // Старые клиенты без поля сохраняют задание без таймера
-    timer: quizTimerSchema.default({ mode: 'none' }),
-    // Визуальный стиль проигрывателя (ADR 0015); старые клиенты без поля получают стиль по умолчанию
-    introTheme: introThemeKeySchema.default(DEFAULT_INTRO_THEME_KEY),
+export const quizBaseSettingsSchema = z.object({
+  title: requiredText(QUIZ_TITLE_MAX_LENGTH),
+  showAnswers: z.boolean(),
+  gradingScale: gradingScaleValueSchema.nullable(),
+  customGradingScale: customGradingScaleSchema.nullable().default(null),
+  // Раздел библиотеки; если не указан (пустая строка или отсутствует), попадает в «Разное»
+  group: z
+    .string()
+    .transform((slug) => (slug === '' ? DEFAULT_GROUP_SLUG : slug))
+    .pipe(groupSlugSchema)
+    .default(DEFAULT_GROUP_SLUG),
+  // Старые клиенты без поля сохраняют задание без таймера
+  timer: quizTimerSchema.default({ mode: 'none' }),
+  // Визуальный стиль проигрывателя (ADR 0015); старые клиенты без поля получают стиль по умолчанию
+  introTheme: introThemeKeySchema.default(DEFAULT_INTRO_THEME_KEY),
+})
+
+export const quizInputSchema = quizBaseSettingsSchema
+  .extend({
+    shuffleQuestions: z.boolean().default(false),
     questions: z
       .array(quizQuestionSchema)
       .min(MIN_QUESTIONS, `At least ${MIN_QUESTIONS} question is required`)
       .max(MAX_QUESTIONS, `At most ${MAX_QUESTIONS} questions are allowed`),
   })
   .strict()
+  .superRefine(refineCustomGradingScale)
 
 export const quizIdSchema = z.uuid()
 export const shareTokenSchema = z.string().regex(SHARE_TOKEN_PATTERN, 'Invalid share token')

@@ -18,7 +18,9 @@ const itemsOf = (count: number, statement = (i: number) => 'Утверждени
 const inputOf = (items: { statement: string; answer: boolean }[], overrides: Partial<TrueFalseInput> = {}): TrueFalseInput => ({
   title: 'Факты',
   showAnswers: true,
+  shuffleQuestions: false,
   gradingScale: 'five',
+  customGradingScale: null,
   group: 'other',
   timer: { mode: 'none' },
   introTheme: 'nataskium-night',

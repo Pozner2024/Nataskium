@@ -30,6 +30,7 @@ function toMatchingResponse(matching: StoredMatching): MatchingResponse {
       title: matching.title,
       showAnswers: matching.showAnswers,
       gradingScale: matching.gradingScale,
+      customGradingScale: matching.customGradingScale,
       group: matching.group,
       timer: matching.timer,
       introTheme: matching.introTheme,

@@ -3,6 +3,7 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { playApi, type QuizResult } from '@/entities/quiz'
 import { trueFalsePlayApi, type PlayTrueFalseFinishResponse, type PlayTrueFalseResponse } from '@/entities/true-false'
+import { buildQuestionOrder, mapAnswersToOriginal, mapOriginalToDisplay } from '@/features/play-session'
 import { ApiError, isPlaySourceValid, type PlaySource } from '@/shared'
 import type { TrueFalsePhase, TrueFalseStatus } from './types'
 
@@ -25,6 +26,7 @@ export const useTrueFalsePlayStore = defineStore('true-false-play', () => {
   const version = ref('')
   const timer = ref<QuizTimer>({ mode: 'none' })
   const statements = ref<string[]>([])
+  const questionOrder = ref<number[]>([])
   // Первое неотвеченное утверждение; viewing — просматриваемое (может быть раньше current)
   const current = ref(0)
   const viewing = ref(0)
@@ -127,6 +129,7 @@ export const useTrueFalsePlayStore = defineStore('true-false-play', () => {
     busy.value = false
     title.value = ''
     statements.value = []
+    questionOrder.value = []
     current.value = 0
     viewing.value = 0
     answers.value = []
@@ -166,7 +169,9 @@ export const useTrueFalsePlayStore = defineStore('true-false-play', () => {
       showAnswers.value = trueFalse.showAnswers
       version.value = trueFalse.version
       timer.value = trueFalse.timer
-      statements.value = trueFalse.statements
+      const order = buildQuestionOrder(trueFalse.statements.length, Boolean(trueFalse.shuffleQuestions))
+      questionOrder.value = order
+      statements.value = mapOriginalToDisplay(trueFalse.statements, order)
       answers.value = trueFalse.statements.map(() => null)
       verdicts.value = trueFalse.statements.map(() => null)
       startedAt.value = Date.now()
@@ -177,11 +182,12 @@ export const useTrueFalsePlayStore = defineStore('true-false-play', () => {
     const runEpoch = epoch
     finishing = true
     try {
-      const response = await trueFalsePlayApi.finish(activeSource(), { version: version.value, answers: answers.value })
+      const orderedAnswers = mapAnswersToOriginal(answers.value, questionOrder.value, null)
+      const response = await trueFalsePlayApi.finish(activeSource(), { version: version.value, answers: orderedAnswers })
       if (runEpoch !== epoch) return
       elapsedSeconds.value = elapsedAtFinish()
       result.value = response.result
-      review.value = response.review ?? null
+      review.value = response.review ? mapOriginalToDisplay(response.review, questionOrder.value) : null
       phase.value = 'result'
     } finally {
       if (runEpoch === epoch) finishing = false
@@ -218,7 +224,8 @@ export const useTrueFalsePlayStore = defineStore('true-false-play', () => {
     }
     const runEpoch = epoch
     await run(async () => {
-      const response = await trueFalsePlayApi.check(activeSource(), { version: version.value, index, answer: value })
+      const originalIndex = questionOrder.value[index] ?? index
+      const response = await trueFalsePlayApi.check(activeSource(), { version: version.value, index: originalIndex, answer: value })
       if (runEpoch !== epoch || timedOut.value) return
       verdicts.value = verdicts.value.map((existing, position) => (position === index ? response.correct : existing))
       scheduleAdvance(ANSWER_FEEDBACK_MS)

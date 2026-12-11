@@ -300,7 +300,8 @@ const sharePath = computed(() => (store.shareToken === null ? null : `/play/${st
 
 function updateSettings(patch: Partial<ActivitySettingsValue>): void {
   if (patch.showAnswers !== undefined) store.activity.showAnswers = patch.showAnswers
-  if (patch.gradingScale !== undefined && patch.gradingScale !== 'custom') store.activity.gradingScale = patch.gradingScale
+  if (patch.gradingScale !== undefined) store.activity.gradingScale = patch.gradingScale
+  if (patch.customGradingScale !== undefined) store.activity.customGradingScale = patch.customGradingScale
   if (patch.timer !== undefined) store.activity.timer = patch.timer
   if (patch.introTheme !== undefined) store.activity.introTheme = patch.introTheme
 }

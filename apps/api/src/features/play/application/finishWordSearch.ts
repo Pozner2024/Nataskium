@@ -36,6 +36,7 @@ export function makeFinishWordSearch(deps: { wordSearch: PlayWordSearchSource })
     const result = summarizeQuiz(
       review.map((entry) => (entry.found ? QUESTION_POINTS : NO_POINTS)),
       wordSearch.gradingScale,
+      wordSearch.customGradingScale,
     )
     if (!wordSearch.showAnswers) return { result }
     return { result, review }

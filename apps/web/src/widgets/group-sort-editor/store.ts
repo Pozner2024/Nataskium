@@ -81,6 +81,7 @@ function toGroupSortInput(response: GroupSortResponse): GroupSortInput {
     title: response.title,
     showAnswers: response.showAnswers,
     gradingScale: response.gradingScale,
+    customGradingScale: response.customGradingScale ? response.customGradingScale.map((step) => ({ ...step })) : null,
     group: response.group,
     timer: response.timer,
     introTheme: response.introTheme,
@@ -235,9 +236,9 @@ export const useGroupSortEditorStore = defineStore('group-sort-editor', () => {
     else saveStatus.value = 'failed'
   }
 
-  function applyGeneratedDraft(draft: Omit<GroupSortInput, 'group'>): void {
+  function applyGeneratedDraft(draft: Omit<GroupSortInput, 'group' | 'customGradingScale'>): void {
     reset()
-    activity.value = cloneGroupSort({ ...draft, group: DEFAULT_GROUP_SLUG })
+    activity.value = cloneGroupSort({ ...draft, customGradingScale: null, group: DEFAULT_GROUP_SLUG })
   }
 
   function applyInlineGenerated(payload: { title: string; groups: GroupSortInput['groups'] }): { added: number } {

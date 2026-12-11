@@ -70,7 +70,7 @@ describe('takeLibraryQuiz: да/нет', () => {
     expect(await take(TEACHER, NUMBER)).toEqual({ quizId: 'new-truefalse-id', type: 'truefalse' })
     expect(createTrueFalse).toHaveBeenCalledWith(
       TEACHER,
-      { title: 'Факты', showAnswers: true, gradingScale: 'five', group: 'other', timer: { mode: 'limit', seconds: 300 }, introTheme: 'nataskium-day', items: ITEMS },
+      { title: 'Факты', showAnswers: true, gradingScale: 'five', customGradingScale: null, group: 'other', timer: { mode: 'limit', seconds: 300 }, introTheme: 'nataskium-day', items: ITEMS },
       { isPublic: false },
     )
     expect(createQuiz).not.toHaveBeenCalled()

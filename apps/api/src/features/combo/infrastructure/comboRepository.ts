@@ -17,6 +17,7 @@ const COMBO_SELECT = {
   title: true,
   shareToken: true,
   showAnswers: true,
+  shuffleQuestions: true,
   gradingScale: true,
   customGradingScale: true,
   groupSlug: true,
@@ -39,6 +40,7 @@ function toStoredCombo(row: ComboRow): StoredCombo {
   const parsed = comboInputSchema.safeParse({
     title: row.title,
     showAnswers: row.showAnswers,
+    shuffleQuestions: row.shuffleQuestions,
     gradingScale: row.gradingScale,
     customGradingScale: row.customGradingScale,
     group: row.groupSlug,
@@ -61,6 +63,7 @@ function toColumns(input: ComboInput) {
   return {
     title: input.title,
     showAnswers: input.showAnswers,
+    shuffleQuestions: input.shuffleQuestions,
     gradingScale: input.gradingScale,
     customGradingScale: input.customGradingScale === null ? Prisma.DbNull : input.customGradingScale,
     groupSlug: input.group,

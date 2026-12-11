@@ -127,7 +127,7 @@ describe('Редактор викторины: загрузка', () => {
   })
 
   it('сохранение показывает плашку со ссылкой «Пройти задание», настройки видны прямо в форме', async () => {
-    const quiz = saved({ title: 'Дроби', showAnswers: true, gradingScale: null, introTheme: 'nataskium-night' as const, group: 'other', timer: { mode: 'none' }, questions: [{ text: 'Q', imageId: null, options: [{ text: 'a', isCorrect: true, imageId: null }, { text: 'b', isCorrect: false, imageId: null }] }] })
+    const quiz = saved({ title: 'Дроби', showAnswers: true, shuffleQuestions: false, gradingScale: null, customGradingScale: null, introTheme: 'nataskium-night' as const, group: 'other', timer: { mode: 'none' }, questions: [{ text: 'Q', imageId: null, options: [{ text: 'a', isCorrect: true, imageId: null }, { text: 'b', isCorrect: false, imageId: null }] }] })
     vi.spyOn(quizApi, 'get').mockResolvedValue(quiz)
     const update = vi.spyOn(quizApi, 'update').mockResolvedValue(quiz)
     const wrapper = await mountSuspended(QuizEditorPage, { props: { quizId: ID } })
@@ -147,7 +147,9 @@ describe('Редактор викторины: загрузка', () => {
 const FETCHED = saved({
   title: 'Дроби',
   showAnswers: true,
+  shuffleQuestions: false,
   gradingScale: null,
+  customGradingScale: null,
   introTheme: 'nataskium-night' as const,
   group: 'other',
   timer: { mode: 'none' },
@@ -276,7 +278,9 @@ describe('Редактор викторины: таймер в настройк�
     return saved({
       title: 'Дроби',
       showAnswers: true,
+      shuffleQuestions: false,
       gradingScale: null,
+      customGradingScale: null,
       introTheme: 'nataskium-night' as const,
       group: 'other',
       timer,

@@ -28,6 +28,7 @@ export function newCombo(): ComboInput {
   return {
     title: '',
     showAnswers: true,
+    shuffleQuestions: false,
     gradingScale: null,
     customGradingScale: null,
     group: DEFAULT_GROUP_SLUG,

@@ -6,11 +6,12 @@ import {
   splitCrosswordCells,
   validateCrosswordLayout,
 } from '../crossword'
+import { customGradingScaleResponseSchema, refineCustomGradingScale } from './customGradingScale'
 import { introThemeKeySchema } from './introTheme'
 import {
   PLAY_VERSION_MAX_LENGTH,
   quizIdSchema,
-  quizInputSchema,
+  quizBaseSettingsSchema,
   quizTimerSchema,
   requiredText,
   shareTokenSchema,
@@ -95,24 +96,19 @@ export const crosswordContentSchema = z
     }
   })
 
-const crosswordBaseSettingsSchema = quizInputSchema.pick({
-  title: true,
-  showAnswers: true,
-  gradingScale: true,
-  group: true,
-  timer: true,
-  introTheme: true,
-})
+const crosswordBaseSettingsSchema = quizBaseSettingsSchema
 
 export const crosswordInputSchema = crosswordBaseSettingsSchema
   .extend({
     content: crosswordContentSchema,
   })
   .strict()
+  .superRefine(refineCustomGradingScale)
 
 export const crosswordResponseSchema = crosswordBaseSettingsSchema.extend({
   id: quizIdSchema,
   shareToken: shareTokenSchema,
+  customGradingScale: customGradingScaleResponseSchema,
   timer: quizTimerSchema,
   introTheme: introThemeKeySchema,
   content: crosswordContentSchema,

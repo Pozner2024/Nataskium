@@ -1,15 +1,15 @@
 import { z } from 'zod'
-import { GRADING_SCALE_TYPES } from '../grading'
 import type { QuizResult } from '../grading'
 import { activityKindSchema } from './activity'
+import { customGradingScaleResponseSchema, gradingScaleValueSchema } from './customGradingScale'
 import { introThemeKeySchema } from './introTheme'
 import { libraryThumbnailSchema } from './library'
 import {
   imageIdSchema,
   optionSchema,
   optionsSchema,
+  quizBaseSettingsSchema,
   quizIdSchema,
-  quizInputSchema,
   quizTimerSchema,
   shareTokenSchema,
 } from './quiz'
@@ -22,7 +22,7 @@ export const quizSummarySchema = z.object({
   type: activityKindSchema,
   title: z.string(),
   questionCount: z.number().int().min(0),
-  gradingScale: z.enum(GRADING_SCALE_TYPES).nullable(),
+  gradingScale: gradingScaleValueSchema.nullable(),
   shareToken: shareTokenSchema,
   introTheme: introThemeKeySchema,
   // null — у задания нет содержимого или его начало не прошло схему
@@ -44,10 +44,12 @@ const quizResponseQuestionSchema = z.object({
 })
 
 export const quizResponseSchema = z.object({
-  quiz: quizInputSchema.extend({
+  quiz: quizBaseSettingsSchema.extend({
     id: quizIdSchema,
     shareToken: shareTokenSchema,
-    // Сервер всегда присылает таймер, поэтому здесь он обязателен (без default из quizInputSchema)
+    shuffleQuestions: z.boolean().optional(),
+    customGradingScale: customGradingScaleResponseSchema,
+    // Сервер всегда присылает таймер, поэтому здесь он обязателен (без default из quizBaseSettingsSchema)
     timer: quizTimerSchema,
     introTheme: introThemeKeySchema,
     questions: z.array(quizResponseQuestionSchema),
@@ -60,6 +62,7 @@ export const playQuizResponseSchema = z.object({
   quiz: z.object({
     title: z.string(),
     showAnswers: z.boolean(),
+    shuffleQuestions: z.boolean().optional(),
     version: z.string().min(1),
     timer: quizTimerSchema,
     introTheme: introThemeKeySchema,

@@ -29,7 +29,9 @@ const UNKNOWN_TOKEN = 'zzzzzzzzzzzzzzzzzzzzzz'
 const INPUT: QuizInput = {
   title: 'Тест',
   showAnswers: true,
+  shuffleQuestions: false,
   gradingScale: 'five',
+  customGradingScale: null,
   group: 'other',
   timer: { mode: 'none' },
   introTheme: 'nataskium-night',

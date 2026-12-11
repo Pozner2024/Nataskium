@@ -16,7 +16,7 @@ import {
   timerFromColumns,
   timerToColumns,
 } from '@nataskium/shared/schemas'
-import type { Prisma } from '../../../generated/prisma/client'
+import { Prisma } from '../../../generated/prisma/client'
 import { isForeignKeyViolation, isUniqueViolation } from '../../../shared/infrastructure'
 import { z } from 'zod'
 import type { QuizListRow, QuizRepository, StoredQuiz } from '../types'
@@ -26,7 +26,9 @@ const QUIZ_SELECT = {
   title: true,
   shareToken: true,
   showAnswers: true,
+  shuffleQuestions: true,
   gradingScale: true,
+  customGradingScale: true,
   groupSlug: true,
   timerMode: true,
   timeLimitSeconds: true,
@@ -45,7 +47,9 @@ function toStoredQuiz(row: QuizRow): StoredQuiz {
   const parsed = quizInputSchema.safeParse({
     title: row.title,
     showAnswers: row.showAnswers,
+    shuffleQuestions: row.shuffleQuestions,
     gradingScale: row.gradingScale,
+    customGradingScale: row.customGradingScale,
     group: row.groupSlug,
     timer: timerFromColumns(row.timerMode, row.timeLimitSeconds),
     introTheme: storedIntroThemeSchema.parse(row.introTheme),
@@ -161,7 +165,9 @@ export function makeQuizRepository(prisma: Prisma.TransactionClient): QuizReposi
             isPublic,
             title: input.title,
             showAnswers: input.showAnswers,
+            shuffleQuestions: input.shuffleQuestions,
             gradingScale: input.gradingScale,
+            customGradingScale: input.customGradingScale === null ? Prisma.DbNull : input.customGradingScale,
             groupSlug: input.group,
             ...timerToColumns(input.timer),
             introTheme: input.introTheme,
@@ -183,7 +189,9 @@ export function makeQuizRepository(prisma: Prisma.TransactionClient): QuizReposi
         data: {
           title: input.title,
           showAnswers: input.showAnswers,
+          shuffleQuestions: input.shuffleQuestions,
           gradingScale: input.gradingScale,
+          customGradingScale: input.customGradingScale === null ? Prisma.DbNull : input.customGradingScale,
           groupSlug: input.group,
           ...timerToColumns(input.timer),
           introTheme: input.introTheme,

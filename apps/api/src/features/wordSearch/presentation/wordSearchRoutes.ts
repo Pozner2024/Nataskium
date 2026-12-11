@@ -31,6 +31,7 @@ function toWordSearchResponse(activity: StoredWordSearch): WordSearchResponse {
     shareToken: activity.shareToken,
     showAnswers: activity.showAnswers,
     gradingScale: activity.gradingScale,
+    customGradingScale: activity.customGradingScale,
     group: activity.group,
     timer: activity.timer,
     introTheme: activity.introTheme,

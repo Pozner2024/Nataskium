@@ -28,6 +28,7 @@ export function makeFinishCrossword(deps: { crossword: PlayCrosswordSource }) {
     const result = summarizeQuiz(
       review.map((entry) => (entry.correct ? QUESTION_POINTS : NO_POINTS)),
       crossword.gradingScale,
+      crossword.customGradingScale,
     )
     if (!crossword.showAnswers) return { result }
     return { result, review }

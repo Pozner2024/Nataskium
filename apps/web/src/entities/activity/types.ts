@@ -1,4 +1,4 @@
-import type { GradingScaleType } from '@nataskium/shared/grading'
+import type { GradingScaleValue } from '@nataskium/shared/grading'
 import type { ActivityKind, IntroThemeKey, LibraryThumbnail } from '@nataskium/shared/schemas'
 
 export type ActivityType = ActivityKind
@@ -9,7 +9,7 @@ export interface Activity {
   type: ActivityType
   questionCount: number
   // Тип шкалы оценивания; null — учитель решил не ставить оценку
-  gradingScale: GradingScaleType | null
+  gradingScale: GradingScaleValue | null
   shareToken: string
   introTheme: IntroThemeKey
   // null — у задания нет содержимого для превью

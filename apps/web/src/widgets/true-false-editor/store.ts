@@ -66,7 +66,9 @@ function toTrueFalseDraft(trueFalse: TrueFalseResponse['trueFalse']): TrueFalseD
   return {
     title: trueFalse.title,
     showAnswers: trueFalse.showAnswers,
+    shuffleQuestions: Boolean(trueFalse.shuffleQuestions),
     gradingScale: trueFalse.gradingScale,
+    customGradingScale: trueFalse.customGradingScale ? trueFalse.customGradingScale.map((step) => ({ ...step })) : null,
     group: trueFalse.group,
     timer: trueFalse.timer,
     introTheme: trueFalse.introTheme,
@@ -217,9 +219,9 @@ export const useTrueFalseEditorStore = defineStore('true-false-editor', () => {
     else saveStatus.value = 'failed'
   }
 
-  function applyGeneratedDraft(draft: Omit<TrueFalseInput, 'group'>): void {
+  function applyGeneratedDraft(draft: Omit<TrueFalseInput, 'group' | 'customGradingScale' | 'shuffleQuestions'>): void {
     reset()
-    const cloned = cloneTrueFalse({ ...draft, group: DEFAULT_GROUP_SLUG })
+    const cloned = cloneTrueFalse({ ...draft, shuffleQuestions: false, customGradingScale: null, group: DEFAULT_GROUP_SLUG })
     trueFalse.value = {
       ...cloned,
       items: cloned.items.slice(0, MAX_TRUE_FALSE_ITEMS),

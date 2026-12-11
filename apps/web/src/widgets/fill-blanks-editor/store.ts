@@ -35,6 +35,7 @@ function createDraft(): FillBlanksDraft {
     title: base.title,
     showAnswers: base.showAnswers,
     gradingScale: base.gradingScale,
+    customGradingScale: base.customGradingScale,
     group: base.group,
     timer: base.timer,
     introTheme: base.introTheme,
@@ -80,6 +81,7 @@ function toInputCandidate(draft: FillBlanksDraft, segments: string[], blanks: st
     title: draft.title,
     showAnswers: draft.showAnswers,
     gradingScale: draft.gradingScale,
+    customGradingScale: draft.customGradingScale,
     group: draft.group,
     timer: draft.timer,
     introTheme: draft.introTheme,
@@ -181,6 +183,7 @@ export const useFillBlanksEditorStore = defineStore('fill-blanks-editor', () => 
       title: response.title,
       showAnswers: response.showAnswers,
       gradingScale: response.gradingScale,
+      customGradingScale: response.customGradingScale ? response.customGradingScale.map((step) => ({ ...step })) : null,
       group: response.group,
       timer: response.timer,
       introTheme: response.introTheme,
@@ -278,13 +281,14 @@ export const useFillBlanksEditorStore = defineStore('fill-blanks-editor', () => 
     else saveStatus.value = 'failed'
   }
 
-  function applyGeneratedDraft(draft: Omit<FillBlanksInput, 'group'>): void {
+  function applyGeneratedDraft(draft: Omit<FillBlanksInput, 'group' | 'customGradingScale'>): void {
     reset()
-    const cloned = cloneInput({ ...draft, group: DEFAULT_GROUP_SLUG })
+    const cloned = cloneInput({ ...draft, customGradingScale: null, group: DEFAULT_GROUP_SLUG })
     fillBlanks.value = {
       title: cloned.title,
       showAnswers: cloned.showAnswers,
       gradingScale: cloned.gradingScale,
+      customGradingScale: cloned.customGradingScale,
       group: DEFAULT_GROUP_SLUG,
       timer: cloned.timer,
       introTheme: cloned.introTheme,

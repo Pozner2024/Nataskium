@@ -30,6 +30,7 @@ const INPUT: CrosswordInput = {
   title: 'Слова',
   showAnswers: true,
   gradingScale: 'five',
+  customGradingScale: null,
   group: 'other',
   timer: { mode: 'none' },
   introTheme: 'nataskium-night',

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { introThemeKeySchema } from './introTheme'
-import { quizIdSchema, quizInputSchema, quizTimerSchema, requiredText, shareTokenSchema, versionSchema } from './quiz'
+import { customGradingScaleResponseSchema, refineCustomGradingScale } from './customGradingScale'
+import { quizBaseSettingsSchema, quizIdSchema, quizTimerSchema, requiredText, shareTokenSchema, versionSchema } from './quiz'
 import { quizResultSchema } from './quizResponses'
 import { CONTROL_CHARS_EXCEPT_NEWLINE, hasNoUnsafeChars } from './textChars'
 
@@ -84,24 +85,19 @@ export const fillBlanksContentSchema = z
   .strictObject(fillBlanksContentShape)
   .superRefine(validateFillBlanksContent)
 
-const fillBlanksSettingsSchema = quizInputSchema.pick({
-  title: true,
-  showAnswers: true,
-  gradingScale: true,
-  group: true,
-  timer: true,
-  introTheme: true,
-})
+const fillBlanksSettingsSchema = quizBaseSettingsSchema
 
 export const fillBlanksInputSchema = fillBlanksSettingsSchema
   .extend(fillBlanksContentShape)
   .strict()
   .superRefine(validateFillBlanksContent)
+  .superRefine(refineCustomGradingScale)
 
 // Ответ кабинета на create/get/update
 export const fillBlanksResponseSchema = fillBlanksSettingsSchema.extend({
   id: quizIdSchema,
   shareToken: shareTokenSchema,
+  customGradingScale: customGradingScaleResponseSchema,
   timer: quizTimerSchema,
   introTheme: introThemeKeySchema,
   segments: z.array(z.string()).max(MAX_FILL_BLANKS + 1),

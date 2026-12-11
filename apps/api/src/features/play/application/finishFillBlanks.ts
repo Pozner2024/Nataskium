@@ -30,6 +30,7 @@ export function makeFinishFillBlanks(deps: { fillBlanks: PlayFillBlanksSource })
     const result = summarizeQuiz(
       results.map((hit) => (hit ? QUESTION_POINTS : NO_POINTS)),
       fillBlanks.gradingScale,
+      fillBlanks.customGradingScale,
     )
     if (!fillBlanks.showAnswers) return { result }
     return { result, review: { blanks: [...fillBlanks.blanks], results } }

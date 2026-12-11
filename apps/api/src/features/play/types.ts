@@ -1,4 +1,4 @@
-import type { GradeThreshold, GradingScaleType, GradingScaleValue } from '@nataskium/shared/grading'
+import type { GradeThreshold, GradingScaleValue } from '@nataskium/shared/grading'
 import type {
   AnagramInput,
   ComboInput,
@@ -16,7 +16,9 @@ import type {
 
 // Только то, что нужно игре ученика. Фича не знает о репозитории викторин: связывание в app.ts
 export type PlayableQuiz = Pick<QuizInput, 'title' | 'showAnswers' | 'timer' | 'introTheme' | 'questions'> & {
-  gradingScale: GradingScaleType | null
+  shuffleQuestions?: boolean
+  gradingScale: GradingScaleValue | null
+  customGradingScale?: readonly GradeThreshold[] | null
   updatedAt: Date
 }
 
@@ -26,7 +28,8 @@ export type PlayQuizSource = {
 }
 
 export type PlayableMatching = Pick<MatchingInput, 'title' | 'showAnswers' | 'timer' | 'introTheme' | 'pairs'> & {
-  gradingScale: GradingScaleType | null
+  gradingScale: GradingScaleValue | null
+  customGradingScale?: readonly GradeThreshold[] | null
   updatedAt: Date
 }
 
@@ -36,7 +39,9 @@ export type PlayMatchingSource = {
 }
 
 export type PlayableTrueFalse = Pick<TrueFalseInput, 'title' | 'showAnswers' | 'timer' | 'introTheme' | 'items'> & {
-  gradingScale: GradingScaleType | null
+  shuffleQuestions?: boolean
+  gradingScale: GradingScaleValue | null
+  customGradingScale?: readonly GradeThreshold[] | null
   updatedAt: Date
 }
 
@@ -46,7 +51,8 @@ export type PlayTrueFalseSource = {
 }
 
 export type PlayableFillBlanks = Pick<FillBlanksInput, 'title' | 'showAnswers' | 'timer' | 'introTheme' | 'segments' | 'blanks'> & {
-  gradingScale: GradingScaleType | null
+  gradingScale: GradingScaleValue | null
+  customGradingScale?: readonly GradeThreshold[] | null
   updatedAt: Date
 }
 
@@ -56,7 +62,8 @@ export type PlayFillBlanksSource = {
 }
 
 export type PlayableGroupSort = Pick<GroupSortInput, 'title' | 'showAnswers' | 'timer' | 'introTheme' | 'groups'> & {
-  gradingScale: GradingScaleType | null
+  gradingScale: GradingScaleValue | null
+  customGradingScale?: readonly GradeThreshold[] | null
   updatedAt: Date
 }
 
@@ -66,7 +73,9 @@ export type PlayGroupSortSource = {
 }
 
 export type PlayableAnagram = Pick<AnagramInput, 'title' | 'showAnswers' | 'timer' | 'introTheme' | 'items'> & {
-  gradingScale: GradingScaleType | null
+  shuffleQuestions?: boolean
+  gradingScale: GradingScaleValue | null
+  customGradingScale?: readonly GradeThreshold[] | null
   updatedAt: Date
 }
 
@@ -85,7 +94,8 @@ export type PlayFlipPairsSource = {
 }
 
 export type PlayableCrossword = Pick<CrosswordInput, 'title' | 'showAnswers' | 'timer' | 'introTheme' | 'content'> & {
-  gradingScale: GradingScaleType | null
+  gradingScale: GradingScaleValue | null
+  customGradingScale?: readonly GradeThreshold[] | null
   updatedAt: Date
 }
 
@@ -95,7 +105,8 @@ export type PlayCrosswordSource = {
 }
 
 export type PlayableWordSearch = Pick<WordSearchInput, 'title' | 'showAnswers' | 'timer' | 'introTheme' | 'content'> & {
-  gradingScale: GradingScaleType | null
+  gradingScale: GradingScaleValue | null
+  customGradingScale?: readonly GradeThreshold[] | null
   updatedAt: Date
 }
 
@@ -120,7 +131,9 @@ export type PlayableShortAnswer = Pick<
   ShortAnswerInput,
   'title' | 'showAnswers' | 'timer' | 'introTheme' | 'questions'
 > & {
-  gradingScale: GradingScaleType | null
+  shuffleQuestions?: boolean
+  gradingScale: GradingScaleValue | null
+  customGradingScale?: readonly GradeThreshold[] | null
   updatedAt: Date
 }
 
@@ -133,8 +146,9 @@ export type PlayableCombo = Pick<
   ComboInput,
   'title' | 'showAnswers' | 'timer' | 'introTheme' | 'blocks'
 > & {
+  shuffleQuestions?: boolean
   gradingScale: GradingScaleValue | null
-  customGradingScale: readonly GradeThreshold[] | null
+  customGradingScale?: readonly GradeThreshold[] | null
   updatedAt: Date
 }
 

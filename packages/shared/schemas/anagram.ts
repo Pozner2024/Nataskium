@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { introThemeKeySchema } from './introTheme'
-import { quizIdSchema, quizInputSchema, quizTimerSchema, shareTokenSchema, versionSchema } from './quiz'
+import { customGradingScaleResponseSchema, refineCustomGradingScale } from './customGradingScale'
+import { quizBaseSettingsSchema, quizIdSchema, quizTimerSchema, shareTokenSchema, versionSchema } from './quiz'
 import { quizResultSchema } from './quizResponses'
 import { hasNoUnsafeChars } from './textChars'
 
@@ -54,22 +55,18 @@ export const anagramItemsSchema = z
     })
   })
 
-const anagramSettingsSchema = quizInputSchema.pick({
-  title: true,
-  showAnswers: true,
-  gradingScale: true,
-  group: true,
-  timer: true,
-  introTheme: true,
-})
+const anagramSettingsSchema = quizBaseSettingsSchema
 
 export const anagramInputSchema = anagramSettingsSchema
-  .extend({ items: anagramItemsSchema })
+  .extend({ shuffleQuestions: z.boolean().default(false), items: anagramItemsSchema })
   .strict()
+  .superRefine(refineCustomGradingScale)
 
 export const anagramResponseSchema = anagramSettingsSchema.extend({
   id: quizIdSchema,
   shareToken: shareTokenSchema,
+  shuffleQuestions: z.boolean().optional(),
+  customGradingScale: customGradingScaleResponseSchema,
   timer: quizTimerSchema,
   introTheme: introThemeKeySchema,
   items: z
@@ -97,6 +94,7 @@ export const playAnagramResponseSchema = z
     type: z.literal('anagram'),
     title: z.string(),
     showAnswers: z.boolean(),
+    shuffleQuestions: z.boolean().optional(),
     version: z.string().min(1),
     timer: quizTimerSchema,
     introTheme: introThemeKeySchema,

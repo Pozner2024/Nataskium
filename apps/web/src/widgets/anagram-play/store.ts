@@ -3,6 +3,7 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { anagramPlayApi, type PlayAnagramItem, type PlayAnagramResponse } from '@/entities/anagram'
 import { playApi, type QuizResult } from '@/entities/quiz'
+import { buildQuestionOrder, mapAnswersToOriginal, mapOriginalToDisplay } from '@/features/play-session'
 import { ApiError, isPlaySourceValid, type PlaySource } from '@/shared'
 import type { AnagramReview, AnagramStatus, StepFeedback } from './types'
 
@@ -19,6 +20,7 @@ export const useAnagramPlayStore = defineStore('anagram-play', () => {
   const version = ref('')
   const timer = ref<QuizTimer>({ mode: 'none' })
   const items = ref<PlayAnagramItem[]>([])
+  const questionOrder = ref<number[]>([])
   const currentIndex = ref(0)
   // slots[slotIndex] — индекс буквы в текущем items[currentIndex].letters; null — пустой слот
   const slots = ref<(number | null)[]>([])
@@ -151,6 +153,7 @@ export const useAnagramPlayStore = defineStore('anagram-play', () => {
     showAnswers.value = false
     version.value = ''
     items.value = []
+    questionOrder.value = []
     currentIndex.value = 0
     slots.value = []
     answers.value = []
@@ -174,7 +177,9 @@ export const useAnagramPlayStore = defineStore('anagram-play', () => {
     showAnswers.value = response.showAnswers
     version.value = response.version
     timer.value = response.timer
-    items.value = response.items
+    const order = buildQuestionOrder(response.items.length, Boolean(response.shuffleQuestions))
+    questionOrder.value = order
+    items.value = mapOriginalToDisplay(response.items, order)
     answers.value = response.items.map(() => null)
     currentIndex.value = 0
     initSlotsFor(0)
@@ -202,14 +207,15 @@ export const useAnagramPlayStore = defineStore('anagram-play', () => {
     const runEpoch = epoch
     finishing = true
     try {
+      const orderedAnswers = mapAnswersToOriginal(answers.value, questionOrder.value, null)
       const response = await anagramPlayApi.finish(activeSource(), {
         version: version.value,
-        answers: [...answers.value],
+        answers: orderedAnswers,
       })
       if (runEpoch !== epoch) return
       elapsedSeconds.value = elapsedAtFinish()
       result.value = response.result
-      review.value = response.review ?? null
+      review.value = response.review ? mapOriginalToDisplay(response.review, questionOrder.value) : null
       phase.value = 'result'
     } finally {
       if (runEpoch === epoch) finishing = false
@@ -235,9 +241,10 @@ export const useAnagramPlayStore = defineStore('anagram-play', () => {
     let stepResult: StepFeedback | null = null
     await run(async () => {
       const runEpoch = epoch
+      const originalIndex = questionOrder.value[index] ?? index
       const response = await anagramPlayApi.check(activeSource(), {
         version: version.value,
-        index,
+        index: originalIndex,
         answer: word,
       })
       if (runEpoch !== epoch) return

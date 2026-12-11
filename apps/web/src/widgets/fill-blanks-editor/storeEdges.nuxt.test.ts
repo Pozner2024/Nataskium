@@ -121,6 +121,7 @@ describe('useFillBlanksEditorStore: граничные значения', () => 
       title: 'Тема',
       showAnswers: true,
       gradingScale: null,
+      customGradingScale: null,
       group: 'geography',
       timer: { mode: 'none' },
       introTheme: 'nataskium-night',

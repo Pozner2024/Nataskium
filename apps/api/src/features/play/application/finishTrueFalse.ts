@@ -16,7 +16,11 @@ export function makeFinishTrueFalse(deps: { trueFalses: PlayTrueFalseSource }) {
     if (input.answers.length !== trueFalse.items.length) throw playInvalid('Wrong number of answers')
 
     const hits = gradeTrueFalse(trueFalse.items, input.answers)
-    const result = summarizeQuiz(hits.map((hit) => (hit ? QUESTION_POINTS : NO_POINTS)), trueFalse.gradingScale)
+    const result = summarizeQuiz(
+      hits.map((hit) => (hit ? QUESTION_POINTS : NO_POINTS)),
+      trueFalse.gradingScale,
+      trueFalse.customGradingScale,
+    )
     if (!trueFalse.showAnswers) return { result }
     // Правильные ответы раскрываются только после проверки и только при showAnswers
     return { result, review: trueFalse.items.map(({ answer }, index) => ({ correct: hits[index] ?? false, answer })) }

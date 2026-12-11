@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { introThemeKeySchema } from './introTheme'
-import { imageIdSchema, quizIdSchema, quizInputSchema, quizTimerSchema, shareTokenSchema } from './quiz'
+import { imageIdSchema, quizBaseSettingsSchema, quizIdSchema, quizTimerSchema, shareTokenSchema } from './quiz'
 import { hasNoUnsafeChars } from './textChars'
 
 // Дублируются в CHECK quizzes_flippairs_questions_check
@@ -56,7 +56,7 @@ export const flipPairsCardsSchema = z
     })
   })
 
-const flipPairsBaseSettingsSchema = quizInputSchema.pick({
+const flipPairsBaseSettingsSchema = quizBaseSettingsSchema.pick({
   title: true,
   group: true,
   timer: true,

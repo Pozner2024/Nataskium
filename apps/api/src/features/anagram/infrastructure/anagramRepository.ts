@@ -8,7 +8,7 @@ import {
   timerFromColumns,
   timerToColumns,
 } from '@nataskium/shared/schemas'
-import type { Prisma } from '../../../generated/prisma/client'
+import { Prisma } from '../../../generated/prisma/client'
 import { isForeignKeyViolation, isUniqueViolation } from '../../../shared/infrastructure'
 import type { AnagramRepository, StoredAnagram } from '../types'
 
@@ -17,7 +17,9 @@ const ANAGRAM_SELECT = {
   title: true,
   shareToken: true,
   showAnswers: true,
+  shuffleQuestions: true,
   gradingScale: true,
+  customGradingScale: true,
   groupSlug: true,
   timerMode: true,
   timeLimitSeconds: true,
@@ -38,7 +40,9 @@ function toStoredAnagram(row: AnagramRow): StoredAnagram {
   const parsed = anagramInputSchema.safeParse({
     title: row.title,
     showAnswers: row.showAnswers,
+    shuffleQuestions: row.shuffleQuestions,
     gradingScale: row.gradingScale,
+    customGradingScale: row.customGradingScale,
     group: row.groupSlug,
     timer: timerFromColumns(row.timerMode, row.timeLimitSeconds),
     introTheme: storedIntroThemeSchema.parse(row.introTheme),
@@ -59,7 +63,9 @@ function toColumns(input: AnagramInput) {
   return {
     title: input.title,
     showAnswers: input.showAnswers,
+    shuffleQuestions: input.shuffleQuestions,
     gradingScale: input.gradingScale,
+    customGradingScale: input.customGradingScale === null ? Prisma.DbNull : input.customGradingScale,
     groupSlug: input.group,
     ...timerToColumns(input.timer),
     introTheme: input.introTheme,

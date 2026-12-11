@@ -21,6 +21,7 @@ export type LibraryQuizCopyRow = {
   type: ActivityKind
   title: string
   showAnswers: boolean
+  shuffleQuestions?: boolean
   gradingScale: unknown
   customGradingScale?: unknown
   groupSlug: string

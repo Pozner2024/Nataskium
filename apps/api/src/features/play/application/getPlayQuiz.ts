@@ -11,6 +11,7 @@ export function toPlayQuizResponse(quiz: PlayableQuiz, imageUrl: PlayImageUrl): 
     quiz: {
       title: quiz.title,
       showAnswers: quiz.showAnswers,
+      shuffleQuestions: Boolean(quiz.shuffleQuestions),
       timer: quiz.timer,
       introTheme: quiz.introTheme,
       version: quizVersion(quiz),

@@ -4,7 +4,7 @@
       <h1 ref="heading" class="true-false-result__title" tabindex="-1">{{ t('play.trueFalse.finished', { title: store.title }) }}</h1>
       <p v-if="store.timedOut" class="true-false-result__note">{{ t('play.trueFalse.timedOutNote') }}</p>
       <p class="true-false-result__percent">{{ t('play.percent', { percent: store.result.percent }) }}</p>
-      <p v-if="store.result.grade !== null" class="true-false-result__grade">{{ t('play.grade', { grade: store.result.grade }) }}</p>
+      <p v-if="store.result.grade !== null" class="true-false-result__grade">{{ t('play.grade', { grade: formatGradeLabel(store.result.grade, t) }) }}</p>
       <p class="true-false-result__stat">
         {{ t('play.correctOf', { correct: store.result.correctCount, total: store.result.totalCount }) }}
       </p>
@@ -39,7 +39,7 @@
 import { onMounted, useTemplateRef } from 'vue'
 import { useI18n } from '#imports'
 import { formatClock } from '@/features/play-session'
-import { focusInPlace } from '@/shared'
+import { focusInPlace, formatGradeLabel } from '@/shared'
 import { useTrueFalsePlayStore } from '../store'
 import ReviewRow from './ReviewRow.vue'
 

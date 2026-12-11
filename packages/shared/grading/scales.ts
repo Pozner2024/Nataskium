@@ -1,6 +1,6 @@
 import type { GradeThreshold } from './grading'
 
-export const GRADING_SCALE_TYPES = ['ten', 'five', 'letter'] as const
+export const GRADING_SCALE_TYPES = ['ten', 'five', 'letter', 'twelve', 'german', 'passfail'] as const
 
 export type GradingScaleType = (typeof GRADING_SCALE_TYPES)[number]
 
@@ -45,6 +45,32 @@ export const GRADING_SCALES: Record<GradingScaleType, readonly GradeThreshold[]>
     { minPercent: 70, label: 'C' },
     { minPercent: 60, label: 'D' },
     { minPercent: 0, label: 'F' },
+  ],
+  twelve: [
+    { minPercent: 95, label: '12' },
+    { minPercent: 88, label: '11' },
+    { minPercent: 80, label: '10' },
+    { minPercent: 72, label: '9' },
+    { minPercent: 64, label: '8' },
+    { minPercent: 56, label: '7' },
+    { minPercent: 48, label: '6' },
+    { minPercent: 40, label: '5' },
+    { minPercent: 32, label: '4' },
+    { minPercent: 24, label: '3' },
+    { minPercent: 15, label: '2' },
+    { minPercent: 0, label: '1' },
+  ],
+  german: [
+    { minPercent: 92, label: '1' },
+    { minPercent: 81, label: '2' },
+    { minPercent: 67, label: '3' },
+    { minPercent: 50, label: '4' },
+    { minPercent: 30, label: '5' },
+    { minPercent: 0, label: '6' },
+  ],
+  passfail: [
+    { minPercent: 60, label: 'pass' },
+    { minPercent: 0, label: 'fail' },
   ],
 }
 

@@ -49,6 +49,7 @@ export function makeFinishGroupSort(deps: { groupSort: PlayGroupSortSource }) {
     const result = summarizeQuiz(
       review.map((entry) => (entry.correct ? QUESTION_POINTS : NO_POINTS)),
       groupSort.gradingScale,
+      groupSort.customGradingScale,
     )
     if (!groupSort.showAnswers) return { result }
     return { result, review }

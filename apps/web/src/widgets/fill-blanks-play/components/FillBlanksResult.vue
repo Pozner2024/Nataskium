@@ -4,7 +4,7 @@
       <h1 ref="heading" class="fill-blanks-result__title" tabindex="-1">{{ t('fillBlanksPlay.result.finished', { title: store.title }) }}</h1>
       <p v-if="store.timedOut" class="fill-blanks-result__note">{{ t('fillBlanksPlay.result.timedOutNote') }}</p>
       <p class="fill-blanks-result__percent">{{ t('play.percent', { percent: store.result.percent }) }}</p>
-      <p v-if="store.result.grade !== null" class="fill-blanks-result__grade">{{ t('play.grade', { grade: store.result.grade }) }}</p>
+      <p v-if="store.result.grade !== null" class="fill-blanks-result__grade">{{ t('play.grade', { grade: formatGradeLabel(store.result.grade, t) }) }}</p>
       <p class="fill-blanks-result__stat">
         {{ t('play.correctOf', { correct: store.result.correctCount, total: store.result.totalCount }) }}
       </p>
@@ -42,7 +42,7 @@
 import { onMounted, useTemplateRef } from 'vue'
 import { useI18n } from '#imports'
 import { formatClock } from '@/features/play-session'
-import { focusInPlace } from '@/shared'
+import { focusInPlace, formatGradeLabel } from '@/shared'
 import { useFillBlanksPlayStore } from '../store'
 import ReviewBlank from './ReviewBlank.vue'
 

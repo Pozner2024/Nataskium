@@ -5,7 +5,7 @@
     <p class="play-result__percent">{{ t('play.percent', { percent: store.result.percent }) }}</p>
 
     <p v-if="store.result.grade !== null" class="play-result__grade">
-      {{ t('play.grade', { grade: store.result.grade }) }}
+      {{ t('play.grade', { grade: formatGradeLabel(store.result.grade, t) }) }}
     </p>
     <template v-else>
       <p class="play-result__stat">
@@ -28,7 +28,7 @@
 import { onMounted, useTemplateRef } from 'vue'
 import { useI18n } from '#imports'
 import { formatClock } from '@/features/play-session'
-import { focusInPlace } from '@/shared'
+import { focusInPlace, formatGradeLabel } from '@/shared'
 import { usePlayStore } from '../store'
 
 const { t } = useI18n()

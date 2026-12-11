@@ -8,6 +8,7 @@ const INPUT: FillBlanksInput = {
   title: 'Франция',
   showAnswers: true,
   gradingScale: 'five',
+  customGradingScale: null,
   group: 'other',
   timer: { mode: 'none' },
   introTheme: 'nataskium-night',

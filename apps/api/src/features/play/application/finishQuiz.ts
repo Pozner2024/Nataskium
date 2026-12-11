@@ -18,6 +18,6 @@ export function makeFinishQuiz(deps: { quizzes: PlayQuizSource }) {
       if (selected.length > 0) assertSelectionFits(question, selected)
       return scoreQuestion(selected, correctIndexes(question))
     })
-    return { result: summarizeQuiz(points, quiz.gradingScale) }
+    return { result: summarizeQuiz(points, quiz.gradingScale, quiz.customGradingScale) }
   }
 }

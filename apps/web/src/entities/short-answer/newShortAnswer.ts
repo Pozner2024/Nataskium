@@ -5,7 +5,9 @@ export function newShortAnswer(): ShortAnswerInput {
   return {
     title: '',
     showAnswers: true,
+    shuffleQuestions: false,
     gradingScale: null,
+    customGradingScale: null,
     group: DEFAULT_GROUP_SLUG,
     timer: { mode: 'none' },
     introTheme: DEFAULT_INTRO_THEME_KEY,

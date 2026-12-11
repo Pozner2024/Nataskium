@@ -10,6 +10,7 @@ import {
   type PlayComboResponse,
 } from '@/entities/combo'
 import { playApi, type QuizResult } from '@/entities/quiz'
+import { buildQuestionOrder, mapAnswersToOriginal, mapOriginalToDisplay } from '@/features/play-session'
 import { ApiError, isPlaySourceValid, type PlaySource } from '@/shared'
 import type { ComboPhase, ComboStatus } from './types'
 
@@ -37,6 +38,7 @@ export const useComboPlayStore = defineStore('combo-play', () => {
   const version = ref('')
   const timer = ref<QuizTimer>({ mode: 'none' })
   const blocks = ref<PlayComboBlock[]>([])
+  const questionOrder = ref<number[]>([])
   const current = ref(0)
   const viewing = ref(0)
   const answers = ref<(PlayComboAnswer | null)[]>([])
@@ -127,6 +129,7 @@ export const useComboPlayStore = defineStore('combo-play', () => {
     busy.value = false
     title.value = ''
     blocks.value = []
+    questionOrder.value = []
     current.value = 0
     viewing.value = 0
     answers.value = []
@@ -162,7 +165,9 @@ export const useComboPlayStore = defineStore('combo-play', () => {
       showAnswers.value = response.showAnswers
       version.value = response.version
       timer.value = response.timer
-      blocks.value = response.blocks
+      const order = buildQuestionOrder(response.blocks.length, Boolean(response.shuffleQuestions))
+      questionOrder.value = order
+      blocks.value = mapOriginalToDisplay(response.blocks, order)
       answers.value = response.blocks.map(() => null)
       checked.value = response.blocks.map(() => null)
       startedAt.value = Date.now()
@@ -173,14 +178,15 @@ export const useComboPlayStore = defineStore('combo-play', () => {
     const runEpoch = epoch
     finishing = true
     try {
+      const orderedAnswers = mapAnswersToOriginal(answers.value, questionOrder.value, null)
       const response = await comboPlayApi.finish(activeSource(), {
         version: version.value,
-        answers: answers.value,
+        answers: orderedAnswers,
       })
       if (runEpoch !== epoch) return
       elapsedSeconds.value = elapsedAtFinish()
       result.value = response.result
-      review.value = response.review ?? null
+      review.value = response.review ? mapOriginalToDisplay(response.review, questionOrder.value) : null
       phase.value = 'result'
     } finally {
       if (runEpoch === epoch) finishing = false
@@ -217,9 +223,10 @@ export const useComboPlayStore = defineStore('combo-play', () => {
     }
     const runEpoch = epoch
     await run(async () => {
+      const originalIndex = questionOrder.value[index] ?? index
       const response = await comboPlayApi.check(activeSource(), {
         version: version.value,
-        blockIndex: index,
+        blockIndex: originalIndex,
         answer,
       })
       if (runEpoch !== epoch || timedOut.value) return

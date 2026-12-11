@@ -1,11 +1,12 @@
 import { z } from 'zod'
 import { shortAnswerKey, tokenizeShortAnswer } from '../short-answer'
+import { customGradingScaleResponseSchema, refineCustomGradingScale } from './customGradingScale'
 import { introThemeKeySchema } from './introTheme'
 import {
   PLAY_VERSION_MAX_LENGTH,
   imageIdSchema,
   quizIdSchema,
-  quizInputSchema,
+  quizBaseSettingsSchema,
   quizTimerSchema,
   requiredText,
   shareTokenSchema,
@@ -69,20 +70,15 @@ export const shortAnswerQuestionsSchema = z
     })
   })
 
-const shortAnswerSettingsSchema = quizInputSchema.pick({
-  title: true,
-  showAnswers: true,
-  gradingScale: true,
-  group: true,
-  timer: true,
-  introTheme: true,
-})
+const shortAnswerSettingsSchema = quizBaseSettingsSchema
 
 export const shortAnswerInputSchema = shortAnswerSettingsSchema
   .extend({
+    shuffleQuestions: z.boolean().default(false),
     questions: shortAnswerQuestionsSchema,
   })
   .strict()
+  .superRefine(refineCustomGradingScale)
 
 const imageUrlSchema = z.url({ protocol: /^https?$/ }).nullable()
 
@@ -96,6 +92,8 @@ export const shortAnswerResponseQuestionSchema = z.object({
 export const shortAnswerResponseSchema = shortAnswerSettingsSchema.extend({
   id: quizIdSchema,
   shareToken: shareTokenSchema,
+  shuffleQuestions: z.boolean().optional(),
+  customGradingScale: customGradingScaleResponseSchema,
   timer: quizTimerSchema,
   introTheme: introThemeKeySchema,
   questions: z.array(shortAnswerResponseQuestionSchema).max(MAX_SHORT_ANSWER_QUESTIONS),
@@ -114,6 +112,7 @@ export const playShortAnswerResponseSchema = z
     type: z.literal('shortanswer'),
     title: z.string(),
     showAnswers: z.boolean(),
+    shuffleQuestions: z.boolean().optional(),
     version: z.string().min(1),
     timer: quizTimerSchema,
     introTheme: introThemeKeySchema,

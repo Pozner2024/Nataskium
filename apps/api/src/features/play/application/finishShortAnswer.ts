@@ -22,6 +22,7 @@ export function makeFinishShortAnswer(deps: { shortAnswer: PlayShortAnswerSource
     const result = summarizeQuiz(
       hits.map((hit) => (hit ? QUESTION_POINTS : NO_POINTS)),
       activity.gradingScale,
+      activity.customGradingScale,
     )
     if (!activity.showAnswers) return { result }
     return {

@@ -32,7 +32,9 @@ function toQuizInput(quiz: Omit<QuizResponse['quiz'], 'id' | 'shareToken'>): Qui
   return {
     title: quiz.title,
     showAnswers: quiz.showAnswers,
+    shuffleQuestions: Boolean(quiz.shuffleQuestions),
     gradingScale: quiz.gradingScale,
+    customGradingScale: quiz.customGradingScale ? quiz.customGradingScale.map((step) => ({ ...step })) : null,
     group: quiz.group,
     timer: quiz.timer,
     introTheme: quiz.introTheme,
@@ -278,9 +280,9 @@ export const useQuizEditorStore = defineStore('quiz-editor', () => {
     else saveStatus.value = 'failed'
   }
 
-  function applyGeneratedDraft(draft: Omit<QuizInput, 'group'>): void {
+  function applyGeneratedDraft(draft: Omit<QuizInput, 'group' | 'customGradingScale' | 'shuffleQuestions'>): void {
     reset()
-    const cloned = cloneQuiz({ ...draft, group: DEFAULT_GROUP_SLUG })
+    const cloned = cloneQuiz({ ...draft, shuffleQuestions: false, customGradingScale: null, group: DEFAULT_GROUP_SLUG })
     quiz.value = {
       ...cloned,
       questions: cloned.questions.slice(0, MAX_QUESTIONS),

@@ -197,6 +197,7 @@ describe('combo CRUD use-cases', () => {
   const VALID_INPUT: ComboInput = {
     title: 'Комбинированный тест',
     showAnswers: true,
+    shuffleQuestions: false,
     gradingScale: null,
     customGradingScale: null,
     group: 'other',

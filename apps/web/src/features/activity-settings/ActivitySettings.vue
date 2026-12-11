@@ -17,6 +17,23 @@
       <p id="quiz-show-answers-hint" class="activity-settings__hint">{{ t(hintKeys.showAnswers) }}</p>
     </div>
 
+    <div v-if="supportsShuffleQuestions" class="activity-settings__row">
+      <label class="activity-settings__switch-label" for="quiz-shuffle-questions">
+        {{ t('teacher.quizEditor.settings.shuffleQuestions') }}
+      </label>
+      <input
+        id="quiz-shuffle-questions"
+        class="activity-settings__switch"
+        type="checkbox"
+        role="switch"
+        :checked="Boolean(settings.shuffleQuestions)"
+        :disabled="disabled"
+        aria-describedby="quiz-shuffle-questions-hint"
+        @change="setShuffleQuestions"
+      >
+      <p id="quiz-shuffle-questions-hint" class="activity-settings__hint">{{ t('teacher.quizEditor.settings.shuffleQuestionsHint') }}</p>
+    </div>
+
     <div v-if="hasGradingAndAnswers" class="activity-settings__row">
       <label class="activity-settings__switch-label" for="quiz-grading">{{ t('teacher.quizEditor.settings.grading') }}</label>
       <input
@@ -33,7 +50,12 @@
 
       <fieldset v-if="isGradingOpen" class="activity-settings__scales">
         <legend class="activity-settings__legend">{{ t('teacher.quizEditor.settings.scale') }}</legend>
-        <label v-for="scale in availableScales" :key="scale" class="activity-settings__scale">
+        <label
+          v-for="scale in availableScales"
+          :key="scale"
+          class="activity-settings__scale"
+          :class="{ 'activity-settings__scale--full': scale === CUSTOM_GRADING_SCALE }"
+        >
           <input
             class="activity-settings__scale-input"
             type="radio"
@@ -43,7 +65,9 @@
             :disabled="disabled"
             @change="chooseScale(scale)"
           >
-          <span class="activity-settings__scale-name">{{ t(`teacher.gradingScales.${scale}`) }}</span>
+          <span class="activity-settings__scale-name">{{
+            scale === CUSTOM_GRADING_SCALE ? t('teacher.quizEditor.settings.customScaleAction') : t(`teacher.gradingScales.${scale}`)
+          }}</span>
         </label>
       </fieldset>
 
@@ -55,16 +79,19 @@
         @update="updateCustomScale"
       />
 
-      <table v-else-if="settings.gradingScale" class="activity-settings__thresholds">
-        <caption class="activity-settings__caption">{{ t('teacher.quizEditor.settings.thresholds') }}</caption>
-        <tbody>
-          <!-- Оценка в строке, а не в столбце: десять столбцов 10-балльной шкалы не помещаются на телефоне -->
-          <tr v-for="threshold in thresholds" :key="threshold.label">
-            <th scope="row">{{ threshold.label }}</th>
-            <td>{{ t('teacher.quizEditor.settings.from', { percent: threshold.minPercent }) }}</td>
-          </tr>
-        </tbody>
-      </table>
+      <div v-else-if="settings.gradingScale" class="activity-settings__thresholds-wrap">
+        <p v-if="thresholdsExample" class="activity-settings__thresholds-note">{{ thresholdsExample }}</p>
+        <table class="activity-settings__thresholds">
+          <caption class="activity-settings__caption">{{ t('teacher.quizEditor.settings.thresholds') }}</caption>
+          <tbody>
+            <!-- Оценка в строке, а не в столбце: десять столбцов 10-балльной шкалы не помещаются на телефоне -->
+            <tr v-for="threshold in thresholds" :key="threshold.label">
+              <th scope="row">{{ formatGradeLabel(threshold.label, t) }}</th>
+              <td>{{ formatThresholdCondition(threshold) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
 
     <div class="activity-settings__row">
@@ -136,7 +163,6 @@ import {
   CUSTOM_GRADING_SCALE,
   DEFAULT_CUSTOM_SCALE,
   GRADING_SCALES,
-  GRADING_SCALE_TYPES,
   type GradeThreshold,
   type GradingScaleValue,
 } from '@nataskium/shared/grading'
@@ -153,6 +179,7 @@ import {
 import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from '#imports'
 import { IntroThemePreview, findTheme } from '@/entities/intro-theme'
+import { formatGradeLabel } from '@/shared'
 import CustomScaleEditor from './components/CustomScaleEditor.vue'
 import type { ActivitySettingsValue } from './types'
 
@@ -207,15 +234,23 @@ const HINT_KEYS: Partial<Record<ActivityKind, { showAnswers: string; grading: st
 const hintKeys = computed(
   () => HINT_KEYS[props.kind] ?? { showAnswers: 'teacher.quizEditor.settings.showAnswersHint', grading: 'teacher.quizEditor.settings.gradingHint' },
 )
+const SHUFFLE_SUPPORTED_KINDS: ReadonlySet<ActivityKind> = new Set(['quiz', 'truefalse', 'anagram', 'shortanswer', 'combo'])
+
 const hasGradingAndAnswers = computed(() => props.kind !== 'flippairs' && props.kind !== 'rankorder')
-const supportsCustomScale = computed(() => props.kind === 'combo')
-const availableScales = computed<readonly GradingScaleValue[]>(() =>
-  supportsCustomScale.value ? ALL_GRADING_SCALE_TYPES : GRADING_SCALE_TYPES,
-)
+const supportsShuffleQuestions = computed(() => SHUFFLE_SUPPORTED_KINDS.has(props.kind))
+const availableScales = ALL_GRADING_SCALE_TYPES
 const thresholds = computed(() => {
   const scale = props.settings.gradingScale
   if (!scale || scale === CUSTOM_GRADING_SCALE) return []
   return GRADING_SCALES[scale]
+})
+const thresholdsExample = computed(() => {
+  if (!props.settings.gradingScale || props.settings.gradingScale === CUSTOM_GRADING_SCALE || props.settings.gradingScale === 'passfail') {
+    return ''
+  }
+  const top = thresholds.value[0]
+  if (!top) return ''
+  return t('teacher.quizEditor.settings.thresholdsExample', { grade: top.label, percent: top.minPercent })
 })
 const customSteps = computed<readonly GradeThreshold[]>(() =>
   props.settings.customGradingScale && props.settings.customGradingScale.length > 0
@@ -229,6 +264,16 @@ const styles = INTRO_THEME_KEYS.map((key) => findTheme(key))
 const minutesText = ref('')
 const minutesError = ref('')
 
+function formatThresholdCondition(threshold: GradeThreshold): string {
+  if (props.settings.gradingScale === 'passfail') {
+    const passPercent = GRADING_SCALES.passfail[0]?.minPercent ?? threshold.minPercent
+    return threshold.label === 'pass'
+      ? t('teacher.quizEditor.settings.passCondition', { percent: passPercent })
+      : t('teacher.quizEditor.settings.failCondition', { percent: passPercent })
+  }
+  return t('teacher.quizEditor.settings.from', { percent: threshold.minPercent })
+}
+
 function formatMinutesError(error: 'range' | 'integer'): string {
   return error === 'integer'
     ? t('teacher.quizEditor.settings.timer.minutesInteger')
@@ -237,6 +282,10 @@ function formatMinutesError(error: 'range' | 'integer'): string {
 
 function setShowAnswers(event: Event): void {
   emit('update', { showAnswers: (event.target as HTMLInputElement).checked })
+}
+
+function setShuffleQuestions(event: Event): void {
+  emit('update', { shuffleQuestions: (event.target as HTMLInputElement).checked })
 }
 
 function toggleGrading(event: Event): void {
@@ -396,12 +445,16 @@ $switch-knob: 26px;
 .activity-settings__scales {
   display: grid;
   grid-column: 1 / -1;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   min-width: 0;
   margin: 10px 0 0;
   padding: 0;
   border: 0;
+
+  @include tablet {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 .activity-settings__legend {
@@ -414,6 +467,10 @@ $switch-knob: 26px;
 .activity-settings__scale {
   position: relative;
   display: flex;
+}
+
+.activity-settings__scale--full {
+  grid-column: 1 / -1;
 }
 
 // Радиокнопка остаётся в разметке ради клавиатуры и скринридера, а видна только подпись-сегмент
@@ -531,10 +588,20 @@ $switch-knob: 26px;
   }
 }
 
-.activity-settings__thresholds {
+.activity-settings__thresholds-wrap {
   grid-column: 1 / -1;
-  width: 100%;
   margin-top: 12px;
+}
+
+.activity-settings__thresholds-note {
+  margin: 0 0 8px;
+  color: var(--color-text-muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.activity-settings__thresholds {
+  width: 100%;
   border-collapse: collapse;
   font-size: 15px;
 

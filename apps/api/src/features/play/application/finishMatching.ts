@@ -19,7 +19,11 @@ export function makeFinishMatching(deps: { matchings: PlayMatchingSource }) {
     if (input.answers.some((answer) => answer !== null && !terms.has(answer))) throw playInvalid('Unknown term')
 
     const hits = matching.pairs.map((pair, index) => input.answers[index] === pair.term)
-    const result = summarizeQuiz(hits.map((hit) => (hit ? QUESTION_POINTS : NO_POINTS)), matching.gradingScale)
+    const result = summarizeQuiz(
+      hits.map((hit) => (hit ? QUESTION_POINTS : NO_POINTS)),
+      matching.gradingScale,
+      matching.customGradingScale,
+    )
     if (!matching.showAnswers) return { result }
     // Правильные пары раскрываются только после проверки и только при showAnswers
     return { result, review: matching.pairs.map((pair, index) => ({ correct: hits[index]!, term: pair.term })) }

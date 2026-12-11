@@ -6,7 +6,7 @@
     <div v-if="store.result" class="ws-result__score">
       <p class="ws-result__percent">{{ store.result.percent }}%</p>
       <p v-if="store.result.grade !== null" class="ws-result__grade">
-        {{ t('play.result.grade', { grade: store.result.grade }) }}
+        {{ t('play.result.grade', { grade: formatGradeLabel(store.result.grade, t) }) }}
       </p>
     </div>
 
@@ -41,7 +41,7 @@
 import { computed, onMounted, useTemplateRef } from 'vue'
 import { useI18n } from '#imports'
 import { formatClock } from '@/features/play-session'
-import { focusInPlace } from '@/shared'
+import { focusInPlace, formatGradeLabel } from '@/shared'
 import { useWordSearchPlayStore } from '../store'
 
 const { t } = useI18n()

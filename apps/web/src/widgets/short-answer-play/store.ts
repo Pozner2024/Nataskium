@@ -9,6 +9,7 @@ import {
   type PlayShortAnswerResponse,
 } from '@/entities/short-answer'
 import { ApiError, isPlaySourceValid, type PlaySource } from '@/shared'
+import { buildQuestionOrder, mapAnswersToOriginal, mapOriginalToDisplay } from '@/features/play-session'
 import type { ShortAnswerCheckState, ShortAnswerPhase, ShortAnswerStatus } from './types'
 
 type Review = NonNullable<PlayShortAnswerFinishResponse['review']>
@@ -28,6 +29,7 @@ export const useShortAnswerPlayStore = defineStore('short-answer-play', () => {
   const version = ref('')
   const timer = ref<QuizTimer>({ mode: 'none' })
   const questions = ref<PlayShortAnswerQuestion[]>([])
+  const questionOrder = ref<number[]>([])
   const current = ref(0)
   const viewing = ref(0)
   const answers = ref<(string | null)[]>([])
@@ -118,6 +120,7 @@ export const useShortAnswerPlayStore = defineStore('short-answer-play', () => {
     busy.value = false
     title.value = ''
     questions.value = []
+    questionOrder.value = []
     current.value = 0
     viewing.value = 0
     answers.value = []
@@ -153,7 +156,9 @@ export const useShortAnswerPlayStore = defineStore('short-answer-play', () => {
       showAnswers.value = response.showAnswers
       version.value = response.version
       timer.value = response.timer
-      questions.value = response.questions
+      const order = buildQuestionOrder(response.questions.length, Boolean(response.shuffleQuestions))
+      questionOrder.value = order
+      questions.value = mapOriginalToDisplay(response.questions, order)
       answers.value = response.questions.map(() => null)
       checked.value = response.questions.map(() => null)
       startedAt.value = Date.now()
@@ -164,14 +169,15 @@ export const useShortAnswerPlayStore = defineStore('short-answer-play', () => {
     const runEpoch = epoch
     finishing = true
     try {
+      const orderedAnswers = mapAnswersToOriginal(answers.value, questionOrder.value, null)
       const response = await shortAnswerPlayApi.finish(activeSource(), {
         version: version.value,
-        answers: answers.value,
+        answers: orderedAnswers,
       })
       if (runEpoch !== epoch) return
       elapsedSeconds.value = elapsedAtFinish()
       result.value = response.result
-      review.value = response.review ?? null
+      review.value = response.review ? mapOriginalToDisplay(response.review, questionOrder.value) : null
       phase.value = 'result'
     } finally {
       if (runEpoch === epoch) finishing = false
@@ -210,9 +216,10 @@ export const useShortAnswerPlayStore = defineStore('short-answer-play', () => {
     }
     const runEpoch = epoch
     await run(async () => {
+      const originalIndex = questionOrder.value[index] ?? index
       const response = await shortAnswerPlayApi.check(activeSource(), {
         version: version.value,
-        questionIndex: index,
+        questionIndex: originalIndex,
         answer: trimmed,
       })
       if (runEpoch !== epoch || timedOut.value) return

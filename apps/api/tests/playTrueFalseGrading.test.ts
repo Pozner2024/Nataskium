@@ -53,7 +53,7 @@ describe('finishTrueFalse: оценка по шкалам настоящим sum
   })
 
   it.each([...GRADING_SCALE_TYPES])('все null: 0 %, correctCount 0, шкала %s — низшая оценка', async (scale) => {
-    const lowest = { ten: '1', five: '2', letter: 'F' }[scale]
+    const lowest = { ten: '1', five: '2', letter: 'F', twelve: '1', german: '6', passfail: 'fail' }[scale]
 
     const { result } = await finish(MAX_ITEMS, scale, Array.from({ length: MAX_ITEMS }, () => null))
 

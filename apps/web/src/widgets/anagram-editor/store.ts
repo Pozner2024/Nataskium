@@ -55,7 +55,9 @@ function toAnagramInput(response: AnagramResponse): AnagramInput {
   return {
     title: response.title,
     showAnswers: response.showAnswers,
+    shuffleQuestions: Boolean(response.shuffleQuestions),
     gradingScale: response.gradingScale,
+    customGradingScale: response.customGradingScale ? response.customGradingScale.map((step) => ({ ...step })) : null,
     group: response.group,
     timer: response.timer,
     introTheme: response.introTheme,
@@ -184,9 +186,9 @@ export const useAnagramEditorStore = defineStore('anagram-editor', () => {
     else saveStatus.value = 'failed'
   }
 
-  function applyGeneratedDraft(draft: Omit<AnagramInput, 'group'>): void {
+  function applyGeneratedDraft(draft: Omit<AnagramInput, 'group' | 'customGradingScale' | 'shuffleQuestions'>): void {
     reset()
-    activity.value = cloneAnagram({ ...draft, group: DEFAULT_GROUP_SLUG })
+    activity.value = cloneAnagram({ ...draft, shuffleQuestions: false, customGradingScale: null, group: DEFAULT_GROUP_SLUG })
   }
 
   function applyInlineGenerated(payload: { title: string; items: AnagramInput['items'] }): { added: number } {

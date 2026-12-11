@@ -48,6 +48,7 @@ function toComboInput(response: ComboResponse): ComboInput {
   return {
     title: response.title,
     showAnswers: response.showAnswers,
+    shuffleQuestions: Boolean(response.shuffleQuestions),
     gradingScale: response.gradingScale,
     customGradingScale: response.customGradingScale ? response.customGradingScale.map((step) => ({ ...step })) : null,
     group: response.group,
@@ -292,10 +293,11 @@ export const useComboEditorStore = defineStore('combo-editor', () => {
     else saveStatus.value = 'failed'
   }
 
-  function applyGeneratedDraft(draft: Omit<ComboInput, 'group' | 'customGradingScale'>): void {
+  function applyGeneratedDraft(draft: Omit<ComboInput, 'group' | 'customGradingScale' | 'shuffleQuestions'>): void {
     reset()
     activity.value = cloneCombo({
       ...draft,
+      shuffleQuestions: false,
       customGradingScale: null,
       group: DEFAULT_GROUP_SLUG,
     })

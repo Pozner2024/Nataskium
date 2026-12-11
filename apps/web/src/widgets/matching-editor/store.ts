@@ -59,6 +59,7 @@ function toMatchingInput(matching: MatchingResponse['matching']): MatchingInput 
     title: matching.title,
     showAnswers: matching.showAnswers,
     gradingScale: matching.gradingScale,
+    customGradingScale: matching.customGradingScale ? matching.customGradingScale.map((step) => ({ ...step })) : null,
     group: matching.group,
     timer: matching.timer,
     introTheme: matching.introTheme,
@@ -193,9 +194,9 @@ export const useMatchingEditorStore = defineStore('matching-editor', () => {
     else saveStatus.value = 'failed'
   }
 
-  function applyGeneratedDraft(draft: Omit<MatchingInput, 'group'>): void {
+  function applyGeneratedDraft(draft: Omit<MatchingInput, 'group' | 'customGradingScale'>): void {
     reset()
-    const cloned = cloneMatching({ ...draft, group: DEFAULT_GROUP_SLUG })
+    const cloned = cloneMatching({ ...draft, customGradingScale: null, group: DEFAULT_GROUP_SLUG })
     matching.value = {
       ...cloned,
       pairs: cloned.pairs.slice(0, MAX_MATCHING_PAIRS),

@@ -40,6 +40,7 @@ describe('FillBlanksEditorPage', () => {
       title: 'Столицы',
       showAnswers: true,
       gradingScale: null,
+      customGradingScale: null,
       group: 'geography',
       timer: { mode: 'none' },
       introTheme: 'nataskium-night',

@@ -24,6 +24,7 @@ export function makeFinishAnagram(deps: { anagram: PlayAnagramSource }) {
     const result = summarizeQuiz(
       review.map((entry) => (entry.correct ? QUESTION_POINTS : NO_POINTS)),
       anagram.gradingScale,
+      anagram.customGradingScale,
     )
     if (!anagram.showAnswers) return { result }
     return { result, review }

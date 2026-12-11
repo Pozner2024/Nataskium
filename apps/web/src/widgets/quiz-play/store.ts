@@ -2,6 +2,7 @@ import type { QuizTimer } from '@nataskium/shared/schemas'
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { playApi, type PlayQuizResponse, type QuizResult } from '@/entities/quiz'
+import { buildQuestionOrder, mapAnswersToOriginal } from '@/features/play-session'
 import { ApiError, isPlaySourceValid, type PlaySource } from '@/shared'
 import { shuffle } from './shuffle'
 
@@ -27,6 +28,7 @@ export const usePlayStore = defineStore('play', () => {
   const showAnswers = ref(false)
   const version = ref('')
   const questions = ref<PlayQuestionView[]>([])
+  const questionOrder = ref<number[]>([])
   // current — первый неотвеченный вопрос, viewing — просматриваемый (может быть раньше current)
   const current = ref(0)
   const viewing = ref(0)
@@ -187,6 +189,7 @@ export const usePlayStore = defineStore('play', () => {
     phase.value = 'question'
     result.value = null
     questions.value = []
+    questionOrder.value = []
     timer.value = { mode: 'none' }
     startedAt.value = null
     clockHeld.value = false
@@ -220,12 +223,17 @@ export const usePlayStore = defineStore('play', () => {
       showAnswers.value = quiz.showAnswers
       version.value = quiz.version
       timer.value = quiz.timer
-      questions.value = quiz.questions.map((item) => ({
-        text: item.text,
-        imageUrl: item.imageUrl,
-        selectCount: item.selectCount,
-        options: shuffle(item.options, random).map(({ item: option, index }) => ({ text: option.text, imageUrl: option.imageUrl, index })),
-      }))
+      const order = buildQuestionOrder(quiz.questions.length, Boolean(quiz.shuffleQuestions))
+      questionOrder.value = order
+      questions.value = order.map((originalIndex) => {
+        const item = quiz.questions[originalIndex]!
+        return {
+          text: item.text,
+          imageUrl: item.imageUrl,
+          selectCount: item.selectCount,
+          options: shuffle(item.options, random).map(({ item: option, index }) => ({ text: option.text, imageUrl: option.imageUrl, index })),
+        }
+      })
       answers.value = quiz.questions.map(() => [])
       checked.value = quiz.questions.map(() => null)
       startedAt.value = Date.now()
@@ -310,7 +318,8 @@ export const usePlayStore = defineStore('play', () => {
     const runEpoch = epoch
     finishing = true
     try {
-      const response = await playApi.finish(activeSource(), { version: version.value, answers: answers.value })
+      const orderedAnswers = mapAnswersToOriginal(answers.value, questionOrder.value, [])
+      const response = await playApi.finish(activeSource(), { version: version.value, answers: orderedAnswers })
       if (runEpoch !== epoch) return
       elapsedSeconds.value = elapsedAtFinish()
       result.value = response.result
@@ -341,7 +350,8 @@ export const usePlayStore = defineStore('play', () => {
     }
     const runEpoch = epoch
     await run(async () => {
-      const response = await playApi.check(activeSource(), { version: version.value, questionIndex: index, selected: chosen })
+      const originalIndex = questionOrder.value[index] ?? index
+      const response = await playApi.check(activeSource(), { version: version.value, questionIndex: originalIndex, selected: chosen })
       if (runEpoch !== epoch) return
       if (timedOut.value) return
       correct.value = response.correct

@@ -7,11 +7,12 @@ import {
   validateWordSearchContent,
   wordSearchKey,
 } from '../word-search'
+import { customGradingScaleResponseSchema, refineCustomGradingScale } from './customGradingScale'
 import { introThemeKeySchema } from './introTheme'
 import {
   PLAY_VERSION_MAX_LENGTH,
   quizIdSchema,
-  quizInputSchema,
+  quizBaseSettingsSchema,
   quizTimerSchema,
   shareTokenSchema,
 } from './quiz'
@@ -106,24 +107,19 @@ export const wordSearchContentSchema = z
     }
   })
 
-const wordSearchBaseSettingsSchema = quizInputSchema.pick({
-  title: true,
-  showAnswers: true,
-  gradingScale: true,
-  group: true,
-  timer: true,
-  introTheme: true,
-})
+const wordSearchBaseSettingsSchema = quizBaseSettingsSchema
 
 export const wordSearchInputSchema = wordSearchBaseSettingsSchema
   .extend({
     content: wordSearchContentSchema,
   })
   .strict()
+  .superRefine(refineCustomGradingScale)
 
 export const wordSearchResponseSchema = wordSearchBaseSettingsSchema.extend({
   id: quizIdSchema,
   shareToken: shareTokenSchema,
+  customGradingScale: customGradingScaleResponseSchema,
   timer: quizTimerSchema,
   introTheme: introThemeKeySchema,
   content: wordSearchContentSchema,

@@ -22,6 +22,7 @@ const INPUT: MatchingInput = {
   title: 'Животные',
   showAnswers: true,
   gradingScale: 'five',
+  customGradingScale: null,
   group: 'other',
   timer: { mode: 'stopwatch' },
   introTheme: 'nataskium-night',

@@ -14,7 +14,9 @@ import { makeFakeQuizImages, makeFakeQuizRepository, makeFakeQuizTransaction } f
 const INPUT: QuizInput = {
   title: 'Столицы',
   showAnswers: true,
+  shuffleQuestions: false,
   gradingScale: null,
+  customGradingScale: null,
   group: 'other',
   timer: { mode: 'none' },
   introTheme: 'nataskium-night',

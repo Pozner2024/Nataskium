@@ -44,7 +44,9 @@ function toShortAnswerInput(response: ShortAnswerResponse): ShortAnswerInput {
   return {
     title: response.title,
     showAnswers: response.showAnswers,
+    shuffleQuestions: Boolean(response.shuffleQuestions),
     gradingScale: response.gradingScale,
+    customGradingScale: response.customGradingScale ? response.customGradingScale.map((step) => ({ ...step })) : null,
     group: response.group,
     timer: response.timer,
     introTheme: response.introTheme,
@@ -246,10 +248,12 @@ export const useShortAnswerEditorStore = defineStore('short-answer-editor', () =
     else saveStatus.value = 'failed'
   }
 
-  function applyGeneratedDraft(draft: Omit<ShortAnswerInput, 'group'>): void {
+  function applyGeneratedDraft(draft: Omit<ShortAnswerInput, 'group' | 'customGradingScale' | 'shuffleQuestions'>): void {
     reset()
     activity.value = cloneShortAnswer({
       ...draft,
+      shuffleQuestions: false,
+      customGradingScale: null,
       group: DEFAULT_GROUP_SLUG,
     })
   }

@@ -74,6 +74,7 @@ describe('takeLibraryQuiz: fillblanks', () => {
         title: 'Франция',
         showAnswers: true,
         gradingScale: 'five',
+        customGradingScale: null,
         group: 'other',
         timer: { mode: 'limit', seconds: 300 },
         introTheme: 'nataskium-day',

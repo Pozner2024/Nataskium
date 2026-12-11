@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { introThemeKeySchema } from './introTheme'
-import { quizIdSchema, quizInputSchema, quizTimerSchema, requiredText, shareTokenSchema, versionSchema } from './quiz'
+import { customGradingScaleResponseSchema, refineCustomGradingScale } from './customGradingScale'
+import { quizBaseSettingsSchema, quizIdSchema, quizTimerSchema, requiredText, shareTokenSchema, versionSchema } from './quiz'
 import { quizResultSchema } from './quizResponses'
 
 // Дублируются в CHECK quizzes_groupsort_questions_check
@@ -66,23 +67,18 @@ export const groupSortGroupsSchema = z
     }
   })
 
-const groupSortSettingsSchema = quizInputSchema.pick({
-  title: true,
-  showAnswers: true,
-  gradingScale: true,
-  group: true,
-  timer: true,
-  introTheme: true,
-})
+const groupSortSettingsSchema = quizBaseSettingsSchema
 
 export const groupSortInputSchema = groupSortSettingsSchema
   .extend({ groups: groupSortGroupsSchema })
   .strict()
+  .superRefine(refineCustomGradingScale)
 
 // Ответ кабинета на create/get/update
 export const groupSortResponseSchema = groupSortSettingsSchema.extend({
   id: quizIdSchema,
   shareToken: shareTokenSchema,
+  customGradingScale: customGradingScaleResponseSchema,
   timer: quizTimerSchema,
   introTheme: introThemeKeySchema,
   groups: z
