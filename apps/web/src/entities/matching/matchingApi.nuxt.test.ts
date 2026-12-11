@@ -83,11 +83,11 @@ describe('matchingApi', () => {
 })
 
 describe('newMatching', () => {
-  it('две пустые пары и пустой раздел', () => {
+  it('две пустые пары и раздел «Разное» по умолчанию', () => {
     const matching = newMatching()
 
     expect(matching.pairs).toEqual([{ term: '', definition: '' }, { term: '', definition: '' }])
-    expect(matching.group).toBe('')
+    expect(matching.group).toBe('other')
     expect(matching.timer).toEqual({ mode: 'none' })
   })
 

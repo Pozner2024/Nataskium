@@ -71,8 +71,8 @@ onBeforeUnmount(() => store.dispose())
   }
 
   @include desktop {
-    max-width: 1120px;
-    padding: 20px 32px 24px;
+    max-width: none;
+    padding: 20px 24px 24px;
   }
 }
 

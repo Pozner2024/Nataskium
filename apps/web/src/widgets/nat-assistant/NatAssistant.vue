@@ -27,15 +27,6 @@
     >
       <div class="nat-assistant__top" @click.stop>
         <button
-          type="button"
-          class="nat-assistant__reset"
-          :class="{ 'nat-assistant__reset--visible': messages.length > 0 }"
-          :tabindex="messages.length > 0 ? 0 : -1"
-          @click="resetDialog"
-        >
-          {{ t('natAssistant.resetButton') }}
-        </button>
-        <button
           ref="closeBtn"
           type="button"
           class="nat-assistant__close"
@@ -103,8 +94,9 @@
         </button>
       </div>
 
-      <form class="nat-assistant__composer" @click.stop @submit.prevent="submitQuestion">
+      <form class="nat-assistant__composer" @click.stop="onComposerClick" @submit.prevent="submitQuestion">
         <input
+          ref="inputEl"
           v-model="inputText"
           type="text"
           class="nat-assistant__input"
@@ -142,6 +134,7 @@ const launcherBtn = useTemplateRef<HTMLButtonElement>('launcherBtn')
 const closeBtn = useTemplateRef<HTMLButtonElement>('closeBtn')
 const overlayEl = useTemplateRef<HTMLElement>('overlayEl')
 const feedEl = useTemplateRef<HTMLElement>('feedEl')
+const inputEl = useTemplateRef<HTMLInputElement>('inputEl')
 const heroNat = useTemplateRef<InstanceType<typeof NatBadgeIcon>>('heroNat')
 
 const {
@@ -155,7 +148,6 @@ const {
   greetingSub,
   open,
   close,
-  resetDialog,
   pickArticle,
   submitQuestion,
 } = useNatAssistant({
@@ -164,6 +156,11 @@ const {
 
 function onOverlayClick(event: MouseEvent) {
   if (event.target === overlayEl.value) close()
+}
+
+function onComposerClick(event: MouseEvent) {
+  if (event.target instanceof Element && event.target.closest('button')) return
+  inputEl.value?.focus()
 }
 
 function lockPageScroll(isLocked: boolean) {
@@ -368,26 +365,6 @@ onBeforeUnmount(() => {
   transition:
     opacity 0.28s ease 0.24s,
     transform 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) 0.24s;
-}
-
-.nat-assistant__reset {
-  padding: 6px 12px;
-  border: 1px solid rgb(var(--rgb-blue-light) / 0.3);
-  border-radius: 999px;
-  background: rgb(var(--rgb-footer-night) / 0.88);
-  color: var(--color-white);
-  font-family: var(--font-body);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.18s ease;
-}
-
-.nat-assistant__reset--visible {
-  opacity: 1;
-  pointer-events: auto;
 }
 
 .nat-assistant__close {
@@ -608,12 +585,12 @@ onBeforeUnmount(() => {
 .nat-assistant__composer {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 6px 6px 16px;
+  padding: 0 6px 0 0;
   background: var(--color-night);
   border: 1px solid rgb(var(--rgb-blue-light) / 0.34);
   border-radius: 999px;
   box-shadow: 0 12px 30px rgb(var(--rgb-footer-night) / 0.44);
+  cursor: text;
   opacity: 0;
   transform: translateY(52px) scale(0.9);
   transition: opacity 0.15s ease, transform 0.2s ease;
@@ -634,7 +611,9 @@ onBeforeUnmount(() => {
 
 .nat-assistant__input {
   flex: 1;
+  align-self: stretch;
   min-width: 0;
+  padding: 12px 8px 12px 16px;
   border: none;
   background: transparent;
   color: var(--color-white);
@@ -653,6 +632,7 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
   width: 36px;
   height: 36px;
+  margin: 6px 0;
   border: none;
   border-radius: 50%;
   background: var(--color-blue);

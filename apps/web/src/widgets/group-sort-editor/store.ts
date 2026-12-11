@@ -1,4 +1,5 @@
 import {
+  DEFAULT_GROUP_SLUG,
   MAX_GROUP_SORT_GROUPS,
   MAX_GROUP_SORT_ITEMS_PER_GROUP,
   MAX_GROUP_SORT_TOTAL_ITEMS,
@@ -236,7 +237,7 @@ export const useGroupSortEditorStore = defineStore('group-sort-editor', () => {
 
   function applyGeneratedDraft(draft: Omit<GroupSortInput, 'group'>): void {
     reset()
-    activity.value = cloneGroupSort({ ...draft, group: '' })
+    activity.value = cloneGroupSort({ ...draft, group: DEFAULT_GROUP_SLUG })
   }
 
   function applyInlineGenerated(payload: { title: string; groups: GroupSortInput['groups'] }): { added: number } {

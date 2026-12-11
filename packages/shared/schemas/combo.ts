@@ -154,6 +154,7 @@ export const playComboBlockSchema = z.discriminatedUnion('kind', [
     kind: z.literal('anagram'),
     letters: z.array(z.string().min(1).max(4)).max(ANAGRAM_WORD_MAX_LENGTH),
     hint: z.string(),
+    targetLetters: z.array(z.string().min(1).max(4)).max(ANAGRAM_WORD_MAX_LENGTH).optional(),
   }),
 ])
 

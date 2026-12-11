@@ -56,14 +56,6 @@
       />
       <p v-if="groupError" id="quiz-group-error" class="true-false-editor__field-error" role="alert">{{ groupError }}</p>
 
-      <AiInlineGenerator
-        kind="truefalse"
-        :disabled="isSaving"
-        :run-authorized="authorizedRequest"
-        :max-count="remainingItemsForAi"
-        @generated="onAiGenerated"
-      />
-
       <div class="true-false-editor__items-head">
         <h2 id="true-false-items-heading" class="true-false-editor__items-title">{{ t('teacher.trueFalseEditor.itemsHeading') }}</h2>
         <p class="true-false-editor__items-count">
@@ -86,6 +78,14 @@
       <p v-else id="true-false-max-items" class="true-false-editor__limit">
         {{ t('teacher.trueFalseEditor.maxReached', { max: MAX_TRUE_FALSE_ITEMS }) }}
       </p>
+
+      <AiInlineGenerator
+        kind="truefalse"
+        :disabled="isSaving"
+        :run-authorized="authorizedRequest"
+        :max-count="remainingItemsForAi"
+        @generated="onAiGenerated"
+      />
 
       <section class="true-false-editor__settings-section" aria-labelledby="true-false-settings-heading">
         <h2 id="true-false-settings-heading" class="true-false-editor__settings-title">{{ t('teacher.quizEditor.settings.title') }}</h2>
@@ -321,6 +321,7 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped lang="scss">
+@use '@/assets/styles/breakpoints.module' as *;
 @use '@/assets/styles/mixins' as *;
 
 %message {
@@ -616,6 +617,11 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: 10px;
   margin-top: 14px;
+
+  @include tablet {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
 }
 
 .true-false-editor__saved-copy {
@@ -623,6 +629,11 @@ onBeforeUnmount(() => {
 
   background: var(--color-white);
   color: var(--color-blue-dark);
+
+  @include tablet {
+    width: auto;
+    padding-inline: 22px;
+  }
 }
 
 .true-false-editor__saved-link {
@@ -630,6 +641,11 @@ onBeforeUnmount(() => {
 
   background: var(--color-blue-dark);
   color: var(--color-white);
+
+  @include tablet {
+    width: auto;
+    padding-inline: 22px;
+  }
 }
 
 // Пройти своё задание — зелёная, как «Начать» у ученика
@@ -639,6 +655,11 @@ onBeforeUnmount(() => {
   background: var(--color-green);
   color: var(--color-text);
   text-decoration: none;
+
+  @include tablet {
+    width: auto;
+    padding-inline: 22px;
+  }
 }
 
 .true-false-editor__saved-copy-status {
@@ -688,6 +709,10 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: 10px;
   margin-top: 20px;
+
+  @include tablet {
+    align-items: center;
+  }
 }
 
 .true-false-editor__save {
@@ -695,6 +720,12 @@ onBeforeUnmount(() => {
 
   background: rgb(var(--rgb-blue) / 0.1);
   color: var(--color-blue-dark);
+
+  @include tablet {
+    width: auto;
+    min-width: 240px;
+    padding-inline: 28px;
+  }
 
   @media (hover: hover) {
     &:hover:not(:disabled) {

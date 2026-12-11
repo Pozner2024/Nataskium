@@ -1,4 +1,4 @@
-import { matchingKey, MAX_TRUE_FALSE_ITEMS, MIN_TRUE_FALSE_ITEMS, trueFalseInputSchema } from '@nataskium/shared/schemas'
+import { DEFAULT_GROUP_SLUG, matchingKey, MAX_TRUE_FALSE_ITEMS, MIN_TRUE_FALSE_ITEMS, trueFalseInputSchema } from '@nataskium/shared/schemas'
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { newItem, newTrueFalse, trueFalseApi, type TrueFalseDraft, type TrueFalseInput, type TrueFalseResponse } from '@/entities/true-false'
@@ -219,7 +219,7 @@ export const useTrueFalseEditorStore = defineStore('true-false-editor', () => {
 
   function applyGeneratedDraft(draft: Omit<TrueFalseInput, 'group'>): void {
     reset()
-    const cloned = cloneTrueFalse({ ...draft, group: '' })
+    const cloned = cloneTrueFalse({ ...draft, group: DEFAULT_GROUP_SLUG })
     trueFalse.value = {
       ...cloned,
       items: cloned.items.slice(0, MAX_TRUE_FALSE_ITEMS),

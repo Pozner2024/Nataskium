@@ -1,4 +1,5 @@
 import {
+  DEFAULT_GROUP_SLUG,
   MAX_RANK_ORDER_ITEMS,
   MIN_RANK_ORDER_ITEMS,
   UNKNOWN_IMAGE_REASON,
@@ -245,7 +246,7 @@ export const useRankOrderEditorStore = defineStore('rank-order-editor', () => {
       ...draft,
       showAnswers: false,
       gradingScale: null,
-      group: '',
+      group: DEFAULT_GROUP_SLUG,
     })
   }
 

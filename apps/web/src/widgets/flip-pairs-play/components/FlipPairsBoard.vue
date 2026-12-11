@@ -1,5 +1,5 @@
 <template>
-  <div class="flip-pairs-board">
+  <div ref="boardRef" class="flip-pairs-board">
     <PlayTimerPortal v-if="store.timer.mode !== 'none'">
       <PlayTimer :mode="store.timer.mode" />
     </PlayTimerPortal>
@@ -40,6 +40,7 @@
           'flip-pairs-board__card--matched': store.isCardMatched(index),
           'flip-pairs-board__card--mismatch': isCardMismatch(index),
         }"
+        :style="cardFlyStyle(index)"
         type="button"
         :tabindex="store.isCardMatched(index) ? -1 : undefined"
         :aria-hidden="store.isCardMatched(index) || undefined"
@@ -97,12 +98,27 @@ import { EntranceCard, PlayTimer, PlayTimerPortal } from '@/features/play-sessio
 import { NatBadgeIcon } from '@/shared'
 import { useFlipPairsPlayStore } from '../store'
 
+const FLY_TARGET_SCALE = 1.4
+const FLY_MIN_SCALE = 1.08
+const FLY_GAP_PX = 14
+const FLY_MAX_WIDTH_RATIO = 0.88
+const FLY_MAX_HEIGHT_RATIO = 0.65
+const FLY_AXIS_EPSILON_PX = 4
+
+interface FlyTarget {
+  x: number
+  y: number
+  scale: number
+}
+
 const { t } = useI18n()
 const store = useFlipPairsPlayStore()
 
+const boardRef = ref<HTMLElement | null>(null)
 const gridRef = ref<HTMLElement | null>(null)
 const cardRefs: (HTMLButtonElement | null)[] = []
 const brokenImages = ref<Record<number, boolean>>({})
+const flyTargets = ref<Record<number, FlyTarget>>({})
 
 function setCardRef(index: number, el: Element | ComponentPublicInstance | null): void {
   cardRefs[index] = el instanceof HTMLButtonElement ? el : null
@@ -116,9 +132,77 @@ watch(
   () => store.cards,
   () => {
     brokenImages.value = {}
+    flyTargets.value = {}
     cardRefs.length = store.cards.length
   },
 )
+
+watch(
+  () => store.justMatchedPairId,
+  (pairId) => {
+    if (pairId === null) {
+      flyTargets.value = {}
+      return
+    }
+    computeMatchFlyTargets()
+  },
+  { flush: 'sync' },
+)
+
+function computeMatchFlyTargets(): void {
+  const boardEl = boardRef.value
+  const [firstIndex, secondIndex] = store.openIndexes
+  if (!boardEl || firstIndex === undefined || secondIndex === undefined) return
+  const firstEl = cardRefs[firstIndex]
+  const secondEl = cardRefs[secondIndex]
+  if (!firstEl || !secondEl) return
+
+  const boardRect = boardEl.getBoundingClientRect()
+  const pair = [
+    { index: firstIndex, rect: firstEl.getBoundingClientRect() },
+    { index: secondIndex, rect: secondEl.getBoundingClientRect() },
+  ].sort((a, b) => {
+    if (Math.abs(a.rect.left - b.rect.left) > FLY_AXIS_EPSILON_PX) return a.rect.left - b.rect.left
+    return a.rect.top - b.rect.top
+  })
+
+  const leftCard = pair[0]
+  const rightCard = pair[1]
+  if (!leftCard || !rightCard) return
+
+  const cardWidth = Math.max(leftCard.rect.width, rightCard.rect.width, 1)
+  const cardHeight = Math.max(leftCard.rect.height, rightCard.rect.height, 1)
+  const maxByWidth = (boardRect.width * FLY_MAX_WIDTH_RATIO - FLY_GAP_PX) / (2 * cardWidth)
+  const maxByHeight = (boardRect.height * FLY_MAX_HEIGHT_RATIO) / cardHeight
+  const scale = Math.max(FLY_MIN_SCALE, Math.min(FLY_TARGET_SCALE, maxByWidth, maxByHeight))
+
+  const centerX = boardRect.left + boardRect.width / 2
+  const centerY = boardRect.top + boardRect.height / 2
+  const halfOffset = (cardWidth * scale + FLY_GAP_PX) / 2
+
+  flyTargets.value = {
+    [leftCard.index]: {
+      x: centerX - halfOffset - (leftCard.rect.left + leftCard.rect.width / 2),
+      y: centerY - (leftCard.rect.top + leftCard.rect.height / 2),
+      scale,
+    },
+    [rightCard.index]: {
+      x: centerX + halfOffset - (rightCard.rect.left + rightCard.rect.width / 2),
+      y: centerY - (rightCard.rect.top + rightCard.rect.height / 2),
+      scale,
+    },
+  }
+}
+
+function cardFlyStyle(index: number): Record<string, string> | undefined {
+  const target = flyTargets.value[index]
+  if (!target) return undefined
+  return {
+    '--fly-x': `${target.x}px`,
+    '--fly-y': `${target.y}px`,
+    '--fly-scale': `${target.scale}`,
+  }
+}
 
 watch(
   () => store.matchedPairIds.length,
@@ -197,6 +281,7 @@ function cardAriaLabel(index: number, text: string, hasImage: boolean): string {
   width: 100%;
   margin: auto;
   padding-bottom: 4px;
+  isolation: isolate;
 
   &:focus {
     outline: none;
@@ -292,11 +377,8 @@ function cardAriaLabel(index: number, text: string, hasImage: boolean): string {
       transform: translateY(-2px);
 
       .flip-pairs-board__face--back {
-        border-color: rgb(var(--rgb-white) / 0.6);
-        box-shadow:
-          inset 0 1px 0 rgb(var(--rgb-white) / 0.35),
-          0 6px 16px rgb(var(--rgb-night) / 0.28);
-        filter: brightness(1.06);
+        border-color: var(--g-accent);
+        background: var(--g-surface-hover);
       }
 
       .flip-pairs-board__back-nat {
@@ -317,6 +399,12 @@ function cardAriaLabel(index: number, text: string, hasImage: boolean): string {
   &:disabled {
     cursor: default;
   }
+}
+
+.flip-pairs-board__card--just-matched {
+  z-index: var(--z-pre-footer);
+  pointer-events: none;
+  animation: flip-pairs-match-celebrate 2.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .flip-pairs-board__card--matched {
@@ -363,22 +451,20 @@ function cardAriaLabel(index: number, text: string, hasImage: boolean): string {
 }
 
 .flip-pairs-board__face--back {
-  border: 1.5px solid rgb(var(--rgb-white) / 0.28);
-  background: linear-gradient(155deg, var(--color-blue) 0%, var(--color-blue-dark) 100%);
-  box-shadow:
-    inset 0 1px 0 rgb(var(--rgb-white) / 0.26),
-    0 3px 12px rgb(var(--rgb-night) / 0.22);
+  border: 1.5px solid var(--g-line);
+  background: var(--g-accent-soft);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 2px 10px rgb(var(--rgb-night) / 0.08);
   transition:
     border-color 0.2s ease,
-    box-shadow 0.2s ease,
-    filter 0.2s ease;
+    background-color 0.2s ease;
 }
 
 .flip-pairs-board__back-nat {
   width: 52%;
   max-width: 68px;
   height: auto;
-  filter: drop-shadow(0 2px 6px rgb(var(--rgb-night) / 0.2));
+  filter: drop-shadow(0 1px 4px rgb(var(--rgb-night) / 0.18));
   transition: transform 0.2s ease;
 }
 
@@ -402,11 +488,11 @@ function cardAriaLabel(index: number, text: string, hasImage: boolean): string {
   }
 
   .flip-pairs-board__card--just-matched & {
-    border-color: rgb(var(--rgb-green) / 0.55);
+    border-color: rgb(var(--rgb-green) / 0.75);
     background:
       linear-gradient(rgb(var(--rgb-green) / 0.08), rgb(var(--rgb-green) / 0.08)),
       var(--color-white);
-    box-shadow: 0 1px 4px rgb(var(--rgb-night) / 0.06);
+    box-shadow: 0 14px 32px rgb(var(--rgb-night) / 0.24);
   }
 }
 
@@ -556,6 +642,29 @@ function cardAriaLabel(index: number, text: string, hasImage: boolean): string {
   }
 }
 
+@keyframes flip-pairs-match-celebrate {
+  0%,
+  11% {
+    transform: translate(0, 0) scale(1);
+    opacity: 1;
+  }
+
+  28% {
+    transform: translate(var(--fly-x, 0px), var(--fly-y, 0px)) scale(var(--fly-scale, 1.3));
+    opacity: 1;
+  }
+
+  85% {
+    transform: translate(var(--fly-x, 0px), var(--fly-y, 0px)) scale(var(--fly-scale, 1.3));
+    opacity: 1;
+  }
+
+  100% {
+    transform: translate(var(--fly-x, 0px), var(--fly-y, 0px)) scale(0.2);
+    opacity: 0;
+  }
+}
+
 @keyframes flip-pairs-shake {
   0%,
   100% {
@@ -584,7 +693,8 @@ function cardAriaLabel(index: number, text: string, hasImage: boolean): string {
     transform: none;
   }
 
-  .flip-pairs-board__card--mismatch {
+  .flip-pairs-board__card--mismatch,
+  .flip-pairs-board__card--just-matched {
     animation: none;
   }
 }

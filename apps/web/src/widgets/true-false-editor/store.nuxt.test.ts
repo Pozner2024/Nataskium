@@ -83,14 +83,23 @@ describe('useTrueFalseEditorStore: проверка перед сохранен�
     expect(store.invalidItems).toEqual([2])
   })
 
-  it('раздел не выбран — ошибка у поля group до запроса', async () => {
+  it('некорректный раздел — ошибка у поля group до запроса', async () => {
     const create = vi.spyOn(trueFalseApi, 'create')
     fillValid()
-    store.trueFalse.group = ''
+    store.trueFalse.group = 'INVALID!'
 
     expect(await store.save()).toBe(false)
     expect(create).not.toHaveBeenCalled()
     expect(store.errorOf('group')?.message).toBe('Invalid group')
+  })
+
+  it('раздел не выбран — подставляется «Разное» (other)', async () => {
+    const create = vi.spyOn(trueFalseApi, 'create').mockImplementation(async (input) => respond(input))
+    fillValid()
+    store.trueFalse.group = ''
+
+    expect(await store.save()).toBe(true)
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ group: 'other' }), 'access-1')
   })
 
   it('новое задание: у обоих утверждений answer null', () => {

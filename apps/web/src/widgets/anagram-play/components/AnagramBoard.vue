@@ -7,7 +7,14 @@
       <PlayTimer :mode="store.timer.mode" />
     </div>
 
-    <div class="anagram-board__stage">
+    <div class="anagram-board__center">
+      <EntranceCard
+        :swap-key="store.currentIndex"
+        items=".anagram-board__hint, .anagram-board__slot, .anagram-board__bank, .anagram-board__tile"
+        @entering="store.holdClock()"
+        @landed="onLanded"
+      >
+        <div class="anagram-board__stage">
       <p v-if="store.currentItem?.hint" class="anagram-board__hint">
         {{ store.currentItem.hint }}
       </p>
@@ -22,6 +29,7 @@
             'anagram-board__slot--filled': letterIndex !== null,
             'anagram-board__slot--over': isOverSlot(slotIndex),
             'anagram-board__slot--ghost': drag.dragged.value?.fromSlot === slotIndex,
+            'anagram-board__slot--in-place': !store.isStepChecked && isSlotInPlace(slotIndex, letterIndex),
             'anagram-board__slot--ok': store.feedback?.correct === true,
             'anagram-board__slot--wrong': store.feedback?.correct === false,
           }"
@@ -81,9 +89,11 @@
           {{ t('anagramPlay.clear') }}
         </button>
       </div>
+      </div>
+      </EntranceCard>
     </div>
 
-    <div class="anagram-board__footer">
+    <div class="anagram-board__footer" :class="{ 'anagram-board__footer--waiting': !landed }">
       <button
         v-if="store.isStepChecked"
         class="anagram-board__action"
@@ -126,7 +136,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, type ComponentPublicInstance } from 'vue'
 import { useI18n } from '#imports'
-import { PlayTimer, usePlayerSound } from '@/features/play-session'
+import { EntranceCard, PlayTimer, usePlayerSound } from '@/features/play-session'
 import { useAnagramPlayStore } from '../store'
 import { useAnagramDrag, type LetterDragSource, type LetterDropTarget } from '../useAnagramDrag'
 
@@ -135,8 +145,14 @@ const store = useAnagramPlayStore()
 const playSound = usePlayerSound()
 const bank = useTemplateRef<HTMLElement>('bank')
 const slotEls = ref<(HTMLElement | null)[]>([])
+const landed = ref(false)
 
 const hasPlacedLetters = computed(() => store.slots.some((idx) => idx !== null))
+
+function onLanded(played: boolean): void {
+  landed.value = true
+  if (played) store.restartClock()
+}
 
 const drag = useAnagramDrag({
   bank,
@@ -160,6 +176,13 @@ function setSlotEl(index: number, el: Element | ComponentPublicInstance | null):
 
 function isOverSlot(index: number): boolean {
   return drag.over.value?.kind === 'slot' && drag.over.value.index === index
+}
+
+function isSlotInPlace(slotIndex: number, letterIndex: number | null): boolean {
+  if (letterIndex === null) return false
+  const target = store.currentItem?.targetLetters?.[slotIndex]
+  if (target === undefined) return false
+  return store.currentLetters[letterIndex] === target
 }
 
 function onSlotPointerDown(event: PointerEvent, letterIndex: number | null, slotIndex: number): void {
@@ -246,6 +269,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   color: var(--g-muted);
   font-size: 16px;
   font-weight: 600;
+}
+
+.anagram-board__center {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
 }
 
 .anagram-board__stage {
@@ -352,6 +383,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 
 .anagram-board__slot--ghost {
   opacity: 0.25;
+}
+
+.anagram-board__slot--in-place {
+  border-style: solid;
+  border-color: var(--g-ok);
+  box-shadow: 0 0 0 2px var(--g-ok);
 }
 
 .anagram-board__slot--ok {
@@ -512,6 +549,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   justify-content: center;
   margin-top: auto;
   padding-top: 8px;
+  transition: opacity 0.3s ease;
+
+  &--waiting {
+    visibility: hidden;
+    opacity: 0;
+  }
 }
 
 .anagram-board__action {

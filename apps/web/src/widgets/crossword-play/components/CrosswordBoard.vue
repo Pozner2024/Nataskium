@@ -28,7 +28,11 @@
       </p>
     </div>
 
-    <div class="crossword-board__clue-slot">
+    <EntranceCard
+      items=".crossword-board__clue-slot, .crossword-board__grid-wrap"
+      @landed="landed = true"
+    >
+      <div class="crossword-board__clue-slot">
       <div v-if="store.activeWord" class="crossword-board__clue-bar">
         <div class="crossword-board__clue-body">
           <span class="crossword-board__clue-tag">
@@ -72,6 +76,7 @@
         </template>
       </div>
     </div>
+    </EntranceCard>
 
     <p v-if="store.actionError === 'conflict'" class="crossword-board__error" role="alert">
       {{ t('crosswordPlay.versionConflict') }}
@@ -80,7 +85,7 @@
       {{ t('crosswordPlay.checkFailed') }}
     </p>
 
-    <div class="crossword-board__footer">
+    <div class="crossword-board__footer" :class="{ 'crossword-board__footer--waiting': !landed }">
       <button
         class="crossword-board__finish"
         type="button"
@@ -94,9 +99,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, useTemplateRef } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
 import { useI18n } from '#imports'
-import { PlayTimer, PlayTimerPortal, usePlayerSound } from '@/features/play-session'
+import { EntranceCard, PlayTimer, PlayTimerPortal, usePlayerSound } from '@/features/play-session'
 import { useCrosswordPlayStore, wordCellsOf } from '../store'
 
 type GridCell = { row: number; col: number; key: string; number?: number }
@@ -105,6 +110,7 @@ const { t } = useI18n()
 const store = useCrosswordPlayStore()
 const playSound = usePlayerSound()
 const hiddenInput = useTemplateRef<HTMLInputElement>('hiddenInput')
+const landed = ref(false)
 
 const gridCells = computed<Array<GridCell | null>>(() => {
   const w = store.width
@@ -534,6 +540,12 @@ function cellAriaLabel(cell: GridCell): string {
   display: flex;
   justify-content: center;
   padding-top: 4px;
+  transition: opacity 0.3s ease;
+
+  &--waiting {
+    visibility: hidden;
+    opacity: 0;
+  }
 }
 
 .crossword-board__finish {

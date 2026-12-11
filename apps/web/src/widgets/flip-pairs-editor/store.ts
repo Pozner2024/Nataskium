@@ -1,4 +1,5 @@
 import {
+  DEFAULT_GROUP_SLUG,
   MAX_FLIP_PAIRS,
   MIN_FLIP_PAIRS,
   UNKNOWN_IMAGE_REASON,
@@ -232,7 +233,7 @@ export const useFlipPairsEditorStore = defineStore('flip-pairs-editor', () => {
       ...draft,
       showAnswers: false,
       gradingScale: null,
-      group: '',
+      group: DEFAULT_GROUP_SLUG,
     })
   }
 

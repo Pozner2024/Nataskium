@@ -27,7 +27,7 @@
 
       <EntranceCard
         :swap-key="store.viewing"
-        items=".combo-block-view__card"
+        items=".combo-block-view__card, .combo-block-view__hint, .combo-block-view__option, .combo-block-view__tf-button, .combo-block-view__form, .combo-block-view__anagram-slots, .combo-block-view__anagram-bank, .combo-block-view__anagram > .combo-block-view__submit"
         @entering="store.holdClock()"
         @landed="onLanded"
       >

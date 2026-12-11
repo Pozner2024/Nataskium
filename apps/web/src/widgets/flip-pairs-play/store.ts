@@ -11,7 +11,7 @@ export type FlipPairsPlayPhase = 'playing' | 'result'
 const NOT_FOUND_STATUS = 404
 const MS_PER_SECOND = 1000
 const MISMATCH_DELAY_MS = 800
-const MATCH_HIDE_DELAY_MS = 600
+export const MATCH_HIDE_DELAY_MS = 2350
 
 function shuffleCards<T>(items: readonly T[]): T[] {
   const copy = [...items]

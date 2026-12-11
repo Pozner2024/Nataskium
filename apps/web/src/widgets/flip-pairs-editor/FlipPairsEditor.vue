@@ -59,14 +59,6 @@
       />
       <p v-if="groupError" id="quiz-group-error" class="flip-pairs-editor__field-error" role="alert">{{ groupError }}</p>
 
-      <AiInlineGenerator
-        kind="flippairs"
-        :disabled="isSaving"
-        :run-authorized="authorizedRequest"
-        :max-count="remainingCardsForAi"
-        @generated="onAiGenerated"
-      />
-
       <div class="flip-pairs-editor__section-head">
         <h2 id="flip-pairs-cards-heading" class="flip-pairs-editor__section-title">
           {{ t('teacher.flipPairsEditor.cardsHeading') }}
@@ -149,6 +141,14 @@
       <p v-if="!store.canAddCard" class="flip-pairs-editor__limit">
         {{ t('teacher.flipPairsEditor.maxReached', { max: MAX_FLIP_PAIRS }) }}
       </p>
+
+      <AiInlineGenerator
+        kind="flippairs"
+        :disabled="isSaving"
+        :run-authorized="authorizedRequest"
+        :max-count="remainingCardsForAi"
+        @generated="onAiGenerated"
+      />
 
       <section class="flip-pairs-editor__settings-section" aria-labelledby="flip-pairs-settings-heading">
         <h2 id="flip-pairs-settings-heading" class="flip-pairs-editor__settings-title">
@@ -388,6 +388,7 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped lang="scss">
+@use '@/assets/styles/breakpoints.module' as *;
 @use '@/assets/styles/mixins' as *;
 
 .flip-pairs-editor__loading {
@@ -693,6 +694,8 @@ onBeforeUnmount(() => {
 }
 
 .flip-pairs-editor__actions {
+  display: flex;
+  justify-content: center;
   margin-top: 4px;
 }
 
@@ -711,6 +714,12 @@ onBeforeUnmount(() => {
   font-size: 17px;
   font-weight: 700;
   cursor: pointer;
+
+  @include tablet {
+    width: auto;
+    min-width: 240px;
+    padding-inline: 28px;
+  }
 
   &:disabled {
     opacity: 0.55;

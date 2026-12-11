@@ -1,6 +1,12 @@
 <template>
   <div class="group-sort-board">
-    <div class="group-sort-board__workspace">
+    <div class="group-sort-board__center">
+      <EntranceCard
+        items=".group-sort-board__tray, .group-sort-board__group"
+        @entering="store.holdClock()"
+        @landed="onLanded"
+      >
+        <div class="group-sort-board__workspace">
       <div
         ref="tray"
         class="group-sort-board__tray"
@@ -108,9 +114,11 @@
           </p>
         </section>
       </div>
+      </div>
+      </EntranceCard>
     </div>
 
-    <div class="group-sort-board__footer">
+    <div class="group-sort-board__footer" :class="{ 'group-sort-board__footer--waiting': !landed }">
       <button
         class="group-sort-board__check"
         type="button"
@@ -135,11 +143,17 @@
 <script setup lang="ts">
 import { computed, inject, onBeforeUnmount, onMounted, ref, useTemplateRef, type ComponentPublicInstance } from 'vue'
 import { useI18n } from '#imports'
-import { PLAYER_SCROLL_KEY, PlayTimer, usePlayerSound } from '@/features/play-session'
+import { EntranceCard, PLAYER_SCROLL_KEY, PlayTimer, usePlayerSound } from '@/features/play-session'
 import { useGroupSortPlayStore } from '../store'
 import { useGroupSortDrag, type DragSource, type DropTarget } from '../useGroupSortDrag'
 
 const { t } = useI18n()
+const landed = ref(false)
+
+function onLanded(played: boolean): void {
+  landed.value = true
+  if (played) store.restartClock()
+}
 const store = useGroupSortPlayStore()
 const playSound = usePlayerSound()
 const tray = useTemplateRef<HTMLElement>('tray')
@@ -253,18 +267,28 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   }
 }
 
+.group-sort-board__center {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+}
+
 .group-sort-board__workspace {
   display: flex;
   flex: 1;
   flex-direction: column;
   gap: 14px;
+  padding-top: 14px;
 
   @include tablet {
     gap: 18px;
+    padding-top: 16px;
   }
 
   @include desktop {
-    gap: 20px;
+    gap: 24px;
   }
 }
 
@@ -280,6 +304,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 
   @include tablet {
     padding: 16px 20px;
+  }
+
+  @include desktop {
+    gap: 16px;
+    padding: 24px 28px;
+    border-radius: 24px;
   }
 }
 
@@ -306,6 +336,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   color: var(--g-text);
   font-size: 16px;
   font-weight: 700;
+
+  @include desktop {
+    font-size: 22px;
+  }
 }
 
 .group-sort-board__done {
@@ -337,6 +371,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   color: var(--g-muted);
   font-size: 14px;
   font-weight: 600;
+
+  @include desktop {
+    font-size: 18px;
+  }
 }
 
 .group-sort-board__return-btn {
@@ -360,6 +398,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   margin: 0;
   padding: 0;
   list-style: none;
+
+  @include desktop {
+    gap: 12px;
+  }
 }
 
 .group-sort-board__pool-item,
@@ -397,6 +439,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
     opacity: 0.5;
     cursor: not-allowed;
   }
+
+  @include desktop {
+    min-height: 56px;
+    padding: 12px 22px;
+    border-radius: 18px;
+    font-size: 21px;
+  }
 }
 
 .group-sort-board__chip--placed {
@@ -427,7 +476,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 
   @include desktop {
     grid-template-columns: repeat(var(--group-count, 2), minmax(0, 1fr));
-    gap: 18px;
+    gap: 22px;
   }
 }
 
@@ -450,8 +499,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   }
 
   @include desktop {
-    min-height: 280px;
-    padding: 20px;
+    gap: 16px;
+    min-height: 340px;
+    padding: 28px;
+    border-radius: 24px;
   }
 }
 
@@ -485,6 +536,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   font-weight: 700;
   line-height: 1.25;
   overflow-wrap: anywhere;
+
+  @include desktop {
+    font-size: 24px;
+  }
 }
 
 .group-sort-board__group-count {
@@ -500,6 +555,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   color: var(--g-text);
   font-size: 13px;
   font-weight: 700;
+
+  @include desktop {
+    min-width: 34px;
+    height: 34px;
+    font-size: 17px;
+  }
 }
 
 .group-sort-board__group-items {
@@ -509,12 +570,20 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   margin: 0;
   padding: 0;
   list-style: none;
+
+  @include desktop {
+    gap: 12px;
+  }
 }
 
 .group-sort-board__group-empty {
   margin: 0;
   color: var(--g-muted);
   font-size: 14px;
+
+  @include desktop {
+    font-size: 18px;
+  }
 }
 
 .group-sort-board__footer {
@@ -522,6 +591,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   justify-content: center;
   margin-top: auto;
   padding-top: 8px;
+  transition: opacity 0.3s ease;
+
+  &--waiting {
+    visibility: hidden;
+    opacity: 0;
+  }
 }
 
 .group-sort-board__check {
@@ -535,6 +610,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
     width: auto;
     min-width: 240px;
     padding-inline: 32px;
+  }
+
+  @include desktop {
+    min-height: 60px;
+    min-width: 280px;
+    font-size: 20px;
   }
 
   &:disabled {
@@ -559,5 +640,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   line-height: 1.25;
   box-shadow: 0 12px 28px rgb(0 0 0 / 0.25);
   overflow-wrap: anywhere;
+
+  @include desktop {
+    padding: 12px 22px;
+    border-radius: 18px;
+    font-size: 21px;
+  }
 }
 </style>

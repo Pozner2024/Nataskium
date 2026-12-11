@@ -116,7 +116,8 @@ export function toPlayGroupSortResponse(groupSort: PlayableGroupSort, shuffle: P
   }
 }
 
-// Правильных ответов в ответе нет: буквы каждого слова приведены к верхнему регистру и перемешаны сервером
+// Буквы каждого слова приведены к верхнему регистру и перемешаны сервером;
+// при showAnswers: true отдаём targetLetters для подсветки букв на своих местах
 export function toPlayAnagramResponse(anagram: PlayableAnagram, shuffle: PlayShuffle): PlayAnagramResponse {
   return {
     type: ANAGRAM_ACTIVITY,
@@ -128,6 +129,7 @@ export function toPlayAnagramResponse(anagram: PlayableAnagram, shuffle: PlayShu
     items: anagram.items.map((item) => ({
       letters: scrambleWord(item.word, shuffle),
       hint: item.hint,
+      ...(anagram.showAnswers ? { targetLetters: [...item.word.normalize('NFC').toUpperCase()] } : {}),
     })),
   }
 }
@@ -271,7 +273,12 @@ export function toPlayComboResponse(
       case 'shortanswer':
         return { kind: 'shortanswer', text: block.question.text, imageUrl: urlOf(block.question.imageId) }
       case 'anagram':
-        return { kind: 'anagram', letters: scrambleWord(block.item.word, shuffle), hint: block.item.hint }
+        return {
+          kind: 'anagram',
+          letters: scrambleWord(block.item.word, shuffle),
+          hint: block.item.hint,
+          ...(combo.showAnswers ? { targetLetters: [...block.item.word.normalize('NFC').toUpperCase()] } : {}),
+        }
       default:
         return assertNever(block)
     }

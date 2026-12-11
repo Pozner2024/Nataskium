@@ -122,8 +122,12 @@ export const quizInputSchema = z
     title: requiredText(QUIZ_TITLE_MAX_LENGTH),
     showAnswers: z.boolean(),
     gradingScale: z.enum(GRADING_SCALE_TYPES).nullable(),
-    // Раздел библиотеки; старые клиенты без группы попадают в «Разное»
-    group: groupSlugSchema.default(DEFAULT_GROUP_SLUG),
+    // Раздел библиотеки; если не указан (пустая строка или отсутствует), попадает в «Разное»
+    group: z
+      .string()
+      .transform((slug) => (slug === '' ? DEFAULT_GROUP_SLUG : slug))
+      .pipe(groupSlugSchema)
+      .default(DEFAULT_GROUP_SLUG),
     // Старые клиенты без поля сохраняют задание без таймера
     timer: quizTimerSchema.default({ mode: 'none' }),
     // Визуальный стиль проигрывателя (ADR 0015); старые клиенты без поля получают стиль по умолчанию

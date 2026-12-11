@@ -90,7 +90,7 @@ describe('newFillBlanks', () => {
 
     expect(first.segments).toEqual([''])
     expect(first.blanks).toEqual([])
-    expect(first.group).toBe('')
+    expect(first.group).toBe('other')
     expect(first.showAnswers).toBe(true)
     expect(first.timer).toEqual({ mode: 'none' })
     expect(first.segments).not.toBe(second.segments)

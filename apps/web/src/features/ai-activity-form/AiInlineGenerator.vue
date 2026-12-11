@@ -8,7 +8,13 @@
       aria-controls="ai-inline-panel"
       @click="isOpen = !isOpen"
     >
-      <span>{{ t(`aiForm.inlineToggle.${kind}`) }}</span>
+      <span class="ai-inline-generator__toggle-label">
+        <svg class="ai-inline-generator__spark" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 2.5l1.9 5.6 5.6 1.9-5.6 1.9-1.9 5.6-1.9-5.6-5.6-1.9 5.6-1.9z" />
+          <path d="M19 15l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z" />
+        </svg>
+        <span>{{ t(`aiForm.inlineToggle.${kind}`) }}</span>
+      </span>
       <svg
         class="ai-inline-generator__chevron"
         :class="{ 'ai-inline-generator__chevron--open': isOpen }"
@@ -170,7 +176,7 @@
           <span class="ai-inline-generator__submit-hint">{{ t('aiForm.generatingHint') }}</span>
         </span>
         <template v-else>
-          <span>{{ t('aiForm.submit') }}</span>
+          <span>{{ t(`aiForm.inlineSubmit.${kind}`) }}</span>
           <svg class="ai-inline-generator__submit-arrow" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M4 12h15M13 6l6 6-6 6" />
           </svg>
@@ -425,6 +431,19 @@ async function onGenerate(): Promise<void> {
     opacity: 0.6;
     cursor: default;
   }
+}
+
+.ai-inline-generator__toggle-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ai-inline-generator__spark {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: currentcolor;
 }
 
 .ai-inline-generator__chevron {

@@ -1,4 +1,5 @@
 import {
+  DEFAULT_GROUP_SLUG,
   MAX_SHORT_ANSWER_QUESTIONS,
   MAX_SHORT_ANSWER_VARIANTS,
   MIN_SHORT_ANSWER_QUESTIONS,
@@ -249,7 +250,7 @@ export const useShortAnswerEditorStore = defineStore('short-answer-editor', () =
     reset()
     activity.value = cloneShortAnswer({
       ...draft,
-      group: '',
+      group: DEFAULT_GROUP_SLUG,
     })
   }
 

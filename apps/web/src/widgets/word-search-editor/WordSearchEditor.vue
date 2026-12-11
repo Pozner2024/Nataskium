@@ -61,14 +61,6 @@
       />
       <p v-if="groupError" id="ws-group-error" class="ws-editor__field-error" role="alert">{{ groupError }}</p>
 
-      <AiInlineGenerator
-        :kind="WORD_SEARCH_ACTIVITY"
-        :max-count="remainingAiSlots"
-        :disabled="isSaving"
-        :run-authorized="authorizedRequest"
-        @generated="onInlineGenerated"
-      />
-
       <p class="ws-editor__hint">{{ t('teacher.wordSearchEditor.wordsHint') }}</p>
 
       <ol class="ws-editor__list">
@@ -124,6 +116,14 @@
       <p v-if="!store.canAddWord" class="ws-editor__limit">
         {{ t('teacher.wordSearchEditor.maxReached', { max: MAX_WORD_SEARCH_WORDS }) }}
       </p>
+
+      <AiInlineGenerator
+        :kind="WORD_SEARCH_ACTIVITY"
+        :max-count="remainingAiSlots"
+        :disabled="isSaving"
+        :run-authorized="authorizedRequest"
+        @generated="onInlineGenerated"
+      />
 
       <div class="ws-editor__option">
         <label class="ws-editor__toggle">
@@ -399,12 +399,14 @@ onBeforeUnmount(() => {
 
 .ws-editor {
   width: 100%;
-  margin: 0 auto;
-  padding: 20px 16px 40px;
 
   @include tablet {
     max-width: 820px;
-    padding: 28px var(--gutter) 56px;
+    margin-inline: auto;
+  }
+
+  @include desktop {
+    padding-top: 12px;
   }
 }
 
@@ -689,7 +691,7 @@ onBeforeUnmount(() => {
   flex-direction: column;
 
   @include tablet {
-    align-items: flex-start;
+    align-items: center;
   }
 }
 

@@ -4,8 +4,8 @@ import { ROUTE_COLORS, drawFrame } from './entrance'
 
 // Смена вопроса в теме Nataskium: по рамке карточки пробегает импульс со звуком, новые элементы появляются по очереди — короче первого вылета, чтобы не утомлять на десятом вопросе
 const PULSE = { duration: 0.55, length: 0.14, width: 4 }
-const ITEMS = { at: 0.1, duration: 0.3, stagger: 0.05, fromY: 16 }
-const LAND_EASE = 'back.out(1.4)'
+const ITEMS = { at: 0.1, duration: 0.36, stagger: 0.07, fromY: 28, fromScale: 0.94 }
+const LAND_EASE = 'back.out(1.5)'
 
 export function createNataskiumSwap(tone: IntroThemeTone, sound: IntroSound | null): QuestionSwap {
   let runId = 0
@@ -30,6 +30,11 @@ export function createNataskiumSwap(tone: IntroThemeTone, sound: IntroSound | nu
       for (const cleanup of cleanups.reverse()) cleanup()
     }
     activeCleanup = finish
+
+    for (const item of items) item.style.opacity = '0'
+    cleanups.push(() => {
+      for (const item of items) item.style.opacity = ''
+    })
 
     try {
       const gsap = await loadGsap()
@@ -57,7 +62,12 @@ export function createNataskiumSwap(tone: IntroThemeTone, sound: IntroSound | nu
             },
             0,
           )
-          tl.fromTo(items, { opacity: 0, y: ITEMS.fromY }, { opacity: 1, y: 0, duration: ITEMS.duration, ease: LAND_EASE, stagger: ITEMS.stagger }, ITEMS.at)
+          tl.fromTo(
+            items,
+            { opacity: 0, y: ITEMS.fromY, scale: ITEMS.fromScale },
+            { opacity: 1, y: 0, scale: 1, duration: ITEMS.duration, ease: LAND_EASE, stagger: ITEMS.stagger },
+            ITEMS.at,
+          )
         })
       })
     } catch {

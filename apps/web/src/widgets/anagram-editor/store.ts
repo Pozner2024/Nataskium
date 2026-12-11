@@ -1,4 +1,5 @@
 import {
+  DEFAULT_GROUP_SLUG,
   MAX_ANAGRAM_ITEMS,
   MIN_ANAGRAM_ITEMS,
   anagramInputSchema,
@@ -185,7 +186,7 @@ export const useAnagramEditorStore = defineStore('anagram-editor', () => {
 
   function applyGeneratedDraft(draft: Omit<AnagramInput, 'group'>): void {
     reset()
-    activity.value = cloneAnagram({ ...draft, group: '' })
+    activity.value = cloneAnagram({ ...draft, group: DEFAULT_GROUP_SLUG })
   }
 
   function applyInlineGenerated(payload: { title: string; items: AnagramInput['items'] }): { added: number } {

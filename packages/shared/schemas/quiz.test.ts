@@ -48,6 +48,15 @@ describe('quizInputSchema', () => {
     expect(quizInputSchema.safeParse(quiz({ gradingScale: null })).success).toBe(true)
   })
 
+  it('подставляет раздел «Разное» (other), если group не передан или пустой, и отклоняет невалидный', () => {
+    expect(quizInputSchema.parse(quiz()).group).toBe('other')
+    expect(quizInputSchema.parse(quiz({ group: '' })).group).toBe('other')
+    expect(quizInputSchema.parse(quiz({ group: 'math' })).group).toBe('math')
+    const invalid = quizInputSchema.safeParse(quiz({ group: 'INVALID!' }))
+    expect(invalid.success).toBe(false)
+    expect(invalid.error?.issues[0]?.message).toBe('Invalid group')
+  })
+
   it('отклоняет 0 и 51 вопрос', () => {
     expect(quizInputSchema.safeParse(quiz({ questions: [] })).success).toBe(false)
     const many = Array.from({ length: MAX_QUESTIONS + 1 }, () => question())

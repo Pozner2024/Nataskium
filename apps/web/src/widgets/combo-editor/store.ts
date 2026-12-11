@@ -1,4 +1,5 @@
 import {
+  DEFAULT_GROUP_SLUG,
   MAX_COMBO_BLOCKS,
   MAX_OPTIONS,
   MAX_SHORT_ANSWER_VARIANTS,
@@ -296,7 +297,7 @@ export const useComboEditorStore = defineStore('combo-editor', () => {
     activity.value = cloneCombo({
       ...draft,
       customGradingScale: null,
-      group: '',
+      group: DEFAULT_GROUP_SLUG,
     })
   }
 

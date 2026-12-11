@@ -59,13 +59,6 @@
       />
       <p v-if="groupError" id="quiz-group-error" class="group-sort-editor__field-error" role="alert">{{ groupError }}</p>
 
-      <AiInlineGenerator
-        kind="groupsort"
-        :disabled="isSaving"
-        :run-authorized="authorizedRequest"
-        @generated="onAiGenerated"
-      />
-
       <div class="group-sort-editor__section-head">
         <h2 id="group-sort-groups-heading" class="group-sort-editor__section-title">
           {{ t('teacher.groupSortEditor.groupsHeading') }}
@@ -183,6 +176,13 @@
       <p v-if="store.activity.groups.length >= MAX_GROUP_SORT_GROUPS" class="group-sort-editor__limit">
         {{ t('teacher.groupSortEditor.maxGroupsReached', { max: MAX_GROUP_SORT_GROUPS }) }}
       </p>
+
+      <AiInlineGenerator
+        kind="groupsort"
+        :disabled="isSaving"
+        :run-authorized="authorizedRequest"
+        @generated="onAiGenerated"
+      />
 
       <section class="group-sort-editor__settings-section" aria-labelledby="group-sort-settings-heading">
         <h2 id="group-sort-settings-heading" class="group-sort-editor__settings-title">
@@ -419,6 +419,7 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped lang="scss">
+@use '@/assets/styles/breakpoints.module' as *;
 @use '@/assets/styles/mixins' as *;
 
 %message {
@@ -891,6 +892,8 @@ onBeforeUnmount(() => {
 }
 
 .group-sort-editor__actions {
+  display: flex;
+  justify-content: center;
   margin-top: 18px;
 }
 
@@ -900,6 +903,12 @@ onBeforeUnmount(() => {
   background: var(--color-blue);
   color: var(--color-white);
   box-shadow: 0 6px 16px rgb(var(--rgb-blue) / 0.28);
+
+  @include tablet {
+    width: auto;
+    min-width: 240px;
+    padding-inline: 28px;
+  }
 
   @media (hover: hover) {
     &:hover:not(:disabled) {

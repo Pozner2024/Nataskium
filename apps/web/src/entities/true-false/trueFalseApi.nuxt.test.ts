@@ -90,11 +90,11 @@ describe('trueFalseApi', () => {
 })
 
 describe('newTrueFalse', () => {
-  it('два пустых утверждения без ответа, пустой раздел', () => {
+  it('два пустых утверждения без ответа и раздел «Разное» по умолчанию', () => {
     const task = newTrueFalse()
 
     expect(task.items).toEqual([{ statement: '', answer: null }, { statement: '', answer: null }])
-    expect(task.group).toBe('')
+    expect(task.group).toBe('other')
     expect(task.showAnswers).toBe(true)
     expect(task.timer).toEqual({ mode: 'none' })
   })

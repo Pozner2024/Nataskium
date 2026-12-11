@@ -1,6 +1,8 @@
 <template>
-  <h1 class="anagram-editor-page__title">{{ heading }}</h1>
-  <AnagramEditor :anagram-id="anagramId" />
+  <div class="anagram-editor-page">
+    <h1 class="anagram-editor-page__title">{{ heading }}</h1>
+    <AnagramEditor :anagram-id="anagramId" />
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -22,7 +24,26 @@ useSeoMeta({ title: () => heading.value, robots: 'noindex, nofollow' })
 </script>
 
 <style scoped lang="scss">
+@use '@/assets/styles/breakpoints.module' as *;
 @use '@/assets/styles/mixins' as *;
+
+.anagram-editor-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+
+  @include tablet {
+    max-width: 820px;
+    margin-inline: auto;
+    gap: 20px;
+  }
+
+  @include desktop {
+    padding-top: 12px;
+    gap: 24px;
+  }
+}
 
 .anagram-editor-page__title {
   @include section-title;

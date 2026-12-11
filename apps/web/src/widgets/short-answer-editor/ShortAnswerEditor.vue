@@ -65,14 +65,6 @@
         {{ groupError }}
       </p>
 
-      <AiInlineGenerator
-        kind="shortanswer"
-        :disabled="isSaving"
-        :run-authorized="authorizedRequest"
-        :max-count="AI_SHORT_ANSWER_MAX_QUESTIONS"
-        @generated="onAiGenerated"
-      />
-
       <div class="short-answer-editor__section-head">
         <h2 id="short-answer-questions-heading" class="short-answer-editor__section-title">
           {{ t('teacher.shortAnswerEditor.questionsHeading') }}
@@ -247,6 +239,14 @@
       <p v-if="!store.canAddQuestion" class="short-answer-editor__limit">
         {{ t('teacher.shortAnswerEditor.maxReached', { max: MAX_SHORT_ANSWER_QUESTIONS }) }}
       </p>
+
+      <AiInlineGenerator
+        kind="shortanswer"
+        :disabled="isSaving"
+        :run-authorized="authorizedRequest"
+        :max-count="AI_SHORT_ANSWER_MAX_QUESTIONS"
+        @generated="onAiGenerated"
+      />
 
       <section class="short-answer-editor__settings-section" aria-labelledby="short-answer-settings-heading">
         <h2 id="short-answer-settings-heading" class="short-answer-editor__settings-title">
@@ -496,6 +496,7 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped lang="scss">
+@use '@/assets/styles/breakpoints.module' as *;
 @use '@/assets/styles/mixins' as *;
 
 .short-answer-editor__loading {
@@ -882,6 +883,8 @@ onBeforeUnmount(() => {
 }
 
 .short-answer-editor__actions {
+  display: flex;
+  justify-content: center;
   margin-top: 4px;
 }
 
@@ -900,6 +903,12 @@ onBeforeUnmount(() => {
   font-size: 17px;
   font-weight: 700;
   cursor: pointer;
+
+  @include tablet {
+    width: auto;
+    min-width: 240px;
+    padding-inline: 28px;
+  }
 
   &:disabled {
     opacity: 0.55;

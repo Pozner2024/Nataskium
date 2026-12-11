@@ -59,14 +59,6 @@
       />
       <p v-if="groupError" id="quiz-group-error" class="rank-order-editor__field-error" role="alert">{{ groupError }}</p>
 
-      <AiInlineGenerator
-        kind="rankorder"
-        :disabled="isSaving"
-        :run-authorized="authorizedRequest"
-        :max-count="MAX_RANK_ORDER_ITEMS"
-        @generated="onAiGenerated"
-      />
-
       <label class="rank-order-editor__label" for="rank-order-prompt">{{ t('teacher.rankOrderEditor.promptLabel') }}</label>
       <textarea
         id="rank-order-prompt"
@@ -225,6 +217,14 @@
       <p v-if="!store.canAddItem" class="rank-order-editor__limit">
         {{ t('teacher.rankOrderEditor.maxReached', { max: MAX_RANK_ORDER_ITEMS }) }}
       </p>
+
+      <AiInlineGenerator
+        kind="rankorder"
+        :disabled="isSaving"
+        :run-authorized="authorizedRequest"
+        :max-count="MAX_RANK_ORDER_ITEMS"
+        @generated="onAiGenerated"
+      />
 
       <section class="rank-order-editor__settings-section" aria-labelledby="rank-order-settings-heading">
         <h2 id="rank-order-settings-heading" class="rank-order-editor__settings-title">
@@ -470,6 +470,7 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped lang="scss">
+@use '@/assets/styles/breakpoints.module' as *;
 @use '@/assets/styles/mixins' as *;
 
 .rank-order-editor__loading {
@@ -822,6 +823,8 @@ onBeforeUnmount(() => {
 }
 
 .rank-order-editor__actions {
+  display: flex;
+  justify-content: center;
   margin-top: 4px;
 }
 
@@ -840,6 +843,12 @@ onBeforeUnmount(() => {
   font-size: 17px;
   font-weight: 700;
   cursor: pointer;
+
+  @include tablet {
+    width: auto;
+    min-width: 240px;
+    padding-inline: 28px;
+  }
 
   &:disabled {
     opacity: 0.55;

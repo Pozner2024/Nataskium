@@ -72,14 +72,23 @@ describe('useMatchingEditorStore: проверка перед сохранени
     expect(store.invalidPairs).toEqual([2])
   })
 
-  it('раздел не выбран — ошибка у поля group до запроса на сервер', async () => {
+  it('некорректный раздел — ошибка у поля group до запроса на сервер', async () => {
     const create = vi.spyOn(matchingApi, 'create')
     fillValid()
-    store.matching.group = ''
+    store.matching.group = 'INVALID!'
 
     expect(await store.save()).toBe(false)
     expect(create).not.toHaveBeenCalled()
     expect(store.errorOf('group')?.message).toBe('Invalid group')
+  })
+
+  it('раздел не выбран — подставляется «Разное» (other)', async () => {
+    const create = vi.spyOn(matchingApi, 'create').mockImplementation(async (input) => respond(input))
+    fillValid()
+    store.matching.group = ''
+
+    expect(await store.save()).toBe(true)
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ group: 'other' }), 'access-1')
   })
 
   it('дубль слова подсвечен в обеих парах, без учёта регистра и пробелов', async () => {

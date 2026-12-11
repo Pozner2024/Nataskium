@@ -2,7 +2,12 @@
   <section class="ws-board">
     <PlayTimerPortal />
 
-    <div class="ws-board__header">
+    <EntranceCard
+      class="ws-board__card"
+      items=".ws-board__header, .ws-board__grid"
+      @landed="landed = true"
+    >
+      <div class="ws-board__header">
       <p class="ws-board__progress" role="status">
         {{ t('wordSearchPlay.progress', { found: store.foundCount, total: store.wordCount }) }}
       </p>
@@ -38,6 +43,7 @@
         </button>
       </template>
     </div>
+    </EntranceCard>
 
     <div v-if="store.actionError" class="ws-board__error-box" role="alert">
       <p class="ws-board__error">
@@ -53,7 +59,7 @@
       </button>
     </div>
 
-    <div class="ws-board__footer">
+    <div class="ws-board__footer" :class="{ 'ws-board__footer--waiting': !landed }">
       <button
         class="ws-board__finish"
         type="button"
@@ -69,9 +75,9 @@
 <script setup lang="ts">
 import type { PlayWordSearchSegment } from '@nataskium/shared/schemas'
 import { storeToRefs } from 'pinia'
-import { computed, useTemplateRef } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
 import { useI18n } from '#imports'
-import { PlayTimerPortal, usePlayerSound } from '@/features/play-session'
+import { EntranceCard, PlayTimerPortal, usePlayerSound } from '@/features/play-session'
 import { useWordSearchPlayStore, wsCellKey } from '../store'
 import { useWordSearchSelection } from '../useWordSearchSelection'
 
@@ -79,6 +85,7 @@ const { t } = useI18n()
 const store = useWordSearchPlayStore()
 const playSound = usePlayerSound()
 const gridEl = useTemplateRef<HTMLElement>('gridEl')
+const landed = ref(false)
 const { width, height, allowDiagonals } = storeToRefs(store)
 
 const isBoardDisabled = computed(
@@ -138,13 +145,40 @@ function cellClasses(row: number, col: number): Record<string, boolean> {
   padding: 12px 10px 20px;
 
   @include tablet {
+    flex: none;
     gap: 12px;
+    margin-block: auto;
     padding: 12px 20px 16px;
   }
 
   @include desktop {
-    gap: 12px;
+    gap: 14px;
     padding: 14px 24px 18px;
+  }
+}
+
+.ws-board__card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 393px;
+  margin-inline: auto;
+
+  @include tablet {
+    gap: 12px;
+    max-width: 574px;
+  }
+
+  @include desktop {
+    gap: 14px;
+    max-width: 734px;
+  }
+
+  :fullscreen & {
+    @include desktop {
+      max-width: 834px;
+    }
   }
 }
 
@@ -153,7 +187,18 @@ function cellClasses(row: number, col: number): Record<string, boolean> {
   flex-direction: column;
   align-items: center;
   gap: 4px;
+  width: 100%;
+  max-width: 355px;
+  margin-inline: auto;
   text-align: center;
+
+  @include tablet {
+    max-width: 520px;
+  }
+
+  @include desktop {
+    max-width: 680px;
+  }
 }
 
 .ws-board__progress {
@@ -169,13 +214,15 @@ function cellClasses(row: number, col: number): Record<string, boolean> {
 }
 
 .ws-board__hint {
+  min-height: 2.7em;
   margin: 0;
   color: var(--g-muted);
   font-size: 13px;
   line-height: 1.35;
 
   @include tablet {
-    font-size: 14px;
+    min-height: 1.4em;
+    font-size: 15px;
   }
 }
 
@@ -185,6 +232,7 @@ function cellClasses(row: number, col: number): Record<string, boolean> {
   gap: 4px;
   width: 100%;
   max-width: 355px;
+  margin-inline: auto;
   padding: 8px;
   border: 2px solid var(--g-line);
   border-radius: 16px;
@@ -198,20 +246,32 @@ function cellClasses(row: number, col: number): Record<string, boolean> {
   }
 
   @include tablet {
-    gap: 5px;
-    max-width: 420px;
-    padding: 10px;
+    gap: 6px;
+    max-width: 520px;
+    padding: 12px;
     border-radius: 18px;
 
     &--dense {
-      gap: 3px;
+      gap: 4px;
       padding: 8px;
     }
   }
 
   @include desktop {
-    max-width: 440px;
-    padding: 10px;
+    gap: 7px;
+    max-width: 680px;
+    padding: 14px;
+
+    &--dense {
+      gap: 5px;
+      padding: 10px;
+    }
+  }
+
+  :fullscreen & {
+    @include desktop {
+      max-width: 780px;
+    }
   }
 }
 
@@ -238,19 +298,19 @@ function cellClasses(row: number, col: number): Record<string, boolean> {
 
   @include tablet {
     border-radius: 9px;
-    font-size: 18px;
+    font-size: 20px;
 
     .ws-board__grid--dense & {
       border-radius: 7px;
-      font-size: 15px;
+      font-size: 17px;
     }
   }
 
   @include desktop {
-    font-size: 20px;
+    font-size: 24px;
 
     .ws-board__grid--dense & {
-      font-size: 16px;
+      font-size: 20px;
     }
   }
 
@@ -335,6 +395,12 @@ function cellClasses(row: number, col: number): Record<string, boolean> {
   justify-content: center;
   width: 100%;
   margin-top: 4px;
+  transition: opacity 0.3s ease;
+
+  &--waiting {
+    visibility: hidden;
+    opacity: 0;
+  }
 }
 
 .ws-board__finish {

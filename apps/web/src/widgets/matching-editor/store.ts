@@ -1,4 +1,4 @@
-import { MAX_MATCHING_PAIRS, matchingInputSchema, matchingKey, MIN_MATCHING_PAIRS } from '@nataskium/shared/schemas'
+import { DEFAULT_GROUP_SLUG, MAX_MATCHING_PAIRS, matchingInputSchema, matchingKey, MIN_MATCHING_PAIRS } from '@nataskium/shared/schemas'
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { matchingApi, newMatching, newPair, type MatchingInput, type MatchingResponse } from '@/entities/matching'
@@ -195,7 +195,7 @@ export const useMatchingEditorStore = defineStore('matching-editor', () => {
 
   function applyGeneratedDraft(draft: Omit<MatchingInput, 'group'>): void {
     reset()
-    const cloned = cloneMatching({ ...draft, group: '' })
+    const cloned = cloneMatching({ ...draft, group: DEFAULT_GROUP_SLUG })
     matching.value = {
       ...cloned,
       pairs: cloned.pairs.slice(0, MAX_MATCHING_PAIRS),

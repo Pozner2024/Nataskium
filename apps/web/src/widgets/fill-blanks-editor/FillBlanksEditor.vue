@@ -56,13 +56,6 @@
       />
       <p v-if="groupError" id="quiz-group-error" class="fill-blanks-editor__field-error" role="alert">{{ groupError }}</p>
 
-      <AiInlineGenerator
-        kind="fillblanks"
-        :disabled="isSaving"
-        :run-authorized="authorizedRequest"
-        @generated="onAiGenerated"
-      />
-
       <div class="fill-blanks-editor__text-head">
         <h2 id="fill-blanks-text-heading" class="fill-blanks-editor__text-title">{{ t('teacher.fillBlanksEditor.textHeading') }}</h2>
         <p class="fill-blanks-editor__blanks-count">
@@ -162,6 +155,13 @@
           {{ t('teacher.fillBlanksEditor.maxReached', { max: MAX_FILL_BLANKS }) }}
         </p>
       </section>
+
+      <AiInlineGenerator
+        kind="fillblanks"
+        :disabled="isSaving"
+        :run-authorized="authorizedRequest"
+        @generated="onAiGenerated"
+      />
 
       <section class="fill-blanks-editor__settings-section" aria-labelledby="fill-blanks-settings-heading">
         <h2 id="fill-blanks-settings-heading" class="fill-blanks-editor__settings-title">{{ t('teacher.quizEditor.settings.title') }}</h2>
@@ -441,6 +441,7 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped lang="scss">
+@use '@/assets/styles/breakpoints.module' as *;
 @use '@/assets/styles/mixins' as *;
 
 %message {
@@ -874,6 +875,11 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: 10px;
   margin-top: 14px;
+
+  @include tablet {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
 }
 
 .fill-blanks-editor__saved-copy {
@@ -881,6 +887,11 @@ onBeforeUnmount(() => {
 
   background: var(--color-white);
   color: var(--color-blue-dark);
+
+  @include tablet {
+    width: auto;
+    padding-inline: 22px;
+  }
 }
 
 .fill-blanks-editor__saved-link {
@@ -888,6 +899,11 @@ onBeforeUnmount(() => {
 
   background: var(--color-blue-dark);
   color: var(--color-white);
+
+  @include tablet {
+    width: auto;
+    padding-inline: 22px;
+  }
 }
 
 .fill-blanks-editor__saved-try {
@@ -896,6 +912,11 @@ onBeforeUnmount(() => {
   background: var(--color-green);
   color: var(--color-text);
   text-decoration: none;
+
+  @include tablet {
+    width: auto;
+    padding-inline: 22px;
+  }
 }
 
 .fill-blanks-editor__saved-copy-status {
@@ -945,6 +966,10 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: 10px;
   margin-top: 20px;
+
+  @include tablet {
+    align-items: center;
+  }
 }
 
 .fill-blanks-editor__save {
@@ -952,6 +977,12 @@ onBeforeUnmount(() => {
 
   background: rgb(var(--rgb-blue) / 0.1);
   color: var(--color-blue-dark);
+
+  @include tablet {
+    width: auto;
+    min-width: 240px;
+    padding-inline: 28px;
+  }
 
   @media (hover: hover) {
     &:hover:not(:disabled) {

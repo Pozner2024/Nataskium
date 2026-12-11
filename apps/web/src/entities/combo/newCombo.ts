@@ -1,4 +1,4 @@
-import { DEFAULT_INTRO_THEME_KEY } from '@nataskium/shared/schemas'
+import { DEFAULT_GROUP_SLUG, DEFAULT_INTRO_THEME_KEY } from '@nataskium/shared/schemas'
 import type { ComboBlock, ComboBlockKind, ComboInput } from './types'
 
 export function createEmptyComboBlock(kind: ComboBlockKind): ComboBlock {
@@ -30,7 +30,7 @@ export function newCombo(): ComboInput {
     showAnswers: true,
     gradingScale: null,
     customGradingScale: null,
-    group: '',
+    group: DEFAULT_GROUP_SLUG,
     timer: { mode: 'none' },
     introTheme: DEFAULT_INTRO_THEME_KEY,
     blocks: [createEmptyComboBlock('quiz'), createEmptyComboBlock('shortanswer')],

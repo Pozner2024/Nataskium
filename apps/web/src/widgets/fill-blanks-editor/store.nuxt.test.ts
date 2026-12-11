@@ -85,14 +85,23 @@ describe('useFillBlanksEditorStore: проверка перед сохранен
     expect(store.errorOf('text')).toBeDefined()
   })
 
-  it('раздел не выбран — ошибка у group до запроса', async () => {
+  it('некорректный раздел — ошибка у group до запроса', async () => {
     const create = vi.spyOn(fillBlanksApi, 'create')
     fillValid()
-    store.fillBlanks.group = ''
+    store.fillBlanks.group = 'INVALID!'
 
     expect(await store.save()).toBe(false)
     expect(create).not.toHaveBeenCalled()
     expect(store.errorOf('group')?.message).toBe('Invalid group')
+  })
+
+  it('раздел не выбран — подставляется «Разное» (other)', async () => {
+    const create = vi.spyOn(fillBlanksApi, 'create').mockImplementation(async (input) => respond(input))
+    fillValid()
+    store.fillBlanks.group = ''
+
+    expect(await store.save()).toBe(true)
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ group: 'other' }), 'access-1')
   })
 
   it('дубликат слова по fillBlankKey (регистр, пробелы, NFC/NFD) отмечается у обоих пропусков', async () => {

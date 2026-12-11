@@ -95,7 +95,7 @@
     <p class="matching-board__sr-only" aria-live="polite">{{ announcement }}</p>
 
     <!-- Широкий экран: «Проверить» в нижней полосе, как «Отправить ответы» у Wordwall -->
-    <div ref="footer" class="matching-board__footer">
+    <div ref="footer" class="matching-board__footer" :class="{ 'matching-board__footer--waiting': !landed }">
       <div class="matching-board__footer-inner">
         <p v-if="store.isComplete" class="matching-board__done">{{ t('matchingPlay.allPlaced') }}</p>
         <p v-else class="matching-board__footer-status">{{ t('matchingPlay.leftToPlace', { count: store.pool.length }) }}</p>
@@ -731,6 +731,12 @@ $board-max-width: 1600px;
     border-top: 1px solid var(--g-line);
     background: var(--g-sticky);
     box-shadow: 0 -8px 20px rgb(0 0 0 / 0.25);
+    transition: opacity 0.3s ease;
+  }
+
+  &--waiting {
+    visibility: hidden;
+    opacity: 0;
   }
 }
 

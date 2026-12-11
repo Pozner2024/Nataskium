@@ -170,7 +170,7 @@ describe('NatAssistant', () => {
     expect(botMessagesAfter503.at(-1)?.text()).toContain('временно не могу')
   })
 
-  it('отменяет активный запрос через AbortController при сбросе и закрытии', async () => {
+  it('отменяет активный запрос через AbortController при закрытии', async () => {
     let capturedSignal: AbortSignal | undefined
     vi.spyOn(assistantApi, 'ask').mockImplementation((_input, opts) => {
       capturedSignal = opts?.signal
@@ -183,10 +183,10 @@ describe('NatAssistant', () => {
 
     expect(capturedSignal?.aborted).toBe(false)
 
-    await wrapper!.find('.nat-assistant__reset').trigger('click')
+    await wrapper!.find('.nat-assistant__close').trigger('click')
     await nextTick()
 
     expect(capturedSignal?.aborted).toBe(true)
-    expect(wrapper!.findAll('.nat-assistant__msg')).toHaveLength(0)
+    expect(wrapper!.find('.nat-assistant__typing').exists()).toBe(false)
   })
 })

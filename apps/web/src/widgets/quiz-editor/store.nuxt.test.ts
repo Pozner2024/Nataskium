@@ -349,7 +349,7 @@ describe('useQuizEditorStore: AI-генерация', () => {
 
     expect(store.id).toBeNull()
     expect(store.quiz.title).toBe('Фотосинтез')
-    expect(store.quiz.group).toBe('')
+    expect(store.quiz.group).toBe('other')
     expect(store.quiz.showAnswers).toBe(false)
     expect(store.quiz.gradingScale).toBe('five')
     expect(store.quiz.timer).toEqual({ mode: 'stopwatch' })

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PlayFlipPairsResponse } from '@/entities/flip-pairs'
 import { playApi } from '@/entities/quiz'
 import { ApiError } from '@/shared'
-import { useFlipPairsPlayStore } from './store'
+import { MATCH_HIDE_DELAY_MS, useFlipPairsPlayStore } from './store'
 
 const DECK: PlayFlipPairsResponse = {
   type: 'flippairs',
@@ -45,7 +45,7 @@ describe('useFlipPairsPlayStore', () => {
     expect(store.phase).toBe('playing')
   })
 
-  it('закрывает несовпавшую пару через 800 мс и засчитывает совпадение через 600 мс', async () => {
+  it('закрывает несовпавшую пару через 800 мс и засчитывает совпадение после анимации', async () => {
     const store = useFlipPairsPlayStore()
     await store.load({ kind: 'share', token: 'abcdefghijklmnopqrstuv' }, DECK)
 
@@ -63,31 +63,31 @@ describe('useFlipPairsPlayStore', () => {
     expect(store.justMatchedPairId).toBe(0)
     expect(store.lastAnnouncement).toBe('matched')
 
-    vi.advanceTimersByTime(600)
+    vi.advanceTimersByTime(MATCH_HIDE_DELAY_MS)
     expect(store.matchedPairIds).toEqual([0])
     expect(store.justMatchedPairId).toBeNull()
     expect(store.isLocked).toBe(false)
   })
 
-  it('не перебивает победу таймаутом во время 600 мс анимации последней пары', async () => {
+  it('не перебивает победу таймаутом во время анимации последней пары', async () => {
     const store = useFlipPairsPlayStore()
     await store.load({ kind: 'share', token: 'abcdefghijklmnopqrstuv' }, DECK)
 
     store.flipCard(0)
     store.flipCard(2)
-    vi.advanceTimersByTime(600)
+    vi.advanceTimersByTime(MATCH_HIDE_DELAY_MS)
 
     vi.advanceTimersByTime(5000)
     store.flipCard(1)
     store.flipCard(3)
     expect(store.justMatchedPairId).toBe(1)
 
-    // Таймер истекает во время 600 мс задержки последней пары
+    // Таймер истекает во время анимации последней пары
     store.expire()
     expect(store.timedOut).toBe(false)
     expect(store.phase).toBe('playing')
 
-    vi.advanceTimersByTime(600)
+    vi.advanceTimersByTime(MATCH_HIDE_DELAY_MS)
     expect(store.phase).toBe('result')
     expect(store.timedOut).toBe(false)
     expect(store.elapsedSeconds).toBe(5)
@@ -110,10 +110,10 @@ describe('useFlipPairsPlayStore', () => {
     vi.advanceTimersByTime(5_000)
     store.flipCard(0)
     store.flipCard(2)
-    vi.advanceTimersByTime(600)
+    vi.advanceTimersByTime(MATCH_HIDE_DELAY_MS)
     store.flipCard(1)
     store.flipCard(3)
-    vi.advanceTimersByTime(600)
+    vi.advanceTimersByTime(MATCH_HIDE_DELAY_MS)
 
     expect(store.elapsedSeconds).toBe(15)
   })
@@ -124,7 +124,7 @@ describe('useFlipPairsPlayStore', () => {
 
     store.flipCard(0)
     store.flipCard(2)
-    vi.advanceTimersByTime(600)
+    vi.advanceTimersByTime(MATCH_HIDE_DELAY_MS)
     expect(store.matchedCount).toBe(1)
 
     store.restart()

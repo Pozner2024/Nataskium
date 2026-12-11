@@ -61,14 +61,6 @@
       />
       <p v-if="groupError" id="quiz-group-error" class="crossword-editor__field-error" role="alert">{{ groupError }}</p>
 
-      <AiInlineGenerator
-        :kind="CROSSWORD_ACTIVITY"
-        :max-count="remainingAiSlots"
-        :disabled="isSaving"
-        :run-authorized="authorizedRequest"
-        @generated="onInlineGenerated"
-      />
-
       <p class="crossword-editor__hint">{{ t('teacher.crosswordEditor.wordsHint') }}</p>
 
       <ol class="crossword-editor__list">
@@ -159,6 +151,14 @@
       <p v-if="!store.canAddWord" class="crossword-editor__limit">
         {{ t('teacher.crosswordEditor.maxReached', { max: MAX_CROSSWORD_WORDS }) }}
       </p>
+
+      <AiInlineGenerator
+        :kind="CROSSWORD_ACTIVITY"
+        :max-count="remainingAiSlots"
+        :disabled="isSaving"
+        :run-authorized="authorizedRequest"
+        @generated="onInlineGenerated"
+      />
 
       <CrosswordPreviewGrid
         :layout="store.layout"
@@ -420,13 +420,14 @@ onBeforeUnmount(() => {
 
 .crossword-editor {
   width: 100%;
-  max-width: 720px;
-  margin: 0 auto;
-  padding: 20px var(--gutter) 48px;
 
   @include tablet {
     max-width: 820px;
-    padding: 28px var(--gutter) 56px;
+    margin-inline: auto;
+  }
+
+  @include desktop {
+    padding-top: 12px;
   }
 }
 
@@ -696,6 +697,8 @@ onBeforeUnmount(() => {
 }
 
 .crossword-editor__actions {
+  display: flex;
+  justify-content: center;
   margin-top: 4px;
 }
 

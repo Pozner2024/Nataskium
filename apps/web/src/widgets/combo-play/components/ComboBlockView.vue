@@ -105,6 +105,7 @@
             'combo-block-view__tile--empty': letterIndex === null,
             'combo-block-view__tile--over': draggedLetter !== null && overSlotIndex === slotIndex,
             'combo-block-view__tile--ghost': draggedLetter?.fromSlot === slotIndex,
+            'combo-block-view__tile--in-place': isAnagramSlotInPlace(slotIndex, letterIndex),
           }"
           type="button"
           :disabled="disabled || letterIndex === null"
@@ -216,6 +217,13 @@ const anagramSlots = ref<(number | null)[]>(
     : [],
 )
 const isAnagramComplete = computed(() => anagramSlots.value.length > 0 && anagramSlots.value.every((v) => v !== null))
+
+function isAnagramSlotInPlace(slotIndex: number, letterIndex: number | null): boolean {
+  if (props.block.kind !== 'anagram' || letterIndex === null) return false
+  const target = props.block.targetLetters?.[slotIndex]
+  if (target === undefined) return false
+  return props.block.letters[letterIndex] === target
+}
 
 const slotEls = new Map<number, HTMLElement>()
 const draggedLetter = ref<DragState | null>(null)
@@ -494,6 +502,7 @@ defineExpose({ focus: () => focusInPlace(heading.value) })
 }
 
 .combo-block-view__option {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -503,15 +512,49 @@ defineExpose({ focus: () => focusInPlace(heading.value) })
   padding: 12px 16px;
   border: 2px solid var(--g-line);
   border-radius: 16px;
+  overflow: hidden;
   background: var(--g-surface);
   color: var(--g-text);
   font: inherit;
   font-size: 16px;
   font-weight: 600;
   cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(115deg, transparent 25%, rgb(var(--rgb-white) / 0.22) 50%, transparent 75%);
+    transform: translateX(-130%);
+    pointer-events: none;
+  }
+
+  @media (hover: hover) {
+    &:hover:not(:disabled, .combo-block-view__option--selected) {
+      border-color: var(--g-accent);
+      background: var(--g-surface-hover);
+      box-shadow: 0 8px 20px rgb(var(--rgb-night) / 0.2);
+      transform: translateY(-3px);
+
+      &::before {
+        transform: translateX(130%);
+        transition: transform 0.55s ease;
+      }
+    }
+  }
 
   &--selected {
     border-color: var(--g-accent);
+    background: var(--g-accent-soft);
+    box-shadow:
+      inset 0 0 0 3px var(--g-accent),
+      0 0 0 3px var(--g-accent-ring);
+    animation: combo-option-pop 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
   &--correct {
@@ -543,19 +586,54 @@ defineExpose({ focus: () => focusInPlace(heading.value) })
 }
 
 .combo-block-view__tf-button {
+  position: relative;
   min-height: 60px;
   padding: 14px 16px;
   border: 2px solid var(--g-line);
   border-radius: 18px;
+  overflow: hidden;
   background: var(--g-surface);
   color: var(--g-text);
   font: inherit;
   font-size: 18px;
   font-weight: 700;
   cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(115deg, transparent 25%, rgb(var(--rgb-white) / 0.22) 50%, transparent 75%);
+    transform: translateX(-130%);
+    pointer-events: none;
+  }
+
+  @media (hover: hover) {
+    &:hover:not(:disabled, .combo-block-view__tf-button--selected) {
+      border-color: var(--g-accent);
+      background: var(--g-surface-hover);
+      box-shadow: 0 8px 20px rgb(var(--rgb-night) / 0.2);
+      transform: translateY(-3px);
+
+      &::before {
+        transform: translateX(130%);
+        transition: transform 0.55s ease;
+      }
+    }
+  }
 
   &--selected {
     border-color: var(--g-accent);
+    background: var(--g-accent-soft);
+    box-shadow:
+      inset 0 0 0 3px var(--g-accent),
+      0 0 0 3px var(--g-accent-ring);
+    animation: combo-option-pop 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
   &--correct {
@@ -657,6 +735,12 @@ defineExpose({ focus: () => focusInPlace(heading.value) })
     border-color: var(--g-accent);
   }
 
+  &--in-place {
+    border-style: solid;
+    border-color: var(--g-ok);
+    box-shadow: 0 0 0 2px var(--g-ok);
+  }
+
   &--empty {
     border-style: dashed;
     background: transparent;
@@ -735,5 +819,38 @@ defineExpose({ focus: () => focusInPlace(heading.value) })
   margin: 0;
   font-size: 15px;
   font-weight: 600;
+}
+
+@keyframes combo-option-pop {
+  0% {
+    transform: scale(1);
+  }
+
+  45% {
+    transform: scale(1.03);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .combo-block-view__option,
+  .combo-block-view__tf-button {
+    transition: none;
+
+    &::before {
+      display: none;
+    }
+
+    &:hover:not(:disabled) {
+      transform: none;
+    }
+
+    &--selected {
+      animation: none;
+    }
+  }
 }
 </style>

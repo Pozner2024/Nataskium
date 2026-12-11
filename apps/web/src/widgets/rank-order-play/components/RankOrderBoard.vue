@@ -1,6 +1,10 @@
 <template>
   <div class="rank-order-board">
-    <p v-if="store.prompt" class="rank-order-board__prompt">{{ store.prompt }}</p>
+    <EntranceCard
+      items=".rank-order-board__prompt, .rank-order-board__endpoint, .rank-order-board__card"
+      @landed="landed = true"
+    >
+      <p v-if="store.prompt" class="rank-order-board__prompt">{{ store.prompt }}</p>
 
     <div class="rank-order-board__scale">
       <p v-if="store.startLabel" class="rank-order-board__endpoint rank-order-board__endpoint--start">
@@ -80,6 +84,7 @@
         <span>{{ store.endLabel }}</span>
       </p>
     </div>
+    </EntranceCard>
 
     <p v-if="summaryMessage" class="rank-order-board__summary" role="status">
       {{ summaryMessage }}
@@ -92,7 +97,7 @@
       </button>
     </div>
 
-    <div class="rank-order-board__actions">
+    <div class="rank-order-board__actions" :class="{ 'rank-order-board__actions--waiting': !landed }">
       <button
         class="rank-order-board__check"
         type="button"
@@ -108,12 +113,14 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, useTemplateRef } from 'vue'
 import { useI18n } from '#imports'
+import { EntranceCard } from '@/features/play-session'
 import { useRankOrderPlayStore } from '../store'
 
 const { t } = useI18n()
 const store = useRankOrderPlayStore()
 const listRef = useTemplateRef<HTMLOListElement>('listRef')
 const brokenImages = ref<Record<string, boolean>>({})
+const landed = ref(false)
 
 const dragIndex = ref<number | null>(null)
 const dragOffsetY = ref(0)
@@ -455,6 +462,12 @@ onBeforeUnmount(cleanupDragListeners)
   display: flex;
   justify-content: center;
   margin-top: 2px;
+  transition: opacity 0.3s ease;
+
+  &--waiting {
+    visibility: hidden;
+    opacity: 0;
+  }
 }
 
 .rank-order-board__check {

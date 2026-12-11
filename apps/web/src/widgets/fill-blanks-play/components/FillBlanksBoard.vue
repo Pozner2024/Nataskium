@@ -100,7 +100,7 @@
     <p class="fill-blanks-board__sr-only" aria-live="polite">{{ announcement }}</p>
 
     <!-- Широкий экран: «Проверить» в нижней полосе -->
-    <div ref="footer" class="fill-blanks-board__footer">
+    <div ref="footer" class="fill-blanks-board__footer" :class="{ 'fill-blanks-board__footer--waiting': !landed }">
       <div class="fill-blanks-board__footer-inner">
         <p v-if="store.isComplete" class="fill-blanks-board__done">{{ t('fillBlanksPlay.allPlaced') }}</p>
         <p v-else class="fill-blanks-board__footer-status">{{ t('fillBlanksPlay.leftToPlace', { count: store.pool.length }) }}</p>
@@ -701,6 +701,12 @@ $board-max-width: 1600px;
     border-top: 1px solid var(--g-line);
     background: var(--g-sticky);
     box-shadow: 0 -8px 20px rgb(0 0 0 / 0.25);
+    transition: opacity 0.3s ease;
+  }
+
+  &--waiting {
+    visibility: hidden;
+    opacity: 0;
   }
 }
 

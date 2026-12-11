@@ -84,10 +84,12 @@ export const anagramResponseSchema = anagramSettingsSchema.extend({
   updatedAt: z.iso.datetime(),
 })
 
-// Для ученика: перемешанные сервером буквы в верхнем регистре и необязательная подсказка, без исходного слова
+// Для ученика: перемешанные сервером буквы в верхнем регистре и необязательная подсказка.
+// targetLetters передаётся только при showAnswers: true — для подсветки букв, вставших на своё место
 export const playAnagramItemSchema = z.strictObject({
   letters: z.array(z.string().min(1).max(4)).min(ANAGRAM_WORD_MIN_LENGTH).max(ANAGRAM_WORD_MAX_LENGTH),
   hint: z.string(),
+  targetLetters: z.array(z.string().min(1).max(4)).min(ANAGRAM_WORD_MIN_LENGTH).max(ANAGRAM_WORD_MAX_LENGTH).optional(),
 })
 
 export const playAnagramResponseSchema = z

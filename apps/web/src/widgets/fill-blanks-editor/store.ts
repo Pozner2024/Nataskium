@@ -1,4 +1,5 @@
 import {
+  DEFAULT_GROUP_SLUG,
   fillBlankKey,
   fillBlanksInputSchema,
   MAX_BLANK_WORD_LENGTH,
@@ -279,12 +280,12 @@ export const useFillBlanksEditorStore = defineStore('fill-blanks-editor', () => 
 
   function applyGeneratedDraft(draft: Omit<FillBlanksInput, 'group'>): void {
     reset()
-    const cloned = cloneInput({ ...draft, group: '' })
+    const cloned = cloneInput({ ...draft, group: DEFAULT_GROUP_SLUG })
     fillBlanks.value = {
       title: cloned.title,
       showAnswers: cloned.showAnswers,
       gradingScale: cloned.gradingScale,
-      group: '',
+      group: DEFAULT_GROUP_SLUG,
       timer: cloned.timer,
       introTheme: cloned.introTheme,
       text: serializeFillBlanksText(cloned.segments, cloned.blanks),

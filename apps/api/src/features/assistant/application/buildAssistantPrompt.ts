@@ -23,7 +23,9 @@ const PLATFORM_FACTS = [
   'Grading is optional and configured by the teacher per activity. The grade is calculated strictly from the percentage of correct answers (speed and points never affect the grade). Built-in scales: 10-point, 5-point, A-F, plus custom scales.',
   'Sharing and privacy: the teacher shares a unique link to the activity page. Students open the link directly without registration, accounts, or entering names. Results are checked on the server and shown on the student screen; in v1 results are NOT saved and there is no teacher gradebook.',
   'No live classroom mode or homework assignment tracking in v1.',
-  'Teachers have a free account (email + password or Google OAuth), can keep up to 100 activities, copy ready-made activities from the public Library, use AI generation in the teacher cabinet, and set an optional timer or answer reveal.',
+  'Teachers have a free account (email + password or Google OAuth), can keep up to 100 activities, copy ready-made activities from the public Library, use AI generation in the teacher cabinet, and set an optional timer, visual theme, or answer reveal.',
+  'In "My activities" (teacher cabinet), teachers can switch between tiles and list view, click a card to preview the activity, copy the student share link, and open the card menu ("...") to edit or delete any activity.',
+  'In teacher Settings, teachers can switch the interface language (RU, EN, DE, FR), change their password (for password accounts), sign out, or permanently delete their account.',
 ].join('\n- ')
 
 const QUESTION_TAG_PATTERN = /<\/?user_question>/gi

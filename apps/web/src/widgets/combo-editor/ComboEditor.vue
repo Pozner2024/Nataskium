@@ -58,14 +58,6 @@
       />
       <p v-if="groupError" class="combo-editor__field-error" role="alert">{{ groupError }}</p>
 
-      <AiInlineGenerator
-        kind="combo"
-        :disabled="isSaving"
-        :run-authorized="authorizedRequest"
-        :max-count="AI_COMBO_MAX_BLOCKS"
-        @generated="onAiGenerated"
-      />
-
       <div class="combo-editor__section-head">
         <h2 id="combo-blocks-heading" class="combo-editor__section-title">
           {{ t('teacher.comboEditor.blocksHeading') }}
@@ -109,6 +101,14 @@
       <p v-if="!store.canAddBlock" class="combo-editor__limit">
         {{ t('teacher.comboEditor.maxReached', { max: MAX_COMBO_BLOCKS }) }}
       </p>
+
+      <AiInlineGenerator
+        kind="combo"
+        :disabled="isSaving"
+        :run-authorized="authorizedRequest"
+        :max-count="AI_COMBO_MAX_BLOCKS"
+        @generated="onAiGenerated"
+      />
 
       <section class="combo-editor__settings-section" aria-labelledby="combo-settings-heading">
         <h2 id="combo-settings-heading" class="combo-editor__settings-title">
@@ -324,6 +324,7 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped lang="scss">
+@use '@/assets/styles/breakpoints.module' as *;
 @use '@/assets/styles/mixins' as *;
 
 .combo-editor__loading {
@@ -601,6 +602,8 @@ onBeforeUnmount(() => {
 }
 
 .combo-editor__actions {
+  display: flex;
+  justify-content: center;
   margin-top: 4px;
 }
 
@@ -619,6 +622,12 @@ onBeforeUnmount(() => {
   font-size: 17px;
   font-weight: 700;
   cursor: pointer;
+
+  @include tablet {
+    width: auto;
+    min-width: 240px;
+    padding-inline: 28px;
+  }
 
   &:disabled {
     opacity: 0.55;

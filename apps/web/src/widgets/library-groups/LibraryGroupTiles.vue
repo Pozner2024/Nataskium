@@ -4,18 +4,23 @@
       <li
         v-for="group in groups"
         :key="group.slug"
-        class="library-group-tiles__tile"
-        :class="tileModifier(group.slug)"
+        class="library-group-tiles__item"
       >
-        <NuxtLink class="library-group-tiles__link" :to="localePath(libraryGroupPath(group.slug))">
-          <span class="library-group-tiles__name">{{ group.name }}</span>
-        </NuxtLink>
-        <!-- Нат — игрушка рядом со ссылкой, а не внутри: кнопка внутри ссылки недопустима, а нажатие должно его оживлять, а не уводить со страницы -->
-        <div v-if="NAT_BY_GROUP[group.slug]" class="library-group-tiles__nat">
-          <StillNat>
+        <component
+          :is="NAT_BY_GROUP[group.slug] ? StillNat : 'div'"
+          class="library-group-tiles__tile"
+          :class="tileModifier(group.slug)"
+        >
+          <NuxtLink class="library-group-tiles__link" :to="localePath(libraryGroupPath(group.slug))">
+            <span class="library-group-tiles__name">{{ group.name }}</span>
+            <span class="library-group-tiles__arrow" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+            </span>
+          </NuxtLink>
+          <div v-if="NAT_BY_GROUP[group.slug]" class="library-group-tiles__nat" aria-hidden="true">
             <component :is="NAT_BY_GROUP[group.slug]" tabindex="-1" aria-hidden="true" />
-          </StillNat>
-        </div>
+          </div>
+        </component>
       </li>
     </ul>
     <ul v-else-if="!isFailed" class="library-group-tiles__grid" aria-hidden="true">
@@ -108,6 +113,10 @@ $nat-viewbox-width: 710;
   }
 }
 
+.library-group-tiles__item {
+  display: flex;
+}
+
 .library-group-tiles__tile {
   --tile-rgb: var(--rgb-blue);
   --tile-color: var(--color-blue);
@@ -119,9 +128,21 @@ $nat-viewbox-width: 710;
   grid-template-areas:
     'nat'
     'name';
+  width: 100%;
   min-height: 176px;
   padding: 14px 12px;
   border-radius: $tile-radius;
+  overflow: hidden;
+  container-type: inline-size;
+  border: 1px solid rgb(var(--tile-rgb) / 0.25);
+  background: var(--color-white);
+  box-shadow: 0 6px 18px rgb(var(--rgb-night) / 0.08);
+  color: var(--color-text);
+  cursor: pointer;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
 
   @include tablet {
     min-height: 196px;
@@ -131,12 +152,18 @@ $nat-viewbox-width: 710;
     min-height: 236px;
     padding: 18px 16px;
   }
-  overflow: hidden;
-  container-type: inline-size;
-  border: 1px solid rgb(var(--tile-rgb) / 0.25);
-  background: var(--color-white);
-  box-shadow: 0 6px 18px rgb(var(--rgb-night) / 0.08);
-  color: var(--color-text);
+
+  @media (hover: hover) {
+    &:hover {
+      border-color: rgb(var(--tile-rgb) / 0.55);
+      box-shadow: 0 12px 26px rgb(var(--rgb-night) / 0.14);
+      transform: translateY(-2px);
+    }
+  }
+
+  &:active {
+    transform: translateY(0);
+  }
 
   // Яркие дорожки платы цвета раздела — плитка без иллюстрации не выглядит пустой. Узор занимает верх до левой
   // рамки и неровным пятном уходит по диагонали в правый угол; к названию гаснет, текст стоит на чистом белом.
@@ -189,31 +216,39 @@ $nat-viewbox-width: 710;
   background:
     radial-gradient(circle at 50% 38%, rgb(var(--rgb-blue) / 0.45) 0%, rgb(var(--rgb-blue) / 0.12) 45%, transparent 70%),
     var(--color-night);
-  border: 0;
+  border-color: rgb(var(--rgb-blue-light) / 0.28);
   color: var(--color-white);
 
   &::before,
   &::after {
     content: none;
   }
+
+  @media (hover: hover) {
+    &:hover {
+      border-color: rgb(var(--rgb-blue-light) / 0.65);
+      box-shadow: 0 14px 28px rgb(var(--rgb-night) / 0.28);
+    }
+  }
 }
 
-// Переход в раздел — только по названию, на всех плитках одинаково. Ссылка — нижняя полоса плитки на всю ширину:
-// так на название легко попасть пальцем (высота ≥ 44px), а узор и Нат не ведут никуда
 .library-group-tiles__link {
   grid-area: name;
   display: flex;
   align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
   min-height: 44px;
-  margin: 0 -12px -14px;
-  padding: 12px 12px 14px;
   color: inherit;
   text-decoration: none;
   -webkit-tap-highlight-color: transparent;
 
-  @include desktop {
-    margin: 0 -16px -18px;
-    padding: 14px 16px 18px;
+  // Вся плитка кликабельна: ссылка растянута на карточку, Нат оживает при наведении на карточку
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
   }
 
   // Рамка фокуса — на всей плитке: у плитки overflow: hidden, рамку ссылки она бы обрезала
@@ -221,12 +256,61 @@ $nat-viewbox-width: 710;
     outline: none;
   }
 
-  // Название подчёркивается при наведении: видно, что по нему можно нажать
   @media (hover: hover) {
     &:hover .library-group-tiles__name {
       text-decoration: underline;
       text-decoration-thickness: 2px;
       text-underline-offset: 4px;
+    }
+  }
+}
+
+.library-group-tiles__arrow {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgb(var(--tile-rgb) / 0.12);
+  color: var(--tile-color);
+  transition:
+    transform 0.2s ease,
+    background-color 0.2s ease;
+
+  svg {
+    width: 15px;
+    height: 15px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  @include desktop {
+    width: 32px;
+    height: 32px;
+
+    svg {
+      width: 17px;
+      height: 17px;
+    }
+  }
+
+  .library-group-tiles__tile--nat & {
+    background: rgb(var(--rgb-white) / 0.16);
+    color: var(--color-white);
+  }
+
+  @media (hover: hover) {
+    .library-group-tiles__tile:hover & {
+      background: rgb(var(--tile-rgb) / 0.22);
+      transform: translateX(3px);
+    }
+
+    .library-group-tiles__tile--nat:hover & {
+      background: rgb(var(--rgb-white) / 0.28);
     }
   }
 }
@@ -249,7 +333,6 @@ $nat-viewbox-width: 710;
   }
 }
 
-// Нат живёт отдельно от ссылки: нажатие оживляет его, а не уводит со страницы
 .library-group-tiles__nat {
   --nat-unit: 0.34px;
 
@@ -262,5 +345,18 @@ $nat-viewbox-width: 710;
   justify-self: center;
   align-self: center;
   margin: -22px 0 -10px;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .library-group-tiles__tile,
+  .library-group-tiles__arrow {
+    transition: none;
+  }
+
+  .library-group-tiles__tile:hover,
+  .library-group-tiles__tile:hover .library-group-tiles__arrow {
+    transform: none;
+  }
 }
 </style>

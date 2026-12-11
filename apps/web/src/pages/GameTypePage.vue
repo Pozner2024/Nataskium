@@ -43,13 +43,26 @@ useSeoMeta({
 </script>
 
 <style scoped lang="scss">
+@use '@/assets/styles/breakpoints.module' as *;
 @use '@/assets/styles/mixins' as *;
 
 .game-type-page {
+  @include container;
+
   display: flex;
   flex-direction: column;
   gap: 16px;
   padding: 16px var(--gutter) 32px;
+
+  @include tablet {
+    gap: 20px;
+    padding: 24px var(--gutter) 48px;
+  }
+
+  @include desktop {
+    gap: 24px;
+    padding: 32px var(--gutter) 64px;
+  }
 }
 
 .game-type-page__head {
@@ -57,18 +70,37 @@ useSeoMeta({
   grid-template-columns: 80px minmax(0, 1fr);
   align-items: center;
   gap: 12px;
+
+  @include tablet {
+    grid-template-columns: 112px minmax(0, 1fr);
+    gap: 20px;
+  }
 }
 
 .game-type-page__title {
   @include section-title;
+
   font-size: 22px;
   hyphens: auto;
+
+  @include tablet {
+    font-size: 32px;
+  }
+
+  @include desktop {
+    font-size: 36px;
+  }
 }
 
 .game-type-page__about {
   margin: 0;
   font-size: 16px;
   line-height: 1.5;
+
+  @include tablet {
+    max-width: 65ch;
+    font-size: 17px;
+  }
 }
 
 // Два класса: ширина по умолчанию у AppButton — 280px, и длинная подпись переносилась на вторую строку
@@ -83,5 +115,10 @@ useSeoMeta({
   font-size: 22px;
   font-weight: 700;
   line-height: 1.25;
+
+  @include tablet {
+    margin-top: 24px;
+    font-size: 26px;
+  }
 }
 </style>

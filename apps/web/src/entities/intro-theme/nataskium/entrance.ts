@@ -9,12 +9,13 @@ const SIGNAL = { duration: 1.1, pulseLength: 140 }
 const ROUTE_FADE = { after: 0.4, duration: 0.5 }
 const FRAME = { duration: 0.45 }
 const DOTS = { at: 0.4, duration: 0.25, stagger: 0.05 }
-const ITEMS = { at: 0.5, duration: 0.5, stagger: 0.07, fromY: 40, fromScale: 0.96, soundDelay: 0.1 }
+const ITEMS = { at: 0.5, duration: 0.52, stagger: 0.09, fromY: 48, fromScale: 0.9, soundDelay: 0.1 }
+const ITEM_SOUND = { maxCount: 6, baseRate: 0.92, stepRate: 0.08, frameEndRate: 1.08 }
 const ZOOM = { at: 1.4, duration: 0.75, fromScale: 0.86 }
 const PADS = { radius: 7, at: 0.5, duration: 0.25 }
 // Площадки и точки окна «выщёлкиваются» с заметным перелётом, элементы задания приземляются мягче
 const POP_EASE = 'back.out(2.5)'
-const LAND_EASE = 'back.out(1.4)'
+const LAND_EASE = 'back.out(1.6)'
 const ENTRY_SHARE = 0.83
 // Дорожка тусклая, под импульсом — мягкий ореол, сверху — яркое ядро
 const TRACE = { width: 3, opacity: 0.45 }
@@ -183,10 +184,15 @@ export function createNataskiumEntrance(stage: HTMLElement, tone: IntroThemeTone
               },
               frameStart + ITEMS.at + index * ITEMS.stagger,
             )
-            tl.call(() => sound?.play('answer'), [], frameStart + ITEMS.at + index * ITEMS.stagger + ITEMS.soundDelay)
+            if (index < ITEM_SOUND.maxCount) {
+              const rate = ITEM_SOUND.baseRate + index * ITEM_SOUND.stepRate
+              tl.call(() => sound?.play('answer', rate), [], frameStart + ITEMS.at + index * ITEMS.stagger + ITEMS.soundDelay)
+            }
           })
           const itemsEnd = frameStart + ITEMS.at + items.length * ITEMS.stagger
-          tl.to(card, { scale: 1, duration: ZOOM.duration, ease: 'power3.inOut' }, Math.max(frameStart + ZOOM.at, itemsEnd))
+          const zoomStart = Math.max(frameStart + ZOOM.at, itemsEnd)
+          tl.to(card, { scale: 1, duration: ZOOM.duration, ease: 'power3.inOut' }, zoomStart)
+          tl.call(() => sound?.play('dot', ITEM_SOUND.frameEndRate), [], zoomStart + ZOOM.duration)
           finishNow = () => tl.progress(1)
         })
       })

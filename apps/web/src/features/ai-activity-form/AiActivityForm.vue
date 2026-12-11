@@ -651,6 +651,7 @@ async function onSubmit(): Promise<void> {
 </script>
 
 <style scoped lang="scss">
+@use '@/assets/styles/breakpoints.module' as *;
 @use '@/assets/styles/mixins' as *;
 
 $switch-knob: 26px;
@@ -662,6 +663,11 @@ $switch-knob: 26px;
   padding: 20px 16px;
   border-radius: 24px;
   @include card-surface;
+
+  @include tablet {
+    gap: 24px;
+    padding: 28px;
+  }
 }
 
 .ai-activity-form__field {
@@ -936,6 +942,10 @@ $switch-knob: 26px;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
   min-width: 0;
+
+  @include tablet {
+    grid-template-columns: repeat(auto-fill, 150px);
+  }
 }
 
 .ai-activity-form__style-card {
@@ -1330,6 +1340,13 @@ $switch-knob: 26px;
   transition:
     transform 0.2s ease,
     box-shadow 0.2s ease;
+
+  @include tablet {
+    align-self: flex-start;
+    width: auto;
+    min-width: 240px;
+    padding-inline: 28px;
+  }
 
   @media (hover: hover) {
     &:hover {

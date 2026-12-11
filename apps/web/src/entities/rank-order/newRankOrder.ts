@@ -1,4 +1,4 @@
-import { DEFAULT_INTRO_THEME_KEY, MIN_RANK_ORDER_ITEMS } from '@nataskium/shared/schemas'
+import { DEFAULT_GROUP_SLUG, DEFAULT_INTRO_THEME_KEY, MIN_RANK_ORDER_ITEMS } from '@nataskium/shared/schemas'
 import type { RankOrderInput } from './types'
 
 export function newRankOrder(): RankOrderInput {
@@ -6,7 +6,7 @@ export function newRankOrder(): RankOrderInput {
     title: '',
     showAnswers: false,
     gradingScale: null,
-    group: '',
+    group: DEFAULT_GROUP_SLUG,
     timer: { mode: 'none' },
     introTheme: DEFAULT_INTRO_THEME_KEY,
     prompt: '',

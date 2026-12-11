@@ -1,4 +1,3 @@
-import answerUrl from './sounds/answer.mp3?no-inline'
 import antennaUrl from './sounds/antenna.mp3?no-inline'
 import dotUrl from './sounds/dot.mp3?no-inline'
 import eyeUrl from './sounds/eye.mp3?no-inline'
@@ -21,7 +20,8 @@ const SOUNDS: Record<IntroSoundName, { url: string; volume: number }> = {
   dot: { url: dotUrl, volume: 0.6 },
   signal: { url: signalUrl, volume: 0.4 },
   frame: { url: frameUrl, volume: 0.5 },
-  answer: { url: answerUrl, volume: 0.3 },
+  // Лёгкий стеклянный звук с плавно растущим тоном (playbackRate задаётся в entrance.ts)
+  answer: { url: letterUrl, volume: 0.18 },
   // Смена вопроса звучит на каждом вопросе: короткий и тихий, почти фоном
   swap: { url: swapUrl, volume: 0.15 },
   select: { url: selectUrl, volume: 0.4 },
@@ -106,7 +106,7 @@ export function createNataskiumSound(): IntroSound {
     for (const url of uniqueUrls()) void load(url, context)
   }
 
-  function play(name: IntroSoundName): void {
+  function play(name: IntroSoundName, playbackRate?: number): void {
     const buffer = buffers.get(SOUNDS[name].url)
     if (!enabled || !context || !master || !buffer) return
     if (context.state !== 'running') void context.resume().catch(() => {})
@@ -114,6 +114,9 @@ export function createNataskiumSound(): IntroSound {
     const gain = context.createGain()
     gain.gain.value = SOUNDS[name].volume
     source.buffer = buffer
+    if (playbackRate !== undefined && source.playbackRate) {
+      source.playbackRate.value = playbackRate
+    }
     source.connect(gain).connect(master)
     source.onended = () => playing.delete(source)
     playing.add(source)

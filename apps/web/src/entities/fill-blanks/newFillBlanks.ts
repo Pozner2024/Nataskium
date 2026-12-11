@@ -1,4 +1,4 @@
-import { DEFAULT_INTRO_THEME_KEY } from '@nataskium/shared/schemas'
+import { DEFAULT_GROUP_SLUG, DEFAULT_INTRO_THEME_KEY } from '@nataskium/shared/schemas'
 import type { FillBlanksInput } from './types'
 
 // Пустой связный текст (1 сегмент, 0 пропусков): сохраняет инвариант segments.length === blanks.length + 1
@@ -7,7 +7,7 @@ export function newFillBlanks(): FillBlanksInput {
     title: '',
     showAnswers: true,
     gradingScale: null,
-    group: '',
+    group: DEFAULT_GROUP_SLUG,
     timer: { mode: 'none' },
     introTheme: DEFAULT_INTRO_THEME_KEY,
     segments: [''],

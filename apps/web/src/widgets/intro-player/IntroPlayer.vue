@@ -544,7 +544,8 @@ $controls-bottom-wide: 18px;
   --g-divider: rgb(var(--rgb-white) / 0.2);
   --g-sticky: var(--color-night);
   --g-accent: var(--color-blue-light);
-  --g-accent-soft: rgb(var(--rgb-blue-light) / 0.28);
+  --g-accent-soft: rgb(var(--rgb-blue-light) / 0.34);
+  --g-accent-ring: rgb(var(--rgb-blue-light) / 0.5);
   --g-ok: var(--color-green-light);
   --g-ok-soft: rgb(124 200 88 / 0.22);
   --g-on-ok: var(--color-night);
@@ -618,7 +619,8 @@ $controls-bottom-wide: 18px;
   --g-divider: rgb(var(--rgb-text) / 0.22);
   --g-sticky: rgb(var(--rgb-white) / 0.96);
   --g-accent: var(--color-blue-dark);
-  --g-accent-soft: rgb(37 73 197 / 0.16);
+  --g-accent-soft: rgb(37 73 197 / 0.2);
+  --g-accent-ring: rgb(var(--rgb-blue) / 0.38);
   --g-ok: #2f7a14;
   --g-ok-soft: rgb(70 135 43 / 0.2);
   --g-on-ok: var(--color-white);
@@ -1098,9 +1100,9 @@ $controls-bottom-wide: 18px;
   }
 
   @include tablet {
-    // Без колонки таймера поля слева и справа одинаковые
+    // Поля слева и справа одинаковые — с колонкой таймера задание остаётся по центру окна
     --player-pad-start: max(16px, calc(#{$rail-gap} + var(--player-rail-width)));
-    --player-pad-end: 16px;
+    --player-pad-end: var(--player-pad-start);
     --player-controls-clearance: #{$controls-clearance};
     // Сколько места справа занимают кнопки в углу (с зазором): нижние полосы игр не заходят под них
     --player-controls-room: #{$controls-edge + $controls-width-wide + $controls-gap};

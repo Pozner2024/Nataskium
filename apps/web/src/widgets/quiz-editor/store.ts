@@ -1,4 +1,4 @@
-import { MAX_OPTIONS, MAX_QUESTIONS, MIN_OPTIONS, MIN_QUESTIONS, quizInputSchema, UNKNOWN_IMAGE_REASON, type QuizQuestion } from '@nataskium/shared/schemas'
+import { DEFAULT_GROUP_SLUG, MAX_OPTIONS, MAX_QUESTIONS, MIN_OPTIONS, MIN_QUESTIONS, quizInputSchema, UNKNOWN_IMAGE_REASON, type QuizQuestion } from '@nataskium/shared/schemas'
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { newQuestion, newQuiz, quizApi, type QuizInput, type QuizResponse, type UploadedImage } from '@/entities/quiz'
@@ -280,7 +280,7 @@ export const useQuizEditorStore = defineStore('quiz-editor', () => {
 
   function applyGeneratedDraft(draft: Omit<QuizInput, 'group'>): void {
     reset()
-    const cloned = cloneQuiz({ ...draft, group: '' })
+    const cloned = cloneQuiz({ ...draft, group: DEFAULT_GROUP_SLUG })
     quiz.value = {
       ...cloned,
       questions: cloned.questions.slice(0, MAX_QUESTIONS),
