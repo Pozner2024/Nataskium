@@ -63,7 +63,7 @@ onMounted(() => sync(isOpen.value))
 
 <style scoped lang="scss">
 .app-dialog {
-  width: min(400px, calc(100% - 2 * var(--gutter)));
+  width: min(var(--dialog-width, 400px), calc(100% - 2 * var(--gutter)));
   max-height: calc(100% - 2 * var(--gutter));
   margin: auto;
   padding: 0;

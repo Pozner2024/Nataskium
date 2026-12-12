@@ -1,50 +1,60 @@
 <template>
-  <AppDialog v-model:open="isOpen" :title="t('shareDialog.title')" :close-label="t('shareDialog.close')">
+  <AppDialog
+    v-model:open="isOpen"
+    class="share-dialog"
+    :class="{ 'share-dialog--with-code': Boolean(joinCode) }"
+    :title="t('shareDialog.title')"
+    :close-label="t('shareDialog.close')"
+  >
     <p v-if="title" class="share-dialog__activity">{{ t('shareDialog.activityTitle', { title }) }}</p>
 
-    <div v-if="joinCode" class="share-dialog__section">
-      <span class="share-dialog__section-label">{{ t('shareDialog.codeLabel') }}</span>
-      <p class="share-dialog__code">{{ joinCode }}</p>
-      <p class="share-dialog__section-hint">{{ t('shareDialog.codeHint') }}</p>
-      <button
-        class="share-dialog__action"
-        :class="actionModifier('code')"
-        type="button"
-        @click="copyText('code', joinCode)"
-      >
-        {{ codeButtonLabel }}
-      </button>
+    <div class="share-dialog__grid" :class="{ 'share-dialog__grid--two': Boolean(joinCode) }">
+      <div v-if="joinCode" class="share-dialog__section share-dialog__section--code">
+        <span class="share-dialog__section-label">{{ t('shareDialog.codeLabel') }}</span>
+        <p class="share-dialog__code">{{ joinCode }}</p>
+        <p class="share-dialog__section-hint">{{ t('shareDialog.codeHint') }}</p>
+        <button
+          class="share-dialog__action"
+          :class="actionModifier('code')"
+          type="button"
+          @click="copyText('code', joinCode)"
+        >
+          {{ codeButtonLabel }}
+        </button>
+      </div>
+
+      <div v-if="shareUrl" class="share-dialog__section share-dialog__section--qr">
+        <span class="share-dialog__section-label">{{ t('shareDialog.qrLabel') }}</span>
+        <ActivityQrCode class="share-dialog__qr" :url="shareUrl" :title="title" :join-code="joinCode">
+          <template #hint>
+            <p class="share-dialog__section-hint">{{ t('shareDialog.qrHint') }}</p>
+          </template>
+        </ActivityQrCode>
+      </div>
     </div>
 
-    <div class="share-dialog__section">
+    <div class="share-dialog__section share-dialog__section--link">
       <span class="share-dialog__section-label">{{ t('shareDialog.linkLabel') }}</span>
-      <input
-        class="share-dialog__link-input"
-        type="text"
-        readonly
-        :value="shareUrl"
-        :aria-label="t('shareDialog.linkLabel')"
-        @focus="selectLink"
-        @click="selectLink"
-      >
+      <div class="share-dialog__link-row">
+        <input
+          class="share-dialog__link-input"
+          type="text"
+          readonly
+          :value="shareUrl"
+          :aria-label="t('shareDialog.linkLabel')"
+          @focus="selectLink"
+          @click="selectLink"
+        >
+        <button
+          class="share-dialog__action share-dialog__action--inline"
+          :class="actionModifier('link')"
+          type="button"
+          @click="copyText('link', shareUrl)"
+        >
+          {{ linkButtonLabel }}
+        </button>
+      </div>
       <p class="share-dialog__section-hint">{{ t('shareDialog.linkHint') }}</p>
-      <button
-        class="share-dialog__action"
-        :class="actionModifier('link')"
-        type="button"
-        @click="copyText('link', shareUrl)"
-      >
-        {{ linkButtonLabel }}
-      </button>
-    </div>
-
-    <div v-if="shareUrl" class="share-dialog__section">
-      <span class="share-dialog__section-label">{{ t('shareDialog.qrLabel') }}</span>
-      <ActivityQrCode class="share-dialog__qr" :url="shareUrl" :title="title" :join-code="joinCode">
-        <template #hint>
-          <p class="share-dialog__section-hint">{{ t('shareDialog.qrHint') }}</p>
-        </template>
-      </ActivityQrCode>
     </div>
 
     <p class="share-dialog__live" role="status">{{ announcement }}</p>
@@ -128,58 +138,96 @@ onBeforeUnmount(() => clearTimeout(resetTimer))
 </script>
 
 <style scoped lang="scss">
+@use '@/assets/styles/breakpoints.module' as *;
+
+.share-dialog--with-code {
+  @include tablet {
+    --dialog-width: 560px;
+  }
+}
+
 .share-dialog__activity {
-  margin: -4px 0 0;
+  margin: -6px 0 0;
   color: var(--color-text-muted);
-  font-size: 15px;
-  line-height: 1.35;
+  font-size: 14px;
+  line-height: 1.3;
   overflow-wrap: anywhere;
+}
+
+.share-dialog__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.share-dialog__grid--two {
+  @include tablet {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .share-dialog__section {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  padding: 14px;
+  gap: 6px;
+  padding: 12px;
   border: 1px solid rgb(var(--rgb-blue) / 0.16);
-  border-radius: 20px;
+  border-radius: 18px;
   background: rgb(var(--rgb-blue) / 0.06);
   text-align: center;
 }
 
+.share-dialog__section--code {
+  justify-content: space-between;
+}
+
 .share-dialog__section-label {
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
 }
 
 .share-dialog__code {
-  margin: 0;
+  margin: auto 0;
   color: var(--color-text);
   font-family: var(--font-display);
-  font-size: 36px;
+  font-size: 32px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.12em;
   line-height: 1.15;
 }
 
 .share-dialog__section-hint {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 13px;
-  line-height: 1.35;
+  font-size: 12px;
+  line-height: 1.3;
 }
 
 .share-dialog__qr {
   width: 100%;
 }
 
-.share-dialog__link-input {
+.share-dialog__link-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
   width: 100%;
-  height: 40px;
-  padding: 0 12px;
+
+  @include tablet {
+    flex-direction: row;
+    align-items: center;
+  }
+}
+
+.share-dialog__link-input {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  height: 38px;
+  padding: 0 10px;
   border: 1px solid rgb(var(--rgb-blue) / 0.22);
   border-radius: 12px;
   background: var(--color-white);
@@ -206,15 +254,16 @@ onBeforeUnmount(() => clearTimeout(resetTimer))
   align-items: center;
   justify-content: center;
   width: 100%;
-  min-height: 44px;
-  padding: 0 16px;
+  min-height: 38px;
+  padding: 0 14px;
   border: 0;
-  border-radius: 14px;
+  border-radius: 12px;
   background: rgb(var(--rgb-blue) / 0.1);
   color: var(--color-blue-dark);
   font: inherit;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
+  white-space: nowrap;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition: background-color 0.15s ease;
@@ -223,6 +272,13 @@ onBeforeUnmount(() => clearTimeout(resetTimer))
     &:hover {
       background: rgb(var(--rgb-blue) / 0.18);
     }
+  }
+}
+
+.share-dialog__action--inline {
+  @include tablet {
+    flex: none;
+    width: auto;
   }
 }
 

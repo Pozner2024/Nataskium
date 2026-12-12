@@ -88,18 +88,18 @@ function downloadPng() {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .activity-qr__frame {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 204px;
-  height: 204px;
-  padding: 10px;
+  width: 140px;
+  height: 140px;
+  padding: 8px;
   border: 1px solid rgb(var(--rgb-blue) / 0.16);
-  border-radius: 18px;
+  border-radius: 16px;
   background: var(--color-white);
 }
 
@@ -115,14 +115,14 @@ function downloadPng() {
   justify-content: center;
   gap: 8px;
   width: 100%;
-  min-height: 44px;
-  padding: 0 16px;
+  min-height: 38px;
+  padding: 0 14px;
   border: 0;
-  border-radius: 14px;
+  border-radius: 12px;
   background: rgb(var(--rgb-blue) / 0.1);
   color: var(--color-blue-dark);
   font: inherit;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
