@@ -37,6 +37,8 @@
           <AppLogo />
         </NuxtLink>
 
+        <JoinByCodeBar inline />
+
         <nav class="app-header__nav" :aria-label="t('header.menu')">
           <component
             :is="item.to ? NuxtLink : 'a'"
@@ -125,6 +127,8 @@
         </div>
       </div>
     </div>
+
+    <JoinByCodeBar />
   </header>
 </template>
 
@@ -133,6 +137,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, wa
 import { NuxtLink } from '#components'
 import { useI18n, useLocalePath, useRoute } from '#imports'
 import { logout as signOut, useAuthStore } from '@/features/auth'
+import { JoinByCodeBar } from '@/features/join-by-code'
 import { LanguageSwitcher } from '@/features/language-switcher'
 import { AppButton, AppLogo, SITE_LINKS, useSiteLink } from '@/shared'
 import type { ResolvedSiteLink, SiteLink } from '@/shared'
@@ -355,12 +360,16 @@ $menu-divider: 1px solid rgb(var(--rgb-blue) / 0.13);
   position: relative;
   display: flex;
   align-items: center;
-  min-height: var(--bar-height);
+  min-height: var(--header-bar-height);
   padding: 6px var(--gutter);
   background: var(--color-white);
 
   @include tablet {
     border-bottom: 1px solid rgb(var(--rgb-blue) / 0.12);
+  }
+
+  @include desktop {
+    padding-inline: 24px;
   }
 }
 
@@ -368,7 +377,7 @@ $menu-divider: 1px solid rgb(var(--rgb-blue) / 0.13);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 10px;
   width: 100%;
 }
 
@@ -387,10 +396,10 @@ $menu-divider: 1px solid rgb(var(--rgb-blue) / 0.13);
   align-items: center;
   gap: 6px;
   min-height: 40px;
-  padding: 8px 12px;
+  padding: 8px 9px;
   border-radius: 12px;
   color: var(--color-text);
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 500;
   line-height: 1.25;
   white-space: nowrap;
@@ -527,7 +536,7 @@ $menu-divider: 1px solid rgb(var(--rgb-blue) / 0.13);
   display: flex;
   flex: none;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
 }
 
 .app-header__bar-language,
@@ -551,10 +560,10 @@ $menu-divider: 1px solid rgb(var(--rgb-blue) / 0.13);
 .app-header__bar-register {
   align-items: center;
   min-height: 40px;
-  padding: 8px 12px;
+  padding: 8px 8px;
   border-radius: 12px;
   color: var(--color-blue-dark);
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
   white-space: nowrap;
   text-decoration: none;
@@ -572,11 +581,11 @@ $menu-divider: 1px solid rgb(var(--rgb-blue) / 0.13);
 .app-header__cta {
   align-items: center;
   justify-content: center;
-  min-height: 40px;
-  padding: 8px 18px;
+  height: 40px;
+  padding: 0 14px;
   border-radius: 999px;
   color: var(--color-white);
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
   line-height: 1.2;
   white-space: nowrap;

@@ -1,14 +1,13 @@
 import { MAX_ACTIVITIES_PER_TEACHER, type FlipPairsInput } from '@nataskium/shared/schemas'
 import { type AppError, UnauthorizedError } from '../../../shared/errors'
-import { randomShareToken } from '../../../shared/utils'
+import { JOIN_CODE_LENGTH_SCHEDULE, randomJoinCode, randomShareToken } from '../../../shared/utils'
 import type { FlipPairsWriteDeps, StoredFlipPairs } from '../types'
 import { flipPairsLimitReached, unknownGroup } from './flipPairsErrors'
 import { collectImageIds, syncFlipPairsImages } from './flipPairsImages'
 
-const CREATE_ATTEMPTS = 2
-
 export type CreateFlipPairsDeps = FlipPairsWriteDeps & {
   generateShareToken?: () => string
+  generateJoinCode?: (length: number) => string
 }
 
 export type CreateFlipPairsOptions = { isPublic?: boolean }
@@ -18,16 +17,18 @@ class ReferenceMissing extends Error {}
 
 export function makeCreateFlipPairs(deps: CreateFlipPairsDeps) {
   const generateShareToken = deps.generateShareToken ?? randomShareToken
+  const generateJoinCode = deps.generateJoinCode ?? randomJoinCode
 
   async function createOnce(
     teacherId: string,
     input: FlipPairsInput,
     imageIds: string[],
     isPublic: boolean,
+    codeLength: number,
   ): Promise<StoredFlipPairs | null | 'referenceMissing'> {
     try {
       return await deps.transaction(async ({ flipPairs, images }) => {
-        const created = await flipPairs.create(teacherId, input, generateShareToken(), isPublic)
+        const created = await flipPairs.create(teacherId, input, generateShareToken(), generateJoinCode(codeLength), isPublic)
         if (created === null) throw new ShareTokenTaken()
         if (created === 'referenceMissing') throw new ReferenceMissing()
         await syncFlipPairsImages(images, created.id, teacherId, imageIds)
@@ -54,11 +55,11 @@ export function makeCreateFlipPairs(deps: CreateFlipPairsDeps) {
     const imageIds = collectImageIds(input, deps.imageFiles)
     if (!(await deps.flipPairs.groupExists(input.group))) throw unknownGroup()
     if ((await deps.flipPairs.countByTeacher(teacherId)) >= MAX_ACTIVITIES_PER_TEACHER) throw flipPairsLimitReached()
-    for (let attempt = 1; attempt <= CREATE_ATTEMPTS; attempt++) {
-      const created = await createOnce(teacherId, input, imageIds, isPublic)
+    for (const codeLength of JOIN_CODE_LENGTH_SCHEDULE) {
+      const created = await createOnce(teacherId, input, imageIds, isPublic, codeLength)
       if (created === 'referenceMissing') throw await referenceMissingError(input)
       if (created !== null) return created
     }
-    throw new Error('Could not generate a unique share token')
+    throw new Error('Could not generate a unique share token or join code')
   }
 }

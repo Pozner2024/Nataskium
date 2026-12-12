@@ -3,6 +3,7 @@ import type { FlipPairsInput } from '@nataskium/shared/schemas'
 export type StoredFlipPairs = FlipPairsInput & {
   id: string
   shareToken: string
+  joinCode: string
   createdAt: Date
   updatedAt: Date
 }
@@ -21,7 +22,13 @@ export type FlipPairsRepository = {
   countByTeacher(teacherId: string): Promise<number>
   groupExists(slug: string): Promise<boolean>
   findOwned(id: string, teacherId: string): Promise<StoredFlipPairs | null>
-  create(teacherId: string, input: FlipPairsInput, shareToken: string, isPublic?: boolean): Promise<StoredFlipPairs | null | 'referenceMissing'>
+  create(
+    teacherId: string,
+    input: FlipPairsInput,
+    shareToken: string,
+    joinCode: string,
+    isPublic?: boolean,
+  ): Promise<StoredFlipPairs | null | 'referenceMissing'>
   updateOwned(id: string, teacherId: string, input: FlipPairsInput): Promise<boolean>
   softDeleteOwned(id: string, teacherId: string): Promise<boolean>
   findByShareToken(token: string): Promise<StoredFlipPairs | null>

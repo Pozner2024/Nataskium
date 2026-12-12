@@ -1,4 +1,5 @@
 export { assertNever } from './assertNever'
+export { JOIN_CODE_LENGTH_SCHEDULE, randomJoinCode } from './joinCode'
 export { readJsonBody } from './readJsonBody'
 export { randomShareToken } from './shareToken'
 export { secureShuffle } from './secureShuffle'

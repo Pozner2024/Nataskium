@@ -1,45 +1,35 @@
 <template>
   <button
     class="share-link-button"
-    :class="`share-link-button--${status}`"
+    :class="{ 'share-link-button--compact': compact }"
     type="button"
-    :aria-label="t('teacher.activities.copyLinkLabel', { title })"
-    :title="compact ? label : undefined"
-    @click="emit('copy')"
+    :aria-label="t('teacher.activities.shareLabel', { title })"
+    @click="emit('share')"
   >
-    <svg v-if="status === 'copied'" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-    <svg v-else viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
+    <svg v-if="!compact" viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="18" cy="5" r="2.75" />
+      <circle cx="6" cy="12" r="2.75" />
+      <circle cx="18" cy="19" r="2.75" />
+      <path d="M8.5 10.7l7-4.4M8.5 13.3l7 4.4" />
     </svg>
-    <span v-if="!compact" class="share-link-button__text">{{ label }}</span>
+    <span class="share-link-button__text">{{ compact ? t('teacher.activities.share') : t('teacher.activities.shareFull') }}</span>
   </button>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
 import { useI18n } from '#imports'
-import type { ShareLinkStatus } from '../types'
 
-const props = defineProps<{
-  // Название задания: видимая подпись короткая, диктор слышит, ссылку на какое задание копирует кнопка
+defineProps<{
   title: string
-  status: ShareLinkStatus
-  // Только значок: в узкой плитке подпись не помещается. Итог копирования виден по значку и цвету кнопки
+  // Короткая подпись без иконки: в узкой плитке полная фраза не помещается
   compact?: boolean
 }>()
 
 const emit = defineEmits<{
-  copy: []
+  share: []
 }>()
 
 const { t } = useI18n()
-
-// Видимая подпись меняется, а для экранного диктора итог объявляет общий aria-live в списке
-const label = computed(() => {
-  if (props.status === 'copied') return t('teacher.activities.linkCopiedShort')
-  if (props.status === 'failed') return t('teacher.activities.copyFailedShort')
-  return t('teacher.activities.copyLink')
-})
 </script>
 
 <style scoped lang="scss">
@@ -85,18 +75,15 @@ const label = computed(() => {
   }
 }
 
-.share-link-button--copied {
-  background: rgb(var(--rgb-green) / 0.16);
-  color: var(--color-text);
-
-  svg {
-    stroke: var(--color-green-dark);
-  }
+.share-link-button--compact {
+  padding: 0 6px;
+  font-size: 13px;
 }
 
-.share-link-button--failed {
-  background: rgb(var(--rgb-orange) / 0.16);
-  color: var(--color-text);
+.share-link-button__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 @media (prefers-reduced-motion: reduce) {

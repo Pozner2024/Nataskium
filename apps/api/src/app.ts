@@ -87,6 +87,7 @@ import {
   makeFinishWordSearch,
   makeGetPlayActivity,
   makePlayRouter,
+  makeResolveJoinCode,
 } from './features/play'
 import {
   IMAGE_UPLOAD_LIMITS,
@@ -675,7 +676,9 @@ export function createApp({ env, prisma, limits, passwordHasher, emailSender, go
     get: playLimiter(PLAY_LIMITS.get),
     check: playLimiter(PLAY_LIMITS.check),
     finish: playLimiter(PLAY_LIMITS.finish),
+    resolve: playLimiter(PLAY_LIMITS.resolve),
   }
+  const resolveFailureLimiter = playLimiter(PLAY_LIMITS.resolveFailure)
   const play = {
     getPlayActivity: makeGetPlayActivity({ quizzes, matchings, trueFalses: trueFalse, fillBlanks, groupSort, anagram, flipPairs, crossword, wordSearch, rankOrder, shortAnswer, combo, imageUrl, shuffle: secureShuffle }),
     checkAnswer: makeCheckAnswer({ quizzes }),
@@ -699,7 +702,12 @@ export function createApp({ env, prisma, limits, passwordHasher, emailSender, go
   }
   app.route(
     PLAY_ROUTES_BASE_PATH,
-    makePlayRouter({ ...play, clientIp: makeClientIpResolver(env.TRUSTED_PROXY_IPS), limiters: playLimiters }),
+    makePlayRouter({
+      ...play,
+      resolveJoinCode: makeResolveJoinCode({ quizzes, failureLimiter: resolveFailureLimiter }),
+      clientIp: makeClientIpResolver(env.TRUSTED_PROXY_IPS),
+      limiters: playLimiters,
+    }),
   )
 
   // Игра из библиотеки по публичному номеру: shareToken находится на сервере и клиенту не отдаётся.

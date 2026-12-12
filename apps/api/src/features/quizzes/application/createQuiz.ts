@@ -1,14 +1,13 @@
 import { MAX_QUIZZES_PER_TEACHER, type QuizInput } from '@nataskium/shared/schemas'
 import { type AppError, UnauthorizedError } from '../../../shared/errors'
-import { randomShareToken } from '../../../shared/utils'
+import { JOIN_CODE_LENGTH_SCHEDULE, randomJoinCode, randomShareToken } from '../../../shared/utils'
 import { collectImageIds, syncQuizImages } from './quizImages'
 import { quizLimitReached, unknownGroup } from './quizErrors'
 import type { QuizWriteDeps, StoredQuiz } from '../types'
 
-const CREATE_ATTEMPTS = 2
-
 export type CreateQuizDeps = QuizWriteDeps & {
   generateShareToken?: () => string
+  generateJoinCode?: (length: number) => string
 }
 
 // По умолчанию задание публикуется в библиотеку; копия из библиотеки создаётся непубличной
@@ -21,16 +20,18 @@ class ReferenceMissing extends Error {}
 
 export function makeCreateQuiz(deps: CreateQuizDeps) {
   const generateShareToken = deps.generateShareToken ?? randomShareToken
+  const generateJoinCode = deps.generateJoinCode ?? randomJoinCode
 
   async function createOnce(
     teacherId: string,
     input: QuizInput,
     imageIds: string[],
     isPublic: boolean,
+    codeLength: number,
   ): Promise<StoredQuiz | null | 'referenceMissing'> {
     try {
       return await deps.transaction(async ({ quizzes, images }) => {
-        const quiz = await quizzes.create(teacherId, input, generateShareToken(), isPublic)
+        const quiz = await quizzes.create(teacherId, input, generateShareToken(), generateJoinCode(codeLength), isPublic)
         if (quiz === null) throw new ShareTokenTaken()
         if (quiz === 'referenceMissing') throw new ReferenceMissing()
         // У новой викторины отвязывать нечего
@@ -57,11 +58,11 @@ export function makeCreateQuiz(deps: CreateQuizDeps) {
     if (!(await deps.quizzes.groupExists(input.group))) throw unknownGroup()
     // Гонку двух параллельных созданий на последней викторине не закрываем: лимит мягкий
     if ((await deps.quizzes.countByTeacher(teacherId)) >= MAX_QUIZZES_PER_TEACHER) throw quizLimitReached()
-    for (let attempt = 1; attempt <= CREATE_ATTEMPTS; attempt++) {
-      const quiz = await createOnce(teacherId, input, imageIds, isPublic)
+    for (const codeLength of JOIN_CODE_LENGTH_SCHEDULE) {
+      const quiz = await createOnce(teacherId, input, imageIds, isPublic, codeLength)
       if (quiz === 'referenceMissing') throw await referenceMissingError(input)
       if (quiz !== null) return quiz
     }
-    throw new Error('Could not generate a unique share token')
+    throw new Error('Could not generate a unique share token or join code')
   }
 }

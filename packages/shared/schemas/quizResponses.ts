@@ -6,6 +6,7 @@ import { introThemeKeySchema } from './introTheme'
 import { libraryThumbnailSchema } from './library'
 import {
   imageIdSchema,
+  joinCodeSchema,
   optionSchema,
   optionsSchema,
   quizBaseSettingsSchema,
@@ -24,6 +25,7 @@ export const quizSummarySchema = z.object({
   questionCount: z.number().int().min(0),
   gradingScale: gradingScaleValueSchema.nullable(),
   shareToken: shareTokenSchema,
+  joinCode: joinCodeSchema,
   introTheme: introThemeKeySchema,
   // null — у задания нет содержимого или его начало не прошло схему
   thumbnail: libraryThumbnailSchema.nullable(),
@@ -47,6 +49,7 @@ export const quizResponseSchema = z.object({
   quiz: quizBaseSettingsSchema.extend({
     id: quizIdSchema,
     shareToken: shareTokenSchema,
+    joinCode: joinCodeSchema,
     shuffleQuestions: z.boolean().optional(),
     customGradingScale: customGradingScaleResponseSchema,
     // Сервер всегда присылает таймер, поэтому здесь он обязателен (без default из quizBaseSettingsSchema)

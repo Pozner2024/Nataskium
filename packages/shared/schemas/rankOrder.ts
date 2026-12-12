@@ -7,6 +7,7 @@ import {
   quizBaseSettingsSchema,
   quizTimerSchema,
   requiredText,
+  joinCodeSchema,
   shareTokenSchema,
 } from './quiz'
 import { hasNoUnsafeChars } from './textChars'
@@ -101,6 +102,7 @@ export const rankOrderResponseItemSchema = z.object({
 export const rankOrderResponseSchema = rankOrderBaseSettingsSchema.extend({
   id: quizIdSchema,
   shareToken: shareTokenSchema,
+  joinCode: joinCodeSchema,
   showAnswers: z.literal(false),
   gradingScale: z.literal(null),
   timer: quizTimerSchema,

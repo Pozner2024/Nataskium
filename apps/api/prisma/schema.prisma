@@ -136,6 +136,8 @@ model Quiz {
   teacherId          String    @map("teacher_id") @db.Uuid
   title              String
   shareToken         String    @unique @map("share_token")
+  // Короткий цифровой код для входа учащихся (4–8 цифр, старт с 4); CHECK quizzes_join_code_check в миграции add_quiz_join_code
+  joinCode           String    @unique @map("join_code")
   showAnswers        Boolean   @default(true) @map("show_answers")
   shuffleQuestions   Boolean   @default(false) @map("shuffle_questions")
   gradingScale       String?   @map("grading_scale")

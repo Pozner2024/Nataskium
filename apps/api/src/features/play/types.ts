@@ -162,3 +162,8 @@ export type PlayShuffle = <T>(items: readonly T[]) => T[]
 
 // Адрес картинки по id; null — хранилище не настроено. Связывание с хранилищем — в app.ts
 export type PlayImageUrl = (imageId: string) => string | null
+
+export type PlayJoinCodeSource = {
+  // По всем типам заданий; удалённые не находятся
+  findShareTokenByJoinCode(joinCode: string): Promise<string | null>
+}

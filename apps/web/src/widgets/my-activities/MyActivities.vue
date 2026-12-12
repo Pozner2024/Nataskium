@@ -52,14 +52,19 @@
               </IntroThemePreview>
             </template>
             <template #actions>
-              <ShareLinkButton :title="activity.title" :status="statusOf(activity.id)" :compact="view === 'tiles'" @copy="copyLink(activity)" />
+              <ShareLinkButton :title="activity.title" :compact="view === 'tiles'" @share="openShare(activity)" />
               <ActivityMenu :title="activity.title" @edit="emit('edit', activity)" @delete="emit('delete', activity)" />
             </template>
           </ActivityCard>
         </li>
       </ul>
 
-      <p class="my-activities__status" role="status">{{ announcement }}</p>
+      <ShareActivityDialog
+        v-model:open="isShareOpen"
+        :title="sharedActivity?.title ?? ''"
+        :share-url="sharedUrl"
+        :join-code="sharedActivity?.joinCode ?? null"
+      />
     </template>
 
     <AppEmptyState v-else :title="t('teacher.activities.emptyTitle')" :text="t('teacher.activities.emptyText')">
@@ -71,16 +76,17 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { NuxtLink } from '#components'
 import { useI18n, useLocalePath } from '#imports'
+import { ShareActivityDialog } from '@/features/share-activity'
 import { ActivityCard, ActivityThumbnail, type Activity } from '@/entities/activity'
 import { IntroThemePreview, findTheme } from '@/entities/intro-theme'
 import { playUrl } from '@/entities/quiz'
 import { AppButton, AppEmptyState, AppSkeleton, TEACHER_PATHS, useStoredView, ViewToggle } from '@/shared'
 import ActivityMenu from './components/ActivityMenu.vue'
 import ShareLinkButton from './components/ShareLinkButton.vue'
-import type { ActivitiesStatus, ShareLinkStatus } from './types'
+import type { ActivitiesStatus } from './types'
 
 withDefaults(defineProps<{
   activities: Activity[]
@@ -96,44 +102,24 @@ const emit = defineEmits<{
 // Свой ключ, не библиотечный: вид в кабинете и в библиотеке выбирается отдельно
 const VIEW_STORAGE_KEY = 'nataskium.activities-view'
 
-// Сколько кнопка показывает «Ссылка скопирована» перед возвратом к обычной подписи
-const COPY_STATUS_MS = 2500
-
 const SKELETON_COUNT = 4
 
 const { t } = useI18n()
 const localePath = useLocalePath()
 const { view, setView } = useStoredView(VIEW_STORAGE_KEY)
 
-const copied = ref<{ id: string; status: ShareLinkStatus } | null>(null)
-const announcement = ref('')
-let resetTimer: ReturnType<typeof setTimeout> | undefined
+const isShareOpen = ref(false)
+const sharedActivity = ref<Activity | null>(null)
+const sharedUrl = computed(() => (sharedActivity.value ? playUrl(sharedActivity.value.shareToken) : ''))
 
 function playPreviewPath(activity: Activity): string {
   return localePath(`/play/${encodeURIComponent(activity.shareToken)}`)
 }
 
-function statusOf(id: string): ShareLinkStatus {
-  return copied.value?.id === id ? copied.value.status : 'idle'
+function openShare(activity: Activity) {
+  sharedActivity.value = activity
+  isShareOpen.value = true
 }
-
-async function copyLink(activity: Activity) {
-  let status: ShareLinkStatus = 'copied'
-  try {
-    await navigator.clipboard.writeText(playUrl(activity.shareToken))
-  } catch {
-    status = 'failed'
-  }
-  copied.value = { id: activity.id, status }
-  announcement.value = status === 'copied' ? t('teacher.activities.linkCopied') : t('teacher.activities.copyFailed')
-  clearTimeout(resetTimer)
-  resetTimer = setTimeout(() => {
-    copied.value = null
-    announcement.value = ''
-  }, COPY_STATUS_MS)
-}
-
-onBeforeUnmount(() => clearTimeout(resetTimer))
 </script>
 
 <style scoped lang="scss">

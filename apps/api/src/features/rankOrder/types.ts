@@ -3,6 +3,7 @@ import type { RankOrderInput } from '@nataskium/shared/schemas'
 export type StoredRankOrder = RankOrderInput & {
   id: string
   shareToken: string
+  joinCode: string
   createdAt: Date
   updatedAt: Date
 }
@@ -25,6 +26,7 @@ export type RankOrderRepository = {
     teacherId: string,
     input: RankOrderInput,
     shareToken: string,
+    joinCode: string,
     isPublic?: boolean,
   ): Promise<StoredRankOrder | null | 'referenceMissing'>
   updateOwned(id: string, teacherId: string, input: RankOrderInput): Promise<boolean>

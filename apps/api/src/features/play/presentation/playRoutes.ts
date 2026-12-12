@@ -26,6 +26,8 @@ import {
   type PlayMatchingFinishResponse,
   type PlayRankOrderCheckInput,
   type PlayRankOrderCheckResponse,
+  type PlayResolveCodeInput,
+  type PlayResolveCodeResponse,
   type PlayShortAnswerCheckInput,
   type PlayShortAnswerCheckResponse,
   type PlayShortAnswerFinishInput,
@@ -50,6 +52,7 @@ import {
   playGroupSortFinishInputSchema,
   playMatchingFinishInputSchema,
   playRankOrderCheckInputSchema,
+  playResolveCodeInputSchema,
   playShortAnswerCheckInputSchema,
   playShortAnswerFinishInputSchema,
   playTrueFalseCheckInputSchema,
@@ -64,6 +67,7 @@ import { readJsonBody } from '../../../shared/utils'
 export const PLAY_ROUTES_BASE_PATH = '/api/play'
 
 export type PlayRouterDeps = {
+  resolveJoinCode: (ip: string, input: PlayResolveCodeInput) => Promise<PlayResolveCodeResponse>
   getPlayActivity: (shareToken: string) => Promise<PlayActivityResponse>
   checkAnswer: (shareToken: string, input: PlayCheckInput) => Promise<PlayCheckResponse>
   finishQuiz: (shareToken: string, input: PlayFinishInput) => Promise<PlayFinishResponse>
@@ -84,12 +88,18 @@ export type PlayRouterDeps = {
   checkCombo: (shareToken: string, input: PlayComboCheckInput) => Promise<PlayComboCheckResponse>
   finishCombo: (shareToken: string, input: PlayComboFinishInput) => Promise<PlayComboFinishResponse>
   clientIp: (c: Context) => string
-  limiters: { get: RateLimiter; check: RateLimiter; finish: RateLimiter }
+  limiters: { get: RateLimiter; check: RateLimiter; finish: RateLimiter; resolve: RateLimiter }
 }
 
 export function makePlayRouter(deps: PlayRouterDeps) {
   const router = new Hono()
   const byIp = deps.clientIp
+
+  // До /:shareToken, чтобы маршрут не конфликтовал с параметризованными путями; POST, чтобы код не попадал в URL-логи
+  router.post('/resolve-code', deps.limiters.resolve.middleware(byIp), async (c) => {
+    const input = await readJsonBody(c, playResolveCodeInputSchema)
+    return c.json(await deps.resolveJoinCode(byIp(c), input))
+  })
 
   router.get('/:shareToken', deps.limiters.get.middleware(byIp), async (c) =>
     c.json(await deps.getPlayActivity(c.req.param('shareToken'))),

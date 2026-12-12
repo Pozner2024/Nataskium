@@ -64,15 +64,15 @@ describe('PlayPanel: «Настройки»', () => {
     expect(button.get('svg').attributes('aria-hidden')).toBe('true')
   })
 
-  it('шестерёнка вне ряда кнопок «Создать задание» / «Скопировать ссылку»', async () => {
+  it('шестерёнка вне ряда кнопок «Создать задание» / «Поделиться с учащимися»', async () => {
     const wrapper = await mountPanel()
     const actions = wrapper.get('.play-panel__actions')
-    expect(actions.findAll('button').map((button) => button.text())).toEqual(['Создать задание', 'Скопировать ссылку'])
+    expect(actions.findAll('button').map((button) => button.text())).toEqual(['Создать задание', 'Поделиться с учащимися'])
     expect(actions.find('[aria-label="Настройки"]').exists()).toBe(false)
     expect(wrapper.get('.play-panel__settings').find('[aria-label="Настройки"]').exists()).toBe(true)
   })
 
-  it('открывает и закрывает меню; aria-expanded и aria-controls отражают состояние', async () => {
+  it('открывает и закрывает меню; QR-код активен, «Внедрить» отключён', async () => {
     const wrapper = await mountPanel()
     expect(gear(wrapper).attributes('aria-expanded')).toBe('false')
     expect(wrapper.find('#play-panel-settings').exists()).toBe(false)
@@ -81,8 +81,9 @@ describe('PlayPanel: «Настройки»', () => {
     expect(gear(wrapper).attributes('aria-expanded')).toBe('true')
     expect(gear(wrapper).attributes('aria-controls')).toBe('play-panel-settings')
     const items = wrapper.get('#play-panel-settings').findAll('button')
-    expect(items.map((item) => item.text())).toEqual(['Внедрить скоро', 'QR-код скоро'])
-    for (const item of items) expect(item.attributes('disabled')).toBeDefined()
+    expect(items.map((item) => item.text())).toEqual(['QR-код', 'Внедрить скоро'])
+    expect(items[0]!.attributes('disabled')).toBeUndefined()
+    expect(items[1]!.attributes('disabled')).toBeDefined()
 
     await gear(wrapper).trigger('click')
     expect(wrapper.find('#play-panel-settings').exists()).toBe(false)
@@ -125,16 +126,18 @@ describe('PlayPanel: визуальный стиль', () => {
 })
 
 describe('PlayPanel: ссылка и создание', () => {
-  it('«Скопировать ссылку» копирует ссылку задания и сообщает об этом', async () => {
+  it('«Поделиться с учащимися» открывает диалог и копирует ссылку задания', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined)
     vi.spyOn(navigator, 'clipboard', 'get').mockReturnValue({ writeText } as unknown as Clipboard)
     const wrapper = await mountPanel()
 
     await wrapper.findAll('.play-panel__actions button')[1]!.trigger('click')
     await flushPromises()
+    await wrapper.get('.share-dialog__action').trigger('click')
+    await flushPromises()
 
     expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/play/${TOKEN}`)
-    expect(wrapper.get('.play-panel__status').text()).toBe('Ссылка скопирована')
+    expect(wrapper.get('.share-dialog__live').text()).toBe('Ссылка скопирована')
   })
 
   it('библиотека: копируется адрес задания библиотеки на текущем языке, без shareToken', async () => {
@@ -144,10 +147,12 @@ describe('PlayPanel: ссылка и создание', () => {
 
     await wrapper.findAll('.play-panel__actions button')[1]!.trigger('click')
     await flushPromises()
+    await wrapper.get('.share-dialog__action').trigger('click')
+    await flushPromises()
 
     expect(writeText).toHaveBeenCalledTimes(1)
     expect(decodeURIComponent(String(writeText.mock.calls[0]?.[0]))).toBe(`${window.location.origin}/en/library/quiz/12-столицы`)
-    expect(wrapper.get('.play-panel__status').text()).toBe('Link copied')
+    expect(wrapper.get('.share-dialog__live').text()).toBe('Link copied')
   })
 
   it('библиотека на языке по умолчанию: адрес без языкового префикса', async () => {
@@ -156,6 +161,8 @@ describe('PlayPanel: ссылка и создание', () => {
     const wrapper = await mountLibraryPanel('/library/quiz/12-old')
 
     await wrapper.findAll('.play-panel__actions button')[1]!.trigger('click')
+    await flushPromises()
+    await wrapper.get('.share-dialog__action').trigger('click')
     await flushPromises()
 
     expect(decodeURIComponent(String(writeText.mock.calls[0]?.[0]))).toBe(`${window.location.origin}/library/quiz/12-столицы`)
@@ -167,8 +174,10 @@ describe('PlayPanel: ссылка и создание', () => {
 
     await wrapper.findAll('.play-panel__actions button')[1]!.trigger('click')
     await flushPromises()
+    await wrapper.get('.share-dialog__action').trigger('click')
+    await flushPromises()
 
-    expect(wrapper.get('.play-panel__status').text()).toBe('Не получилось скопировать ссылку')
+    expect(wrapper.get('.share-dialog__live').text()).toBe('Не получилось скопировать')
   })
 
   it('гость: «Создать задание» открывает окно входа, перехода нет', async () => {
@@ -176,8 +185,9 @@ describe('PlayPanel: ссылка и создание', () => {
     await wrapper.get('.play-panel__button--create').trigger('click')
     await flushPromises()
     expect(navigateToMock).not.toHaveBeenCalled()
-    expect((wrapper.get('dialog').element as HTMLDialogElement).open).toBe(true)
-    expect(wrapper.get('.app-dialog__title').text()).toBe('Войдите, чтобы создать задание')
+    const loginDialog = wrapper.findAll('dialog')[1]!
+    expect((loginDialog.element as HTMLDialogElement).open).toBe(true)
+    expect(loginDialog.get('.app-dialog__title').text()).toBe('Войдите, чтобы создать задание')
   })
 
   it('учитель: «Создать задание» ведёт к созданию', async () => {
@@ -218,6 +228,7 @@ describe('PlayPanel: редактирование и копирование из
           type: 'flippairs',
           title: 'Столицы',
           shareToken: TOKEN,
+          joinCode: '4821',
           questionCount: 4,
           gradingScale: null,
           introTheme: 'nataskium-night',
@@ -250,6 +261,6 @@ describe('PlayPanel: редактирование и копирование из
     vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response(null, { status: 401 }))
     await copyButton.trigger('click')
     await flushPromises()
-    expect((wrapper.get('dialog').element as HTMLDialogElement).open).toBe(true)
+    expect((wrapper.findAll('dialog')[1]!.element as HTMLDialogElement).open).toBe(true)
   })
 })

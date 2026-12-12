@@ -1,9 +1,22 @@
 <template>
   <dialog ref="dialog" class="app-dialog" :aria-labelledby="titleId" @cancel.prevent="close" @click="onBackdropClick">
     <div class="app-dialog__panel">
-      <h2 :id="titleId" class="app-dialog__title">{{ title }}</h2>
+      <div class="app-dialog__header">
+        <h2 :id="titleId" class="app-dialog__title">{{ title }}</h2>
+        <button
+          v-if="closeLabel"
+          class="app-dialog__close"
+          type="button"
+          :aria-label="closeLabel"
+          @click="close"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
+      </div>
       <slot />
-      <div class="app-dialog__actions">
+      <div v-if="$slots.actions" class="app-dialog__actions">
         <slot name="actions" />
       </div>
     </div>
@@ -15,6 +28,7 @@ import { onMounted, useId, useTemplateRef, watch } from 'vue'
 
 defineProps<{
   title: string
+  closeLabel?: string
 }>()
 
 const isOpen = defineModel<boolean>('open', { default: false })
@@ -81,11 +95,56 @@ onMounted(() => sync(isOpen.value))
   padding: 24px 20px 20px;
 }
 
+.app-dialog__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
 .app-dialog__title {
   margin: 0;
   font-size: 20px;
   font-weight: 700;
   line-height: 1.3;
+}
+
+.app-dialog__close {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin: -4px -6px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.15s ease, color 0.15s ease;
+
+  svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      background: rgb(var(--rgb-text) / 0.08);
+      color: var(--color-text);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 }
 
 .app-dialog__actions {

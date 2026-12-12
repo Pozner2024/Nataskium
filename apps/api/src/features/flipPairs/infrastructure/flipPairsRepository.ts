@@ -15,6 +15,7 @@ const FLIP_PAIRS_SELECT = {
   id: true,
   title: true,
   shareToken: true,
+  joinCode: true,
   showAnswers: true,
   gradingScale: true,
   groupSlug: true,
@@ -46,6 +47,7 @@ function toStoredFlipPairs(row: FlipPairsRow): StoredFlipPairs {
     ...parsed.data,
     id: row.id,
     shareToken: row.shareToken,
+    joinCode: row.joinCode,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   }
@@ -81,10 +83,10 @@ export function makeFlipPairsRepository(prisma: Prisma.TransactionClient): FlipP
       return row === null ? null : toStoredFlipPairs(row)
     },
 
-    async create(teacherId, input, shareToken, isPublic = true) {
+    async create(teacherId, input, shareToken, joinCode, isPublic = true) {
       try {
         const row = await prisma.quiz.create({
-          data: { teacherId, type: FLIP_PAIRS_ACTIVITY, shareToken, isPublic, ...toColumns(input) },
+          data: { teacherId, type: FLIP_PAIRS_ACTIVITY, shareToken, joinCode, isPublic, ...toColumns(input) },
           select: FLIP_PAIRS_SELECT,
         })
         return toStoredFlipPairs(row)

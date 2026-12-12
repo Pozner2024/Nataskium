@@ -19,6 +19,9 @@
       <p v-if="activity.type !== 'flippairs'" class="activity-card__grade" :class="{ 'activity-card__grade--none': !activity.gradingScale }">
         {{ activity.gradingScale ? t('teacher.activities.grade', { scale: t(`teacher.gradingScales.${activity.gradingScale}`) }) : t('teacher.activities.noGrade') }}
       </p>
+      <p class="activity-card__code">
+        {{ t('teacher.activities.codeBadge', { code: activity.joinCode }) }}
+      </p>
     </div>
     <div v-if="$slots.actions" class="activity-card__actions">
       <slot name="actions" :title-id="titleId" />
@@ -160,6 +163,18 @@ const countKey = computed(() => ACTIVITY_COUNT_KEYS[props.activity.type].teacher
 .activity-card__grade--none {
   background: rgb(var(--rgb-blue) / 0.1);
   color: var(--color-text-muted);
+}
+
+.activity-card__code {
+  align-self: flex-start;
+  margin: 4px 0 0;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgb(var(--rgb-blue) / 0.1);
+  color: var(--color-blue-dark);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .activity-card__actions {

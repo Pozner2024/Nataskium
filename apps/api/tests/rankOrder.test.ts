@@ -51,6 +51,7 @@ const VALID_INPUT: RankOrderInput = {
 const STORED: StoredRankOrder = {
   id: QUIZ_ID,
   shareToken: SHARE_TOKEN,
+  joinCode: '1234',
   ...VALID_INPUT,
   createdAt: UPDATED_AT,
   updatedAt: UPDATED_AT,

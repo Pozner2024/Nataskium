@@ -11,6 +11,7 @@ export interface Activity {
   // Тип шкалы оценивания; null — учитель решил не ставить оценку
   gradingScale: GradingScaleValue | null
   shareToken: string
+  joinCode: string
   introTheme: IntroThemeKey
   // null — у задания нет содержимого для превью
   thumbnail: LibraryThumbnail | null

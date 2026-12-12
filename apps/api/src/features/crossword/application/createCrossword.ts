@@ -1,17 +1,21 @@
-import { randomBytes } from 'node:crypto'
 import { type CrosswordInput, MAX_ACTIVITIES_PER_TEACHER } from '@nataskium/shared/schemas'
 import { UnauthorizedError } from '../../../shared/errors'
+import { JOIN_CODE_LENGTH_SCHEDULE, randomJoinCode, randomShareToken } from '../../../shared/utils'
 import type { CrosswordRepository, StoredCrossword } from '../types'
 import { crosswordLimitReached, unknownGroup } from './crosswordErrors'
 
-const SHARE_TOKEN_BYTES = 16
-const MAX_TOKEN_ATTEMPTS = 5
-
-const generateShareToken = (): string => randomBytes(SHARE_TOKEN_BYTES).toString('base64url')
+export type CreateCrosswordDeps = {
+  crossword: CrosswordRepository
+  generateShareToken?: () => string
+  generateJoinCode?: (length: number) => string
+}
 
 export type CreateCrosswordOptions = { isPublic?: boolean }
 
-export function makeCreateCrossword(deps: { crossword: CrosswordRepository }) {
+export function makeCreateCrossword(deps: CreateCrosswordDeps) {
+  const generateShareToken = deps.generateShareToken ?? randomShareToken
+  const generateJoinCode = deps.generateJoinCode ?? randomJoinCode
+
   return async function createCrossword(
     teacherId: string,
     input: CrosswordInput,
@@ -23,14 +27,14 @@ export function makeCreateCrossword(deps: { crossword: CrosswordRepository }) {
     if (!(await deps.crossword.groupExists(input.group))) {
       throw unknownGroup()
     }
-    for (let attempt = 0; attempt < MAX_TOKEN_ATTEMPTS; attempt++) {
-      const created = await deps.crossword.create(teacherId, input, generateShareToken(), options?.isPublic)
+    for (const codeLength of JOIN_CODE_LENGTH_SCHEDULE) {
+      const created = await deps.crossword.create(teacherId, input, generateShareToken(), generateJoinCode(codeLength), options?.isPublic)
       if (created === 'referenceMissing') {
         if (!(await deps.crossword.groupExists(input.group))) throw unknownGroup()
         throw new UnauthorizedError()
       }
       if (created !== null) return created
     }
-    throw new Error('Could not generate a unique share token')
+    throw new Error('Could not generate a unique share token or join code')
   }
 }

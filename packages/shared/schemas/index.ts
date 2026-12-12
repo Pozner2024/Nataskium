@@ -35,6 +35,8 @@ export {
   DEFAULT_TIME_LIMIT_SECONDS,
   IMAGE_TOO_LARGE_REASON,
   IMAGE_UPLOAD_FIELD,
+  JOIN_CODE_MAX_LENGTH,
+  JOIN_CODE_MIN_LENGTH,
   MAX_IMAGE_UPLOAD_BYTES,
   MAX_OPTIONS,
   MAX_QUESTIONS,
@@ -52,8 +54,12 @@ export {
   UNKNOWN_IMAGE_REASON,
   UNSUPPORTED_IMAGE_REASON,
   imageIdSchema,
+  joinCodeSchema,
+  normalizeJoinCode,
   playCheckInputSchema,
   playFinishInputSchema,
+  playResolveCodeInputSchema,
+  playResolveCodeResponseSchema,
   quizIdSchema,
   quizInputSchema,
   quizQuestionSchema,
@@ -62,7 +68,15 @@ export {
   timerFromColumns,
   timerToColumns,
 } from './quiz'
-export type { PlayCheckInput, PlayFinishInput, QuizInput, QuizQuestion, QuizTimer } from './quiz'
+export type {
+  PlayCheckInput,
+  PlayFinishInput,
+  PlayResolveCodeInput,
+  PlayResolveCodeResponse,
+  QuizInput,
+  QuizQuestion,
+  QuizTimer,
+} from './quiz'
 export {
   imageUploadResponseSchema,
   playCheckResponseSchema,

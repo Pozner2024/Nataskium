@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { introThemeKeySchema } from './introTheme'
 import { matchingKey } from './matching'
 import { customGradingScaleResponseSchema, refineCustomGradingScale } from './customGradingScale'
-import { quizBaseSettingsSchema, quizIdSchema, quizTimerSchema, requiredText, shareTokenSchema, versionSchema } from './quiz'
+import { joinCodeSchema, quizBaseSettingsSchema, quizIdSchema, quizTimerSchema, requiredText, shareTokenSchema, versionSchema } from './quiz'
 import { quizResultSchema } from './quizResponses'
 
 // Дублируются в CHECK quizzes_truefalse_items_check
@@ -41,6 +41,7 @@ export const trueFalseResponseSchema = z.object({
   trueFalse: trueFalseSettingsSchema.extend({
     id: quizIdSchema,
     shareToken: shareTokenSchema,
+    joinCode: joinCodeSchema,
     shuffleQuestions: z.boolean().optional(),
     customGradingScale: customGradingScaleResponseSchema,
     timer: quizTimerSchema,

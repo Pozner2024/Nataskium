@@ -10,6 +10,7 @@ type FakeRecord = { teacherId: string; deletedAt: Date | null; quiz: StoredQuiz 
 export function makeFakeQuizRepository(takenTokens: string[] = []) {
   const records: FakeRecord[] = []
   const usedTokens = new Set(takenTokens)
+  const usedCodes = new Set<string>()
   const alive = (id: string, teacherId: string) =>
     records.find((r) => r.quiz.id === id && r.teacherId === teacherId && r.deletedAt === null)
 
@@ -24,6 +25,7 @@ export function makeFakeQuizRepository(takenTokens: string[] = []) {
           questionCount: quiz.questions.length,
           gradingScale: quiz.gradingScale,
           shareToken: quiz.shareToken,
+          joinCode: quiz.joinCode,
           introTheme: quiz.introTheme,
           head: quiz.questions.slice(0, LIBRARY_THUMBNAIL_DEFINITIONS),
         }))
@@ -34,10 +36,11 @@ export function makeFakeQuizRepository(takenTokens: string[] = []) {
     async findOwned(id, teacherId) {
       return alive(id, teacherId)?.quiz ?? null
     },
-    async create(teacherId, input, shareToken) {
-      if (usedTokens.has(shareToken)) return null
+    async create(teacherId, input, shareToken, joinCode) {
+      if (usedTokens.has(shareToken) || usedCodes.has(joinCode)) return null
       usedTokens.add(shareToken)
-      const quiz = { ...input, id: randomUUID(), shareToken, updatedAt: new Date() }
+      usedCodes.add(joinCode)
+      const quiz = { ...input, id: randomUUID(), shareToken, joinCode, updatedAt: new Date() }
       records.push({ teacherId, deletedAt: null, quiz })
       return quiz
     },
@@ -63,6 +66,9 @@ export function makeFakeQuizRepository(takenTokens: string[] = []) {
     },
     async findByShareToken(token) {
       return records.find((r) => r.quiz.shareToken === token && r.deletedAt === null)?.quiz ?? null
+    },
+    async findShareTokenByJoinCode(joinCode) {
+      return records.find((r) => r.quiz.joinCode === joinCode && r.deletedAt === null)?.quiz.shareToken ?? null
     },
   }
   return repository

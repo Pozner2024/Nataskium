@@ -9,6 +9,7 @@ import {
   quizBaseSettingsSchema,
   quizTimerSchema,
   requiredText,
+  joinCodeSchema,
   shareTokenSchema,
 } from './quiz'
 import { quizResultSchema } from './quizResponses'
@@ -92,6 +93,7 @@ export const shortAnswerResponseQuestionSchema = z.object({
 export const shortAnswerResponseSchema = shortAnswerSettingsSchema.extend({
   id: quizIdSchema,
   shareToken: shareTokenSchema,
+  joinCode: joinCodeSchema,
   shuffleQuestions: z.boolean().optional(),
   customGradingScale: customGradingScaleResponseSchema,
   timer: quizTimerSchema,

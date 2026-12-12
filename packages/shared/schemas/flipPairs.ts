@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { introThemeKeySchema } from './introTheme'
-import { imageIdSchema, quizBaseSettingsSchema, quizIdSchema, quizTimerSchema, shareTokenSchema } from './quiz'
+import { imageIdSchema, joinCodeSchema, quizBaseSettingsSchema, quizIdSchema, quizTimerSchema, shareTokenSchema } from './quiz'
 import { hasNoUnsafeChars } from './textChars'
 
 // Дублируются в CHECK quizzes_flippairs_questions_check
@@ -83,6 +83,7 @@ export const flipPairsResponseCardSchema = z.object({
 export const flipPairsResponseSchema = flipPairsBaseSettingsSchema.extend({
   id: quizIdSchema,
   shareToken: shareTokenSchema,
+  joinCode: joinCodeSchema,
   showAnswers: z.literal(false),
   gradingScale: z.literal(null),
   timer: quizTimerSchema,

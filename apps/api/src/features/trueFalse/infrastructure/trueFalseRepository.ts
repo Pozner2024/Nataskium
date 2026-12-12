@@ -15,6 +15,7 @@ const TRUE_FALSE_SELECT = {
   id: true,
   title: true,
   shareToken: true,
+  joinCode: true,
   showAnswers: true,
   shuffleQuestions: true,
   gradingScale: true,
@@ -46,7 +47,7 @@ function toStoredTrueFalse(row: TrueFalseRow): StoredTrueFalse {
   })
   if (!parsed.success) throw new Error(`Stored true/false ${row.id} does not match the true/false schema`)
 
-  return { ...parsed.data, id: row.id, shareToken: row.shareToken, updatedAt: row.updatedAt }
+  return { ...parsed.data, id: row.id, shareToken: row.shareToken, joinCode: row.joinCode, updatedAt: row.updatedAt }
 }
 
 function toColumns(input: TrueFalseInput) {
@@ -79,10 +80,10 @@ export function makeTrueFalseRepository(prisma: Prisma.TransactionClient): TrueF
       return row === null ? null : toStoredTrueFalse(row)
     },
 
-    async create(teacherId, input, shareToken, isPublic = true) {
+    async create(teacherId, input, shareToken, joinCode, isPublic = true) {
       try {
         const row = await prisma.quiz.create({
-          data: { teacherId, type: TRUE_FALSE_ACTIVITY, shareToken, isPublic, ...toColumns(input) },
+          data: { teacherId, type: TRUE_FALSE_ACTIVITY, shareToken, joinCode, isPublic, ...toColumns(input) },
           select: TRUE_FALSE_SELECT,
         })
         return toStoredTrueFalse(row)

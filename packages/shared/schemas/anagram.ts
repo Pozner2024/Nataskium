@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { introThemeKeySchema } from './introTheme'
 import { customGradingScaleResponseSchema, refineCustomGradingScale } from './customGradingScale'
-import { quizBaseSettingsSchema, quizIdSchema, quizTimerSchema, shareTokenSchema, versionSchema } from './quiz'
+import { joinCodeSchema, quizBaseSettingsSchema, quizIdSchema, quizTimerSchema, shareTokenSchema, versionSchema } from './quiz'
 import { quizResultSchema } from './quizResponses'
 import { hasNoUnsafeChars } from './textChars'
 
@@ -65,6 +65,7 @@ export const anagramInputSchema = anagramSettingsSchema
 export const anagramResponseSchema = anagramSettingsSchema.extend({
   id: quizIdSchema,
   shareToken: shareTokenSchema,
+  joinCode: joinCodeSchema,
   shuffleQuestions: z.boolean().optional(),
   customGradingScale: customGradingScaleResponseSchema,
   timer: quizTimerSchema,

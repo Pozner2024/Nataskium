@@ -14,6 +14,7 @@ import {
   quizBaseSettingsSchema,
   quizTimerSchema,
   requiredText,
+  joinCodeSchema,
   shareTokenSchema,
 } from './quiz'
 import { quizResultSchema } from './quizResponses'
@@ -108,6 +109,7 @@ export const crosswordInputSchema = crosswordBaseSettingsSchema
 export const crosswordResponseSchema = crosswordBaseSettingsSchema.extend({
   id: quizIdSchema,
   shareToken: shareTokenSchema,
+  joinCode: joinCodeSchema,
   customGradingScale: customGradingScaleResponseSchema,
   timer: quizTimerSchema,
   introTheme: introThemeKeySchema,

@@ -62,6 +62,7 @@ const MANUAL_CHECKS = [
   ],
   ['quizzes', 'quizzes_title_not_empty_check', `CHECK ("title" <> '')`],
   ['quizzes', 'quizzes_share_token_not_empty_check', `CHECK ("share_token" <> '')`],
+  ['quizzes', 'quizzes_join_code_check', `CHECK ("join_code" ~ '^[0-9]{4,8}$')`],
   ['quizzes', 'quizzes_timer_mode_check', `CHECK ("timer_mode" IN ('none', 'stopwatch', 'limit'))`],
   // IS NOT NULL в ветке limit обязателен: без него (limit, NULL) проходит CHECK
   [

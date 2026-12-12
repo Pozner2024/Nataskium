@@ -17,6 +17,7 @@ type FakeOptions = {
 export function makeFakeTrueFalseRepository(options: FakeOptions = {}) {
   const records: FakeRecord[] = []
   const usedTokens = new Set(options.takenTokens ?? [])
+  const usedCodes = new Set<string>()
   const alive = (id: string, teacherId: string) =>
     records.find((r) => r.trueFalse.id === id && r.teacherId === teacherId && r.deletedAt === null)
 
@@ -31,11 +32,12 @@ export function makeFakeTrueFalseRepository(options: FakeOptions = {}) {
     async findOwned(id, teacherId) {
       return alive(id, teacherId)?.trueFalse ?? null
     },
-    async create(teacherId, input, shareToken, isPublic = true) {
-      if (usedTokens.has(shareToken)) return null
+    async create(teacherId, input, shareToken, joinCode, isPublic = true) {
+      if (usedTokens.has(shareToken) || usedCodes.has(joinCode)) return null
       if (!KNOWN_GROUPS.includes(input.group) || options.deletedTeachers?.includes(teacherId)) return 'referenceMissing'
       usedTokens.add(shareToken)
-      const trueFalse = { ...input, id: randomUUID(), shareToken, updatedAt: new Date() }
+      usedCodes.add(joinCode)
+      const trueFalse = { ...input, id: randomUUID(), shareToken, joinCode, updatedAt: new Date() }
       records.push({ teacherId, deletedAt: null, isPublic, trueFalse })
       return trueFalse
     },

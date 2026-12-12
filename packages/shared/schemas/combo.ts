@@ -16,6 +16,7 @@ import {
   quizBaseSettingsSchema,
   quizQuestionSchema,
   quizTimerSchema,
+  joinCodeSchema,
   shareTokenSchema,
 } from './quiz'
 import { quizResultSchema } from './quizResponses'
@@ -122,6 +123,7 @@ export const comboResponseBlockSchema = z.discriminatedUnion('kind', [
 export const comboResponseSchema = comboBaseSettingsSchema.extend({
   id: quizIdSchema,
   shareToken: shareTokenSchema,
+  joinCode: joinCodeSchema,
   shuffleQuestions: z.boolean().optional(),
   gradingScale: gradingScaleValueSchema.nullable(),
   customGradingScale: customGradingScaleResponseSchema,

@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { introThemeKeySchema } from './introTheme'
 import { customGradingScaleResponseSchema, refineCustomGradingScale } from './customGradingScale'
-import { quizBaseSettingsSchema, quizIdSchema, quizTimerSchema, requiredText, shareTokenSchema, versionSchema } from './quiz'
+import { joinCodeSchema, quizBaseSettingsSchema, quizIdSchema, quizTimerSchema, requiredText, shareTokenSchema, versionSchema } from './quiz'
 import { quizResultSchema } from './quizResponses'
 
 // Дублируются в CHECK quizzes_groupsort_questions_check
@@ -78,6 +78,7 @@ export const groupSortInputSchema = groupSortSettingsSchema
 export const groupSortResponseSchema = groupSortSettingsSchema.extend({
   id: quizIdSchema,
   shareToken: shareTokenSchema,
+  joinCode: joinCodeSchema,
   customGradingScale: customGradingScaleResponseSchema,
   timer: quizTimerSchema,
   introTheme: introThemeKeySchema,

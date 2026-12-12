@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { introThemeKeySchema } from './introTheme'
 import { customGradingScaleResponseSchema, refineCustomGradingScale } from './customGradingScale'
-import { quizBaseSettingsSchema, quizIdSchema, quizTimerSchema, requiredText, shareTokenSchema, versionSchema } from './quiz'
+import { joinCodeSchema, quizBaseSettingsSchema, quizIdSchema, quizTimerSchema, requiredText, shareTokenSchema, versionSchema } from './quiz'
 import { quizResultSchema } from './quizResponses'
 
 // Дублируются в CHECK quizzes_matching_pairs_check (ADR-0013)
@@ -47,6 +47,7 @@ export const matchingResponseSchema = z.object({
   matching: matchingSettingsSchema.extend({
     id: quizIdSchema,
     shareToken: shareTokenSchema,
+    joinCode: joinCodeSchema,
     customGradingScale: customGradingScaleResponseSchema,
     timer: quizTimerSchema,
     introTheme: introThemeKeySchema,

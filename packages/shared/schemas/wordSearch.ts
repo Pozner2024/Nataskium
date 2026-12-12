@@ -14,6 +14,7 @@ import {
   quizIdSchema,
   quizBaseSettingsSchema,
   quizTimerSchema,
+  joinCodeSchema,
   shareTokenSchema,
 } from './quiz'
 import { quizResultSchema } from './quizResponses'
@@ -119,6 +120,7 @@ export const wordSearchInputSchema = wordSearchBaseSettingsSchema
 export const wordSearchResponseSchema = wordSearchBaseSettingsSchema.extend({
   id: quizIdSchema,
   shareToken: shareTokenSchema,
+  joinCode: joinCodeSchema,
   customGradingScale: customGradingScaleResponseSchema,
   timer: quizTimerSchema,
   introTheme: introThemeKeySchema,

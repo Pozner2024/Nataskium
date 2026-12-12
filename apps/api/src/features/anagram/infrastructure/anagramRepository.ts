@@ -16,6 +16,7 @@ const ANAGRAM_SELECT = {
   id: true,
   title: true,
   shareToken: true,
+  joinCode: true,
   showAnswers: true,
   shuffleQuestions: true,
   gradingScale: true,
@@ -54,6 +55,7 @@ function toStoredAnagram(row: AnagramRow): StoredAnagram {
     ...parsed.data,
     id: row.id,
     shareToken: row.shareToken,
+    joinCode: row.joinCode,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   }
@@ -88,10 +90,10 @@ export function makeAnagramRepository(prisma: Prisma.TransactionClient): Anagram
       return row === null ? null : toStoredAnagram(row)
     },
 
-    async create(teacherId, input, shareToken, isPublic = true) {
+    async create(teacherId, input, shareToken, joinCode, isPublic = true) {
       try {
         const row = await prisma.quiz.create({
-          data: { teacherId, type: ANAGRAM_ACTIVITY, shareToken, isPublic, ...toColumns(input) },
+          data: { teacherId, type: ANAGRAM_ACTIVITY, shareToken, joinCode, isPublic, ...toColumns(input) },
           select: ANAGRAM_SELECT,
         })
         return toStoredAnagram(row)

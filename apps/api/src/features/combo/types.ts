@@ -3,6 +3,7 @@ import type { ComboInput } from '@nataskium/shared/schemas'
 export type StoredCombo = ComboInput & {
   id: string
   shareToken: string
+  joinCode: string
   createdAt: Date
   updatedAt: Date
 }
@@ -25,6 +26,7 @@ export type ComboRepository = {
     teacherId: string,
     input: ComboInput,
     shareToken: string,
+    joinCode: string,
     isPublic?: boolean,
   ): Promise<StoredCombo | null | 'referenceMissing'>
   updateOwned(id: string, teacherId: string, input: ComboInput): Promise<boolean>

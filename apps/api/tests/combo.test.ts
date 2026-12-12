@@ -211,6 +211,7 @@ describe('combo CRUD use-cases', () => {
       ...VALID_INPUT,
       id: 'combo-1',
       shareToken: TOKEN,
+      joinCode: '1234',
       createdAt: UPDATED_AT,
       updatedAt: UPDATED_AT,
     }

@@ -15,6 +15,7 @@ const CROSSWORD_SELECT = {
   id: true,
   title: true,
   shareToken: true,
+  joinCode: true,
   showAnswers: true,
   gradingScale: true,
   customGradingScale: true,
@@ -48,6 +49,7 @@ function toStoredCrossword(row: CrosswordRow): StoredCrossword {
     ...parsed.data,
     id: row.id,
     shareToken: row.shareToken,
+    joinCode: row.joinCode,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   }
@@ -84,10 +86,10 @@ export function makeCrosswordRepository(prisma: Prisma.TransactionClient): Cross
       return row === null ? null : toStoredCrossword(row)
     },
 
-    async create(teacherId, input, shareToken, isPublic = true) {
+    async create(teacherId, input, shareToken, joinCode, isPublic = true) {
       try {
         const row = await prisma.quiz.create({
-          data: { teacherId, type: CROSSWORD_ACTIVITY, shareToken, isPublic, ...toColumns(input) },
+          data: { teacherId, type: CROSSWORD_ACTIVITY, shareToken, joinCode, isPublic, ...toColumns(input) },
           select: CROSSWORD_SELECT,
         })
         return toStoredCrossword(row)

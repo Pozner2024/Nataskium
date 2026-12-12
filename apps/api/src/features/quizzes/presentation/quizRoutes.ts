@@ -54,6 +54,7 @@ function toQuizResponse(quiz: StoredQuiz, imageUrl: ImageUrl): QuizResponse {
         options: question.options.map((option) => ({ ...option, imageUrl: urlOf(imageUrl, option.imageId) })),
       })),
       shareToken: quiz.shareToken,
+      joinCode: quiz.joinCode,
     },
   }
 }

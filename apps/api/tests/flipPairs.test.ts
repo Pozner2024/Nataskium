@@ -38,6 +38,7 @@ const STORED: StoredFlipPairs = {
   ...INPUT,
   id: QUIZ_ID,
   shareToken: 'abcdefghijklmnopqrstuv',
+  joinCode: '1234',
   createdAt: new Date('2026-12-04T10:00:00Z'),
   updatedAt: new Date('2026-12-04T10:00:00Z'),
 }

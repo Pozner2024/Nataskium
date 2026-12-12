@@ -126,6 +126,7 @@ describe('схемы ответов и игры', () => {
         ...matchingInputSchema.parse(matching()),
         id: '6f1c2b8e-3d4a-4b5c-9e6f-7a8b9c0d1e2f',
         shareToken: 'abcdefghijklmnopqrstuv',
+        joinCode: '1234',
       },
     }
     expect(matchingResponseSchema.safeParse(response).success).toBe(true)

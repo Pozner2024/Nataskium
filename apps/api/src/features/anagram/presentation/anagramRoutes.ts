@@ -24,6 +24,7 @@ function toAnagramResponse(activity: StoredAnagram): AnagramResponse {
     id: activity.id,
     title: activity.title,
     shareToken: activity.shareToken,
+    joinCode: activity.joinCode,
     showAnswers: activity.showAnswers,
     shuffleQuestions: activity.shuffleQuestions,
     gradingScale: activity.gradingScale,

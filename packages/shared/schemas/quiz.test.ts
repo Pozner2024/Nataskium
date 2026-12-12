@@ -11,9 +11,12 @@ import {
   QUESTION_TEXT_MAX_LENGTH,
   imageIdSchema,
   imageUploadResponseSchema,
+  joinCodeSchema,
+  normalizeJoinCode,
   playCheckInputSchema,
   playFinishInputSchema,
   playQuizResponseSchema,
+  playResolveCodeInputSchema,
   quizInputSchema,
   quizResponseSchema,
   quizTimerSchema,
@@ -163,6 +166,22 @@ describe('shareTokenSchema', () => {
   })
 })
 
+describe('joinCodeSchema и playResolveCodeInputSchema', () => {
+  it('принимает от 4 до 8 цифр и отклоняет буквы и неверную длину', () => {
+    expect(joinCodeSchema.safeParse('1234').success).toBe(true)
+    expect(joinCodeSchema.safeParse('12345678').success).toBe(true)
+    expect(joinCodeSchema.safeParse('123').success).toBe(false)
+    expect(joinCodeSchema.safeParse('123456789').success).toBe(false)
+    expect(joinCodeSchema.safeParse('12a4').success).toBe(false)
+  })
+
+  it('нормализует пробелы и дефисы в playResolveCodeInputSchema', () => {
+    expect(normalizeJoinCode(' 48 21-9 ')).toBe('48219')
+    expect(playResolveCodeInputSchema.parse({ code: ' 482-1 ' })).toEqual({ code: '4821' })
+    expect(playResolveCodeInputSchema.safeParse({ code: '12-3' }).success).toBe(false)
+  })
+})
+
 describe('схемы игры', () => {
   it('отклоняет дубли в selected и answers', () => {
     expect(playCheckInputSchema.safeParse({ version: 'v', questionIndex: 0, selected: [1, 1] }).success).toBe(false)
@@ -285,6 +304,7 @@ describe('картинки в ответах API', () => {
       }),
       id: IMAGE_ID,
       shareToken: 'A'.repeat(22),
+      joinCode: '1234',
       timer: { mode: 'none' },
       introTheme: 'nataskium-night',
     },

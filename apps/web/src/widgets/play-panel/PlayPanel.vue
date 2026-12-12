@@ -22,7 +22,7 @@
       <button class="play-panel__button play-panel__button--create" type="button" @click="createActivity">
         {{ t('playPanel.create') }}
       </button>
-      <button class="play-panel__button" type="button" @click="copyLink">{{ t('playPanel.copyLink') }}</button>
+      <button class="play-panel__button" type="button" @click="openShare">{{ t('playPanel.share') }}</button>
     </div>
     <div ref="settings" class="play-panel__settings">
       <button
@@ -37,11 +37,15 @@
       >
         <svg class="play-panel__icon" viewBox="0 0 24 24" aria-hidden="true"><path :d="GEAR_ICON" /></svg>
       </button>
-      <!-- Пункты появятся по мере готовности функций; пока видно, что будет -->
       <ul v-if="isSettingsOpen" id="play-panel-settings" class="play-panel__menu">
-        <li v-for="item in SETTINGS_ITEMS" :key="item">
+        <li>
+          <button class="play-panel__menu-item play-panel__menu-item--active" type="button" @click="openShareFromMenu">
+            {{ t('playPanel.qr') }}
+          </button>
+        </li>
+        <li>
           <button class="play-panel__menu-item" type="button" disabled>
-            {{ t(`playPanel.${item}`) }}
+            {{ t('playPanel.embed') }}
             <span class="play-panel__soon">{{ t('playPanel.soon') }}</span>
           </button>
         </li>
@@ -67,6 +71,13 @@
       </label>
     </fieldset>
 
+    <ShareActivityDialog
+      v-model:open="isShareOpen"
+      :title="title"
+      :share-url="currentShareUrl"
+      :join-code="ownedActivity?.joinCode ?? null"
+    />
+
     <AppDialog v-model:open="isLoginOpen" :title="t('playPanel.login.title')">
       <p class="play-panel__dialog-text">{{ t('playPanel.login.text') }}</p>
       <template #actions>
@@ -90,15 +101,14 @@ import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from
 import { NuxtLink } from '#components'
 import { navigateTo, useI18n, useLocalePath, useRoute, useRouter } from '#imports'
 import { authorizedRequest, restoreSession, useAuthStore } from '@/features/auth'
+import { ShareActivityDialog } from '@/features/share-activity'
 import { IntroThemePreview, findTheme } from '@/entities/intro-theme'
 import { libraryApi } from '@/entities/library'
 import { playUrl, quizApi } from '@/entities/quiz'
 import { ApiError, AppButton, AppDialog, AUTH_PATHS, type PlaySource, TEACHER_PATHS } from '@/shared'
 
-const COPY_STATUS_MS = 2500
 const UNAUTHORIZED_STATUS = 401
 const CONFLICT_STATUS = 409
-const SETTINGS_ITEMS = ['embed', 'qr'] as const
 // Та же шестерёнка, что у вкладки «Настройки» в кабинете учителя
 const GEAR_ICON =
   'M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z'
@@ -120,12 +130,13 @@ const styles = INTRO_THEME_KEYS.map((key) => findTheme(key))
 const settings = useTemplateRef<HTMLElement>('settings')
 const settingsButton = useTemplateRef<HTMLButtonElement>('settingsButton')
 const isSettingsOpen = ref(false)
+const isShareOpen = ref(false)
+const currentShareUrl = ref('')
 const isLoginOpen = ref(false)
 const copyMessage = ref('')
-const ownedActivity = ref<{ id: string; type: ActivityKind } | null>(null)
+const ownedActivity = ref<{ id: string; type: ActivityKind; joinCode: string } | null>(null)
 const isCopying = ref(false)
 let isUnmounted = false
-let resetTimer: ReturnType<typeof setTimeout> | undefined
 // Гость без признака входа запрос не шлёт: restoreSession сразу считает его гостем
 let sessionCheck: Promise<void> = Promise.resolve()
 
@@ -150,7 +161,7 @@ async function resolveOwnedActivity(): Promise<void> {
     const { quizzes } = await authorizedRequest((accessToken) => quizApi.list(accessToken))
     if (isUnmounted) return
     const match = quizzes.find((item) => item.shareToken === token)
-    ownedActivity.value = match ? { id: match.id, type: match.type } : null
+    ownedActivity.value = match ? { id: match.id, type: match.type, joinCode: match.joinCode } : null
   } catch {
     ownedActivity.value = null
   }
@@ -168,7 +179,6 @@ onMounted(() => {
 async function copyAndEdit(): Promise<void> {
   if (props.source.kind !== 'library' || isCopying.value) return
   const { number } = props.source
-  clearTimeout(resetTimer)
   isCopying.value = true
   copyMessage.value = ''
   try {
@@ -199,17 +209,14 @@ async function createActivity(): Promise<void> {
   await navigateTo(localePath(TEACHER_PATHS.create))
 }
 
-async function copyLink(): Promise<void> {
-  try {
-    await navigator.clipboard.writeText(shareLink())
-    copyMessage.value = t('playPanel.linkCopied')
-  } catch {
-    copyMessage.value = t('playPanel.copyFailed')
-  }
-  clearTimeout(resetTimer)
-  resetTimer = setTimeout(() => {
-    copyMessage.value = ''
-  }, COPY_STATUS_MS)
+function openShare(): void {
+  currentShareUrl.value = shareLink()
+  isShareOpen.value = true
+}
+
+function openShareFromMenu(): void {
+  isSettingsOpen.value = false
+  openShare()
 }
 
 function onOutsidePointer(event: PointerEvent): void {
@@ -241,7 +248,6 @@ watch(isSettingsOpen, (open) => {
 onBeforeUnmount(() => {
   isUnmounted = true
   detachMenuListeners()
-  clearTimeout(resetTimer)
 })
 </script>
 
@@ -413,6 +419,18 @@ onBeforeUnmount(() => {
   font-weight: 600;
   text-align: start;
   cursor: not-allowed;
+
+  &--active {
+    color: var(--color-text);
+    cursor: pointer;
+
+    @media (hover: hover) {
+      &:hover {
+        background: rgb(var(--rgb-blue) / 0.1);
+        color: var(--color-blue-dark);
+      }
+    }
+  }
 }
 
 .play-panel__soon {

@@ -15,6 +15,7 @@ const WORD_SEARCH_SELECT = {
   id: true,
   title: true,
   shareToken: true,
+  joinCode: true,
   showAnswers: true,
   gradingScale: true,
   customGradingScale: true,
@@ -48,6 +49,7 @@ function toStoredWordSearch(row: WordSearchRow): StoredWordSearch {
     ...parsed.data,
     id: row.id,
     shareToken: row.shareToken,
+    joinCode: row.joinCode,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   }
@@ -84,10 +86,10 @@ export function makeWordSearchRepository(prisma: Prisma.TransactionClient): Word
       return row === null ? null : toStoredWordSearch(row)
     },
 
-    async create(teacherId, input, shareToken, isPublic = true) {
+    async create(teacherId, input, shareToken, joinCode, isPublic = true) {
       try {
         const row = await prisma.quiz.create({
-          data: { teacherId, type: WORD_SEARCH_ACTIVITY, shareToken, isPublic, ...toColumns(input) },
+          data: { teacherId, type: WORD_SEARCH_ACTIVITY, shareToken, joinCode, isPublic, ...toColumns(input) },
           select: WORD_SEARCH_SELECT,
         })
         return toStoredWordSearch(row)

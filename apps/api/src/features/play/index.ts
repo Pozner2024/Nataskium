@@ -30,6 +30,7 @@ export {
   toPlayTrueFalseResponse,
   toPlayWordSearchResponse,
 } from './application/getPlayActivity'
+export { makeResolveJoinCode } from './application/resolveJoinCode'
 export { PLAY_LIMITS } from './limits'
 export { PLAY_ROUTES_BASE_PATH, makePlayRouter } from './presentation/playRoutes'
 export type {
@@ -39,6 +40,7 @@ export type {
   PlayFillBlanksSource,
   PlayGroupSortSource,
   PlayImageUrl,
+  PlayJoinCodeSource,
   PlayMatchingSource,
   PlayQuizSource,
   PlayRankOrderSource,

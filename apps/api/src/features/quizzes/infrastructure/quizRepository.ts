@@ -25,6 +25,7 @@ const QUIZ_SELECT = {
   id: true,
   title: true,
   shareToken: true,
+  joinCode: true,
   showAnswers: true,
   shuffleQuestions: true,
   gradingScale: true,
@@ -57,7 +58,7 @@ function toStoredQuiz(row: QuizRow): StoredQuiz {
   })
   if (!parsed.success) throw new Error(`Stored quiz ${row.id} does not match the quiz schema`)
 
-  return { ...parsed.data, id: row.id, shareToken: row.shareToken, updatedAt: row.updatedAt }
+  return { ...parsed.data, id: row.id, shareToken: row.shareToken, joinCode: row.joinCode, updatedAt: row.updatedAt }
 }
 
 // Поля строки списка проверяются той же схемой, что и ответ: шкала из сырого запроса — просто строка.
@@ -88,7 +89,7 @@ export function makeQuizRepository(prisma: Prisma.TransactionClient): QuizReposi
       const groupsPath = `$[0 to ${LIBRARY_THUMBNAIL_GROUPS - 1}]`
       const wordSearchRowsPath = `$[0 to ${LIBRARY_THUMBNAIL_WORD_SEARCH_SIZE - 1}]`
       const rows = await prisma.$queryRaw<unknown[]>`
-        SELECT id::text AS id, type, title, share_token AS "shareToken", grading_scale AS "gradingScale",
+        SELECT id::text AS id, type, title, share_token AS "shareToken", join_code AS "joinCode", grading_scale AS "gradingScale",
           CASE
             WHEN type = ${FILL_BLANKS_ACTIVITY}
               AND jsonb_typeof(questions) = 'object'
@@ -155,13 +156,14 @@ export function makeQuizRepository(prisma: Prisma.TransactionClient): QuizReposi
       return row === null ? null : toStoredQuiz(row)
     },
 
-    async create(teacherId, input, shareToken, isPublic = true) {
+    async create(teacherId, input, shareToken, joinCode, isPublic = true) {
       try {
         const row = await prisma.quiz.create({
           data: {
             teacherId,
             type: QUIZ_ACTIVITY,
             shareToken,
+            joinCode,
             isPublic,
             title: input.title,
             showAnswers: input.showAnswers,
@@ -221,6 +223,11 @@ export function makeQuizRepository(prisma: Prisma.TransactionClient): QuizReposi
     async findByShareToken(token) {
       const row = await prisma.quiz.findFirst({ where: { shareToken: token, type: QUIZ_ACTIVITY, deletedAt: null }, select: QUIZ_SELECT })
       return row === null ? null : toStoredQuiz(row)
+    },
+
+    async findShareTokenByJoinCode(joinCode) {
+      const row = await prisma.quiz.findFirst({ where: { joinCode, deletedAt: null }, select: { shareToken: true } })
+      return row === null ? null : row.shareToken
     },
   }
 }

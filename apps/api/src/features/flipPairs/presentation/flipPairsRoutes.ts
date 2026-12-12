@@ -33,6 +33,7 @@ function toFlipPairsResponse(activity: StoredFlipPairs, imageUrl: ImageUrl): Fli
     id: activity.id,
     title: activity.title,
     shareToken: activity.shareToken,
+    joinCode: activity.joinCode,
     showAnswers: activity.showAnswers,
     gradingScale: activity.gradingScale,
     group: activity.group,

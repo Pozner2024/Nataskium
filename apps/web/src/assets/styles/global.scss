@@ -43,12 +43,15 @@
   --gutter: 20px;
   --container-max: 1120px;
 
-  --header-height: 56px;
+  --header-bar-height: 56px;
+  --join-bar-height: 44px;
+  --header-height: calc(var(--header-bar-height) + var(--join-bar-height));
   --tabs-height: 56px;
 
   @include tablet {
     --gutter: 32px;
-    --header-height: 68px;
+    --header-bar-height: 68px;
+    --join-bar-height: 0px;
   }
 
   @include desktop {

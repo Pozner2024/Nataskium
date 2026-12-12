@@ -37,6 +37,7 @@ function toTrueFalseResponse(activity: StoredTrueFalse): TrueFalseResponse {
       introTheme: activity.introTheme,
       items: activity.items.map(({ statement, answer }) => ({ statement, answer })),
       shareToken: activity.shareToken,
+      joinCode: activity.joinCode,
     },
   }
 }

@@ -45,6 +45,7 @@ const STORED: StoredCrossword = {
   ...INPUT,
   id: QUIZ_ID,
   shareToken: SHARE_TOKEN,
+  joinCode: '1234',
   createdAt: new Date('2026-12-05T08:00:00Z'),
   updatedAt: new Date('2026-12-05T08:00:00Z'),
 }

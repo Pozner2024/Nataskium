@@ -3,6 +3,7 @@ import type { ShortAnswerInput } from '@nataskium/shared/schemas'
 export type StoredShortAnswer = ShortAnswerInput & {
   id: string
   shareToken: string
+  joinCode: string
   createdAt: Date
   updatedAt: Date
 }
@@ -25,6 +26,7 @@ export type ShortAnswerRepository = {
     teacherId: string,
     input: ShortAnswerInput,
     shareToken: string,
+    joinCode: string,
     isPublic?: boolean,
   ): Promise<StoredShortAnswer | null | 'referenceMissing'>
   updateOwned(id: string, teacherId: string, input: ShortAnswerInput): Promise<boolean>

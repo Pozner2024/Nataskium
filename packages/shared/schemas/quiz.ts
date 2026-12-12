@@ -28,6 +28,12 @@ export const UNSUPPORTED_IMAGE_REASON = 'Unsupported or corrupted image'
 export const UNKNOWN_IMAGE_REASON = 'Unknown image'
 // Совпадает с длиной, которую генерирует API: 16 байт → 22 символа base64url без '='
 const SHARE_TOKEN_PATTERN = /^[A-Za-z0-9_-]{22}$/
+export const JOIN_CODE_MIN_LENGTH = 4
+export const JOIN_CODE_MAX_LENGTH = 8
+// Дублируется в CHECK миграции add_quiz_join_code (quizzes_join_code_check)
+const JOIN_CODE_PATTERN = /^\d{4,8}$/
+
+export const normalizeJoinCode = (raw: string): string => raw.replace(/[\s-]+/g, '')
 
 const INVALID_CHARS_MESSAGE = 'Text contains invalid characters'
 
@@ -147,6 +153,17 @@ export const quizInputSchema = quizBaseSettingsSchema
 
 export const quizIdSchema = z.uuid()
 export const shareTokenSchema = z.string().regex(SHARE_TOKEN_PATTERN, 'Invalid share token')
+export const joinCodeSchema = z.string().regex(JOIN_CODE_PATTERN, 'Invalid join code')
+
+const JOIN_CODE_RAW_MAX_LENGTH = 64
+
+export const playResolveCodeInputSchema = z.object({
+  code: z.string().max(JOIN_CODE_RAW_MAX_LENGTH).transform(normalizeJoinCode).pipe(joinCodeSchema),
+})
+
+export const playResolveCodeResponseSchema = z.object({
+  shareToken: shareTokenSchema,
+})
 
 // Уникальные индексы вариантов; соответствие числу вариантов и selectCount проверяет use-case
 const optionIndexesSchema = z
@@ -171,3 +188,5 @@ export type QuizQuestion = z.infer<typeof quizQuestionSchema>
 export type QuizInput = z.infer<typeof quizInputSchema>
 export type PlayCheckInput = z.infer<typeof playCheckInputSchema>
 export type PlayFinishInput = z.infer<typeof playFinishInputSchema>
+export type PlayResolveCodeInput = z.infer<typeof playResolveCodeInputSchema>
+export type PlayResolveCodeResponse = z.infer<typeof playResolveCodeResponseSchema>

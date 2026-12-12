@@ -15,6 +15,7 @@ const MATCHING_SELECT = {
   id: true,
   title: true,
   shareToken: true,
+  joinCode: true,
   showAnswers: true,
   gradingScale: true,
   customGradingScale: true,
@@ -44,7 +45,7 @@ function toStoredMatching(row: MatchingRow): StoredMatching {
   })
   if (!parsed.success) throw new Error(`Stored matching ${row.id} does not match the matching schema`)
 
-  return { ...parsed.data, id: row.id, shareToken: row.shareToken, updatedAt: row.updatedAt }
+  return { ...parsed.data, id: row.id, shareToken: row.shareToken, joinCode: row.joinCode, updatedAt: row.updatedAt }
 }
 
 function toColumns(input: MatchingInput) {
@@ -76,10 +77,10 @@ export function makeMatchingRepository(prisma: Prisma.TransactionClient): Matchi
       return row === null ? null : toStoredMatching(row)
     },
 
-    async create(teacherId, input, shareToken, isPublic = true) {
+    async create(teacherId, input, shareToken, joinCode, isPublic = true) {
       try {
         const row = await prisma.quiz.create({
-          data: { teacherId, type: MATCHING_ACTIVITY, shareToken, isPublic, ...toColumns(input) },
+          data: { teacherId, type: MATCHING_ACTIVITY, shareToken, joinCode, isPublic, ...toColumns(input) },
           select: MATCHING_SELECT,
         })
         return toStoredMatching(row)

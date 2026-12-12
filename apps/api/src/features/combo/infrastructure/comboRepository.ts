@@ -16,6 +16,7 @@ const COMBO_SELECT = {
   id: true,
   title: true,
   shareToken: true,
+  joinCode: true,
   showAnswers: true,
   shuffleQuestions: true,
   gradingScale: true,
@@ -54,6 +55,7 @@ function toStoredCombo(row: ComboRow): StoredCombo {
     ...parsed.data,
     id: row.id,
     shareToken: row.shareToken,
+    joinCode: row.joinCode,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   }
@@ -91,10 +93,10 @@ export function makeComboRepository(prisma: Prisma.TransactionClient): ComboRepo
       return row === null ? null : toStoredCombo(row)
     },
 
-    async create(teacherId, input, shareToken, isPublic = true) {
+    async create(teacherId, input, shareToken, joinCode, isPublic = true) {
       try {
         const row = await prisma.quiz.create({
-          data: { teacherId, type: COMBO_ACTIVITY, shareToken, isPublic, ...toColumns(input) },
+          data: { teacherId, type: COMBO_ACTIVITY, shareToken, joinCode, isPublic, ...toColumns(input) },
           select: COMBO_SELECT,
         })
         return toStoredCombo(row)

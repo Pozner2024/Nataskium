@@ -1,7 +1,7 @@
 import type { QuizInput, QuizSummary } from '@nataskium/shared/schemas'
 import type { ThumbnailSource } from '../../shared/application'
 
-export type StoredQuiz = QuizInput & { id: string; shareToken: string; updatedAt: Date }
+export type StoredQuiz = QuizInput & { id: string; shareToken: string; joinCode: string; updatedAt: Date }
 
 // Строка списка: превью ещё не собрано, вместо него первые элементы содержимого (head)
 export type QuizListRow = Omit<QuizSummary, 'thumbnail'> & ThumbnailSource
@@ -13,10 +13,16 @@ export type QuizRepository = {
   // Только неудалённые
   countByTeacher(teacherId: string): Promise<number>
   findOwned(id: string, teacherId: string): Promise<StoredQuiz | null>
-  // null — shareToken уже занят (одна повторная попытка с новым токеном делается в use-case);
+  // null — shareToken или joinCode уже занят (повторные попытки делаются в use-case);
   // 'referenceMissing' — нет учителя или группы (внешний ключ): транзакция прервана, причину выясняет use-case.
   // isPublic по умолчанию true: задание автоматически публикуется в библиотеку; копия из библиотеки — false
-  create(teacherId: string, input: QuizInput, shareToken: string, isPublic?: boolean): Promise<StoredQuiz | null | 'referenceMissing'>
+  create(
+    teacherId: string,
+    input: QuizInput,
+    shareToken: string,
+    joinCode: string,
+    isPublic?: boolean,
+  ): Promise<StoredQuiz | null | 'referenceMissing'>
   updateOwned(id: string, teacherId: string, input: QuizInput): Promise<boolean>
   softDeleteOwned(id: string, teacherId: string): Promise<boolean>
   // Физически удаляет викторины всех учителей, мягко удалённые раньше olderThan; возвращает их число
@@ -24,6 +30,8 @@ export type QuizRepository = {
   groupExists(slug: string): Promise<boolean>
   // Для ученика: без владельца, но удалённая не находится
   findByShareToken(token: string): Promise<StoredQuiz | null>
+  // Резолв короткого кода по всем типам заданий (удалённые не находятся)
+  findShareTokenByJoinCode(joinCode: string): Promise<string | null>
 }
 
 // Картинки викторины внутри транзакции сохранения. Реализация — репозиторий quiz-images, связывание в app.ts

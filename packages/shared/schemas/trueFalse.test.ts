@@ -108,6 +108,7 @@ describe('play-схемы', () => {
     const cabinet = {
       id: '3f2b8c1e-5d4a-4e6b-9a7c-1b2c3d4e5f60',
       shareToken: 'A'.repeat(22),
+      joinCode: '1234',
       title: 'T',
       showAnswers: true,
       gradingScale: 'five',

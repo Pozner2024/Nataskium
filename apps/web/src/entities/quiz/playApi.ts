@@ -1,7 +1,9 @@
 import {
+  type PlayResolveCodeResponse,
   playActivityResponseSchema,
   playCheckResponseSchema,
   playFinishResponseSchema,
+  playResolveCodeResponseSchema,
 } from '@nataskium/shared/schemas'
 import { apiRequest, type PlaySource, playApiPath } from '@/shared'
 import type { PlayActivityResponse, PlayCheckInput, PlayCheckResponse, PlayFinishInput, PlayFinishResponse } from './types'
@@ -17,4 +19,7 @@ export const playApi = {
 
   finish: (source: PlaySource, input: PlayFinishInput): Promise<PlayFinishResponse> =>
     apiRequest(`${playApiPath(source)}/finish`, playFinishResponseSchema, { method: 'POST', body: input }),
+
+  resolveCode: (code: string): Promise<PlayResolveCodeResponse> =>
+    apiRequest('/play/resolve-code', playResolveCodeResponseSchema, { method: 'POST', body: { code } }),
 }

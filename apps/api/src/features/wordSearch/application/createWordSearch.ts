@@ -1,14 +1,21 @@
 import { MAX_ACTIVITIES_PER_TEACHER, type WordSearchInput } from '@nataskium/shared/schemas'
 import { UnauthorizedError } from '../../../shared/errors'
-import { randomShareToken } from '../../../shared/utils'
+import { JOIN_CODE_LENGTH_SCHEDULE, randomJoinCode, randomShareToken } from '../../../shared/utils'
 import type { StoredWordSearch, WordSearchRepository } from '../types'
 import { unknownGroup, wordSearchLimitReached } from './wordSearchErrors'
 
-const MAX_TOKEN_ATTEMPTS = 5
+export type CreateWordSearchDeps = {
+  wordSearch: WordSearchRepository
+  generateShareToken?: () => string
+  generateJoinCode?: (length: number) => string
+}
 
 export type CreateWordSearchOptions = { isPublic?: boolean }
 
-export function makeCreateWordSearch(deps: { wordSearch: WordSearchRepository }) {
+export function makeCreateWordSearch(deps: CreateWordSearchDeps) {
+  const generateShareToken = deps.generateShareToken ?? randomShareToken
+  const generateJoinCode = deps.generateJoinCode ?? randomJoinCode
+
   return async function createWordSearch(
     teacherId: string,
     input: WordSearchInput,
@@ -20,14 +27,14 @@ export function makeCreateWordSearch(deps: { wordSearch: WordSearchRepository })
     if (!(await deps.wordSearch.groupExists(input.group))) {
       throw unknownGroup()
     }
-    for (let attempt = 0; attempt < MAX_TOKEN_ATTEMPTS; attempt++) {
-      const created = await deps.wordSearch.create(teacherId, input, randomShareToken(), options?.isPublic)
+    for (const codeLength of JOIN_CODE_LENGTH_SCHEDULE) {
+      const created = await deps.wordSearch.create(teacherId, input, generateShareToken(), generateJoinCode(codeLength), options?.isPublic)
       if (created === 'referenceMissing') {
         if (!(await deps.wordSearch.groupExists(input.group))) throw unknownGroup()
         throw new UnauthorizedError()
       }
       if (created !== null) return created
     }
-    throw new Error('Could not generate a unique share token')
+    throw new Error('Could not generate a unique share token or join code')
   }
 }

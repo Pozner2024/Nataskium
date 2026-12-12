@@ -70,6 +70,7 @@ function toComboResponse(activity: StoredCombo, imageUrl: ImageUrl): ComboRespon
     id: activity.id,
     title: activity.title,
     shareToken: activity.shareToken,
+    joinCode: activity.joinCode,
     showAnswers: activity.showAnswers,
     shuffleQuestions: activity.shuffleQuestions,
     gradingScale: activity.gradingScale,

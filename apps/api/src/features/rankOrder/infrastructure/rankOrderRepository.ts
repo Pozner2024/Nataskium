@@ -16,6 +16,7 @@ const RANK_ORDER_SELECT = {
   id: true,
   title: true,
   shareToken: true,
+  joinCode: true,
   showAnswers: true,
   gradingScale: true,
   groupSlug: true,
@@ -53,6 +54,7 @@ function toStoredRankOrder(row: RankOrderRow): StoredRankOrder {
     ...parsed.data,
     id: row.id,
     shareToken: row.shareToken,
+    joinCode: row.joinCode,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   }
@@ -93,10 +95,10 @@ export function makeRankOrderRepository(prisma: Prisma.TransactionClient): RankO
       return row === null ? null : toStoredRankOrder(row)
     },
 
-    async create(teacherId, input, shareToken, isPublic = true) {
+    async create(teacherId, input, shareToken, joinCode, isPublic = true) {
       try {
         const row = await prisma.quiz.create({
-          data: { teacherId, type: RANK_ORDER_ACTIVITY, shareToken, isPublic, ...toColumns(input) },
+          data: { teacherId, type: RANK_ORDER_ACTIVITY, shareToken, joinCode, isPublic, ...toColumns(input) },
           select: RANK_ORDER_SELECT,
         })
         return toStoredRankOrder(row)
