@@ -7,7 +7,7 @@ import { computed } from 'vue'
 import { useRoute } from '#imports'
 import WordSearchEditorPage from '@/pages/WordSearchEditorPage.vue'
 
-definePageMeta({ layout: 'teacher', middleware: ['teacher-auth'] })
+definePageMeta({ layout: 'teacher', middleware: ['teacher-auth'], editor: true })
 
 const route = useRoute()
 const id = computed(() => (typeof route.params.id === 'string' ? route.params.id : ''))

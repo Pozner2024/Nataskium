@@ -1,9 +1,13 @@
 <template>
-  <CrosswordEditor :crossword-id="props.crosswordId" />
+  <div class="crossword-editor-page">
+    <EditorTopBar :type-label="t('gameTypes.crossword.name')" />
+    <CrosswordEditor :crossword-id="props.crosswordId" />
+  </div>
 </template>
 
 <script setup lang="ts">
 import { useI18n, useSeoMeta } from '#imports'
+import { EditorTopBar } from '@/shared'
 import { CrosswordEditor } from '@/widgets/crossword-editor'
 
 const props = defineProps<{
@@ -17,3 +21,11 @@ useSeoMeta({
   robots: 'noindex, nofollow',
 })
 </script>
+
+<style scoped lang="scss">
+@use '@/assets/styles/mixins' as *;
+
+.crossword-editor-page {
+  @include editor-column;
+}
+</style>

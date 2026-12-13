@@ -31,8 +31,8 @@
 
     <main class="teacher-layout__main" data-pcb>
       <PcbGlow />
-      <div class="teacher-layout__body">
-        <TeacherSidebar class="teacher-layout__sidebar" />
+      <div class="teacher-layout__body" :class="{ 'teacher-layout__body--editor': isEditor }">
+        <TeacherSidebar v-if="!isEditor" class="teacher-layout__sidebar" />
         <div class="teacher-layout__content">
           <slot />
         </div>
@@ -43,7 +43,7 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useHead, useI18n, useLocalePath, useRoute, useRouter } from '#imports'
 import { restoreSession, useAuthStore } from '@/features/auth'
 import { initPcbGlow, PcbGlow } from '@/shared'
@@ -62,6 +62,7 @@ const route = useRoute()
 const router = useRouter()
 
 const isDrawerOpen = ref(false)
+const isEditor = computed(() => route.meta.editor === true)
 
 watch(
   () => auth.status,
@@ -198,6 +199,12 @@ onBeforeUnmount(() => {
     align-items: flex-start;
     gap: var(--teacher-sidebar-gap);
     max-width: calc(var(--teacher-sidebar-width) + var(--teacher-sidebar-gap) + var(--container-max));
+  }
+}
+
+.teacher-layout__body--editor {
+  @include desktop {
+    max-width: var(--container-max);
   }
 }
 

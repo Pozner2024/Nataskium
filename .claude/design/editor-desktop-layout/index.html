@@ -1,0 +1,2632 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nataskium — Варианты раскладки страницы создания задания (Desktop)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --color-blue: #4573f4;
+      --color-blue-light: #93b0f9;
+      --color-blue-dark: #2549c5;
+      --color-green: #5ba339;
+      --color-green-light: #7cc858;
+      --color-green-dark: #46872b;
+      --color-orange: #e98d34;
+      --color-orange-light: #eeb05e;
+      --color-orange-dark: #c67127;
+      --color-graphite: #3b404c;
+      --color-text: #1a2140;
+      --color-text-muted: #5c6584;
+      --color-white: #ffffff;
+      --color-night: #171b3a;
+
+      --rgb-blue: 69 115 244;
+      --rgb-green: 91 163 57;
+      --rgb-orange: 233 141 52;
+      --rgb-night: 20 26 54;
+
+      --font-display: 'Unbounded', 'Arial Black', system-ui, sans-serif;
+      --font-body: 'Onest', system-ui, -apple-system, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: var(--font-body);
+      color: var(--color-text);
+      background: #e5eaf1;
+      min-height: 100vh;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--color-text);
+      outline-offset: 2px;
+    }
+
+    /* ===== Панель управления прототипом ===== */
+    .preview-bar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 16px;
+      padding: 10px 20px;
+      background: var(--color-night);
+      color: var(--color-white);
+      box-shadow: 0 4px 16px rgb(var(--rgb-night) / 0.25);
+    }
+
+    .preview-bar__group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .preview-bar__title {
+      font-family: var(--font-display);
+      font-size: 12px;
+      font-weight: 600;
+      margin-right: 6px;
+      color: var(--color-blue-light);
+    }
+
+    .preview-bar__divider {
+      width: 1px;
+      height: 22px;
+      background: rgb(255 255 255 / 0.18);
+      margin: 0 4px;
+    }
+
+    .preview-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 36px;
+      padding: 6px 13px;
+      border: 1px solid rgb(255 255 255 / 0.2);
+      border-radius: 999px;
+      background: rgb(255 255 255 / 0.08);
+      color: var(--color-white);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .preview-btn:hover {
+      background: rgb(255 255 255 / 0.16);
+    }
+
+    .preview-btn--active {
+      border-color: var(--color-blue-light);
+      background: var(--color-blue);
+    }
+
+    .preview-btn__badge {
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--color-green);
+      color: var(--color-white);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .preview-note {
+      max-width: 1440px;
+      margin: 12px auto 0;
+      padding: 11px 18px;
+      border-radius: 14px;
+      background: var(--color-white);
+      border: 1px solid rgb(var(--rgb-blue) / 0.18);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px 24px;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    .preview-note strong {
+      color: var(--color-blue-dark);
+    }
+
+    .preview-note__meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 16px;
+      font-size: 13px;
+      color: var(--color-text-muted);
+    }
+
+    .preview-note__plus { color: var(--color-green-dark); font-weight: 600; }
+    .preview-note__minus { color: var(--color-orange-dark); font-weight: 600; }
+
+    /* ===== Имитация окна ноутбука (прокрутка внутри, sticky работает реально!) ===== */
+    .stage-wrap {
+      padding: 14px 20px 32px;
+      overflow-x: auto;
+    }
+
+    .stage {
+      width: 1440px;
+      margin: 0 auto;
+      border-radius: 18px;
+      overflow: hidden;
+      background: var(--color-white);
+      box-shadow: 0 20px 54px rgb(var(--rgb-night) / 0.18);
+      border: 1px solid rgb(var(--rgb-blue) / 0.2);
+      transition: width 0.25s ease;
+    }
+
+    .stage--1280 { width: 1280px; }
+
+    .stage-chrome {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 32px;
+      padding: 0 14px;
+      background: #f3f6fb;
+      border-bottom: 1px solid rgb(var(--rgb-blue) / 0.12);
+      font-size: 12px;
+      color: var(--color-text-muted);
+    }
+
+    .stage-chrome__dots {
+      display: flex;
+      gap: 6px;
+    }
+
+    .stage-chrome__dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: rgb(var(--rgb-blue) / 0.25);
+    }
+
+    .stage-chrome__url {
+      padding: 2px 12px;
+      border-radius: 999px;
+      background: var(--color-white);
+      border: 1px solid rgb(var(--rgb-blue) / 0.14);
+      font-weight: 500;
+      color: var(--color-text);
+    }
+
+    .stage-screen {
+      height: min(76vh, 800px);
+      overflow-y: auto;
+      scroll-behavior: smooth;
+      position: relative;
+      background: var(--color-white);
+    }
+
+    /* ===== Шапка Nataskium (липкая внутри окна) ===== */
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      height: 64px;
+      padding: 0 28px;
+      background: var(--color-white);
+      border-bottom: 1px solid rgb(var(--rgb-blue) / 0.12);
+    }
+
+    .header__left {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .logo {
+      font-family: var(--font-display);
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--color-text);
+    }
+
+    .logo span { color: var(--color-blue); }
+
+    .join-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 40px;
+      padding: 4px 4px 4px 12px;
+      border: 1px solid rgb(var(--rgb-green) / 0.35);
+      border-radius: 999px;
+      background: rgb(var(--rgb-green) / 0.08);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .join-pill__div {
+      width: 1px;
+      height: 18px;
+      background: rgb(var(--rgb-green) / 0.3);
+    }
+
+    .join-pill__code {
+      color: var(--color-text-muted);
+      font-weight: 400;
+      padding: 0 10px;
+    }
+
+    .join-pill__btn {
+      display: grid;
+      place-items: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: var(--color-green);
+      color: var(--color-white);
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .header__nav {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .header__nav-item {
+      padding: 8px 10px;
+      border-radius: 12px;
+    }
+
+    .header__right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+    }
+
+    .header__create {
+      display: inline-flex;
+      align-items: center;
+      height: 40px;
+      padding: 0 14px;
+      border: 1px solid rgb(var(--rgb-orange) / 0.45);
+      border-radius: 999px;
+      background: rgb(var(--rgb-orange) / 0.1);
+      color: var(--color-text);
+      font-weight: 700;
+    }
+
+    .header__logout {
+      padding: 8px 10px;
+      color: var(--color-blue-dark);
+      font-weight: 600;
+    }
+
+    /* ===== Основная область страницы ===== */
+    .main {
+      position: relative;
+      padding: 20px 40px 56px;
+      min-height: 920px;
+      background:
+        radial-gradient(ellipse 65% 28% at 96% 2%, rgb(var(--rgb-blue) / 0.06), transparent 72%),
+        radial-gradient(ellipse 50% 24% at 4% 98%, rgb(var(--rgb-blue) / 0.05), transparent 70%),
+        var(--color-white);
+    }
+
+    /* Линейки пустых полей в режиме «Сейчас» */
+    .empty-margin {
+      display: none;
+      position: absolute;
+      top: 90px;
+      height: 420px;
+      border: 1.5px dashed rgb(var(--rgb-orange) / 0.65);
+      border-radius: 14px;
+      background: repeating-linear-gradient(
+        -45deg,
+        rgb(var(--rgb-orange) / 0.05),
+        rgb(var(--rgb-orange) / 0.05) 10px,
+        rgb(var(--rgb-orange) / 0.01) 10px,
+        rgb(var(--rgb-orange) / 0.01) 20px
+      );
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 12px;
+      color: var(--color-orange-dark);
+      font-size: 13px;
+      font-weight: 700;
+      pointer-events: none;
+    }
+
+    .empty-margin--left { left: 20px; }
+    .empty-margin--right { right: 20px; }
+
+    [data-variant="current"] .empty-margin {
+      display: flex;
+      width: calc((100% - 820px) / 2 - 32px);
+    }
+
+    [data-variant="current"][data-screen="ai"] .empty-margin {
+      width: calc((100% - 760px) / 2 - 32px);
+    }
+
+    /* ===== Базовый контейнер редактора ===== */
+    .workspace {
+      width: 100%;
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    [data-variant="current"] .workspace {
+      max-width: 820px;
+    }
+
+    [data-variant="current"][data-screen="ai"] .workspace {
+      max-width: 760px;
+    }
+
+    [data-variant="v2"] .workspace {
+      max-width: 1160px;
+    }
+
+    /* Верхняя панель редактора (EditorTopBar) */
+    .editor-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 6px 14px 6px 10px;
+      border-radius: 12px;
+      background: rgb(var(--rgb-blue) / 0.09);
+      color: var(--color-blue-dark);
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .type-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgb(var(--rgb-orange) / 0.14);
+      color: var(--color-text);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .type-chip::before {
+      content: '';
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--color-orange);
+    }
+
+    .page-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .page-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 32px;
+      font-weight: 700;
+      line-height: 1.18;
+    }
+
+    .head-save-wrap {
+      display: none;
+      align-items: center;
+      gap: 12px;
+    }
+
+    [data-variant="v2"] .head-save-wrap {
+      display: flex;
+    }
+
+    /* ===== Карточки и общие примитивы ===== */
+    .card {
+      border: 1px solid rgb(var(--rgb-blue) / 0.16);
+      border-radius: 22px;
+      background: var(--color-white);
+      box-shadow: 0 8px 24px rgb(var(--rgb-night) / 0.07);
+    }
+
+    .saved-banner {
+      display: none;
+      padding: 16px 20px;
+      border-radius: 20px;
+      background: rgb(var(--rgb-green) / 0.14);
+      border: 1px solid rgb(var(--rgb-green) / 0.3);
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .saved-banner--visible {
+      display: flex;
+    }
+
+    .saved-banner__info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .saved-banner__check {
+      display: grid;
+      place-items: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--color-green-dark);
+      color: var(--color-white);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .saved-banner__actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 8px 18px;
+      border: 0;
+      border-radius: 999px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.2s ease, transform 0.15s ease;
+    }
+
+    .pill-btn:active { transform: scale(0.98); }
+
+    .pill-btn--primary {
+      background: var(--color-blue-dark);
+      color: var(--color-white);
+      box-shadow: 0 8px 20px rgb(var(--rgb-blue) / 0.28);
+    }
+
+    .pill-btn--primary:hover {
+      background: var(--color-blue);
+    }
+
+    .pill-btn--soft {
+      background: rgb(var(--rgb-blue) / 0.1);
+      color: var(--color-blue-dark);
+    }
+
+    .pill-btn--soft:hover {
+      background: rgb(var(--rgb-blue) / 0.16);
+    }
+
+    .pill-btn--green {
+      background: var(--color-green);
+      color: var(--color-text);
+    }
+
+    .pill-btn--white {
+      background: var(--color-white);
+      color: var(--color-blue-dark);
+    }
+
+    .pill-btn--full {
+      width: 100%;
+      min-height: 50px;
+      font-size: 16px;
+    }
+
+    /* Статус несохранённых правок */
+    .dirty-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--color-text-muted);
+    }
+
+    .dirty-status__dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--color-orange);
+      flex: none;
+    }
+
+    .dirty-status--saved .dirty-status__dot {
+      background: var(--color-green-dark);
+    }
+
+    /* ===== Сетки для 4 вариантов (Экран Викторины) ===== */
+    .editor-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    [data-variant="v1"] .editor-grid {
+      grid-template-columns: minmax(0, 1fr) 380px;
+      gap: 28px;
+    }
+
+    [data-variant="v3"] .editor-grid {
+      grid-template-columns: minmax(0, 1fr) 320px;
+      gap: 28px;
+    }
+
+    .editor-main {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      min-width: 0;
+    }
+
+    .editor-aside {
+      display: none;
+      position: sticky;
+      top: 84px;
+      max-height: calc(min(76vh, 800px) - 104px);
+      overflow-y: auto;
+      flex-direction: column;
+      gap: 14px;
+      padding-bottom: 4px;
+    }
+
+    [data-variant="v1"] .editor-aside--v1 { display: flex; }
+    [data-variant="v3"] .editor-aside--v3 { display: flex; }
+
+    /* Шаги (нумерация только в Варианте 3) */
+    .step-badge {
+      display: none;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--color-blue-dark);
+      color: var(--color-white);
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 700;
+      flex: none;
+    }
+
+    [data-variant="v3"] .step-badge {
+      display: inline-grid;
+    }
+
+    /* ===== Поля «Название» и «Раздел библиотеки» ===== */
+    .meta-fields {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    [data-variant="v1"] .meta-fields,
+    [data-variant="v3"] .meta-fields {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 16px;
+      padding: 18px 20px;
+      border: 1px solid rgb(var(--rgb-blue) / 0.16);
+      border-radius: 22px;
+      background: var(--color-white);
+      box-shadow: 0 8px 24px rgb(var(--rgb-night) / 0.06);
+    }
+
+    [data-variant="v2"] .meta-fields {
+      display: none;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .field__label {
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+
+    .text-input,
+    .select-input {
+      width: 100%;
+      min-height: 50px;
+      padding: 10px 14px;
+      border: 2px solid rgb(var(--rgb-blue) / 0.32);
+      border-radius: 14px;
+      background: var(--color-white);
+      color: var(--color-text);
+      font-size: 16px;
+      font-weight: 600;
+      transition: border-color 0.2s ease;
+    }
+
+    .text-input--title {
+      min-height: 52px;
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .text-input:focus,
+    .select-input:focus {
+      border-color: var(--color-blue-dark);
+    }
+
+    [data-variant="current"] .group-card-wrap {
+      padding: 18px 16px;
+      border-radius: 22px;
+      border: 1px solid rgb(var(--rgb-blue) / 0.16);
+      background: var(--color-white);
+      box-shadow: 0 8px 24px rgb(var(--rgb-night) / 0.07);
+    }
+
+    /* ===== Горизонтальная панель настроек (только Вариант 2) ===== */
+    .v2-toolbar {
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+      padding: 18px 20px;
+    }
+
+    [data-variant="v2"] .v2-toolbar {
+      display: flex;
+    }
+
+    .v2-toolbar__top {
+      display: grid;
+      grid-template-columns: 1.6fr 1fr auto;
+      gap: 14px;
+      align-items: end;
+    }
+
+    .v2-style-seg {
+      display: inline-flex;
+      padding: 4px;
+      border-radius: 14px;
+      background: rgb(var(--rgb-blue) / 0.08);
+      gap: 4px;
+      min-height: 52px;
+      align-items: center;
+    }
+
+    .v2-style-btn {
+      min-height: 44px;
+      padding: 6px 14px;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--color-text);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .v2-style-btn--active {
+      background: var(--color-white);
+      color: var(--color-blue-dark);
+      box-shadow: 0 2px 8px rgb(var(--rgb-night) / 0.1);
+    }
+
+    .v2-toolbar__chips {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding-top: 12px;
+      border-top: 1px solid rgb(var(--rgb-blue) / 0.12);
+    }
+
+    .v2-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 40px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1.5px solid rgb(var(--rgb-blue) / 0.25);
+      background: var(--color-white);
+      color: var(--color-text);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .v2-chip:hover {
+      border-color: var(--color-blue);
+      background: rgb(var(--rgb-blue) / 0.05);
+    }
+
+    .v2-chip--on {
+      border-color: rgb(var(--rgb-green) / 0.55);
+      background: rgb(var(--rgb-green) / 0.1);
+      color: var(--color-text);
+    }
+
+    .v2-chip--open {
+      border-color: var(--color-blue-dark);
+      background: rgb(var(--rgb-blue) / 0.1);
+      color: var(--color-blue-dark);
+    }
+
+    .v2-chip__dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--color-text-muted);
+    }
+
+    .v2-chip--on .v2-chip__dot {
+      background: var(--color-green-dark);
+    }
+
+    .v2-drawer {
+      display: none;
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: rgb(var(--rgb-blue) / 0.04);
+      border: 1px solid rgb(var(--rgb-blue) / 0.16);
+      gap: 12px;
+      flex-direction: column;
+    }
+
+    .v2-drawer--open {
+      display: flex;
+    }
+
+    /* ===== Секция вопросов ===== */
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-top: 4px;
+    }
+
+    [data-variant="current"] .section-head {
+      margin-top: 8px;
+      padding-top: 18px;
+      border-top: 2px solid rgb(var(--rgb-blue) / 0.13);
+    }
+
+    .section-head__left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .section-count {
+      margin: 0;
+      color: var(--color-text-muted);
+      font-size: 15px;
+      font-weight: 500;
+    }
+
+    .questions-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    /* В Варианте 2 карточки вопросов в 2 колонки, раскрытая — на всю ширину */
+    [data-variant="v2"] .questions-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      align-items: start;
+    }
+
+    .q-card {
+      border-radius: 22px;
+      border: 1px solid rgb(var(--rgb-blue) / 0.16);
+      background: var(--color-white);
+      box-shadow: 0 8px 22px rgb(var(--rgb-night) / 0.06);
+      transition: border-color 0.2s ease;
+    }
+
+    .q-card--expanded {
+      border: 2px solid var(--color-blue);
+    }
+
+    [data-variant="v2"] .q-card--expanded {
+      grid-column: 1 / -1;
+    }
+
+    .q-card__summary {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      min-height: 70px;
+      padding: 12px 16px;
+      border: 0;
+      border-radius: 21px;
+      background: transparent;
+      color: var(--color-text);
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .q-card__summary:hover {
+      background: rgb(var(--rgb-blue) / 0.05);
+    }
+
+    .q-card__num {
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      background: rgb(var(--rgb-blue) / 0.12);
+      color: var(--color-blue-dark);
+      font-family: var(--font-display);
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .q-card__summary-body {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .q-card__summary-text {
+      font-weight: 700;
+      font-size: 15px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .q-card__summary-meta {
+      font-size: 13px;
+      color: var(--color-text-muted);
+    }
+
+    .q-card__body {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 16px 18px 18px;
+    }
+
+    .q-card__head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .q-card__label {
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .q-card__actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .soft-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      min-height: 40px;
+      padding: 0 14px;
+      border: 0;
+      border-radius: 12px;
+      background: rgb(var(--rgb-blue) / 0.1);
+      color: var(--color-blue-dark);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .soft-btn--danger {
+      background: rgb(var(--rgb-orange) / 0.14);
+      color: var(--color-text);
+    }
+
+    .q-textarea {
+      width: 100%;
+      min-height: 70px;
+      padding: 12px 14px;
+      border: 2px solid rgb(var(--rgb-blue) / 0.3);
+      border-radius: 14px;
+      font-size: 16px;
+      color: var(--color-text);
+      resize: vertical;
+    }
+
+    .img-drop {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      align-self: flex-start;
+      min-height: 40px;
+      padding: 6px 14px;
+      border: 1.5px dashed rgb(var(--rgb-blue) / 0.4);
+      border-radius: 12px;
+      background: rgb(var(--rgb-blue) / 0.04);
+      color: var(--color-blue-dark);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .q-hint {
+      margin: 0;
+      font-size: 13px;
+      color: var(--color-text-muted);
+    }
+
+    .options-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    /* В Варианте 2 внутри широкой раскрытой карточки варианты ответа идут 2×2 */
+    [data-variant="v2"] .options-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px 14px;
+    }
+
+    .option-row {
+      display: grid;
+      grid-template-columns: 36px minmax(0, 1fr) 36px;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .opt-check {
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      border: 2px solid var(--color-text-muted);
+      border-radius: 10px;
+      background: var(--color-white);
+      color: transparent;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .opt-check--on {
+      border-color: var(--color-green-dark);
+      background: var(--color-green-dark);
+      color: var(--color-white);
+    }
+
+    .opt-input {
+      min-height: 46px;
+      padding: 8px 12px;
+      border: 2px solid rgb(var(--rgb-blue) / 0.25);
+      border-radius: 12px;
+      font-size: 15px;
+      color: var(--color-text);
+      width: 100%;
+    }
+
+    .opt-input--correct {
+      border-color: var(--color-green-dark);
+      background: rgb(var(--rgb-green) / 0.06);
+      font-weight: 600;
+    }
+
+    .opt-del {
+      width: 36px;
+      height: 36px;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--color-text-muted);
+      font-size: 22px;
+      cursor: pointer;
+    }
+
+    .add-opt-btn {
+      align-self: flex-start;
+      min-height: 40px;
+      padding: 0 14px;
+      border: 2px dashed rgb(var(--rgb-blue) / 0.55);
+      border-radius: 12px;
+      background: transparent;
+      color: var(--color-blue-dark);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Кнопки добавления вопроса и AI */
+    .add-row {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    [data-variant="v2"] .add-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .add-question-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 54px;
+      padding: 8px 16px;
+      border: 2px dashed rgb(var(--rgb-blue) / 0.6);
+      border-radius: 20px;
+      background: var(--color-white);
+      color: var(--color-blue-dark);
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .add-question-btn:hover {
+      background: rgb(var(--rgb-blue) / 0.05);
+    }
+
+    .ai-inline-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 52px;
+      padding: 12px 18px;
+      border: 2px solid rgb(var(--rgb-blue) / 0.24);
+      border-radius: 18px;
+      background: rgb(var(--rgb-blue) / 0.08);
+      color: var(--color-blue-dark);
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    /* ===== Блок настроек ActivitySettings ===== */
+    .main-settings-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-top: 8px;
+      padding-top: 20px;
+      border-top: 2px solid rgb(var(--rgb-blue) / 0.13);
+    }
+
+    [data-variant="v1"] .main-settings-wrap,
+    [data-variant="v2"] .main-settings-wrap {
+      display: none;
+    }
+
+    .bottom-save-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      margin-top: 8px;
+    }
+
+    [data-variant="v1"] .bottom-save-wrap,
+    [data-variant="v2"] .bottom-save-wrap,
+    [data-variant="v3"] .bottom-save-wrap {
+      display: none;
+    }
+
+    .settings-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .setting-card {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 6px 12px;
+      padding: 16px;
+      border-radius: 20px;
+      border: 1px solid rgb(var(--rgb-blue) / 0.16);
+      background: var(--color-white);
+      box-shadow: 0 8px 22px rgb(var(--rgb-night) / 0.06);
+    }
+
+    /* Компактный режим настроек внутри правой панели Варианта 1 */
+    .aside-panel {
+      border-radius: 22px;
+      border: 1px solid rgb(var(--rgb-blue) / 0.18);
+      background: var(--color-white);
+      box-shadow: 0 12px 30px rgb(var(--rgb-night) / 0.08);
+      overflow: hidden;
+    }
+
+    .aside-save-box {
+      padding: 16px 18px;
+      background: rgb(var(--rgb-blue) / 0.04);
+      border-bottom: 1px solid rgb(var(--rgb-blue) / 0.14);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .aside-summary {
+      font-size: 13px;
+      color: var(--color-text-muted);
+      font-weight: 500;
+    }
+
+    .aside-settings-head {
+      padding: 14px 18px 6px;
+      font-size: 14px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--color-text-muted);
+    }
+
+    .aside-panel .settings-stack {
+      gap: 0;
+    }
+
+    .aside-panel .setting-card {
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+      padding: 13px 18px;
+      border-bottom: 1px solid rgb(var(--rgb-blue) / 0.11);
+    }
+
+    .aside-panel .setting-card:last-child {
+      border-bottom: 0;
+      padding-bottom: 16px;
+    }
+
+    .setting-label {
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.3;
+      cursor: pointer;
+    }
+
+    .setting-hint {
+      grid-column: 1 / -1;
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.4;
+      color: var(--color-text-muted);
+    }
+
+    /* Тумблер (как в ActivitySettings.vue) */
+    .switch {
+      width: 52px;
+      height: 30px;
+      border-radius: 999px;
+      border: 0;
+      background: var(--color-text-muted);
+      position: relative;
+      cursor: pointer;
+      appearance: none;
+      transition: background-color 0.2s ease;
+    }
+
+    .switch::after {
+      content: '';
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--color-white);
+      transition: transform 0.2s ease;
+    }
+
+    .switch:checked {
+      background: var(--color-green-dark);
+    }
+
+    .switch:checked::after {
+      transform: translateX(22px);
+    }
+
+    /* Шкалы оценок */
+    .scales-block {
+      grid-column: 1 / -1;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 6px;
+    }
+
+    .scales-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .aside-panel .scales-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .scale-btn {
+      min-height: 40px;
+      padding: 6px 8px;
+      border: 2px solid rgb(var(--rgb-blue) / 0.28);
+      border-radius: 12px;
+      background: var(--color-white);
+      color: var(--color-blue-dark);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .scale-btn--full {
+      grid-column: 1 / -1;
+    }
+
+    .scale-btn--active {
+      border-color: var(--color-blue-dark);
+      background: var(--color-blue-dark);
+      color: var(--color-white);
+    }
+
+    .thresholds-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    .thresholds-table th,
+    .thresholds-table td {
+      padding: 5px 10px;
+      border-top: 1px solid rgb(var(--rgb-blue) / 0.12);
+    }
+
+    .thresholds-table th {
+      font-family: var(--font-display);
+      font-size: 12px;
+      text-align: left;
+    }
+
+    .thresholds-table td {
+      text-align: right;
+      color: var(--color-text-muted);
+    }
+
+    .thresholds-table tr:nth-child(odd) {
+      background: rgb(var(--rgb-blue) / 0.04);
+    }
+
+    /* Таймер */
+    .timer-pills {
+      grid-column: 1 / -1;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .timer-pill {
+      flex: 1 1 auto;
+      min-height: 38px;
+      padding: 6px 10px;
+      border: 2px solid rgb(var(--rgb-blue) / 0.28);
+      border-radius: 12px;
+      background: var(--color-white);
+      color: var(--color-blue-dark);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .timer-pill--active {
+      border-color: var(--color-blue-dark);
+      background: var(--color-blue-dark);
+      color: var(--color-white);
+    }
+
+    .minutes-box {
+      grid-column: 1 / -1;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .minutes-box--show {
+      display: flex;
+    }
+
+    .minutes-input {
+      width: 84px;
+      min-height: 40px;
+      padding: 6px 10px;
+      border: 2px solid rgb(var(--rgb-blue) / 0.4);
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    /* Визуальные стили (Ночь / День) */
+    .themes-grid {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .theme-tile {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 7px;
+      border: 2px solid rgb(var(--rgb-blue) / 0.25);
+      border-radius: 14px;
+      background: var(--color-white);
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .theme-tile--active {
+      border-color: var(--color-blue-dark);
+      box-shadow: inset 0 0 0 1px var(--color-blue-dark);
+    }
+
+    .theme-thumb {
+      height: 44px;
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-display);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .theme-thumb--night {
+      background: linear-gradient(135deg, #171b3a 0%, #2549c5 100%);
+      color: #ffffff;
+    }
+
+    .theme-thumb--day {
+      background: linear-gradient(135deg, #d2e5f2 0%, #93b0f9 100%);
+      color: #1a2140;
+    }
+
+    .theme-name {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--color-blue-dark);
+    }
+
+    /* ===== Правая колонка Варианта 3 (Живой предпросмотр + Оглавление) ===== */
+    .live-preview {
+      border-radius: 20px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    .live-preview--night {
+      background: linear-gradient(150deg, #171b3a 0%, #20348c 100%);
+      color: #ffffff;
+      box-shadow: 0 12px 26px rgb(var(--rgb-night) / 0.25);
+    }
+
+    .live-preview--day {
+      background: linear-gradient(150deg, #d2e5f2 0%, #eef5fc 100%);
+      color: var(--color-text);
+      border: 1px solid rgb(var(--rgb-blue) / 0.22);
+    }
+
+    .live-preview__cap {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      opacity: 0.78;
+    }
+
+    .live-preview__title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 17px;
+      line-height: 1.25;
+      overflow-wrap: break-word;
+    }
+
+    .live-preview__chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .live-preview__chip {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: rgb(255 255 255 / 0.16);
+    }
+
+    .live-preview--day .live-preview__chip {
+      background: rgb(var(--rgb-blue) / 0.12);
+      color: var(--color-blue-dark);
+    }
+
+    .live-preview__start {
+      align-self: flex-start;
+      padding: 6px 16px;
+      border-radius: 999px;
+      background: var(--color-green);
+      color: var(--color-text);
+      font-size: 13px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .outline-card {
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .outline-head {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--color-text-muted);
+    }
+
+    .outline-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .outline-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      padding: 7px 10px;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--color-text);
+      font-size: 13px;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .outline-item:hover {
+      background: rgb(var(--rgb-blue) / 0.08);
+    }
+
+    .outline-item--active {
+      background: rgb(var(--rgb-blue) / 0.12);
+      color: var(--color-blue-dark);
+    }
+
+    .outline-num {
+      display: grid;
+      place-items: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 7px;
+      background: rgb(var(--rgb-blue) / 0.12);
+      color: var(--color-blue-dark);
+      font-size: 11px;
+      font-weight: 700;
+      flex: none;
+    }
+
+    .outline-text {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* ===== Экран /teacher/ai ===== */
+    .screen-quiz { display: block; }
+    .screen-ai { display: none; }
+
+    [data-screen="ai"] .screen-quiz { display: none; }
+    [data-screen="ai"] .screen-ai { display: block; }
+
+    .mode-switch {
+      display: inline-flex;
+      padding: 4px;
+      border-radius: 999px;
+      background: rgb(var(--rgb-blue) / 0.09);
+      gap: 4px;
+      align-self: flex-start;
+    }
+
+    .mode-switch__item {
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--color-text-muted);
+    }
+
+    .mode-switch__item--active {
+      background: var(--color-white);
+      color: var(--color-blue-dark);
+      box-shadow: 0 3px 10px rgb(var(--rgb-night) / 0.1);
+    }
+
+    .ai-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    [data-variant="v1"] .ai-layout {
+      grid-template-columns: minmax(0, 1fr) 380px;
+      gap: 28px;
+    }
+
+    [data-variant="v3"] .ai-layout {
+      grid-template-columns: minmax(0, 1fr) 320px;
+      gap: 28px;
+    }
+
+    .ai-card {
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    [data-variant="v2"] .ai-fields-row {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 20px;
+    }
+
+    .chips-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      min-height: 38px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 2px solid rgb(var(--rgb-blue) / 0.22);
+      background: rgb(var(--rgb-blue) / 0.05);
+      color: var(--color-text);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .chip--active {
+      border-color: var(--color-blue);
+      background: var(--color-white);
+      color: var(--color-blue-dark);
+    }
+
+    .ai-params-inline {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .ai-aside {
+      display: none;
+      position: sticky;
+      top: 84px;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    [data-variant="v1"] .ai-aside--v1 { display: flex; }
+    [data-variant="v3"] .ai-aside--v3 { display: flex; }
+
+    [data-variant="v1"] .ai-inline-settings { display: none; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition: none !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body data-variant="v1" data-screen="quiz">
+  <div class="preview-bar">
+    <div class="preview-bar__group">
+      <span class="preview-bar__title">Раскладка редактора:</span>
+      <button class="preview-btn" data-set-variant="current" type="button">Сейчас (820 px)</button>
+      <button class="preview-btn preview-btn--active" data-set-variant="v1" type="button">
+        Вариант 1 · Липкие настройки
+        <span class="preview-btn__badge">Рекомендую</span>
+      </button>
+      <button class="preview-btn" data-set-variant="v2" type="button">Вариант 2 · Доска (2 колонки)</button>
+      <button class="preview-btn" data-set-variant="v3" type="button">Вариант 3 · Превью + оглавление</button>
+    </div>
+
+    <div class="preview-bar__group">
+      <button class="preview-btn preview-btn--active" data-set-screen="quiz" type="button">Викторина</button>
+      <button class="preview-btn" data-set-screen="ai" type="button">/teacher/ai</button>
+      <span class="preview-bar__divider"></span>
+      <button class="preview-btn preview-btn--active" data-set-width="1440" type="button">1440 px</button>
+      <button class="preview-btn" data-set-width="1280" type="button">1280 px</button>
+    </div>
+  </div>
+
+  <div id="note" class="preview-note"></div>
+
+  <div class="stage-wrap">
+    <div id="stage" class="stage">
+      <div class="stage-chrome">
+        <div class="stage-chrome__dots">
+          <span class="stage-chrome__dot"></span>
+          <span class="stage-chrome__dot"></span>
+          <span class="stage-chrome__dot"></span>
+        </div>
+        <span id="stage-url" class="stage-chrome__url">nataskium.com/teacher/quiz/new</span>
+        <span>Прокрутите внутри окна, чтобы проверить липкую панель</span>
+      </div>
+
+      <div id="stage-screen" class="stage-screen">
+        <header class="header">
+          <div class="header__left">
+            <div class="logo">Nat<span>askium</span></div>
+            <div class="join-pill">
+              <span>Открыть задание</span>
+              <span class="join-pill__div"></span>
+              <span class="join-pill__code">Код</span>
+              <span class="join-pill__btn">→</span>
+            </div>
+          </div>
+          <nav class="header__nav">
+            <span class="header__nav-item">Мои задания</span>
+            <span class="header__nav-item">Библиотека заданий</span>
+            <span class="header__nav-item">Тарифные планы</span>
+            <span class="header__nav-item">Помощь ▾</span>
+          </nav>
+          <div class="header__right">
+            <span class="header__create">Создать задание</span>
+            <span>RU ▾</span>
+            <span class="header__logout">Выйти</span>
+          </div>
+        </header>
+
+        <main class="main">
+          <!-- Подсветка пустоты в режиме «Сейчас» -->
+          <div id="margin-left" class="empty-margin empty-margin--left"></div>
+          <div id="margin-right" class="empty-margin empty-margin--right"></div>
+
+          <!-- ==================== ЭКРАН 1: РЕДАКТОР ВИКТОРИНЫ ==================== -->
+          <div class="workspace screen-quiz">
+            <div class="editor-topbar">
+              <a class="back-link" href="#" onclick="return false;">← Мои задания</a>
+              <span class="type-chip">Викторина</span>
+            </div>
+
+            <div class="page-head">
+              <h1 class="page-title">Новая викторина</h1>
+              <div class="head-save-wrap">
+                <span class="dirty-status js-dirty-status">
+                  <span class="dirty-status__dot"></span>
+                  <span class="js-dirty-text">Есть несохранённые изменения</span>
+                </span>
+                <button class="pill-btn pill-btn--primary js-save-btn" type="button">Сохранить</button>
+              </div>
+            </div>
+
+            <div id="saved-banner" class="saved-banner" role="status">
+              <div class="saved-banner__info">
+                <span class="saved-banner__check">✓</span>
+                <span>Задание сохранено — ссылка для учащихся готова</span>
+              </div>
+              <div class="saved-banner__actions">
+                <button class="pill-btn pill-btn--white" type="button">Скопировать ссылку</button>
+                <button class="pill-btn pill-btn--green" type="button">Пройти задание</button>
+              </div>
+            </div>
+
+            <!-- Вариант 2: Горизонтальная панель паспорта и настроек сверху -->
+            <section class="card v2-toolbar" aria-label="Панель параметров задания">
+              <div class="v2-toolbar__top">
+                <div class="field">
+                  <label class="field__label" for="v2-title">Название викторины</label>
+                  <input id="v2-title" class="text-input text-input--title js-title-input" type="text" value="Столицы Европы" placeholder="Например, «Столицы Европы»" />
+                </div>
+                <div class="field">
+                  <label class="field__label" for="v2-group">Раздел библиотеки</label>
+                  <select id="v2-group" class="select-input js-group-select">
+                    <option value="geography" selected>География</option>
+                    <option value="biology">Биология</option>
+                    <option value="history">История</option>
+                    <option value="english">Английский язык</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <span class="field__label">Стиль</span>
+                  <div class="v2-style-seg" role="group" aria-label="Визуальный стиль">
+                    <button class="v2-style-btn v2-style-btn--active js-theme-btn" data-theme="night" type="button">Ночь</button>
+                    <button class="v2-style-btn js-theme-btn" data-theme="day" type="button">День</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="v2-toolbar__chips">
+                <button class="v2-chip v2-chip--on js-v2-toggle" data-key="showAnswers" type="button">
+                  <span class="v2-chip__dot"></span>
+                  Показывать ответы: <strong class="js-v2-show-val">Вкл</strong>
+                </button>
+                <button class="v2-chip js-v2-toggle" data-key="shuffle" type="button">
+                  <span class="v2-chip__dot"></span>
+                  Перемешивать: <strong class="js-v2-shuffle-val">Выкл</strong>
+                </button>
+                <button class="v2-chip v2-chip--on js-v2-drawer-btn" data-drawer="grading" type="button">
+                  <span class="v2-chip__dot"></span>
+                  Оценка: <strong class="js-v2-grade-val">5 баллов</strong> ▾
+                </button>
+                <button class="v2-chip js-v2-drawer-btn" data-drawer="timer" type="button">
+                  <span class="v2-chip__dot"></span>
+                  Таймер: <strong class="js-v2-timer-val">Без таймера</strong> ▾
+                </button>
+              </div>
+
+              <div id="v2-drawer-grading" class="v2-drawer">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+                  <strong>Шкала оценивания (только по % правильных ответов)</strong>
+                  <label style="display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;">
+                    Ставить оценку
+                    <input class="switch js-grading-switch" type="checkbox" checked />
+                  </label>
+                </div>
+                <div class="scales-grid js-scales-grid" style="grid-template-columns:repeat(4,minmax(0,1fr));"></div>
+                <table class="thresholds-table js-thresholds-table"></table>
+              </div>
+
+              <div id="v2-drawer-timer" class="v2-drawer">
+                <strong>Режим таймера</strong>
+                <div class="timer-pills js-timer-pills"></div>
+                <p class="setting-hint js-timer-hint"></p>
+                <div class="minutes-box js-minutes-box">
+                  <label for="v2-mins" style="font-size:14px;font-weight:600;">Минут на всё задание:</label>
+                  <input id="v2-mins" class="minutes-input js-minutes-input" type="number" value="10" min="1" max="120" />
+                </div>
+              </div>
+            </section>
+
+            <!-- Основная сетка редактора -->
+            <div class="editor-grid">
+              <!-- ЛЕВАЯ / ОСНОВНАЯ КОЛОНКА -->
+              <div class="editor-main">
+                <!-- Название + Раздел библиотеки -->
+                <div id="sec-basics" class="meta-fields">
+                  <div class="field">
+                    <label class="field__label" for="quiz-title">
+                      <span class="step-badge" style="margin-right:6px;">1</span>Название викторины
+                    </label>
+                    <input id="quiz-title" class="text-input text-input--title js-title-input" type="text" value="Столицы Европы" placeholder="Например, «Столицы Европы»" />
+                  </div>
+                  <div class="field group-card-wrap">
+                    <label class="field__label" for="quiz-group">Раздел библиотеки</label>
+                    <select id="quiz-group" class="select-input js-group-select">
+                      <option value="geography" selected>География</option>
+                      <option value="biology">Биология</option>
+                      <option value="history">История</option>
+                      <option value="english">Английский язык</option>
+                    </select>
+                  </div>
+                </div>
+
+                <!-- Заголовок списка вопросов -->
+                <div id="sec-questions" class="section-head">
+                  <div class="section-head__left">
+                    <span class="step-badge">2</span>
+                    <h2 class="section-title">Вопросы</h2>
+                  </div>
+                  <p class="section-count">4 из 30</p>
+                </div>
+
+                <!-- Список карточек вопросов (кликабельный аккордеон) -->
+                <ol id="questions-list" class="questions-list"></ol>
+
+                <div class="add-row">
+                  <button id="add-question-btn" class="add-question-btn" type="button">+ Добавить вопрос</button>
+                  <button id="ai-inline-btn" class="ai-inline-btn" type="button">
+                    <span>✦ Добавить вопросы с AI</span>
+                    <span>▾</span>
+                  </button>
+                </div>
+
+                <!-- Настройки в основном потоке (Сейчас и Вариант 3) -->
+                <section id="sec-settings" class="main-settings-wrap" aria-labelledby="main-settings-h">
+                  <div class="section-head__left">
+                    <span class="step-badge">3</span>
+                    <h2 id="main-settings-h" class="section-title">Настройки</h2>
+                  </div>
+                  <div class="settings-stack js-settings-mount" data-mount="main"></div>
+                </section>
+
+                <!-- Подвал сохранения (только режим «Сейчас») -->
+                <div class="bottom-save-wrap">
+                  <span class="dirty-status js-dirty-status">
+                    <span class="dirty-status__dot"></span>
+                    <span class="js-dirty-text">Есть несохранённые изменения</span>
+                  </span>
+                  <button class="pill-btn pill-btn--soft js-save-btn" style="min-width:240px;min-height:52px;" type="button">Сохранить</button>
+                </div>
+              </div>
+
+              <!-- ПРАВАЯ КОЛОНКА: ВАРИАНТ 1 (Липкие настройки + Сохранить) -->
+              <aside class="editor-aside editor-aside--v1" aria-label="Настройки и сохранение">
+                <div class="aside-panel">
+                  <div class="aside-save-box">
+                    <span class="dirty-status js-dirty-status">
+                      <span class="dirty-status__dot"></span>
+                      <span class="js-dirty-text">Есть несохранённые изменения</span>
+                    </span>
+                    <button class="pill-btn pill-btn--primary pill-btn--full js-save-btn" type="button">Сохранить</button>
+                    <span class="aside-summary js-aside-summary">4 вопроса · Оценка: 5 баллов · Ночь</span>
+                  </div>
+                  <div class="aside-settings-head">Настройки задания</div>
+                  <div class="settings-stack js-settings-mount" data-mount="aside"></div>
+                </div>
+              </aside>
+
+              <!-- ПРАВАЯ КОЛОНКА: ВАРИАНТ 3 (Живой предпросмотр + Оглавление + Сохранить) -->
+              <aside class="editor-aside editor-aside--v3" aria-label="Предпросмотр и оглавление">
+                <div id="live-preview" class="live-preview live-preview--night">
+                  <span class="live-preview__cap">Так увидят учащиеся</span>
+                  <h3 id="preview-title" class="live-preview__title">Столицы Европы</h3>
+                  <div id="preview-chips" class="live-preview__chips"></div>
+                  <span class="live-preview__start">Начать</span>
+                </div>
+
+                <div class="card outline-card">
+                  <span class="outline-head">Оглавление</span>
+                  <ul id="outline-list" class="outline-list"></ul>
+                </div>
+
+                <div class="card" style="padding:14px 16px;display:flex;flex-direction:column;gap:10px;">
+                  <span class="dirty-status js-dirty-status">
+                    <span class="dirty-status__dot"></span>
+                    <span class="js-dirty-text">Есть несохранённые изменения</span>
+                  </span>
+                  <button class="pill-btn pill-btn--primary pill-btn--full js-save-btn" type="button">Сохранить</button>
+                </div>
+              </aside>
+            </div>
+          </div>
+
+          <!-- ==================== ЭКРАН 2: /teacher/ai ==================== -->
+          <div class="workspace screen-ai">
+            <div class="editor-topbar">
+              <a class="back-link" href="#" onclick="return false;">← Мои задания</a>
+              <span class="type-chip">Генерация с AI</span>
+            </div>
+
+            <div class="page-head">
+              <h1 class="page-title">Создать задание с AI</h1>
+            </div>
+
+            <div class="mode-switch">
+              <span class="mode-switch__item">Вручную</span>
+              <span class="mode-switch__item mode-switch__item--active">✦ С AI</span>
+            </div>
+
+            <div class="ai-layout">
+              <div class="card ai-card">
+                <div class="field">
+                  <span class="field__label">Тип задания</span>
+                  <div class="chips-wrap">
+                    <span class="chip chip--active">Викторина</span>
+                    <span class="chip">Сопоставление</span>
+                    <span class="chip">Да/нет</span>
+                    <span class="chip">Заполнение пропусков</span>
+                    <span class="chip">Сортировка по группам</span>
+                    <span class="chip">Анаграмма</span>
+                    <span class="chip">Открой пары</span>
+                    <span class="chip">Кроссворд</span>
+                    <span class="chip">Поиск слов</span>
+                    <span class="chip">Расставь по порядку</span>
+                    <span class="chip">Короткий ответ</span>
+                    <span class="chip">Комбинированное</span>
+                  </div>
+                </div>
+
+                <div class="ai-fields-row">
+                  <div class="field">
+                    <div style="display:flex;justify-content:space-between;align-items:baseline;">
+                      <label class="field__label" for="ai-prompt">Тема или текст задания</label>
+                      <span style="font-size:13px;color:var(--color-text-muted);">52 / 3000</span>
+                    </div>
+                    <textarea id="ai-prompt" class="q-textarea" rows="4">Столицы стран Европы, крупные реки и выходы к морям</textarea>
+                  </div>
+
+                  <div style="display:flex;flex-direction:column;gap:16px;">
+                    <div class="field">
+                      <span class="field__label">Возраст учащихся</span>
+                      <div class="chips-wrap">
+                        <span class="chip">6–8 лет</span>
+                        <span class="chip">9–11 лет</span>
+                        <span class="chip chip--active">12–14 лет</span>
+                        <span class="chip">15–17 лет</span>
+                        <span class="chip">Студенты</span>
+                        <span class="chip">Другой</span>
+                      </div>
+                    </div>
+
+                    <div class="ai-params-inline">
+                      <div class="field">
+                        <label class="field__label" for="ai-cnt">Количество вопросов</label>
+                        <input id="ai-cnt" class="text-input" type="number" value="10" min="1" max="30" />
+                      </div>
+                      <div class="field">
+                        <label class="field__label" for="ai-lang">Язык задания</label>
+                        <select id="ai-lang" class="select-input">
+                          <option selected>Русский</option>
+                          <option>English</option>
+                          <option>Deutsch</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="ai-inline-settings" style="display:flex;flex-direction:column;gap:16px;padding-top:8px;border-top:1px solid rgb(var(--rgb-blue)/0.12);">
+                  <div class="field">
+                    <span class="field__label">Визуальный стиль</span>
+                    <div class="themes-grid" style="max-width:340px;">
+                      <div class="theme-tile theme-tile--active">
+                        <span class="theme-thumb theme-thumb--night">Nataskium</span>
+                        <span class="theme-name">Nataskium: ночь</span>
+                      </div>
+                      <div class="theme-tile">
+                        <span class="theme-thumb theme-thumb--day">Nataskium</span>
+                        <span class="theme-name">Nataskium: день</span>
+                      </div>
+                    </div>
+                  </div>
+                  <button class="pill-btn pill-btn--primary" style="align-self:flex-start;padding-inline:28px;min-height:52px;" type="button">Сгенерировать задание →</button>
+                </div>
+              </div>
+
+              <!-- Правая панель AI для Варианта 1 -->
+              <aside class="ai-aside ai-aside--v1">
+                <div class="aside-panel">
+                  <div class="aside-save-box">
+                    <button class="pill-btn pill-btn--primary pill-btn--full" type="button">Сгенерировать задание →</button>
+                    <span class="aside-summary">Викторина · 10 вопросов · 12–14 лет · Русский</span>
+                  </div>
+                  <div class="aside-settings-head">Оформление и параметры</div>
+                  <div style="padding:14px 18px;display:flex;flex-direction:column;gap:14px;">
+                    <div class="field">
+                      <span class="setting-label">Визуальный стиль</span>
+                      <div class="themes-grid">
+                        <div class="theme-tile theme-tile--active">
+                          <span class="theme-thumb theme-thumb--night">Nataskium</span>
+                          <span class="theme-name">Nataskium: ночь</span>
+                        </div>
+                        <div class="theme-tile">
+                          <span class="theme-thumb theme-thumb--day">Nataskium</span>
+                          <span class="theme-name">Nataskium: день</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;padding-top:10px;border-top:1px solid rgb(var(--rgb-blue)/0.1);">
+                      <span class="setting-label">Показывать ответы</span>
+                      <input class="switch" type="checkbox" checked />
+                    </div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                      <span class="setting-label">Ставить оценку</span>
+                      <input class="switch" type="checkbox" />
+                    </div>
+                    <div style="padding-top:8px;border-top:1px solid rgb(var(--rgb-blue)/0.1);">
+                      <span class="setting-label">Таймер</span>
+                      <div class="timer-pills" style="margin-top:8px;">
+                        <button class="timer-pill timer-pill--active" type="button">Без таймера</button>
+                        <button class="timer-pill" type="button">Секундомер</button>
+                        <button class="timer-pill" type="button">Лимит</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </aside>
+
+              <!-- Правая панель AI для Варианта 3 -->
+              <aside class="ai-aside ai-aside--v3">
+                <div class="live-preview live-preview--night">
+                  <span class="live-preview__cap">Будущее задание</span>
+                  <h3 class="live-preview__title">Столицы Европы</h3>
+                  <div class="live-preview__chips">
+                    <span class="live-preview__chip">Викторина</span>
+                    <span class="live-preview__chip">10 вопросов</span>
+                    <span class="live-preview__chip">12–14 лет</span>
+                  </div>
+                  <span class="live-preview__start">Начать</span>
+                </div>
+                <div class="card" style="padding:14px 16px;">
+                  <button class="pill-btn pill-btn--primary pill-btn--full" type="button">Сгенерировать задание →</button>
+                </div>
+              </aside>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const NOTES = {
+      current: {
+        title: 'Сейчас (1 колонка, 820 px / 760 px)',
+        text: 'Рабочая колонка зажата по центру: на 1440 px по бокам остаётся по ~310 px пустоты (на /teacher/ai — по 340 px). Чтобы дойти до настроек и кнопки «Сохранить», нужно прокрутить все вопросы до самого подвала.',
+        plus: 'Привычный линейный поток, как на телефоне',
+        minus: 'Много пустоты по бокам · Длинный скролл до «Сохранить» · Не видно настроек во время работы'
+      },
+      v1: {
+        title: 'Вариант 1 · Содержание слева + Липкие настройки справа (Рекомендую)',
+        text: 'Ширина 1180 px: слева вопросы (~772 px), справа липкая панель настроек и кнопка «Сохранить» (380 px). Название и раздел стоят в одну строку, так что вопросы видны сразу. Попробуйте прокрутить окно и переключить шкалу или таймер!',
+        plus: 'Предельная понятность · «Сохранить» и настройки всегда под рукой · Идеально для всех 12 редакторов и /teacher/ai',
+        minus: 'Нужен компактный вид ActivitySettings (380 px — шире мобильных 335 px, всё помещается чисто)'
+      },
+      v2: {
+        title: 'Вариант 2 · Широкая доска (2 колонки карточек + настройки сверху)',
+        text: 'Ширина 1160 px: свёрнутые карточки идут по 2 в ряд, а раскрытый вопрос разворачивается на всю ширину с вариантами 2×2. Настройки сжаты в верхнюю полосу с выпадающими панелями (нажмите на «Оценка» или «Таймер»).',
+        plus: 'Очень просторно · Короткий скролл для пар, «Да/нет» и анаграмм · Кнопка «Сохранить» в шапке',
+        minus: 'Сетка прыгает при раскрытии вопроса · Настройки спрятаны в поповерах · Большой объём правок под 12 типов'
+      },
+      v3: {
+        title: 'Вариант 3 · Шаги 1-2-3 + Липкий предпросмотр и оглавление справа',
+        text: 'Ширина 1180 px: слева спокойная анкета по шагам (1. Основное → 2. Вопросы → 3. Настройки), справа — живая мини-обложка для учащихся, быстрое оглавление вопросов и кнопка «Сохранить». Поменяйте название или стиль «Ночь / День»!',
+        plus: 'Сразу видно, как задание выглядит у детей · Мгновенный переход к любому из 30 вопросов',
+        minus: 'Сами настройки остаются внизу страницы · В «Заполнении пропусков» нет списка вопросов для оглавления'
+      }
+    };
+
+    const SCALES = [
+      { id: 'ten', label: '10 баллов', rows: [['10', 'от 95%'], ['9', 'от 85%'], ['8', 'от 75%'], ['7', 'от 65%'], ['6', 'от 55%'], ['…', 'до 0%']] },
+      { id: 'five', label: '5 баллов', rows: [['5', 'от 85%'], ['4', 'от 70%'], ['3', 'от 50%'], ['2', 'от 0%']] },
+      { id: 'letter', label: 'A–F', rows: [['A', 'от 90%'], ['B', 'от 80%'], ['C', 'от 70%'], ['D', 'от 60%'], ['F', 'от 0%']] },
+      { id: 'twelve', label: '12 баллов', rows: [['12', 'от 95%'], ['10', 'от 80%'], ['7', 'от 55%'], ['4', 'от 25%'], ['1', 'от 0%']] },
+      { id: 'german', label: '1–6 (DE)', rows: [['1', 'от 92%'], ['2', 'от 81%'], ['3', 'от 67%'], ['4', 'от 50%'], ['5–6', 'от 0%']] },
+      { id: 'passfail', label: 'Зачёт', rows: [['Зачёт', '60% и больше'], ['Незачёт', 'меньше 60%']] },
+      { id: 'custom', label: 'Настроить свою шкалу', full: true, rows: [['Отлично', 'от 85%'], ['Хорошо', 'от 60%'], ['Попробуй ещё', 'от 0%']] }
+    ];
+
+    const TIMER_MODES = [
+      { id: 'none', label: 'Без таймера', hint: 'Учащийся проходит задание без отсчёта времени.' },
+      { id: 'stopwatch', label: 'Секундомер', hint: 'Учащийся видит, сколько времени прошло. На оценку время не влияет.' },
+      { id: 'limit', label: 'Лимит времени', hint: 'Когда время выйдет, игра завершится сама, а вопросы без ответа засчитаются как неверные.' }
+    ];
+
+    const state = {
+      variant: 'v1',
+      screen: 'quiz',
+      width: 1440,
+      title: 'Столицы Европы',
+      expandedIndex: 0,
+      showAnswers: true,
+      shuffle: false,
+      grading: true,
+      scale: 'five',
+      timer: 'none',
+      minutes: 10,
+      theme: 'night',
+      dirty: true,
+      v2Drawer: null,
+      questions: [
+        {
+          text: 'Какой город является столицей Португалии?',
+          options: [
+            { text: 'Лиссабон', correct: true },
+            { text: 'Мадрид', correct: false },
+            { text: 'Порту', correct: false },
+            { text: 'Валенсия', correct: false }
+          ]
+        },
+        {
+          text: 'Какая река протекает через Париж?',
+          options: [
+            { text: 'Сена', correct: true },
+            { text: 'Темза', correct: false },
+            { text: 'Рейн', correct: false },
+            { text: 'Дунай', correct: false }
+          ]
+        },
+        {
+          text: 'Какие из этих стран выходят к Балтийскому морю?',
+          options: [
+            { text: 'Польша', correct: true },
+            { text: 'Швеция', correct: true },
+            { text: 'Австрия', correct: false },
+            { text: 'Швейцария', correct: false }
+          ]
+        },
+        {
+          text: 'Назовите столицу Исландии',
+          options: [
+            { text: 'Рейкьявик', correct: true },
+            { text: 'Осло', correct: false },
+            { text: 'Хельсинки', correct: false },
+            { text: 'Таллин', correct: false }
+          ]
+        }
+      ]
+    };
+
+    function getScaleLabel() {
+      if (!state.grading) return 'Без оценки';
+      return SCALES.find((s) => s.id === state.scale)?.label || '5 баллов';
+    }
+
+    function getTimerLabel() {
+      if (state.timer === 'limit') return `${state.minutes} мин`;
+      return TIMER_MODES.find((t) => t.id === state.timer)?.label || 'Без таймера';
+    }
+
+    function markDirty() {
+      state.dirty = true;
+      document.getElementById('saved-banner').classList.remove('saved-banner--visible');
+      renderStatusAndSummaries();
+    }
+
+    function renderNote() {
+      const n = NOTES[state.variant];
+      const sideGap = state.variant === 'current'
+        ? Math.round((state.width - (state.screen === 'ai' ? 760 : 820)) / 2)
+        : Math.round((state.width - (state.variant === 'v2' ? 1160 : 1180)) / 2);
+
+      document.getElementById('note').innerHTML = `
+        <div><strong>${n.title}:</strong> ${n.text}</div>
+        <div class="preview-note__meta">
+          <span>Поля по бокам (${state.width} px): <strong>~${sideGap} px</strong></span>
+          <span class="preview-note__plus">+ ${n.plus}</span>
+          <span class="preview-note__minus">− ${n.minus}</span>
+        </div>
+      `;
+
+      const gapText = `~${sideGap} px пустоты`;
+      document.getElementById('margin-left').textContent = gapText;
+      document.getElementById('margin-right').textContent = gapText;
+      document.getElementById('stage-url').textContent =
+        state.screen === 'ai' ? 'nataskium.com/teacher/ai' : 'nataskium.com/teacher/quiz/new';
+    }
+
+    function renderQuestions() {
+      const list = document.getElementById('questions-list');
+      list.innerHTML = state.questions.map((q, idx) => {
+        const correctCount = q.options.filter((o) => o.correct).length;
+        if (idx !== state.expandedIndex) {
+          return `
+            <li class="q-card" id="q-item-${idx}">
+              <button class="q-card__summary" type="button" data-expand="${idx}">
+                <span class="q-card__num">${idx + 1}</span>
+                <span class="q-card__summary-body">
+                  <span class="q-card__summary-text">${q.text}</span>
+                  <span class="q-card__summary-meta">Вариантов: ${q.options.length} · Правильных: ${correctCount}</span>
+                </span>
+                <span style="color:var(--color-blue-dark);font-weight:700;">▾</span>
+              </button>
+            </li>
+          `;
+        }
+        return `
+          <li class="q-card q-card--expanded" id="q-item-${idx}">
+            <div class="q-card__body">
+              <div class="q-card__head">
+                <span class="q-card__label">Вопрос ${idx + 1}</span>
+                <div class="q-card__actions">
+                  <button class="soft-btn" type="button" data-expand="-1">Свернуть ▴</button>
+                  <button class="soft-btn soft-btn--danger" type="button">Удалить</button>
+                </div>
+              </div>
+              <textarea class="q-textarea" data-q-text="${idx}" rows="2">${q.text}</textarea>
+              <button class="img-drop" type="button">🖼 Добавить картинку (необязательно)</button>
+              <p class="q-hint">Отметьте галочкой правильные ответы. Должен быть хотя бы один правильный и один неправильный.</p>
+              <ul class="options-list">
+                ${q.options.map((o, oIdx) => `
+                  <li class="option-row">
+                    <button class="opt-check ${o.correct ? 'opt-check--on' : ''}" type="button" data-toggle-correct="${idx}:${oIdx}" aria-label="Вариант ${oIdx + 1} правильный">✓</button>
+                    <input class="opt-input ${o.correct ? 'opt-input--correct' : ''}" type="text" value="${o.text}" data-opt-text="${idx}:${oIdx}" />
+                    <button class="opt-del" type="button" aria-label="Удалить вариант">×</button>
+                  </li>
+                `).join('')}
+              </ul>
+              <button class="add-opt-btn" type="button">+ Добавить вариант</button>
+            </div>
+          </li>
+        `;
+      }).join('');
+
+      list.querySelectorAll('[data-expand]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.expandedIndex = Number(btn.dataset.expand);
+          renderQuestions();
+          renderOutline();
+        });
+      });
+
+      list.querySelectorAll('[data-toggle-correct]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const [qIdx, oIdx] = btn.dataset.toggleCorrect.split(':').map(Number);
+          const opts = state.questions[qIdx].options;
+          const correctCount = opts.filter((o) => o.correct).length;
+          if (opts[oIdx].correct && correctCount <= 1) return;
+          if (!opts[oIdx].correct && correctCount >= opts.length - 1) return;
+          opts[oIdx].correct = !opts[oIdx].correct;
+          markDirty();
+          renderQuestions();
+        });
+      });
+
+      list.querySelectorAll('[data-q-text]').forEach((el) => {
+        el.addEventListener('input', (e) => {
+          state.questions[Number(el.dataset.qText)].text = e.target.value;
+          markDirty();
+          renderOutline();
+        });
+      });
+    }
+
+    function settingsHTML(prefix) {
+      const activeScale = SCALES.find((s) => s.id === state.scale) || SCALES[1];
+      const activeTimer = TIMER_MODES.find((t) => t.id === state.timer) || TIMER_MODES[0];
+      return `
+        <div class="setting-card">
+          <label class="setting-label" for="${prefix}-show">Показывать правильные ответы</label>
+          <input id="${prefix}-show" class="switch js-show-switch" type="checkbox" ${state.showAnswers ? 'checked' : ''} />
+          <p class="setting-hint">Включено: после каждого ответа учащийся сразу видит, верно ли ответил.</p>
+        </div>
+
+        <div class="setting-card">
+          <label class="setting-label" for="${prefix}-shuf">Перемешивать вопросы</label>
+          <input id="${prefix}-shuf" class="switch js-shuffle-switch" type="checkbox" ${state.shuffle ? 'checked' : ''} />
+          <p class="setting-hint">Вопросы показываются в случайном порядке при каждом прохождении.</p>
+        </div>
+
+        <div class="setting-card">
+          <label class="setting-label" for="${prefix}-grade">Ставить оценку</label>
+          <input id="${prefix}-grade" class="switch js-grading-switch" type="checkbox" ${state.grading ? 'checked' : ''} />
+          <p class="setting-hint">Оценка считается только по проценту правильных ответов.</p>
+          ${state.grading ? `
+            <div class="scales-block">
+              <div class="scales-grid">
+                ${SCALES.map((s) => `
+                  <button class="scale-btn ${s.full ? 'scale-btn--full' : ''} ${state.scale === s.id ? 'scale-btn--active' : ''} js-scale-btn" data-scale="${s.id}" type="button">${s.label}</button>
+                `).join('')}
+              </div>
+              <table class="thresholds-table">
+                <tbody>
+                  ${activeScale.rows.map(([g, p]) => `<tr><th>${g}</th><td>${p}</td></tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+          ` : ''}
+        </div>
+
+        <div class="setting-card">
+          <span class="setting-label" style="grid-column:1/-1;">Таймер</span>
+          <div class="timer-pills">
+            ${TIMER_MODES.map((t) => `
+              <button class="timer-pill ${state.timer === t.id ? 'timer-pill--active' : ''} js-timer-btn" data-timer="${t.id}" type="button">${t.label}</button>
+            `).join('')}
+          </div>
+          <p class="setting-hint">${activeTimer.hint}</p>
+          <div class="minutes-box ${state.timer === 'limit' ? 'minutes-box--show' : ''}">
+            <label for="${prefix}-mins" style="font-size:13px;font-weight:600;">Минут на всё задание:</label>
+            <input id="${prefix}-mins" class="minutes-input js-minutes-input" type="number" value="${state.minutes}" min="1" max="120" />
+          </div>
+        </div>
+
+        <div class="setting-card">
+          <span class="setting-label" style="grid-column:1/-1;">Визуальный стиль</span>
+          <div class="themes-grid">
+            <button class="theme-tile ${state.theme === 'night' ? 'theme-tile--active' : ''} js-theme-btn" data-theme="night" type="button">
+              <span class="theme-thumb theme-thumb--night">Nataskium</span>
+              <span class="theme-name">Nataskium: ночь</span>
+            </button>
+            <button class="theme-tile ${state.theme === 'day' ? 'theme-tile--active' : ''} js-theme-btn" data-theme="day" type="button">
+              <span class="theme-thumb theme-thumb--day">Nataskium</span>
+              <span class="theme-name">Nataskium: день</span>
+            </button>
+          </div>
+          <p class="setting-hint">Так задание выглядит у учащихся.</p>
+        </div>
+      `;
+    }
+
+    function renderSettings() {
+      document.querySelectorAll('.js-settings-mount').forEach((mount) => {
+        mount.innerHTML = settingsHTML(mount.dataset.mount);
+      });
+
+      // Вариант 2 drawers
+      const activeScale = SCALES.find((s) => s.id === state.scale) || SCALES[1];
+      const activeTimer = TIMER_MODES.find((t) => t.id === state.timer) || TIMER_MODES[0];
+
+      document.querySelector('#v2-drawer-grading .js-scales-grid').innerHTML = SCALES.map((s) => `
+        <button class="scale-btn ${s.full ? 'scale-btn--full' : ''} ${state.scale === s.id ? 'scale-btn--active' : ''} js-scale-btn" data-scale="${s.id}" type="button">${s.label}</button>
+      `).join('');
+
+      document.querySelector('#v2-drawer-grading .js-thresholds-table').innerHTML = state.grading
+        ? `<tbody>${activeScale.rows.map(([g, p]) => `<tr><th>${g}</th><td>${p}</td></tr>`).join('')}</tbody>`
+        : '';
+
+      document.querySelector('#v2-drawer-timer .js-timer-pills').innerHTML = TIMER_MODES.map((t) => `
+        <button class="timer-pill ${state.timer === t.id ? 'timer-pill--active' : ''} js-timer-btn" data-timer="${t.id}" type="button">${t.label}</button>
+      `).join('');
+
+      document.querySelector('#v2-drawer-timer .js-timer-hint').textContent = activeTimer.hint;
+      document.querySelector('#v2-drawer-timer .js-minutes-box').classList.toggle('minutes-box--show', state.timer === 'limit');
+
+      // Sync v2 chips
+      document.querySelector('.js-v2-show-val').textContent = state.showAnswers ? 'Вкл' : 'Выкл';
+      document.querySelector('[data-key="showAnswers"]').classList.toggle('v2-chip--on', state.showAnswers);
+      document.querySelector('.js-v2-shuffle-val').textContent = state.shuffle ? 'Вкл' : 'Выкл';
+      document.querySelector('[data-key="shuffle"]').classList.toggle('v2-chip--on', state.shuffle);
+      document.querySelector('.js-v2-grade-val').textContent = getScaleLabel();
+      document.querySelector('[data-drawer="grading"]').classList.toggle('v2-chip--on', state.grading);
+      document.querySelector('.js-v2-timer-val').textContent = getTimerLabel();
+      document.querySelector('[data-drawer="timer"]').classList.toggle('v2-chip--on', state.timer !== 'none');
+
+      document.querySelectorAll('.v2-style-btn').forEach((btn) => {
+        btn.classList.toggle('v2-style-btn--active', btn.dataset.theme === state.theme);
+      });
+
+      bindSettingsEvents();
+      renderStatusAndSummaries();
+      renderLivePreview();
+      renderOutline();
+    }
+
+    function bindSettingsEvents() {
+      document.querySelectorAll('.js-show-switch').forEach((el) => {
+        el.onchange = (e) => { state.showAnswers = e.target.checked; markDirty(); renderSettings(); };
+      });
+      document.querySelectorAll('.js-shuffle-switch').forEach((el) => {
+        el.onchange = (e) => { state.shuffle = e.target.checked; markDirty(); renderSettings(); };
+      });
+      document.querySelectorAll('.js-grading-switch').forEach((el) => {
+        el.checked = state.grading;
+        el.onchange = (e) => { state.grading = e.target.checked; markDirty(); renderSettings(); };
+      });
+      document.querySelectorAll('.js-scale-btn').forEach((btn) => {
+        btn.onclick = () => { state.grading = true; state.scale = btn.dataset.scale; markDirty(); renderSettings(); };
+      });
+      document.querySelectorAll('.js-timer-btn').forEach((btn) => {
+        btn.onclick = () => { state.timer = btn.dataset.timer; markDirty(); renderSettings(); };
+      });
+      document.querySelectorAll('.js-minutes-input').forEach((el) => {
+        el.value = state.minutes;
+        el.oninput = (e) => { state.minutes = Number(e.target.value) || 10; markDirty(); renderStatusAndSummaries(); renderLivePreview(); };
+      });
+      document.querySelectorAll('.js-theme-btn').forEach((btn) => {
+        btn.onclick = () => { state.theme = btn.dataset.theme; markDirty(); renderSettings(); };
+      });
+    }
+
+    function renderStatusAndSummaries() {
+      const themeName = state.theme === 'night' ? 'Ночь' : 'День';
+      const summaryText = `${state.questions.length} вопроса · ${getScaleLabel()} · ${getTimerLabel()} · ${themeName}`;
+      document.querySelectorAll('.js-aside-summary').forEach((el) => { el.textContent = summaryText; });
+      document.querySelectorAll('.js-dirty-status').forEach((el) => {
+        el.classList.toggle('dirty-status--saved', !state.dirty);
+      });
+      document.querySelectorAll('.js-dirty-text').forEach((el) => {
+        el.textContent = state.dirty ? 'Есть несохранённые изменения' : 'Все изменения сохранены';
+      });
+    }
+
+    function renderLivePreview() {
+      const box = document.getElementById('live-preview');
+      box.className = `live-preview live-preview--${state.theme}`;
+      document.getElementById('preview-title').textContent = state.title.trim() || 'Без названия';
+      document.getElementById('preview-chips').innerHTML = `
+        <span class="live-preview__chip">${state.questions.length} вопроса</span>
+        <span class="live-preview__chip">${getScaleLabel()}</span>
+        <span class="live-preview__chip">${getTimerLabel()}</span>
+      `;
+    }
+
+    function renderOutline() {
+      const ul = document.getElementById('outline-list');
+      const items = [
+        `<li><button class="outline-item" type="button" data-jump="sec-basics"><span class="outline-num">1</span><span class="outline-text">Основное: ${state.title || 'Без названия'}</span></button></li>`,
+        ...state.questions.map((q, idx) => `
+          <li>
+            <button class="outline-item ${idx === state.expandedIndex ? 'outline-item--active' : ''}" type="button" data-jump-q="${idx}">
+              <span class="outline-num">В${idx + 1}</span>
+              <span class="outline-text">${q.text}</span>
+            </button>
+          </li>
+        `),
+        `<li><button class="outline-item" type="button" data-jump="sec-settings"><span class="outline-num">3</span><span class="outline-text">Настройки · ${getScaleLabel()}</span></button></li>`
+      ];
+      ul.innerHTML = items.join('');
+
+      ul.querySelectorAll('[data-jump]').forEach((btn) => {
+        btn.onclick = () => {
+          document.getElementById(btn.dataset.jump)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        };
+      });
+
+      ul.querySelectorAll('[data-jump-q]').forEach((btn) => {
+        btn.onclick = () => {
+          const idx = Number(btn.dataset.jumpQ);
+          state.expandedIndex = idx;
+          renderQuestions();
+          renderOutline();
+          document.getElementById(`q-item-${idx}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        };
+      });
+    }
+
+    // Переключение вариантов / экранов / ширины
+    document.querySelectorAll('[data-set-variant]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.variant = btn.dataset.setVariant;
+        document.body.dataset.variant = state.variant;
+        document.querySelectorAll('[data-set-variant]').forEach((b) => b.classList.toggle('preview-btn--active', b === btn));
+        document.getElementById('stage-screen').scrollTop = 0;
+        renderNote();
+      });
+    });
+
+    document.querySelectorAll('[data-set-screen]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.screen = btn.dataset.setScreen;
+        document.body.dataset.screen = state.screen;
+        document.querySelectorAll('[data-set-screen]').forEach((b) => b.classList.toggle('preview-btn--active', b === btn));
+        document.getElementById('stage-screen').scrollTop = 0;
+        renderNote();
+      });
+    });
+
+    document.querySelectorAll('[data-set-width]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.width = Number(btn.dataset.setWidth);
+        document.getElementById('stage').classList.toggle('stage--1280', state.width === 1280);
+        document.querySelectorAll('[data-set-width]').forEach((b) => b.classList.toggle('preview-btn--active', b === btn));
+        renderNote();
+      });
+    });
+
+    // Синхронизация ввода названия
+    document.querySelectorAll('.js-title-input').forEach((inp) => {
+      inp.addEventListener('input', (e) => {
+        state.title = e.target.value;
+        document.querySelectorAll('.js-title-input').forEach((other) => {
+          if (other !== e.target) other.value = state.title;
+        });
+        markDirty();
+        renderLivePreview();
+        renderOutline();
+      });
+    });
+
+    // Вариант 2: чипы и раскрывашки
+    document.querySelectorAll('.js-v2-toggle').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.key;
+        state[key] = !state[key];
+        markDirty();
+        renderSettings();
+      });
+    });
+
+    document.querySelectorAll('.js-v2-drawer-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const name = btn.dataset.drawer;
+        state.v2Drawer = state.v2Drawer === name ? null : name;
+        document.getElementById('v2-drawer-grading').classList.toggle('v2-drawer--open', state.v2Drawer === 'grading');
+        document.getElementById('v2-drawer-timer').classList.toggle('v2-drawer--open', state.v2Drawer === 'timer');
+        document.querySelectorAll('.js-v2-drawer-btn').forEach((b) => b.classList.toggle('v2-chip--open', b.dataset.drawer === state.v2Drawer));
+      });
+    });
+
+    // Кнопка «Сохранить»
+    document.querySelectorAll('.js-save-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.dirty = false;
+        document.getElementById('saved-banner').classList.add('saved-banner--visible');
+        renderStatusAndSummaries();
+        document.getElementById('stage-screen').scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    });
+
+    // Первичный рендер
+    renderQuestions();
+    renderSettings();
+    renderNote();
+  </script>
+</body>
+</html>

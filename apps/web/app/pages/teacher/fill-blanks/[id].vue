@@ -8,5 +8,5 @@ import FillBlanksEditorPage from '@/pages/FillBlanksEditorPage.vue'
 
 const route = useRoute()
 
-definePageMeta({ name: 'teacher-fill-blanks-edit', layout: 'teacher', middleware: 'teacher-auth', key: (route) => String(route.params.id) })
+definePageMeta({ name: 'teacher-fill-blanks-edit', layout: 'teacher', middleware: 'teacher-auth', key: (route) => String(route.params.id), editor: true })
 </script>

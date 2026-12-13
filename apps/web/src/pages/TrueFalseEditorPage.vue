@@ -1,5 +1,6 @@
 <template>
   <div class="true-false-editor-page">
+    <EditorTopBar :type-label="t('gameTypes.truefalse.name')" />
     <h1 class="true-false-editor-page__title">{{ heading }}</h1>
     <TrueFalseEditor :true-false-id="trueFalseId" />
   </div>
@@ -8,6 +9,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n, useSeoMeta } from '#imports'
+import { EditorTopBar } from '@/shared'
 import { TrueFalseEditor } from '@/widgets/true-false-editor'
 
 const props = defineProps<{
@@ -25,25 +27,10 @@ useSeoMeta({ title: () => heading.value.replaceAll(WORD_JOINER, ''), robots: 'no
 </script>
 
 <style scoped lang="scss">
-@use '@/assets/styles/breakpoints.module' as *;
 @use '@/assets/styles/mixins' as *;
 
 .true-false-editor-page {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  width: 100%;
-
-  @include tablet {
-    max-width: 820px;
-    margin-inline: auto;
-    gap: 20px;
-  }
-
-  @include desktop {
-    padding-top: 12px;
-    gap: 24px;
-  }
+  @include editor-column;
 }
 
 .true-false-editor-page__title {

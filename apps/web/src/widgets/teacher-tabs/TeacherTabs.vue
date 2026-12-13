@@ -2,7 +2,11 @@
   <nav class="teacher-tabs" :aria-label="t('teacher.tabs.label')">
     <ul class="teacher-tabs__list">
       <li v-for="tab in TABS" :key="tab.path" class="teacher-tabs__cell">
-        <NuxtLink class="teacher-tabs__tab" :class="{ 'teacher-tabs__tab--create': tab.isCreate }" :to="localePath(tab.path)">
+        <NuxtLink
+          class="teacher-tabs__tab"
+          :class="{ 'teacher-tabs__tab--create': tab.isCreate, 'teacher-tabs__tab--active': isTabActive(tab) }"
+          :to="localePath(tab.path)"
+        >
           <span class="teacher-tabs__icon" aria-hidden="true">
             <svg viewBox="0 0 24 24"><path :d="tab.icon" /></svg>
           </span>
@@ -28,11 +32,17 @@
 
 <script setup lang="ts">
 import { NuxtLink } from '#components'
-import { useI18n, useLocalePath } from '#imports'
+import { useI18n, useLocalePath, useRoute } from '#imports'
 import { TEACHER_PATHS } from '@/shared'
 
-// aria-current="page" ставит сам NuxtLink при точном совпадении адреса — по нему же подсвечивается вкладка
-const TABS = [
+interface TeacherTab {
+  path: string
+  labelKey: string
+  icon: string
+  isCreate?: boolean
+}
+
+const TABS: TeacherTab[] = [
   { path: TEACHER_PATHS.activities, labelKey: 'teacher.tabs.activities', icon: 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01' },
   { path: TEACHER_PATHS.create, labelKey: 'teacher.tabs.create', icon: 'M12 6v12M6 12h12', isCreate: true },
   {
@@ -44,10 +54,28 @@ const TABS = [
 
 const { t } = useI18n()
 const localePath = useLocalePath()
+const route = useRoute()
 
 withDefaults(defineProps<{ drawerOpen?: boolean }>(), { drawerOpen: false })
 
 const emit = defineEmits<{ 'open-drawer': [] }>()
+
+function isTabActive(tab: TeacherTab): boolean {
+  const isEditorRoute = route.meta.editor === true
+  const isCreateRoute =
+    route.path === localePath(TEACHER_PATHS.create) ||
+    route.path === localePath(TEACHER_PATHS.ai) ||
+    (isEditorRoute && route.path.endsWith('/new'))
+  if (tab.isCreate) return isCreateRoute
+  if (tab.path === TEACHER_PATHS.activities) {
+    return (
+      route.path === localePath(TEACHER_PATHS.activities) ||
+      route.path === localePath(TEACHER_PATHS.trash) ||
+      (isEditorRoute && !isCreateRoute)
+    )
+  }
+  return false
+}
 </script>
 
 <style scoped lang="scss">
@@ -126,7 +154,8 @@ const emit = defineEmits<{ 'open-drawer': [] }>()
     outline-offset: -3px;
   }
 
-  &[aria-current='page'] {
+  &[aria-current='page'],
+  &.teacher-tabs__tab--active {
     color: var(--color-blue-dark);
 
     &::after {
@@ -185,7 +214,8 @@ const emit = defineEmits<{ 'open-drawer': [] }>()
     user-select: none;
   }
 
-  .teacher-tabs__tab[aria-current='page'] & {
+  .teacher-tabs__tab[aria-current='page'] &,
+  .teacher-tabs__tab--active & {
     font-weight: 700;
   }
 }

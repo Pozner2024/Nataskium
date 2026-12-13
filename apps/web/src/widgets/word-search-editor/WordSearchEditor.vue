@@ -400,15 +400,6 @@ onBeforeUnmount(() => {
 
 .ws-editor {
   width: 100%;
-
-  @include tablet {
-    max-width: 820px;
-    margin-inline: auto;
-  }
-
-  @include desktop {
-    padding-top: 12px;
-  }
 }
 
 .ws-editor__state {
