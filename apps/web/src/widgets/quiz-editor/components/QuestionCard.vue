@@ -207,7 +207,7 @@ function errorOf(subPath: string): string | undefined {
   }
 
   &:focus {
-    border-color: var(--color-blue-dark);
+    border-color: var(--color-blue);
   }
 
   &[aria-invalid='true'] {
@@ -322,7 +322,7 @@ function errorOf(subPath: string): string | undefined {
   width: 22px;
   height: 22px;
   fill: none;
-  stroke: var(--color-blue-dark);
+  stroke: var(--color-blue);
   stroke-width: 2.4;
   stroke-linecap: round;
   stroke-linejoin: round;

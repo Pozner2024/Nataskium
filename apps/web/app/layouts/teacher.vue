@@ -204,7 +204,7 @@ onBeforeUnmount(() => {
 
 .teacher-layout__body--editor {
   @include desktop {
-    max-width: var(--container-max);
+    max-width: 1440px;
   }
 }
 

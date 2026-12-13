@@ -17,260 +17,277 @@
     </div>
 
     <form v-else ref="form" class="short-answer-editor__form" novalidate @submit.prevent="save">
-      <div role="status">
-        <div v-if="isSavedNoticeShown" ref="savedNotice" class="short-answer-editor__saved">
-          <p class="short-answer-editor__saved-title">{{ t('teacher.shortAnswerEditor.saved') }}</p>
-          <p class="short-answer-editor__saved-hint">{{ t('teacher.shortAnswerEditor.savedHint') }}</p>
-          <div class="short-answer-editor__saved-actions">
-            <button class="short-answer-editor__saved-copy" type="button" @click="copyLink">
-              {{ t('teacher.quizEditor.settings.copy') }}
-            </button>
-            <NuxtLink class="short-answer-editor__saved-try" :to="previewPath">
-              {{ t('teacher.quizEditor.tryActivity') }}
-            </NuxtLink>
-            <NuxtLink class="short-answer-editor__saved-link" :to="localePath(TEACHER_PATHS.activities)">
-              {{ t('teacher.shortAnswerEditor.toActivities') }}
-            </NuxtLink>
-          </div>
-          <p class="short-answer-editor__saved-copy-status">{{ copyMessage }}</p>
-        </div>
-      </div>
-
-      <label class="short-answer-editor__label" for="short-answer-title">
-        {{ t('teacher.shortAnswerEditor.titleLabel') }}
-      </label>
-      <input
-        id="short-answer-title"
-        v-model="store.activity.title"
-        class="short-answer-editor__title-input"
-        type="text"
-        :maxlength="QUIZ_TITLE_MAX_LENGTH"
-        :placeholder="t('teacher.shortAnswerEditor.titlePlaceholder')"
-        :disabled="isSaving"
-        :aria-invalid="titleError !== undefined"
-        :aria-describedby="titleError ? 'short-answer-title-error' : undefined"
-      >
-      <p v-if="titleError" id="short-answer-title-error" class="short-answer-editor__field-error" role="alert">
-        {{ titleError }}
-      </p>
-
-      <GroupSelect
-        class="short-answer-editor__group-select"
-        :model-value="store.activity.group"
-        :disabled="isSaving"
-        :invalid="groupError !== undefined"
-        @change="store.activity.group = $event"
-      />
-      <p v-if="groupError" id="quiz-group-error" class="short-answer-editor__field-error" role="alert">
-        {{ groupError }}
-      </p>
-
-      <div class="short-answer-editor__section-head">
-        <h2 id="short-answer-questions-heading" class="short-answer-editor__section-title">
-          {{ t('teacher.shortAnswerEditor.questionsHeading') }}
-        </h2>
-        <p class="short-answer-editor__counter">
-          {{ t('teacher.shortAnswerEditor.questionsCount', { count: store.activity.questions.length, max: MAX_SHORT_ANSWER_QUESTIONS }) }}
-        </p>
-      </div>
-      <p class="short-answer-editor__hint">{{ t('teacher.shortAnswerEditor.questionsHint') }}</p>
-
-      <ol class="short-answer-editor__questions" aria-labelledby="short-answer-questions-heading">
-        <li
-          v-for="(question, index) in store.activity.questions"
-          :key="questionKey(index)"
-          class="short-answer-editor__question"
-        >
-          <div class="short-answer-editor__question-head">
-            <span class="short-answer-editor__question-number">
-              {{ t('teacher.shortAnswerEditor.questionLabel', { n: index + 1 }) }}
-            </span>
-            <div class="short-answer-editor__question-controls">
-              <button
-                class="short-answer-editor__move"
-                type="button"
-                :disabled="index === 0 || isSaving"
-                :aria-label="t('teacher.shortAnswerEditor.moveUp')"
-                @click="store.moveQuestion(index, index - 1)"
-              >
-                ↑
-              </button>
-              <button
-                class="short-answer-editor__move"
-                type="button"
-                :disabled="index === store.activity.questions.length - 1 || isSaving"
-                :aria-label="t('teacher.shortAnswerEditor.moveDown')"
-                @click="store.moveQuestion(index, index + 1)"
-              >
-                ↓
-              </button>
-              <button
-                class="short-answer-editor__remove"
-                type="button"
-                :disabled="!store.canRemoveQuestion || isSaving"
-                @click="store.removeQuestion(index)"
-              >
-                {{ t('teacher.shortAnswerEditor.removeQuestion') }}
-              </button>
+      <EditorWorkspace>
+        <template #notice>
+          <div role="status">
+            <div v-if="isSavedNoticeShown" ref="savedNotice" class="short-answer-editor__saved">
+              <p class="short-answer-editor__saved-title">{{ t('teacher.shortAnswerEditor.saved') }}</p>
+              <p class="short-answer-editor__saved-hint">{{ t('teacher.shortAnswerEditor.savedHint') }}</p>
+              <div class="short-answer-editor__saved-actions">
+                <button class="short-answer-editor__saved-copy" type="button" @click="copyLink">
+                  {{ t('teacher.quizEditor.settings.copy') }}
+                </button>
+                <NuxtLink class="short-answer-editor__saved-try" :to="previewPath">
+                  {{ t('teacher.quizEditor.tryActivity') }}
+                </NuxtLink>
+                <NuxtLink class="short-answer-editor__saved-link" :to="localePath(TEACHER_PATHS.activities)">
+                  {{ t('teacher.shortAnswerEditor.toActivities') }}
+                </NuxtLink>
+              </div>
+              <p class="short-answer-editor__saved-copy-status">{{ copyMessage }}</p>
             </div>
           </div>
+        </template>
 
-          <label class="short-answer-editor__sub-label" :for="`short-answer-text-${index}`">
-            {{ t('teacher.shortAnswerEditor.questionTextLabel') }}
-          </label>
-          <textarea
-            :id="`short-answer-text-${index}`"
-            v-model="question.text"
-            class="short-answer-editor__textarea"
-            rows="2"
-            :maxlength="SHORT_ANSWER_QUESTION_MAX_LENGTH"
-            :placeholder="t('teacher.shortAnswerEditor.questionTextPlaceholder')"
-            :disabled="isSaving"
-            :aria-invalid="fieldError(`questions.${index}.text`) !== undefined"
-            :aria-describedby="fieldError(`questions.${index}.text`) ? `short-answer-text-${index}-error` : undefined"
-          />
-          <p
-            v-if="fieldError(`questions.${index}.text`)"
-            :id="`short-answer-text-${index}-error`"
-            class="short-answer-editor__field-error"
-            role="alert"
-          >
-            {{ fieldError(`questions.${index}.text`) }}
-          </p>
-
-          <ImageField
-            class="short-answer-editor__image-field"
-            variant="question"
-            :image-url="store.questionImageUrl(index)"
-            :source-file="store.questionImageSource(index)"
-            :label="t('teacher.shortAnswerEditor.questionImageLabel', { n: index + 1 })"
-            :disabled="isSaving"
-            :upload="uploadQuestionImage"
-            @change="(image, source) => store.setQuestionImage(index, image, source)"
-          />
-          <p
-            v-if="fieldError(`questions.${index}.imageId`)"
-            class="short-answer-editor__field-error"
-            role="alert"
-          >
-            {{ fieldError(`questions.${index}.imageId`) }}
-          </p>
-
-          <label class="short-answer-editor__sub-label" :for="`short-answer-main-${index}`">
-            {{ t('teacher.shortAnswerEditor.answerLabel') }}
-          </label>
-          <input
-            :id="`short-answer-main-${index}`"
-            v-model="question.answers[0]"
-            class="short-answer-editor__input"
-            type="text"
-            :maxlength="SHORT_ANSWER_TEXT_MAX_LENGTH"
-            :placeholder="t('teacher.shortAnswerEditor.answerPlaceholder')"
-            :disabled="isSaving"
-            :aria-invalid="fieldError(`questions.${index}.answers.0`) !== undefined"
-            :aria-describedby="fieldError(`questions.${index}.answers.0`) ? `short-answer-main-${index}-error` : undefined"
-          >
-          <p
-            v-if="fieldError(`questions.${index}.answers.0`)"
-            :id="`short-answer-main-${index}-error`"
-            class="short-answer-editor__field-error"
-            role="alert"
-          >
-            {{ fieldError(`questions.${index}.answers.0`) }}
-          </p>
-
-          <div v-if="question.answers.length > 1" class="short-answer-editor__synonym">
-            <div class="short-answer-editor__synonym-head">
-              <label class="short-answer-editor__sub-label" :for="`short-answer-synonym-${index}`">
-                {{ t('teacher.shortAnswerEditor.synonymLabel') }}
-              </label>
-              <button
-                class="short-answer-editor__synonym-remove"
-                type="button"
-                :disabled="isSaving"
-                @click="store.removeSynonym(index)"
-              >
-                {{ t('teacher.shortAnswerEditor.removeSynonym') }}
-              </button>
-            </div>
+        <template #meta>
+          <div class="short-answer-editor__meta-field">
+            <label class="short-answer-editor__label" for="short-answer-title">
+              {{ t('teacher.shortAnswerEditor.titleLabel') }}
+            </label>
             <input
-              :id="`short-answer-synonym-${index}`"
-              v-model="question.answers[1]"
-              class="short-answer-editor__input"
+              id="short-answer-title"
+              v-model="store.activity.title"
+              class="short-answer-editor__title-input"
               type="text"
-              :maxlength="SHORT_ANSWER_TEXT_MAX_LENGTH"
-              :placeholder="t('teacher.shortAnswerEditor.synonymPlaceholder')"
+              :maxlength="QUIZ_TITLE_MAX_LENGTH"
+              :placeholder="t('teacher.shortAnswerEditor.titlePlaceholder')"
               :disabled="isSaving"
-              :aria-invalid="fieldError(`questions.${index}.answers.1`) !== undefined"
-              :aria-describedby="fieldError(`questions.${index}.answers.1`) ? `short-answer-synonym-${index}-error` : undefined"
+              :aria-invalid="titleError !== undefined"
+              :aria-describedby="titleError ? 'short-answer-title-error' : undefined"
             >
-            <p
-              v-if="fieldError(`questions.${index}.answers.1`)"
-              :id="`short-answer-synonym-${index}-error`"
-              class="short-answer-editor__field-error"
-              role="alert"
-            >
-              {{ fieldError(`questions.${index}.answers.1`) }}
+            <p v-if="titleError" id="short-answer-title-error" class="short-answer-editor__field-error" role="alert">
+              {{ titleError }}
             </p>
           </div>
 
+          <div class="short-answer-editor__meta-field">
+            <GroupSelect
+              class="short-answer-editor__group-select"
+              :model-value="store.activity.group"
+              :disabled="isSaving"
+              :invalid="groupError !== undefined"
+              plain
+              @change="store.activity.group = $event"
+            />
+            <p v-if="groupError" id="quiz-group-error" class="short-answer-editor__field-error" role="alert">
+              {{ groupError }}
+            </p>
+          </div>
+        </template>
+
+        <template #main>
+          <div class="short-answer-editor__section-head">
+            <h2 id="short-answer-questions-heading" class="short-answer-editor__section-title">
+              {{ t('teacher.shortAnswerEditor.questionsHeading') }}
+            </h2>
+            <p class="short-answer-editor__counter">
+              {{ t('teacher.shortAnswerEditor.questionsCount', { count: store.activity.questions.length, max: MAX_SHORT_ANSWER_QUESTIONS }) }}
+            </p>
+          </div>
+          <p class="short-answer-editor__hint">{{ t('teacher.shortAnswerEditor.questionsHint') }}</p>
+
+          <ol class="short-answer-editor__questions" aria-labelledby="short-answer-questions-heading">
+            <li
+              v-for="(question, index) in store.activity.questions"
+              :key="questionKey(index)"
+              class="short-answer-editor__question"
+            >
+              <div class="short-answer-editor__question-head">
+                <span class="short-answer-editor__question-number">
+                  {{ t('teacher.shortAnswerEditor.questionLabel', { n: index + 1 }) }}
+                </span>
+                <div class="short-answer-editor__question-controls">
+                  <button
+                    class="short-answer-editor__move"
+                    type="button"
+                    :disabled="index === 0 || isSaving"
+                    :aria-label="t('teacher.shortAnswerEditor.moveUp')"
+                    @click="store.moveQuestion(index, index - 1)"
+                  >
+                    ↑
+                  </button>
+                  <button
+                    class="short-answer-editor__move"
+                    type="button"
+                    :disabled="index === store.activity.questions.length - 1 || isSaving"
+                    :aria-label="t('teacher.shortAnswerEditor.moveDown')"
+                    @click="store.moveQuestion(index, index + 1)"
+                  >
+                    ↓
+                  </button>
+                  <button
+                    class="short-answer-editor__remove"
+                    type="button"
+                    :disabled="!store.canRemoveQuestion || isSaving"
+                    @click="store.removeQuestion(index)"
+                  >
+                    {{ t('teacher.shortAnswerEditor.removeQuestion') }}
+                  </button>
+                </div>
+              </div>
+
+              <label class="short-answer-editor__sub-label" :for="`short-answer-text-${index}`">
+                {{ t('teacher.shortAnswerEditor.questionTextLabel') }}
+              </label>
+              <textarea
+                :id="`short-answer-text-${index}`"
+                v-model="question.text"
+                class="short-answer-editor__textarea"
+                rows="2"
+                :maxlength="SHORT_ANSWER_QUESTION_MAX_LENGTH"
+                :placeholder="t('teacher.shortAnswerEditor.questionTextPlaceholder')"
+                :disabled="isSaving"
+                :aria-invalid="fieldError(`questions.${index}.text`) !== undefined"
+                :aria-describedby="fieldError(`questions.${index}.text`) ? `short-answer-text-${index}-error` : undefined"
+              />
+              <p
+                v-if="fieldError(`questions.${index}.text`)"
+                :id="`short-answer-text-${index}-error`"
+                class="short-answer-editor__field-error"
+                role="alert"
+              >
+                {{ fieldError(`questions.${index}.text`) }}
+              </p>
+
+              <ImageField
+                class="short-answer-editor__image-field"
+                variant="question"
+                :image-url="store.questionImageUrl(index)"
+                :source-file="store.questionImageSource(index)"
+                :label="t('teacher.shortAnswerEditor.questionImageLabel', { n: index + 1 })"
+                :disabled="isSaving"
+                :upload="uploadQuestionImage"
+                @change="(image, source) => store.setQuestionImage(index, image, source)"
+              />
+              <p
+                v-if="fieldError(`questions.${index}.imageId`)"
+                class="short-answer-editor__field-error"
+                role="alert"
+              >
+                {{ fieldError(`questions.${index}.imageId`) }}
+              </p>
+
+              <label class="short-answer-editor__sub-label" :for="`short-answer-main-${index}`">
+                {{ t('teacher.shortAnswerEditor.answerLabel') }}
+              </label>
+              <input
+                :id="`short-answer-main-${index}`"
+                v-model="question.answers[0]"
+                class="short-answer-editor__input"
+                type="text"
+                :maxlength="SHORT_ANSWER_TEXT_MAX_LENGTH"
+                :placeholder="t('teacher.shortAnswerEditor.answerPlaceholder')"
+                :disabled="isSaving"
+                :aria-invalid="fieldError(`questions.${index}.answers.0`) !== undefined"
+                :aria-describedby="fieldError(`questions.${index}.answers.0`) ? `short-answer-main-${index}-error` : undefined"
+              >
+              <p
+                v-if="fieldError(`questions.${index}.answers.0`)"
+                :id="`short-answer-main-${index}-error`"
+                class="short-answer-editor__field-error"
+                role="alert"
+              >
+                {{ fieldError(`questions.${index}.answers.0`) }}
+              </p>
+
+              <div v-if="question.answers.length > 1" class="short-answer-editor__synonym">
+                <div class="short-answer-editor__synonym-head">
+                  <label class="short-answer-editor__sub-label" :for="`short-answer-synonym-${index}`">
+                    {{ t('teacher.shortAnswerEditor.synonymLabel') }}
+                  </label>
+                  <button
+                    class="short-answer-editor__synonym-remove"
+                    type="button"
+                    :disabled="isSaving"
+                    @click="store.removeSynonym(index)"
+                  >
+                    {{ t('teacher.shortAnswerEditor.removeSynonym') }}
+                  </button>
+                </div>
+                <input
+                  :id="`short-answer-synonym-${index}`"
+                  v-model="question.answers[1]"
+                  class="short-answer-editor__input"
+                  type="text"
+                  :maxlength="SHORT_ANSWER_TEXT_MAX_LENGTH"
+                  :placeholder="t('teacher.shortAnswerEditor.synonymPlaceholder')"
+                  :disabled="isSaving"
+                  :aria-invalid="fieldError(`questions.${index}.answers.1`) !== undefined"
+                  :aria-describedby="fieldError(`questions.${index}.answers.1`) ? `short-answer-synonym-${index}-error` : undefined"
+                >
+                <p
+                  v-if="fieldError(`questions.${index}.answers.1`)"
+                  :id="`short-answer-synonym-${index}-error`"
+                  class="short-answer-editor__field-error"
+                  role="alert"
+                >
+                  {{ fieldError(`questions.${index}.answers.1`) }}
+                </p>
+              </div>
+
+              <button
+                v-else
+                class="short-answer-editor__add-synonym"
+                type="button"
+                :disabled="isSaving"
+                @click="addSynonym(index)"
+              >
+                {{ t('teacher.shortAnswerEditor.addSynonym') }}
+              </button>
+            </li>
+          </ol>
+
+          <p v-if="questionsError" class="short-answer-editor__field-error" role="alert">{{ questionsError }}</p>
+
           <button
-            v-else
-            class="short-answer-editor__add-synonym"
+            class="short-answer-editor__add"
             type="button"
-            :disabled="isSaving"
-            @click="addSynonym(index)"
+            :disabled="!store.canAddQuestion || isSaving"
+            @click="addQuestion"
           >
-            {{ t('teacher.shortAnswerEditor.addSynonym') }}
+            {{ t('teacher.shortAnswerEditor.addQuestion') }}
           </button>
-        </li>
-      </ol>
+          <p v-if="!store.canAddQuestion" class="short-answer-editor__limit">
+            {{ t('teacher.shortAnswerEditor.maxReached', { max: MAX_SHORT_ANSWER_QUESTIONS }) }}
+          </p>
 
-      <p v-if="questionsError" class="short-answer-editor__field-error" role="alert">{{ questionsError }}</p>
+          <AiInlineGenerator
+            kind="shortanswer"
+            :disabled="isSaving"
+            :run-authorized="authorizedRequest"
+            :max-count="AI_SHORT_ANSWER_MAX_QUESTIONS"
+            @generated="onAiGenerated"
+          />
+        </template>
 
-      <button
-        class="short-answer-editor__add"
-        type="button"
-        :disabled="!store.canAddQuestion || isSaving"
-        @click="addQuestion"
-      >
-        {{ t('teacher.shortAnswerEditor.addQuestion') }}
-      </button>
-      <p v-if="!store.canAddQuestion" class="short-answer-editor__limit">
-        {{ t('teacher.shortAnswerEditor.maxReached', { max: MAX_SHORT_ANSWER_QUESTIONS }) }}
-      </p>
+        <template #settings>
+          <section class="short-answer-editor__settings-section" aria-labelledby="short-answer-settings-heading">
+            <h2 id="short-answer-settings-heading" class="short-answer-editor__settings-title">
+              {{ t('teacher.quizEditor.settings.title') }}
+            </h2>
+            <ActivitySettings
+              ref="settings"
+              :settings="store.activity"
+              :disabled="isSaving"
+              kind="shortanswer"
+              compact
+              @update="updateSettings"
+            />
+          </section>
+        </template>
 
-      <AiInlineGenerator
-        kind="shortanswer"
-        :disabled="isSaving"
-        :run-authorized="authorizedRequest"
-        :max-count="AI_SHORT_ANSWER_MAX_QUESTIONS"
-        @generated="onAiGenerated"
-      />
-
-      <section class="short-answer-editor__settings-section" aria-labelledby="short-answer-settings-heading">
-        <h2 id="short-answer-settings-heading" class="short-answer-editor__settings-title">
-          {{ t('teacher.quizEditor.settings.title') }}
-        </h2>
-        <ActivitySettings
-          ref="settings"
-          :settings="store.activity"
-          :disabled="isSaving"
-          kind="shortanswer"
-          @update="updateSettings"
-        />
-      </section>
-
-      <p v-if="errorMessage" class="short-answer-editor__error-text" role="alert">{{ errorMessage }}</p>
-      <p v-if="store.isDirty && !isSaving" class="short-answer-editor__unsaved">
-        {{ t('teacher.shortAnswerEditor.unsaved') }}
-      </p>
-
-      <div class="short-answer-editor__actions">
-        <button class="short-answer-editor__save" type="submit" :disabled="isSaving">
-          {{ isSaving ? t('teacher.shortAnswerEditor.saving') : t('teacher.shortAnswerEditor.save') }}
-        </button>
-      </div>
+        <template #actions>
+          <p v-if="errorMessage" class="short-answer-editor__error-text" role="alert">{{ errorMessage }}</p>
+          <p v-if="store.isDirty && !isSaving" class="short-answer-editor__unsaved">
+            {{ t('teacher.shortAnswerEditor.unsaved') }}
+          </p>
+          <div class="short-answer-editor__actions">
+            <button class="short-answer-editor__save" type="submit" :disabled="isSaving">
+              {{ isSaving ? t('teacher.shortAnswerEditor.saving') : t('teacher.shortAnswerEditor.save') }}
+            </button>
+          </div>
+        </template>
+      </EditorWorkspace>
     </form>
 
     <AppConfirmDialog
@@ -303,7 +320,7 @@ import { ActivitySettings, GroupSelect, type ActivitySettingsValue } from '@/fea
 import { AiInlineGenerator } from '@/features/ai-activity-form'
 import { authorizedRequest } from '@/features/auth'
 import { ImageField } from '@/features/image-field'
-import { AppConfirmDialog, EditorSkeleton, TEACHER_PATHS } from '@/shared'
+import { AppConfirmDialog, EditorSkeleton, EditorWorkspace, TEACHER_PATHS } from '@/shared'
 import { issueText } from './shortAnswerErrors'
 import { useShortAnswerEditorStore } from './store'
 
@@ -593,8 +610,14 @@ onBeforeUnmount(() => {
 }
 
 .short-answer-editor__saved-copy {
-  background: var(--color-blue-dark);
+  background: var(--color-blue);
   color: var(--color-white);
+
+  @media (hover: hover) {
+    &:hover {
+      background: var(--color-blue-dark);
+    }
+  }
 }
 
 .short-answer-editor__saved-try,
@@ -646,7 +669,7 @@ onBeforeUnmount(() => {
 }
 
 .short-answer-editor__group-select {
-  margin-top: 4px;
+  margin-top: 0;
 }
 
 .short-answer-editor__section-head {
@@ -843,13 +866,21 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: 12px;
   margin-top: 12px;
+
+  @include desktop {
+    gap: 0;
+    margin-top: 0;
+  }
+}
+
+.short-answer-editor__meta-field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 
 .short-answer-editor__settings-title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 18px;
-  font-weight: 700;
+  @include editor-settings-title;
 }
 
 .short-answer-editor__field-error,
@@ -887,34 +918,9 @@ onBeforeUnmount(() => {
 .short-answer-editor__actions {
   display: flex;
   justify-content: center;
-  margin-top: 4px;
 }
 
 .short-answer-editor__save {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  min-height: 52px;
-  padding: 12px 24px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--color-orange);
-  color: var(--color-white);
-  font: inherit;
-  font-size: 17px;
-  font-weight: 700;
-  cursor: pointer;
-
-  @include tablet {
-    width: auto;
-    min-width: 240px;
-    padding-inline: 28px;
-  }
-
-  &:disabled {
-    opacity: 0.55;
-    cursor: not-allowed;
-  }
+  @include editor-save-button;
 }
 </style>

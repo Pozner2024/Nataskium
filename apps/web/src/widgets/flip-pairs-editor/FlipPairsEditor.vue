@@ -17,160 +17,177 @@
     </div>
 
     <form v-else ref="form" class="flip-pairs-editor__form" novalidate @submit.prevent="save">
-      <div role="status">
-        <div v-if="isSavedNoticeShown" ref="savedNotice" class="flip-pairs-editor__saved">
-          <p class="flip-pairs-editor__saved-title">{{ t('teacher.flipPairsEditor.saved') }}</p>
-          <p class="flip-pairs-editor__saved-hint">{{ t('teacher.flipPairsEditor.savedHint') }}</p>
-          <div class="flip-pairs-editor__saved-actions">
-            <button class="flip-pairs-editor__saved-copy" type="button" @click="copyLink">
-              {{ t('teacher.quizEditor.settings.copy') }}
-            </button>
-            <NuxtLink class="flip-pairs-editor__saved-try" :to="previewPath">
-              {{ t('teacher.quizEditor.tryActivity') }}
-            </NuxtLink>
-            <NuxtLink class="flip-pairs-editor__saved-link" :to="localePath(TEACHER_PATHS.activities)">
-              {{ t('teacher.flipPairsEditor.toActivities') }}
-            </NuxtLink>
+      <EditorWorkspace>
+        <template #notice>
+          <div role="status">
+            <div v-if="isSavedNoticeShown" ref="savedNotice" class="flip-pairs-editor__saved">
+              <p class="flip-pairs-editor__saved-title">{{ t('teacher.flipPairsEditor.saved') }}</p>
+              <p class="flip-pairs-editor__saved-hint">{{ t('teacher.flipPairsEditor.savedHint') }}</p>
+              <div class="flip-pairs-editor__saved-actions">
+                <button class="flip-pairs-editor__saved-copy" type="button" @click="copyLink">
+                  {{ t('teacher.quizEditor.settings.copy') }}
+                </button>
+                <NuxtLink class="flip-pairs-editor__saved-try" :to="previewPath">
+                  {{ t('teacher.quizEditor.tryActivity') }}
+                </NuxtLink>
+                <NuxtLink class="flip-pairs-editor__saved-link" :to="localePath(TEACHER_PATHS.activities)">
+                  {{ t('teacher.flipPairsEditor.toActivities') }}
+                </NuxtLink>
+              </div>
+              <p class="flip-pairs-editor__saved-copy-status">{{ copyMessage }}</p>
+            </div>
           </div>
-          <p class="flip-pairs-editor__saved-copy-status">{{ copyMessage }}</p>
-        </div>
-      </div>
+        </template>
 
-      <label class="flip-pairs-editor__label" for="flip-pairs-title">{{ t('teacher.flipPairsEditor.titleLabel') }}</label>
-      <input
-        id="flip-pairs-title"
-        v-model="store.activity.title"
-        class="flip-pairs-editor__title-input"
-        type="text"
-        :maxlength="QUIZ_TITLE_MAX_LENGTH"
-        :placeholder="t('teacher.flipPairsEditor.titlePlaceholder')"
-        :disabled="isSaving"
-        :aria-invalid="titleError !== undefined"
-        :aria-describedby="titleError ? 'flip-pairs-title-error' : undefined"
-      >
-      <p v-if="titleError" id="flip-pairs-title-error" class="flip-pairs-editor__field-error" role="alert">{{ titleError }}</p>
-
-      <GroupSelect
-        class="flip-pairs-editor__group-select"
-        :model-value="store.activity.group"
-        :disabled="isSaving"
-        :invalid="groupError !== undefined"
-        @change="store.activity.group = $event"
-      />
-      <p v-if="groupError" id="quiz-group-error" class="flip-pairs-editor__field-error" role="alert">{{ groupError }}</p>
-
-      <div class="flip-pairs-editor__section-head">
-        <h2 id="flip-pairs-cards-heading" class="flip-pairs-editor__section-title">
-          {{ t('teacher.flipPairsEditor.cardsHeading') }}
-        </h2>
-        <p class="flip-pairs-editor__counter">
-          {{ t('teacher.flipPairsEditor.cardsCount', { count: store.activity.cards.length, max: MAX_FLIP_PAIRS }) }}
-        </p>
-      </div>
-      <p class="flip-pairs-editor__hint">{{ t('teacher.flipPairsEditor.cardsHint') }}</p>
-
-      <ol class="flip-pairs-editor__cards" aria-labelledby="flip-pairs-cards-heading">
-        <li v-for="(card, index) in store.activity.cards" :key="cardKey(index)" class="flip-pairs-editor__card">
-          <div class="flip-pairs-editor__card-head">
-            <span class="flip-pairs-editor__card-number">
-              {{ t('teacher.flipPairsEditor.cardLabel', { n: index + 1 }) }}
-            </span>
-            <button
-              class="flip-pairs-editor__remove"
-              type="button"
-              :disabled="!store.canRemoveCard || isSaving"
-              @click="store.removeCard(index)"
+        <template #meta>
+          <div class="flip-pairs-editor__meta-field">
+            <label class="flip-pairs-editor__label" for="flip-pairs-title">{{ t('teacher.flipPairsEditor.titleLabel') }}</label>
+            <input
+              id="flip-pairs-title"
+              v-model="store.activity.title"
+              class="flip-pairs-editor__title-input"
+              type="text"
+              :maxlength="QUIZ_TITLE_MAX_LENGTH"
+              :placeholder="t('teacher.flipPairsEditor.titlePlaceholder')"
+              :disabled="isSaving"
+              :aria-invalid="titleError !== undefined"
+              :aria-describedby="titleError ? 'flip-pairs-title-error' : undefined"
             >
-              {{ t('teacher.flipPairsEditor.removeCard') }}
-            </button>
+            <p v-if="titleError" id="flip-pairs-title-error" class="flip-pairs-editor__field-error" role="alert">{{ titleError }}</p>
           </div>
 
-          <label class="flip-pairs-editor__sub-label" :for="`flip-pairs-text-${index}`">
-            {{ t('teacher.flipPairsEditor.cardTextLabel') }}
-          </label>
-          <input
-            :id="`flip-pairs-text-${index}`"
-            v-model="card.text"
-            class="flip-pairs-editor__input"
-            type="text"
-            :maxlength="FLIP_PAIRS_CARD_TEXT_MAX_LENGTH"
-            :placeholder="card.imageId === null ? t('teacher.flipPairsEditor.cardTextPlaceholder') : t('teacher.flipPairsEditor.cardTextOptional')"
-            :disabled="isSaving"
-            :aria-invalid="fieldError(`cards.${index}.text`) !== undefined"
-            :aria-describedby="fieldError(`cards.${index}.text`) ? `flip-pairs-text-${index}-error` : undefined"
+          <div class="flip-pairs-editor__meta-field">
+            <GroupSelect
+              class="flip-pairs-editor__group-select"
+              :model-value="store.activity.group"
+              :disabled="isSaving"
+              :invalid="groupError !== undefined"
+              plain
+              @change="store.activity.group = $event"
+            />
+            <p v-if="groupError" id="quiz-group-error" class="flip-pairs-editor__field-error" role="alert">{{ groupError }}</p>
+          </div>
+        </template>
+
+        <template #main>
+          <div class="flip-pairs-editor__section-head">
+            <h2 id="flip-pairs-cards-heading" class="flip-pairs-editor__section-title">
+              {{ t('teacher.flipPairsEditor.cardsHeading') }}
+            </h2>
+            <p class="flip-pairs-editor__counter">
+              {{ t('teacher.flipPairsEditor.cardsCount', { count: store.activity.cards.length, max: MAX_FLIP_PAIRS }) }}
+            </p>
+          </div>
+          <p class="flip-pairs-editor__hint">{{ t('teacher.flipPairsEditor.cardsHint') }}</p>
+
+          <ol class="flip-pairs-editor__cards" aria-labelledby="flip-pairs-cards-heading">
+            <li v-for="(card, index) in store.activity.cards" :key="cardKey(index)" class="flip-pairs-editor__card">
+              <div class="flip-pairs-editor__card-head">
+                <span class="flip-pairs-editor__card-number">
+                  {{ t('teacher.flipPairsEditor.cardLabel', { n: index + 1 }) }}
+                </span>
+                <button
+                  class="flip-pairs-editor__remove"
+                  type="button"
+                  :disabled="!store.canRemoveCard || isSaving"
+                  @click="store.removeCard(index)"
+                >
+                  {{ t('teacher.flipPairsEditor.removeCard') }}
+                </button>
+              </div>
+
+              <label class="flip-pairs-editor__sub-label" :for="`flip-pairs-text-${index}`">
+                {{ t('teacher.flipPairsEditor.cardTextLabel') }}
+              </label>
+              <input
+                :id="`flip-pairs-text-${index}`"
+                v-model="card.text"
+                class="flip-pairs-editor__input"
+                type="text"
+                :maxlength="FLIP_PAIRS_CARD_TEXT_MAX_LENGTH"
+                :placeholder="card.imageId === null ? t('teacher.flipPairsEditor.cardTextPlaceholder') : t('teacher.flipPairsEditor.cardTextOptional')"
+                :disabled="isSaving"
+                :aria-invalid="fieldError(`cards.${index}.text`) !== undefined"
+                :aria-describedby="fieldError(`cards.${index}.text`) ? `flip-pairs-text-${index}-error` : undefined"
+              >
+              <p
+                v-if="fieldError(`cards.${index}.text`)"
+                :id="`flip-pairs-text-${index}-error`"
+                class="flip-pairs-editor__field-error"
+                role="alert"
+              >
+                {{ fieldError(`cards.${index}.text`) }}
+              </p>
+
+              <ImageField
+                class="flip-pairs-editor__image-field"
+                variant="card"
+                :image-url="store.cardImageUrl(index)"
+                :source-file="store.cardImageSource(index)"
+                :label="t('teacher.flipPairsEditor.cardImageLabel', { n: index + 1 })"
+                :disabled="isSaving"
+                :upload="uploadCardImage"
+                @change="(image, source) => store.setCardImage(index, image, source)"
+              />
+              <p
+                v-if="fieldError(`cards.${index}.imageId`)"
+                class="flip-pairs-editor__field-error"
+                role="alert"
+              >
+                {{ fieldError(`cards.${index}.imageId`) }}
+              </p>
+            </li>
+          </ol>
+
+          <p v-if="cardsError" class="flip-pairs-editor__field-error" role="alert">{{ cardsError }}</p>
+
+          <button
+            class="flip-pairs-editor__add"
+            type="button"
+            :disabled="!store.canAddCard || isSaving"
+            @click="addCard"
           >
-          <p
-            v-if="fieldError(`cards.${index}.text`)"
-            :id="`flip-pairs-text-${index}-error`"
-            class="flip-pairs-editor__field-error"
-            role="alert"
-          >
-            {{ fieldError(`cards.${index}.text`) }}
+            {{ t('teacher.flipPairsEditor.addCard') }}
+          </button>
+          <p v-if="!store.canAddCard" class="flip-pairs-editor__limit">
+            {{ t('teacher.flipPairsEditor.maxReached', { max: MAX_FLIP_PAIRS }) }}
           </p>
 
-          <ImageField
-            class="flip-pairs-editor__image-field"
-            variant="card"
-            :image-url="store.cardImageUrl(index)"
-            :source-file="store.cardImageSource(index)"
-            :label="t('teacher.flipPairsEditor.cardImageLabel', { n: index + 1 })"
+          <AiInlineGenerator
+            kind="flippairs"
             :disabled="isSaving"
-            :upload="uploadCardImage"
-            @change="(image, source) => store.setCardImage(index, image, source)"
+            :run-authorized="authorizedRequest"
+            :max-count="remainingCardsForAi"
+            @generated="onAiGenerated"
           />
-          <p
-            v-if="fieldError(`cards.${index}.imageId`)"
-            class="flip-pairs-editor__field-error"
-            role="alert"
-          >
-            {{ fieldError(`cards.${index}.imageId`) }}
-          </p>
-        </li>
-      </ol>
+        </template>
 
-      <p v-if="cardsError" class="flip-pairs-editor__field-error" role="alert">{{ cardsError }}</p>
+        <template #settings>
+          <section class="flip-pairs-editor__settings-section" aria-labelledby="flip-pairs-settings-heading">
+            <h2 id="flip-pairs-settings-heading" class="flip-pairs-editor__settings-title">
+              {{ t('teacher.quizEditor.settings.title') }}
+            </h2>
+            <ActivitySettings
+              ref="settings"
+              :settings="store.activity"
+              :disabled="isSaving"
+              kind="flippairs"
+              compact
+              @update="updateSettings"
+            />
+          </section>
+        </template>
 
-      <button
-        class="flip-pairs-editor__add"
-        type="button"
-        :disabled="!store.canAddCard || isSaving"
-        @click="addCard"
-      >
-        {{ t('teacher.flipPairsEditor.addCard') }}
-      </button>
-      <p v-if="!store.canAddCard" class="flip-pairs-editor__limit">
-        {{ t('teacher.flipPairsEditor.maxReached', { max: MAX_FLIP_PAIRS }) }}
-      </p>
-
-      <AiInlineGenerator
-        kind="flippairs"
-        :disabled="isSaving"
-        :run-authorized="authorizedRequest"
-        :max-count="remainingCardsForAi"
-        @generated="onAiGenerated"
-      />
-
-      <section class="flip-pairs-editor__settings-section" aria-labelledby="flip-pairs-settings-heading">
-        <h2 id="flip-pairs-settings-heading" class="flip-pairs-editor__settings-title">
-          {{ t('teacher.quizEditor.settings.title') }}
-        </h2>
-        <ActivitySettings
-          ref="settings"
-          :settings="store.activity"
-          :disabled="isSaving"
-          kind="flippairs"
-          @update="updateSettings"
-        />
-      </section>
-
-      <p v-if="errorMessage" class="flip-pairs-editor__error-text" role="alert">{{ errorMessage }}</p>
-      <p v-if="store.isDirty && !isSaving" class="flip-pairs-editor__unsaved">{{ t('teacher.flipPairsEditor.unsaved') }}</p>
-
-      <div class="flip-pairs-editor__actions">
-        <button class="flip-pairs-editor__save" type="submit" :disabled="isSaving">
-          {{ isSaving ? t('teacher.flipPairsEditor.saving') : t('teacher.flipPairsEditor.save') }}
-        </button>
-      </div>
+        <template #actions>
+          <p v-if="errorMessage" class="flip-pairs-editor__error-text" role="alert">{{ errorMessage }}</p>
+          <p v-if="store.isDirty && !isSaving" class="flip-pairs-editor__unsaved">{{ t('teacher.flipPairsEditor.unsaved') }}</p>
+          <div class="flip-pairs-editor__actions">
+            <button class="flip-pairs-editor__save" type="submit" :disabled="isSaving">
+              {{ isSaving ? t('teacher.flipPairsEditor.saving') : t('teacher.flipPairsEditor.save') }}
+            </button>
+          </div>
+        </template>
+      </EditorWorkspace>
     </form>
 
     <AppConfirmDialog
@@ -201,7 +218,7 @@ import { ActivitySettings, GroupSelect, type ActivitySettingsValue } from '@/fea
 import { AiInlineGenerator } from '@/features/ai-activity-form'
 import { authorizedRequest } from '@/features/auth'
 import { ImageField } from '@/features/image-field'
-import { AppConfirmDialog, EditorSkeleton, TEACHER_PATHS } from '@/shared'
+import { AppConfirmDialog, EditorSkeleton, EditorWorkspace, TEACHER_PATHS } from '@/shared'
 import { issueText } from './flipPairsErrors'
 import { useFlipPairsEditorStore } from './store'
 
@@ -483,8 +500,14 @@ onBeforeUnmount(() => {
 }
 
 .flip-pairs-editor__saved-copy {
-  background: var(--color-blue-dark);
+  background: var(--color-blue);
   color: var(--color-white);
+
+  @media (hover: hover) {
+    &:hover {
+      background: var(--color-blue-dark);
+    }
+  }
 }
 
 .flip-pairs-editor__saved-try,
@@ -529,7 +552,7 @@ onBeforeUnmount(() => {
 }
 
 .flip-pairs-editor__group-select {
-  margin-top: 4px;
+  margin-top: 0;
 }
 
 .flip-pairs-editor__section-head {
@@ -647,18 +670,26 @@ onBeforeUnmount(() => {
   font-size: 14px;
 }
 
+.flip-pairs-editor__meta-field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
 .flip-pairs-editor__settings-section {
   display: flex;
   flex-direction: column;
   gap: 12px;
   margin-top: 12px;
+
+  @include desktop {
+    gap: 0;
+    margin-top: 0;
+  }
 }
 
 .flip-pairs-editor__settings-title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 18px;
-  font-weight: 700;
+  @include editor-settings-title;
 }
 
 .flip-pairs-editor__field-error,
@@ -696,34 +727,9 @@ onBeforeUnmount(() => {
 .flip-pairs-editor__actions {
   display: flex;
   justify-content: center;
-  margin-top: 4px;
 }
 
 .flip-pairs-editor__save {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  min-height: 52px;
-  padding: 12px 24px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--color-orange);
-  color: var(--color-white);
-  font: inherit;
-  font-size: 17px;
-  font-weight: 700;
-  cursor: pointer;
-
-  @include tablet {
-    width: auto;
-    min-width: 240px;
-    padding-inline: 28px;
-  }
-
-  &:disabled {
-    opacity: 0.55;
-    cursor: not-allowed;
-  }
+  @include editor-save-button;
 }
 </style>

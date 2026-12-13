@@ -15,98 +15,114 @@
     </div>
 
     <form v-else ref="form" class="true-false-editor__form" novalidate @submit.prevent="save">
-      <div role="status">
-        <div v-if="isSavedNoticeShown" ref="savedNotice" class="true-false-editor__saved">
-          <p class="true-false-editor__saved-title">{{ t('teacher.trueFalseEditor.saved') }}</p>
-          <p class="true-false-editor__saved-hint">{{ t('teacher.trueFalseEditor.savedHint') }}</p>
-          <div class="true-false-editor__saved-actions">
-            <button class="true-false-editor__saved-copy" type="button" @click="copyLink">
-              {{ t('teacher.quizEditor.settings.copy') }}
-            </button>
-            <NuxtLink class="true-false-editor__saved-try" :to="previewPath">
-              {{ t('teacher.quizEditor.tryActivity') }}
-            </NuxtLink>
-            <NuxtLink class="true-false-editor__saved-link" :to="localePath(TEACHER_PATHS.activities)">
-              {{ t('teacher.trueFalseEditor.toActivities') }}
-            </NuxtLink>
+      <EditorWorkspace>
+        <template #notice>
+          <div role="status">
+            <div v-if="isSavedNoticeShown" ref="savedNotice" class="true-false-editor__saved">
+              <p class="true-false-editor__saved-title">{{ t('teacher.trueFalseEditor.saved') }}</p>
+              <p class="true-false-editor__saved-hint">{{ t('teacher.trueFalseEditor.savedHint') }}</p>
+              <div class="true-false-editor__saved-actions">
+                <button class="true-false-editor__saved-copy" type="button" @click="copyLink">
+                  {{ t('teacher.quizEditor.settings.copy') }}
+                </button>
+                <NuxtLink class="true-false-editor__saved-try" :to="previewPath">
+                  {{ t('teacher.quizEditor.tryActivity') }}
+                </NuxtLink>
+                <NuxtLink class="true-false-editor__saved-link" :to="localePath(TEACHER_PATHS.activities)">
+                  {{ t('teacher.trueFalseEditor.toActivities') }}
+                </NuxtLink>
+              </div>
+              <p class="true-false-editor__saved-copy-status">{{ copyMessage }}</p>
+            </div>
           </div>
-          <p class="true-false-editor__saved-copy-status">{{ copyMessage }}</p>
-        </div>
-      </div>
+        </template>
 
-      <label class="true-false-editor__label" for="true-false-title">{{ t('teacher.trueFalseEditor.titleLabel') }}</label>
-      <input
-        id="true-false-title"
-        v-model="store.trueFalse.title"
-        class="true-false-editor__title-input"
-        type="text"
-        :maxlength="QUIZ_TITLE_MAX_LENGTH"
-        :placeholder="t('teacher.trueFalseEditor.titlePlaceholder')"
-        :aria-invalid="titleError !== undefined"
-        :aria-describedby="titleError ? 'true-false-title-error' : undefined"
-      >
-      <p v-if="titleError" id="true-false-title-error" class="true-false-editor__field-error" role="alert">{{ titleError }}</p>
+        <template #meta>
+          <div class="true-false-editor__meta-field">
+            <label class="true-false-editor__label" for="true-false-title">{{ t('teacher.trueFalseEditor.titleLabel') }}</label>
+            <input
+              id="true-false-title"
+              v-model="store.trueFalse.title"
+              class="true-false-editor__title-input"
+              type="text"
+              :maxlength="QUIZ_TITLE_MAX_LENGTH"
+              :placeholder="t('teacher.trueFalseEditor.titlePlaceholder')"
+              :aria-invalid="titleError !== undefined"
+              :aria-describedby="titleError ? 'true-false-title-error' : undefined"
+            >
+            <p v-if="titleError" id="true-false-title-error" class="true-false-editor__field-error" role="alert">{{ titleError }}</p>
+          </div>
 
-      <GroupSelect
-        class="true-false-editor__group"
-        :model-value="store.trueFalse.group"
-        :disabled="isSaving"
-        :invalid="groupError !== undefined"
-        @change="store.trueFalse.group = $event"
-      />
-      <p v-if="groupError" id="quiz-group-error" class="true-false-editor__field-error" role="alert">{{ groupError }}</p>
+          <div class="true-false-editor__meta-field">
+            <GroupSelect
+              class="true-false-editor__group"
+              :model-value="store.trueFalse.group"
+              :disabled="isSaving"
+              :invalid="groupError !== undefined"
+              plain
+              @change="store.trueFalse.group = $event"
+            />
+            <p v-if="groupError" id="quiz-group-error" class="true-false-editor__field-error" role="alert">{{ groupError }}</p>
+          </div>
+        </template>
 
-      <div class="true-false-editor__items-head">
-        <h2 id="true-false-items-heading" class="true-false-editor__items-title">{{ t('teacher.trueFalseEditor.itemsHeading') }}</h2>
-        <p class="true-false-editor__items-count">
-          {{ t('teacher.trueFalseEditor.itemsCount', { count: store.items.length, max: MAX_TRUE_FALSE_ITEMS }) }}
-        </p>
-      </div>
-      <p class="true-false-editor__hint">{{ t('teacher.trueFalseEditor.itemsHint') }}</p>
+        <template #main>
+          <div class="true-false-editor__items-head">
+            <h2 id="true-false-items-heading" class="true-false-editor__items-title">{{ t('teacher.trueFalseEditor.itemsHeading') }}</h2>
+            <p class="true-false-editor__items-count">
+              {{ t('teacher.trueFalseEditor.itemsCount', { count: store.items.length, max: MAX_TRUE_FALSE_ITEMS }) }}
+            </p>
+          </div>
+          <p class="true-false-editor__hint">{{ t('teacher.trueFalseEditor.itemsHint') }}</p>
 
-      <ol class="true-false-editor__items" aria-labelledby="true-false-items-heading">
-        <StatementCard v-for="(_, index) in store.items" :key="itemKey(index)" :index="index" />
-      </ol>
-      <p v-if="itemsError" class="true-false-editor__field-error" role="alert">{{ itemsError }}</p>
-      <p v-if="!store.canRemoveItem" id="true-false-min-items" class="true-false-editor__limit">
-        {{ t('teacher.trueFalseEditor.minReached', { min: MIN_TRUE_FALSE_ITEMS }) }}
-      </p>
+          <ol class="true-false-editor__items" aria-labelledby="true-false-items-heading">
+            <StatementCard v-for="(_, index) in store.items" :key="itemKey(index)" :index="index" />
+          </ol>
+          <p v-if="itemsError" class="true-false-editor__field-error" role="alert">{{ itemsError }}</p>
+          <p v-if="!store.canRemoveItem" id="true-false-min-items" class="true-false-editor__limit">
+            {{ t('teacher.trueFalseEditor.minReached', { min: MIN_TRUE_FALSE_ITEMS }) }}
+          </p>
 
-      <button v-if="store.canAddItem" class="true-false-editor__add" type="button" @click="addItem">
-        {{ t('teacher.trueFalseEditor.addItem') }}
-      </button>
-      <p v-else id="true-false-max-items" class="true-false-editor__limit">
-        {{ t('teacher.trueFalseEditor.maxReached', { max: MAX_TRUE_FALSE_ITEMS }) }}
-      </p>
+          <button v-if="store.canAddItem" class="true-false-editor__add" type="button" @click="addItem">
+            {{ t('teacher.trueFalseEditor.addItem') }}
+          </button>
+          <p v-else id="true-false-max-items" class="true-false-editor__limit">
+            {{ t('teacher.trueFalseEditor.maxReached', { max: MAX_TRUE_FALSE_ITEMS }) }}
+          </p>
 
-      <AiInlineGenerator
-        kind="truefalse"
-        :disabled="isSaving"
-        :run-authorized="authorizedRequest"
-        :max-count="remainingItemsForAi"
-        @generated="onAiGenerated"
-      />
+          <AiInlineGenerator
+            kind="truefalse"
+            :disabled="isSaving"
+            :run-authorized="authorizedRequest"
+            :max-count="remainingItemsForAi"
+            @generated="onAiGenerated"
+          />
+        </template>
 
-      <section class="true-false-editor__settings-section" aria-labelledby="true-false-settings-heading">
-        <h2 id="true-false-settings-heading" class="true-false-editor__settings-title">{{ t('teacher.quizEditor.settings.title') }}</h2>
-        <ActivitySettings
-          ref="settings"
-          :settings="store.trueFalse"
-          :disabled="isSaving"
-          kind="truefalse"
-          @update="updateSettings"
-        />
-      </section>
+        <template #settings>
+          <section class="true-false-editor__settings-section" aria-labelledby="true-false-settings-heading">
+            <h2 id="true-false-settings-heading" class="true-false-editor__settings-title">{{ t('teacher.quizEditor.settings.title') }}</h2>
+            <ActivitySettings
+              ref="settings"
+              :settings="store.trueFalse"
+              :disabled="isSaving"
+              kind="truefalse"
+              compact
+              @update="updateSettings"
+            />
+          </section>
+        </template>
 
-      <p v-if="errorMessage" class="true-false-editor__error-text" role="alert">{{ errorMessage }}</p>
-
-      <p v-if="store.isDirty && !isSaving" class="true-false-editor__unsaved">{{ t('teacher.trueFalseEditor.unsaved') }}</p>
-
-      <div class="true-false-editor__actions">
-        <button class="true-false-editor__save" type="submit" :disabled="isSaving">
-          {{ isSaving ? t('teacher.trueFalseEditor.saving') : t('teacher.trueFalseEditor.save') }}
-        </button>
-      </div>
+        <template #actions>
+          <p v-if="errorMessage" class="true-false-editor__error-text" role="alert">{{ errorMessage }}</p>
+          <p v-if="store.isDirty && !isSaving" class="true-false-editor__unsaved">{{ t('teacher.trueFalseEditor.unsaved') }}</p>
+          <div class="true-false-editor__actions">
+            <button class="true-false-editor__save" type="submit" :disabled="isSaving">
+              {{ isSaving ? t('teacher.trueFalseEditor.saving') : t('teacher.trueFalseEditor.save') }}
+            </button>
+          </div>
+        </template>
+      </EditorWorkspace>
     </form>
 
     <AppConfirmDialog
@@ -129,7 +145,7 @@ import { playUrl } from '@/entities/quiz'
 import { ActivitySettings, GroupSelect, type ActivitySettingsValue } from '@/features/activity-settings'
 import { AiInlineGenerator } from '@/features/ai-activity-form'
 import { authorizedRequest } from '@/features/auth'
-import { AppConfirmDialog, EditorSkeleton, TEACHER_PATHS } from '@/shared'
+import { AppConfirmDialog, EditorSkeleton, EditorWorkspace, TEACHER_PATHS } from '@/shared'
 import StatementCard from './components/StatementCard.vue'
 import { useTrueFalseEditorStore } from './store'
 import { issueText } from './trueFalseErrors'
@@ -458,23 +474,29 @@ onBeforeUnmount(() => {
   flex-direction: column;
 }
 
+.true-false-editor__meta-field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
 .true-false-editor__label {
-  font-size: 17px;
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: 700;
   line-height: 1.3;
 }
 
 .true-false-editor__title-input {
   width: 100%;
-  min-height: 60px;
+  min-height: 52px;
   margin-top: 8px;
-  padding: 12px 16px;
-  border: 2px solid var(--color-text-muted);
-  border-radius: 18px;
+  padding: 10px 16px;
+  border: 2px solid rgb(var(--rgb-blue) / 0.35);
+  border-radius: 14px;
   background: var(--color-white);
   color: var(--color-text);
   font: inherit;
-  font-size: 20px;
+  font-size: 17px;
   font-weight: 700;
   line-height: 1.25;
   transition: border-color 0.2s ease;
@@ -485,7 +507,7 @@ onBeforeUnmount(() => {
   }
 
   &:focus {
-    border-color: var(--color-blue-dark);
+    border-color: var(--color-blue);
   }
 
   &[aria-invalid='true'] {
@@ -494,7 +516,7 @@ onBeforeUnmount(() => {
 }
 
 .true-false-editor__group {
-  margin-top: 16px;
+  margin-top: 0;
 }
 
 .true-false-editor__field-error {
@@ -639,8 +661,14 @@ onBeforeUnmount(() => {
 .true-false-editor__saved-link {
   @extend %pill-button;
 
-  background: var(--color-blue-dark);
+  background: var(--color-blue);
   color: var(--color-white);
+
+  @media (hover: hover) {
+    &:hover {
+      background: var(--color-blue-dark);
+    }
+  }
 
   @include tablet {
     width: auto;
@@ -676,66 +704,54 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  margin-top: 28px;
+  margin-top: 8px;
   padding-top: 20px;
   border-top: 2px solid rgb(var(--rgb-blue) / 0.13);
+
+  @include desktop {
+    gap: 0;
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
 }
 
 .true-false-editor__settings-title {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 1.3;
+  @include editor-settings-title;
 }
 
 .true-false-editor__error-text {
   @extend %error;
 
-  margin-top: 16px;
+  margin: 0;
   padding: 12px 14px;
   border-radius: 16px;
   background: rgb(var(--rgb-orange) / 0.14);
 }
 
 .true-false-editor__unsaved {
-  margin: 16px 0 0;
+  margin: 0;
   color: var(--color-text-muted);
-  font-size: 16px;
-  font-weight: 500;
+  font-size: 14px;
+  font-weight: 600;
 }
 
 .true-false-editor__actions {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  margin-top: 20px;
 
   @include tablet {
     align-items: center;
   }
+
+  @include desktop {
+    align-items: stretch;
+  }
 }
 
 .true-false-editor__save {
-  @extend %pill-button;
-
-  background: rgb(var(--rgb-blue) / 0.1);
-  color: var(--color-blue-dark);
-
-  @include tablet {
-    width: auto;
-    min-width: 240px;
-    padding-inline: 28px;
-  }
-
-  @media (hover: hover) {
-    &:hover:not(:disabled) {
-      background: rgb(var(--rgb-blue) / 0.16);
-    }
-  }
-
-  &:active:not(:disabled) {
-    background: rgb(var(--rgb-blue) / 0.24);
-  }
+  @include editor-save-button;
 }
 
 @media (prefers-reduced-motion: reduce) {

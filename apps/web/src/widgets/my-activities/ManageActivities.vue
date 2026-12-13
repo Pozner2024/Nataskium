@@ -333,7 +333,7 @@ async function confirmDeleteFolder() {
 }
 
 .manage-activities__folder-option--current {
-  border-color: var(--color-blue-dark);
+  border-color: var(--color-blue);
   background: rgb(var(--rgb-blue) / 0.1);
   color: var(--color-blue-dark);
   font-weight: 700;

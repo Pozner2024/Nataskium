@@ -118,7 +118,7 @@ defineExpose({
   transition: border-color 0.2s ease;
 
   &:focus {
-    border-color: var(--color-blue-dark);
+    border-color: var(--color-blue);
   }
 
   // Иконка глаза справа: текст не должен под неё заходить

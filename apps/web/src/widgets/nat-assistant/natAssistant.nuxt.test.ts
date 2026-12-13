@@ -189,4 +189,77 @@ describe('NatAssistant', () => {
     expect(capturedSignal?.aborted).toBe(true)
     expect(wrapper!.find('.nat-assistant__typing').exists()).toBe(false)
   })
+
+  it('показывает 3 стартовых вопроса при 0 сообщениях и сворачивает их в «Частые вопросы» с фильтрацией заданного', async () => {
+    vi.useFakeTimers()
+
+    await mountAssistant()
+    await openAssistant()
+
+    const initialChips = wrapper!.findAll('.nat-assistant__chip')
+    expect(initialChips).toHaveLength(3)
+    expect(wrapper!.find('.nat-assistant__faq-toggle').exists()).toBe(false)
+
+    const firstChipText = initialChips[0]!.find('.nat-assistant__chip-text').text()
+    await initialChips[0]!.trigger('click')
+    vi.advanceTimersByTime(600)
+    await nextTick()
+
+    const faqToggle = wrapper!.find('.nat-assistant__faq-toggle')
+    expect(faqToggle.exists()).toBe(true)
+    expect(faqToggle.attributes('aria-expanded')).toBe('false')
+    expect(faqToggle.text()).toContain('Частые вопросы')
+    expect(wrapper!.findAll('.nat-assistant__chip')).toHaveLength(0)
+    expect(document.activeElement).toBe(wrapper!.find('.nat-assistant__input').element)
+
+    await faqToggle.trigger('click')
+    await nextTick()
+
+    expect(faqToggle.attributes('aria-expanded')).toBe('true')
+    expect(faqToggle.text()).toContain('Скрыть частые вопросы')
+
+    const remainingChips = wrapper!.findAll('.nat-assistant__chips--inline .nat-assistant__chip-text')
+    expect(remainingChips).toHaveLength(2)
+    expect(remainingChips.map((node) => node.text())).not.toContain(firstChipText)
+  })
+
+  it('переключает шапку в компактный вид при ≥ 3 сообщениях и сбрасывает диалог по «Сначала»', async () => {
+    vi.useFakeTimers()
+
+    await mountAssistant()
+    await openAssistant()
+
+    expect(wrapper!.find('.nat-assistant__header--compact').exists()).toBe(false)
+    expect(wrapper!.find('.nat-assistant__reset').exists()).toBe(false)
+
+    // 1-й обмен = 2 сообщения (user + bot): шапка ещё обычная
+    await wrapper!.find('.nat-assistant__chip').trigger('click')
+    vi.advanceTimersByTime(600)
+    await nextTick()
+
+    expect(wrapper!.findAll('.nat-assistant__msg')).toHaveLength(2)
+    expect(wrapper!.find('.nat-assistant__header--compact').exists()).toBe(false)
+    expect(wrapper!.find('.nat-assistant__reset').exists()).toBe(false)
+
+    // 2-й обмен из FAQ = 3+ сообщения: шапка компактная, появляется кнопка «Сначала»
+    await wrapper!.find('.nat-assistant__faq-toggle').trigger('click')
+    await nextTick()
+    await wrapper!.find('.nat-assistant__chips--inline .nat-assistant__chip').trigger('click')
+    vi.advanceTimersByTime(600)
+    await nextTick()
+
+    expect(wrapper!.findAll('.nat-assistant__msg').length).toBeGreaterThanOrEqual(3)
+    expect(wrapper!.find('.nat-assistant__header--compact').exists()).toBe(true)
+    expect(wrapper!.find('.nat-assistant__reset').exists()).toBe(true)
+
+    // Сброс диалога возвращает стартовое состояние и сохраняет фокус внутри диалога
+    await wrapper!.find('.nat-assistant__reset').trigger('click')
+    await nextTick()
+
+    expect(wrapper!.find('.nat-assistant__header--compact').exists()).toBe(false)
+    expect(wrapper!.find('.nat-assistant__reset').exists()).toBe(false)
+    expect(wrapper!.find('.nat-assistant__faq-toggle').exists()).toBe(false)
+    expect(wrapper!.findAll('.nat-assistant__chip')).toHaveLength(3)
+    expect(document.activeElement).toBe(wrapper!.find('.nat-assistant__input').element)
+  })
 })

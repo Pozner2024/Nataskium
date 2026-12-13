@@ -17,236 +17,253 @@
     </div>
 
     <form v-else ref="form" class="rank-order-editor__form" novalidate @submit.prevent="save">
-      <div role="status">
-        <div v-if="isSavedNoticeShown" ref="savedNotice" class="rank-order-editor__saved">
-          <p class="rank-order-editor__saved-title">{{ t('teacher.rankOrderEditor.saved') }}</p>
-          <p class="rank-order-editor__saved-hint">{{ t('teacher.rankOrderEditor.savedHint') }}</p>
-          <div class="rank-order-editor__saved-actions">
-            <button class="rank-order-editor__saved-copy" type="button" @click="copyLink">
-              {{ t('teacher.quizEditor.settings.copy') }}
-            </button>
-            <NuxtLink class="rank-order-editor__saved-try" :to="previewPath">
-              {{ t('teacher.quizEditor.tryActivity') }}
-            </NuxtLink>
-            <NuxtLink class="rank-order-editor__saved-link" :to="localePath(TEACHER_PATHS.activities)">
-              {{ t('teacher.rankOrderEditor.toActivities') }}
-            </NuxtLink>
+      <EditorWorkspace>
+        <template #notice>
+          <div role="status">
+            <div v-if="isSavedNoticeShown" ref="savedNotice" class="rank-order-editor__saved">
+              <p class="rank-order-editor__saved-title">{{ t('teacher.rankOrderEditor.saved') }}</p>
+              <p class="rank-order-editor__saved-hint">{{ t('teacher.rankOrderEditor.savedHint') }}</p>
+              <div class="rank-order-editor__saved-actions">
+                <button class="rank-order-editor__saved-copy" type="button" @click="copyLink">
+                  {{ t('teacher.quizEditor.settings.copy') }}
+                </button>
+                <NuxtLink class="rank-order-editor__saved-try" :to="previewPath">
+                  {{ t('teacher.quizEditor.tryActivity') }}
+                </NuxtLink>
+                <NuxtLink class="rank-order-editor__saved-link" :to="localePath(TEACHER_PATHS.activities)">
+                  {{ t('teacher.rankOrderEditor.toActivities') }}
+                </NuxtLink>
+              </div>
+              <p class="rank-order-editor__saved-copy-status">{{ copyMessage }}</p>
+            </div>
           </div>
-          <p class="rank-order-editor__saved-copy-status">{{ copyMessage }}</p>
-        </div>
-      </div>
+        </template>
 
-      <label class="rank-order-editor__label" for="rank-order-title">{{ t('teacher.rankOrderEditor.titleLabel') }}</label>
-      <input
-        id="rank-order-title"
-        v-model="store.activity.title"
-        class="rank-order-editor__title-input"
-        type="text"
-        :maxlength="QUIZ_TITLE_MAX_LENGTH"
-        :placeholder="t('teacher.rankOrderEditor.titlePlaceholder')"
-        :disabled="isSaving"
-        :aria-invalid="titleError !== undefined"
-        :aria-describedby="titleError ? 'rank-order-title-error' : undefined"
-      >
-      <p v-if="titleError" id="rank-order-title-error" class="rank-order-editor__field-error" role="alert">{{ titleError }}</p>
+        <template #meta>
+          <div class="rank-order-editor__meta-field">
+            <label class="rank-order-editor__label" for="rank-order-title">{{ t('teacher.rankOrderEditor.titleLabel') }}</label>
+            <input
+              id="rank-order-title"
+              v-model="store.activity.title"
+              class="rank-order-editor__title-input"
+              type="text"
+              :maxlength="QUIZ_TITLE_MAX_LENGTH"
+              :placeholder="t('teacher.rankOrderEditor.titlePlaceholder')"
+              :disabled="isSaving"
+              :aria-invalid="titleError !== undefined"
+              :aria-describedby="titleError ? 'rank-order-title-error' : undefined"
+            >
+            <p v-if="titleError" id="rank-order-title-error" class="rank-order-editor__field-error" role="alert">{{ titleError }}</p>
+          </div>
 
-      <GroupSelect
-        class="rank-order-editor__group-select"
-        :model-value="store.activity.group"
-        :disabled="isSaving"
-        :invalid="groupError !== undefined"
-        @change="store.activity.group = $event"
-      />
-      <p v-if="groupError" id="quiz-group-error" class="rank-order-editor__field-error" role="alert">{{ groupError }}</p>
+          <div class="rank-order-editor__meta-field">
+            <GroupSelect
+              class="rank-order-editor__group-select"
+              :model-value="store.activity.group"
+              :disabled="isSaving"
+              :invalid="groupError !== undefined"
+              plain
+              @change="store.activity.group = $event"
+            />
+            <p v-if="groupError" id="quiz-group-error" class="rank-order-editor__field-error" role="alert">{{ groupError }}</p>
+          </div>
+        </template>
 
-      <label class="rank-order-editor__label" for="rank-order-prompt">{{ t('teacher.rankOrderEditor.promptLabel') }}</label>
-      <textarea
-        id="rank-order-prompt"
-        v-model="store.activity.prompt"
-        class="rank-order-editor__textarea"
-        rows="2"
-        :maxlength="RANK_ORDER_PROMPT_MAX_LENGTH"
-        :placeholder="t('teacher.rankOrderEditor.promptPlaceholder')"
-        :disabled="isSaving"
-        :aria-invalid="promptError !== undefined"
-        :aria-describedby="promptError ? 'rank-order-prompt-error' : undefined"
-      />
-      <p v-if="promptError" id="rank-order-prompt-error" class="rank-order-editor__field-error" role="alert">{{ promptError }}</p>
-
-      <div class="rank-order-editor__labels-grid">
-        <div class="rank-order-editor__label-field">
-          <label class="rank-order-editor__sub-label" for="rank-order-start-label">
-            {{ t('teacher.rankOrderEditor.startLabel') }}
-          </label>
-          <input
-            id="rank-order-start-label"
-            v-model="store.activity.startLabel"
-            class="rank-order-editor__input"
-            type="text"
-            :maxlength="RANK_ORDER_LABEL_MAX_LENGTH"
-            :placeholder="t('teacher.rankOrderEditor.startPlaceholder')"
+        <template #main>
+          <label class="rank-order-editor__label" for="rank-order-prompt">{{ t('teacher.rankOrderEditor.promptLabel') }}</label>
+          <textarea
+            id="rank-order-prompt"
+            v-model="store.activity.prompt"
+            class="rank-order-editor__textarea"
+            rows="2"
+            :maxlength="RANK_ORDER_PROMPT_MAX_LENGTH"
+            :placeholder="t('teacher.rankOrderEditor.promptPlaceholder')"
             :disabled="isSaving"
-            :aria-invalid="startLabelError !== undefined"
-            :aria-describedby="startLabelError ? 'rank-order-start-label-error' : undefined"
-          >
-          <p v-if="startLabelError" id="rank-order-start-label-error" class="rank-order-editor__field-error" role="alert">
-            {{ startLabelError }}
-          </p>
-        </div>
+            :aria-invalid="promptError !== undefined"
+            :aria-describedby="promptError ? 'rank-order-prompt-error' : undefined"
+          />
+          <p v-if="promptError" id="rank-order-prompt-error" class="rank-order-editor__field-error" role="alert">{{ promptError }}</p>
 
-        <div class="rank-order-editor__label-field">
-          <label class="rank-order-editor__sub-label" for="rank-order-end-label">
-            {{ t('teacher.rankOrderEditor.endLabel') }}
-          </label>
-          <input
-            id="rank-order-end-label"
-            v-model="store.activity.endLabel"
-            class="rank-order-editor__input"
-            type="text"
-            :maxlength="RANK_ORDER_LABEL_MAX_LENGTH"
-            :placeholder="t('teacher.rankOrderEditor.endPlaceholder')"
-            :disabled="isSaving"
-            :aria-invalid="endLabelError !== undefined"
-            :aria-describedby="endLabelError ? 'rank-order-end-label-error' : undefined"
-          >
-          <p v-if="endLabelError" id="rank-order-end-label-error" class="rank-order-editor__field-error" role="alert">
-            {{ endLabelError }}
-          </p>
-        </div>
-      </div>
+          <div class="rank-order-editor__labels-grid">
+            <div class="rank-order-editor__label-field">
+              <label class="rank-order-editor__sub-label" for="rank-order-start-label">
+                {{ t('teacher.rankOrderEditor.startLabel') }}
+              </label>
+              <input
+                id="rank-order-start-label"
+                v-model="store.activity.startLabel"
+                class="rank-order-editor__input"
+                type="text"
+                :maxlength="RANK_ORDER_LABEL_MAX_LENGTH"
+                :placeholder="t('teacher.rankOrderEditor.startPlaceholder')"
+                :disabled="isSaving"
+                :aria-invalid="startLabelError !== undefined"
+                :aria-describedby="startLabelError ? 'rank-order-start-label-error' : undefined"
+              >
+              <p v-if="startLabelError" id="rank-order-start-label-error" class="rank-order-editor__field-error" role="alert">
+                {{ startLabelError }}
+              </p>
+            </div>
 
-      <div class="rank-order-editor__section-head">
-        <h2 id="rank-order-items-heading" class="rank-order-editor__section-title">
-          {{ t('teacher.rankOrderEditor.itemsHeading') }}
-        </h2>
-        <p class="rank-order-editor__counter">
-          {{ t('teacher.rankOrderEditor.itemsCount', { count: store.activity.items.length, max: MAX_RANK_ORDER_ITEMS }) }}
-        </p>
-      </div>
-      <p class="rank-order-editor__hint">{{ t('teacher.rankOrderEditor.itemsHint') }}</p>
-
-      <ol class="rank-order-editor__items" aria-labelledby="rank-order-items-heading">
-        <li v-for="(item, index) in store.activity.items" :key="itemKey(index)" class="rank-order-editor__item">
-          <div class="rank-order-editor__item-head">
-            <span class="rank-order-editor__item-number">
-              {{ t('teacher.rankOrderEditor.itemLabel', { n: index + 1 }) }}
-            </span>
-            <div class="rank-order-editor__item-controls">
-              <button
-                class="rank-order-editor__move"
-                type="button"
-                :disabled="index === 0 || isSaving"
-                :aria-label="t('teacher.rankOrderEditor.moveUp')"
-                @click="store.moveItem(index, index - 1)"
+            <div class="rank-order-editor__label-field">
+              <label class="rank-order-editor__sub-label" for="rank-order-end-label">
+                {{ t('teacher.rankOrderEditor.endLabel') }}
+              </label>
+              <input
+                id="rank-order-end-label"
+                v-model="store.activity.endLabel"
+                class="rank-order-editor__input"
+                type="text"
+                :maxlength="RANK_ORDER_LABEL_MAX_LENGTH"
+                :placeholder="t('teacher.rankOrderEditor.endPlaceholder')"
+                :disabled="isSaving"
+                :aria-invalid="endLabelError !== undefined"
+                :aria-describedby="endLabelError ? 'rank-order-end-label-error' : undefined"
               >
-                ↑
-              </button>
-              <button
-                class="rank-order-editor__move"
-                type="button"
-                :disabled="index === store.activity.items.length - 1 || isSaving"
-                :aria-label="t('teacher.rankOrderEditor.moveDown')"
-                @click="store.moveItem(index, index + 1)"
-              >
-                ↓
-              </button>
-              <button
-                class="rank-order-editor__remove"
-                type="button"
-                :disabled="!store.canRemoveItem || isSaving"
-                @click="store.removeItem(index)"
-              >
-                {{ t('teacher.rankOrderEditor.removeItem') }}
-              </button>
+              <p v-if="endLabelError" id="rank-order-end-label-error" class="rank-order-editor__field-error" role="alert">
+                {{ endLabelError }}
+              </p>
             </div>
           </div>
 
-          <label class="rank-order-editor__sub-label" :for="`rank-order-text-${index}`">
-            {{ t('teacher.rankOrderEditor.itemTextLabel') }}
-          </label>
-          <input
-            :id="`rank-order-text-${index}`"
-            v-model="item.text"
-            class="rank-order-editor__input"
-            type="text"
-            :maxlength="RANK_ORDER_ITEM_TEXT_MAX_LENGTH"
-            :placeholder="t('teacher.rankOrderEditor.itemTextPlaceholder')"
-            :disabled="isSaving"
-            :aria-invalid="fieldError(`items.${index}.text`) !== undefined"
-            :aria-describedby="fieldError(`items.${index}.text`) ? `rank-order-text-${index}-error` : undefined"
+          <div class="rank-order-editor__section-head">
+            <h2 id="rank-order-items-heading" class="rank-order-editor__section-title">
+              {{ t('teacher.rankOrderEditor.itemsHeading') }}
+            </h2>
+            <p class="rank-order-editor__counter">
+              {{ t('teacher.rankOrderEditor.itemsCount', { count: store.activity.items.length, max: MAX_RANK_ORDER_ITEMS }) }}
+            </p>
+          </div>
+          <p class="rank-order-editor__hint">{{ t('teacher.rankOrderEditor.itemsHint') }}</p>
+
+          <ol class="rank-order-editor__items" aria-labelledby="rank-order-items-heading">
+            <li v-for="(item, index) in store.activity.items" :key="itemKey(index)" class="rank-order-editor__item">
+              <div class="rank-order-editor__item-head">
+                <span class="rank-order-editor__item-number">
+                  {{ t('teacher.rankOrderEditor.itemLabel', { n: index + 1 }) }}
+                </span>
+                <div class="rank-order-editor__item-controls">
+                  <button
+                    class="rank-order-editor__move"
+                    type="button"
+                    :disabled="index === 0 || isSaving"
+                    :aria-label="t('teacher.rankOrderEditor.moveUp')"
+                    @click="store.moveItem(index, index - 1)"
+                  >
+                    ↑
+                  </button>
+                  <button
+                    class="rank-order-editor__move"
+                    type="button"
+                    :disabled="index === store.activity.items.length - 1 || isSaving"
+                    :aria-label="t('teacher.rankOrderEditor.moveDown')"
+                    @click="store.moveItem(index, index + 1)"
+                  >
+                    ↓
+                  </button>
+                  <button
+                    class="rank-order-editor__remove"
+                    type="button"
+                    :disabled="!store.canRemoveItem || isSaving"
+                    @click="store.removeItem(index)"
+                  >
+                    {{ t('teacher.rankOrderEditor.removeItem') }}
+                  </button>
+                </div>
+              </div>
+
+              <label class="rank-order-editor__sub-label" :for="`rank-order-text-${index}`">
+                {{ t('teacher.rankOrderEditor.itemTextLabel') }}
+              </label>
+              <input
+                :id="`rank-order-text-${index}`"
+                v-model="item.text"
+                class="rank-order-editor__input"
+                type="text"
+                :maxlength="RANK_ORDER_ITEM_TEXT_MAX_LENGTH"
+                :placeholder="t('teacher.rankOrderEditor.itemTextPlaceholder')"
+                :disabled="isSaving"
+                :aria-invalid="fieldError(`items.${index}.text`) !== undefined"
+                :aria-describedby="fieldError(`items.${index}.text`) ? `rank-order-text-${index}-error` : undefined"
+              >
+              <p
+                v-if="fieldError(`items.${index}.text`)"
+                :id="`rank-order-text-${index}-error`"
+                class="rank-order-editor__field-error"
+                role="alert"
+              >
+                {{ fieldError(`items.${index}.text`) }}
+              </p>
+
+              <ImageField
+                class="rank-order-editor__image-field"
+                variant="card"
+                :image-url="store.itemImageUrl(index)"
+                :source-file="store.itemImageSource(index)"
+                :label="t('teacher.rankOrderEditor.itemImageLabel', { n: index + 1 })"
+                :disabled="isSaving"
+                :upload="uploadItemImage"
+                @change="(image, source) => store.setItemImage(index, image, source)"
+              />
+              <p
+                v-if="fieldError(`items.${index}.imageId`)"
+                class="rank-order-editor__field-error"
+                role="alert"
+              >
+                {{ fieldError(`items.${index}.imageId`) }}
+              </p>
+            </li>
+          </ol>
+
+          <p v-if="itemsError" class="rank-order-editor__field-error" role="alert">{{ itemsError }}</p>
+
+          <button
+            class="rank-order-editor__add"
+            type="button"
+            :disabled="!store.canAddItem || isSaving"
+            @click="addItem"
           >
-          <p
-            v-if="fieldError(`items.${index}.text`)"
-            :id="`rank-order-text-${index}-error`"
-            class="rank-order-editor__field-error"
-            role="alert"
-          >
-            {{ fieldError(`items.${index}.text`) }}
+            {{ t('teacher.rankOrderEditor.addItem') }}
+          </button>
+          <p v-if="!store.canAddItem" class="rank-order-editor__limit">
+            {{ t('teacher.rankOrderEditor.maxReached', { max: MAX_RANK_ORDER_ITEMS }) }}
           </p>
 
-          <ImageField
-            class="rank-order-editor__image-field"
-            variant="card"
-            :image-url="store.itemImageUrl(index)"
-            :source-file="store.itemImageSource(index)"
-            :label="t('teacher.rankOrderEditor.itemImageLabel', { n: index + 1 })"
+          <AiInlineGenerator
+            kind="rankorder"
             :disabled="isSaving"
-            :upload="uploadItemImage"
-            @change="(image, source) => store.setItemImage(index, image, source)"
+            :run-authorized="authorizedRequest"
+            :max-count="MAX_RANK_ORDER_ITEMS"
+            @generated="onAiGenerated"
           />
-          <p
-            v-if="fieldError(`items.${index}.imageId`)"
-            class="rank-order-editor__field-error"
-            role="alert"
-          >
-            {{ fieldError(`items.${index}.imageId`) }}
-          </p>
-        </li>
-      </ol>
+        </template>
 
-      <p v-if="itemsError" class="rank-order-editor__field-error" role="alert">{{ itemsError }}</p>
+        <template #settings>
+          <section class="rank-order-editor__settings-section" aria-labelledby="rank-order-settings-heading">
+            <h2 id="rank-order-settings-heading" class="rank-order-editor__settings-title">
+              {{ t('teacher.quizEditor.settings.title') }}
+            </h2>
+            <ActivitySettings
+              ref="settings"
+              :settings="store.activity"
+              :disabled="isSaving"
+              kind="rankorder"
+              compact
+              @update="updateSettings"
+            />
+          </section>
+        </template>
 
-      <button
-        class="rank-order-editor__add"
-        type="button"
-        :disabled="!store.canAddItem || isSaving"
-        @click="addItem"
-      >
-        {{ t('teacher.rankOrderEditor.addItem') }}
-      </button>
-      <p v-if="!store.canAddItem" class="rank-order-editor__limit">
-        {{ t('teacher.rankOrderEditor.maxReached', { max: MAX_RANK_ORDER_ITEMS }) }}
-      </p>
-
-      <AiInlineGenerator
-        kind="rankorder"
-        :disabled="isSaving"
-        :run-authorized="authorizedRequest"
-        :max-count="MAX_RANK_ORDER_ITEMS"
-        @generated="onAiGenerated"
-      />
-
-      <section class="rank-order-editor__settings-section" aria-labelledby="rank-order-settings-heading">
-        <h2 id="rank-order-settings-heading" class="rank-order-editor__settings-title">
-          {{ t('teacher.quizEditor.settings.title') }}
-        </h2>
-        <ActivitySettings
-          ref="settings"
-          :settings="store.activity"
-          :disabled="isSaving"
-          kind="rankorder"
-          @update="updateSettings"
-        />
-      </section>
-
-      <p v-if="errorMessage" class="rank-order-editor__error-text" role="alert">{{ errorMessage }}</p>
-      <p v-if="store.isDirty && !isSaving" class="rank-order-editor__unsaved">{{ t('teacher.rankOrderEditor.unsaved') }}</p>
-
-      <div class="rank-order-editor__actions">
-        <button class="rank-order-editor__save" type="submit" :disabled="isSaving">
-          {{ isSaving ? t('teacher.rankOrderEditor.saving') : t('teacher.rankOrderEditor.save') }}
-        </button>
-      </div>
+        <template #actions>
+          <p v-if="errorMessage" class="rank-order-editor__error-text" role="alert">{{ errorMessage }}</p>
+          <p v-if="store.isDirty && !isSaving" class="rank-order-editor__unsaved">{{ t('teacher.rankOrderEditor.unsaved') }}</p>
+          <div class="rank-order-editor__actions">
+            <button class="rank-order-editor__save" type="submit" :disabled="isSaving">
+              {{ isSaving ? t('teacher.rankOrderEditor.saving') : t('teacher.rankOrderEditor.save') }}
+            </button>
+          </div>
+        </template>
+      </EditorWorkspace>
     </form>
 
     <AppConfirmDialog
@@ -279,7 +296,7 @@ import { ActivitySettings, GroupSelect, type ActivitySettingsValue } from '@/fea
 import { AiInlineGenerator } from '@/features/ai-activity-form'
 import { authorizedRequest } from '@/features/auth'
 import { ImageField } from '@/features/image-field'
-import { AppConfirmDialog, EditorSkeleton, TEACHER_PATHS } from '@/shared'
+import { AppConfirmDialog, EditorSkeleton, EditorWorkspace, TEACHER_PATHS } from '@/shared'
 import { issueText } from './rankOrderErrors'
 import { useRankOrderEditorStore } from './store'
 
@@ -565,8 +582,14 @@ onBeforeUnmount(() => {
 }
 
 .rank-order-editor__saved-copy {
-  background: var(--color-blue-dark);
+  background: var(--color-blue);
   color: var(--color-white);
+
+  @media (hover: hover) {
+    &:hover {
+      background: var(--color-blue-dark);
+    }
+  }
 }
 
 .rank-order-editor__saved-try,
@@ -630,7 +653,7 @@ onBeforeUnmount(() => {
 }
 
 .rank-order-editor__group-select {
-  margin-top: 4px;
+  margin-top: 0;
 }
 
 .rank-order-editor__section-head {
@@ -781,13 +804,21 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: 12px;
   margin-top: 12px;
+
+  @include desktop {
+    gap: 0;
+    margin-top: 0;
+  }
+}
+
+.rank-order-editor__meta-field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 
 .rank-order-editor__settings-title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 18px;
-  font-weight: 700;
+  @include editor-settings-title;
 }
 
 .rank-order-editor__field-error,
@@ -825,34 +856,9 @@ onBeforeUnmount(() => {
 .rank-order-editor__actions {
   display: flex;
   justify-content: center;
-  margin-top: 4px;
 }
 
 .rank-order-editor__save {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  min-height: 52px;
-  padding: 12px 24px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--color-orange);
-  color: var(--color-white);
-  font: inherit;
-  font-size: 17px;
-  font-weight: 700;
-  cursor: pointer;
-
-  @include tablet {
-    width: auto;
-    min-width: 240px;
-    padding-inline: 28px;
-  }
-
-  &:disabled {
-    opacity: 0.55;
-    cursor: not-allowed;
-  }
+  @include editor-save-button;
 }
 </style>

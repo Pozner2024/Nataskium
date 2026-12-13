@@ -6,368 +6,382 @@
     novalidate
     @submit.prevent="onSubmit"
   >
-    <fieldset class="ai-activity-form__fieldset">
-      <legend class="ai-activity-form__legend">
-        {{ t('aiForm.activityTypeLabel') }}
-      </legend>
-      <div class="ai-activity-form__chips">
-        <label
-          v-for="kind in ACTIVITY_KINDS"
-          :key="kind"
-          class="ai-activity-form__option"
-        >
-          <input
-            class="ai-activity-form__option-input"
-            type="radio"
-            name="ai-activity-kind"
-            :value="kind"
-            :checked="activityKind === kind"
-            @change="chooseActivityKind(kind)"
-          >
-          <span class="ai-activity-form__chip">{{ t(`gameTypes.${kind}.name`) }}</span>
-        </label>
-      </div>
-    </fieldset>
-
-    <fieldset v-if="activityKind === COMBO_ACTIVITY" class="ai-activity-form__fieldset">
-      <legend class="ai-activity-form__legend">
-        {{ t('aiForm.comboKindsLabel') }}
-      </legend>
-      <div class="ai-activity-form__chips">
-        <label
-          v-for="blockKind in COMBO_BLOCK_KINDS"
-          :key="blockKind"
-          class="ai-activity-form__option"
-        >
-          <input
-            class="ai-activity-form__option-input"
-            type="checkbox"
-            :value="blockKind"
-            :checked="comboKinds.includes(blockKind)"
-            @change="toggleComboKind(blockKind)"
-          >
-          <span class="ai-activity-form__chip ai-activity-form__chip--multi">{{ t(`gameTypes.${blockKind}.name`) }}</span>
-        </label>
-      </div>
-      <p v-if="comboKindsError" class="ai-activity-form__error" role="alert">{{ comboKindsError }}</p>
-    </fieldset>
-
-    <div class="ai-activity-form__field">
-      <div class="ai-activity-form__field-head">
-        <label class="ai-activity-form__label" for="ai-form-prompt">
-          {{ t('aiForm.promptLabel') }}
-        </label>
-        <span class="ai-activity-form__counter" aria-hidden="true">
-          {{ t('aiForm.promptCounter', { count: prompt.length, max: MAX_PROMPT_LENGTH }) }}
-        </span>
-      </div>
-      <textarea
-        id="ai-form-prompt"
-        ref="promptRef"
-        v-model="prompt"
-        class="ai-activity-form__textarea"
-        rows="4"
-        :maxlength="MAX_PROMPT_LENGTH"
-        :placeholder="t('aiForm.promptPlaceholder')"
-        :aria-invalid="promptError !== ''"
-        :aria-describedby="promptError ? 'ai-form-prompt-error' : undefined"
-        @input="onPromptInput"
-      />
-      <p
-        v-if="promptError"
-        id="ai-form-prompt-error"
-        class="ai-activity-form__error"
-        role="alert"
-      >
-        {{ promptError }}
-      </p>
-    </div>
-
-    <fieldset class="ai-activity-form__fieldset">
-      <legend class="ai-activity-form__legend">
-        {{ t('aiForm.ageLabel') }}
-      </legend>
-      <div class="ai-activity-form__chips">
-        <label
-          v-for="age in AGE_RANGES"
-          :key="age"
-          class="ai-activity-form__option"
-        >
-          <input
-            class="ai-activity-form__option-input"
-            type="radio"
-            name="ai-age-range"
-            :value="age"
-            :checked="ageRange === age"
-            @change="chooseAgeRange(age)"
-          >
-          <span class="ai-activity-form__chip">{{ t(`aiForm.ageOptions.${age}`) }}</span>
-        </label>
-      </div>
-    </fieldset>
-
-    <div class="ai-activity-form__field">
-      <label class="ai-activity-form__label" for="ai-form-count">
-        {{ t(`aiForm.countLabel.${activityKind}`) }}
-      </label>
-      <div class="ai-activity-form__count-row">
-        <input
-          id="ai-form-count"
-          ref="countRef"
-          :value="countText"
-          class="ai-activity-form__number-input"
-          type="number"
-          inputmode="numeric"
-          :min="countBounds.min"
-          :max="countBounds.max"
-          step="1"
-          :aria-invalid="countError !== ''"
-          :aria-describedby="countError ? 'ai-form-count-hint ai-form-count-error' : 'ai-form-count-hint'"
-          @input="onCountInput(($event.target as HTMLInputElement).value)"
-          @change="validateCount"
-        >
-        <span id="ai-form-count-hint" class="ai-activity-form__count-hint">
-          {{ t('aiForm.countHint', { min: countBounds.min, max: countBounds.max }) }}
-        </span>
-      </div>
-      <p
-        v-if="countError"
-        id="ai-form-count-error"
-        class="ai-activity-form__error"
-        role="alert"
-      >
-        {{ countError }}
-      </p>
-    </div>
-
-    <div class="ai-activity-form__field">
-      <label class="ai-activity-form__label" for="ai-form-language">
-        {{ t('aiForm.languageLabel') }}
-      </label>
-      <div class="ai-activity-form__select-wrap">
-        <select
-          id="ai-form-language"
-          v-model="language"
-          class="ai-activity-form__select"
-          @change="clearStatus"
-        >
-          <option
-            v-for="code in SUPPORTED_LOCALES"
-            :key="code"
-            :value="code"
-          >
-            {{ LOCALE_LABELS[code] }}
-          </option>
-        </select>
-        <svg class="ai-activity-form__chevron" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M6 9l6 6 6-6" />
-        </svg>
-      </div>
-    </div>
-
-    <fieldset class="ai-activity-form__fieldset" aria-describedby="ai-form-style-hint">
-      <legend class="ai-activity-form__legend">
-        {{ t('teacher.quizEditor.settings.visualStyle') }}
-      </legend>
-      <div class="ai-activity-form__styles">
-        <label
-          v-for="style in styles"
-          :key="style.key"
-          class="ai-activity-form__option"
-        >
-          <input
-            class="ai-activity-form__option-input"
-            type="radio"
-            name="ai-intro-theme"
-            :value="style.key"
-            :checked="introTheme === style.key"
-            @change="chooseStyle(style.key)"
-          >
-          <span class="ai-activity-form__style-card">
-            <IntroThemePreview :tone="style.tone" />
-            <span class="ai-activity-form__style-name">{{ t(style.nameKey) }}</span>
-          </span>
-        </label>
-      </div>
-      <p id="ai-form-style-hint" class="ai-activity-form__hint">
-        {{ t('teacher.quizEditor.settings.visualStyleHint') }}
-      </p>
-    </fieldset>
-
-    <div class="ai-activity-form__advanced">
-      <button
-        type="button"
-        class="ai-activity-form__advanced-toggle"
-        :aria-expanded="isAdvancedOpen"
-        aria-controls="ai-form-advanced"
-        @click="isAdvancedOpen = !isAdvancedOpen"
-      >
-        <span>{{ t('aiForm.advancedToggle') }}</span>
-        <svg
-          class="ai-activity-form__advanced-chevron"
-          :class="{ 'ai-activity-form__advanced-chevron--open': isAdvancedOpen }"
-          viewBox="0 0 24 24"
-          aria-hidden="true"
-        >
-          <path d="M6 9l6 6 6-6" />
-        </svg>
-      </button>
-
-      <div
-        v-if="isAdvancedOpen"
-        id="ai-form-advanced"
-        class="ai-activity-form__advanced-body"
-      >
-        <div v-if="hasGradingAndAnswers" class="ai-activity-form__setting">
-          <label class="ai-activity-form__switch-label" for="ai-form-show-answers">
-            {{ t('teacher.quizEditor.settings.showAnswers') }}
-          </label>
-          <input
-            id="ai-form-show-answers"
-            class="ai-activity-form__switch"
-            type="checkbox"
-            role="switch"
-            :checked="showAnswers"
-            aria-describedby="ai-form-show-answers-hint"
-            @change="onShowAnswersChange"
-          >
-          <p id="ai-form-show-answers-hint" class="ai-activity-form__hint">
-            {{ t('teacher.quizEditor.settings.showAnswersHint') }}
-          </p>
-        </div>
-
-        <div v-if="hasGradingAndAnswers" class="ai-activity-form__setting">
-          <label class="ai-activity-form__switch-label" for="ai-form-grading">
-            {{ t('teacher.quizEditor.settings.grading') }}
-          </label>
-          <input
-            id="ai-form-grading"
-            class="ai-activity-form__switch"
-            type="checkbox"
-            role="switch"
-            :checked="isGradingOpen"
-            aria-describedby="ai-form-grading-hint"
-            @change="toggleGrading"
-          >
-          <p id="ai-form-grading-hint" class="ai-activity-form__hint">
-            {{ t('teacher.quizEditor.settings.gradingHint') }}
-          </p>
-
-          <fieldset v-if="isGradingOpen" class="ai-activity-form__scales">
-            <legend class="ai-activity-form__sub-legend">
-              {{ t('teacher.quizEditor.settings.scale') }}
-            </legend>
-            <label
-              v-for="scale in GRADING_SCALE_TYPES"
-              :key="scale"
-              class="ai-activity-form__option"
-            >
-              <input
-                class="ai-activity-form__option-input"
-                type="radio"
-                name="ai-grading-scale"
-                :value="scale"
-                :checked="gradingScale === scale"
-                @change="chooseScale(scale)"
-              >
-              <span class="ai-activity-form__scale-name">
-                {{ t(`teacher.gradingScales.${scale}`) }}
-              </span>
-            </label>
-          </fieldset>
-
-          <table v-if="gradingScale" class="ai-activity-form__thresholds">
-            <caption class="ai-activity-form__caption">
-              {{ t('teacher.quizEditor.settings.thresholds') }}
-            </caption>
-            <tbody>
-              <tr v-for="threshold in thresholds" :key="threshold.label">
-                <th scope="row">{{ threshold.label }}</th>
-                <td>{{ t('teacher.quizEditor.settings.from', { percent: threshold.minPercent }) }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div class="ai-activity-form__setting ai-activity-form__setting--stack">
-          <fieldset class="ai-activity-form__timer-modes" aria-describedby="ai-form-timer-hint">
+    <EditorWorkspace>
+      <template #main>
+        <div class="ai-activity-form__main-card">
+          <fieldset class="ai-activity-form__fieldset">
             <legend class="ai-activity-form__legend">
-              {{ t('teacher.quizEditor.settings.timer.title') }}
+              {{ t('aiForm.activityTypeLabel') }}
             </legend>
-            <div class="ai-activity-form__timer-grid">
+            <div class="ai-activity-form__chips">
               <label
-                v-for="mode in TIMER_MODES"
-                :key="mode"
-                class="ai-activity-form__option ai-activity-form__option--grow"
+                v-for="kind in ACTIVITY_KINDS"
+                :key="kind"
+                class="ai-activity-form__option"
               >
                 <input
                   class="ai-activity-form__option-input"
                   type="radio"
-                  name="ai-timer-mode"
-                  :value="mode"
-                  :checked="timer.mode === mode"
-                  @change="chooseTimerMode(mode)"
+                  name="ai-activity-kind"
+                  :value="kind"
+                  :checked="activityKind === kind"
+                  @change="chooseActivityKind(kind)"
                 >
-                <span class="ai-activity-form__scale-name">
-                  {{ t(`teacher.quizEditor.settings.timer.${mode}`) }}
-                </span>
+                <span class="ai-activity-form__chip">{{ t(`gameTypes.${kind}.name`) }}</span>
               </label>
             </div>
           </fieldset>
-          <p id="ai-form-timer-hint" class="ai-activity-form__hint">
-            {{ t(`teacher.quizEditor.settings.timer.${timer.mode}Hint`) }}
-          </p>
 
-          <div v-if="timer.mode === 'limit'" class="ai-activity-form__minutes">
-            <label class="ai-activity-form__minutes-label" for="ai-form-time-limit">
-              {{ t('teacher.quizEditor.settings.timer.minutes') }}
-            </label>
-            <input
-              id="ai-form-time-limit"
-              ref="minutesRef"
-              :value="minutesText"
-              class="ai-activity-form__minutes-input"
-              type="number"
-              inputmode="numeric"
-              :min="MIN_TIME_LIMIT_MINUTES"
-              :max="MAX_TIME_LIMIT_MINUTES"
-              step="1"
-              :aria-invalid="minutesError !== ''"
-              :aria-describedby="minutesError ? 'ai-form-timer-hint ai-form-time-limit-error' : 'ai-form-timer-hint'"
-              @input="onMinutesInput(($event.target as HTMLInputElement).value)"
-              @change="validateMinutes"
-            >
+          <fieldset v-if="activityKind === COMBO_ACTIVITY" class="ai-activity-form__fieldset">
+            <legend class="ai-activity-form__legend">
+              {{ t('aiForm.comboKindsLabel') }}
+            </legend>
+            <div class="ai-activity-form__chips">
+              <label
+                v-for="blockKind in COMBO_BLOCK_KINDS"
+                :key="blockKind"
+                class="ai-activity-form__option"
+              >
+                <input
+                  class="ai-activity-form__option-input"
+                  type="checkbox"
+                  :value="blockKind"
+                  :checked="comboKinds.includes(blockKind)"
+                  @change="toggleComboKind(blockKind)"
+                >
+                <span class="ai-activity-form__chip ai-activity-form__chip--multi">{{ t(`gameTypes.${blockKind}.name`) }}</span>
+              </label>
+            </div>
+            <p v-if="comboKindsError" class="ai-activity-form__error" role="alert">{{ comboKindsError }}</p>
+          </fieldset>
+
+          <div class="ai-activity-form__field">
+            <div class="ai-activity-form__field-head">
+              <label class="ai-activity-form__label" for="ai-form-prompt">
+                {{ t('aiForm.promptLabel') }}
+              </label>
+              <span class="ai-activity-form__counter" aria-hidden="true">
+                {{ t('aiForm.promptCounter', { count: prompt.length, max: MAX_PROMPT_LENGTH }) }}
+              </span>
+            </div>
+            <textarea
+              id="ai-form-prompt"
+              ref="promptRef"
+              v-model="prompt"
+              class="ai-activity-form__textarea"
+              rows="4"
+              :maxlength="MAX_PROMPT_LENGTH"
+              :placeholder="t('aiForm.promptPlaceholder')"
+              :aria-invalid="promptError !== ''"
+              :aria-describedby="promptError ? 'ai-form-prompt-error' : undefined"
+              @input="onPromptInput"
+            />
             <p
-              v-if="minutesError"
-              id="ai-form-time-limit-error"
+              v-if="promptError"
+              id="ai-form-prompt-error"
               class="ai-activity-form__error"
               role="alert"
             >
-              {{ minutesError }}
+              {{ promptError }}
             </p>
           </div>
+
+          <fieldset class="ai-activity-form__fieldset">
+            <legend class="ai-activity-form__legend">
+              {{ t('aiForm.ageLabel') }}
+            </legend>
+            <div class="ai-activity-form__chips">
+              <label
+                v-for="age in AGE_RANGES"
+                :key="age"
+                class="ai-activity-form__option"
+              >
+                <input
+                  class="ai-activity-form__option-input"
+                  type="radio"
+                  name="ai-age-range"
+                  :value="age"
+                  :checked="ageRange === age"
+                  @change="chooseAgeRange(age)"
+                >
+                <span class="ai-activity-form__chip">{{ t(`aiForm.ageOptions.${age}`) }}</span>
+              </label>
+            </div>
+          </fieldset>
+
+          <div class="ai-activity-form__params-row">
+            <div class="ai-activity-form__field">
+              <label class="ai-activity-form__label" for="ai-form-count">
+                {{ t(`aiForm.countLabel.${activityKind}`) }}
+              </label>
+              <div class="ai-activity-form__count-row">
+                <input
+                  id="ai-form-count"
+                  ref="countRef"
+                  :value="countText"
+                  class="ai-activity-form__number-input"
+                  type="number"
+                  inputmode="numeric"
+                  :min="countBounds.min"
+                  :max="countBounds.max"
+                  step="1"
+                  :aria-invalid="countError !== ''"
+                  :aria-describedby="countError ? 'ai-form-count-hint ai-form-count-error' : 'ai-form-count-hint'"
+                  @input="onCountInput(($event.target as HTMLInputElement).value)"
+                  @change="validateCount"
+                >
+                <span id="ai-form-count-hint" class="ai-activity-form__count-hint">
+                  {{ t('aiForm.countHint', { min: countBounds.min, max: countBounds.max }) }}
+                </span>
+              </div>
+              <p
+                v-if="countError"
+                id="ai-form-count-error"
+                class="ai-activity-form__error"
+                role="alert"
+              >
+                {{ countError }}
+              </p>
+            </div>
+
+            <div class="ai-activity-form__field">
+              <label class="ai-activity-form__label" for="ai-form-language">
+                {{ t('aiForm.languageLabel') }}
+              </label>
+              <div class="ai-activity-form__select-wrap">
+                <select
+                  id="ai-form-language"
+                  v-model="language"
+                  class="ai-activity-form__select"
+                  @change="clearStatus"
+                >
+                  <option
+                    v-for="code in SUPPORTED_LOCALES"
+                    :key="code"
+                    :value="code"
+                  >
+                    {{ LOCALE_LABELS[code] }}
+                  </option>
+                </select>
+                <svg class="ai-activity-form__chevron" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M6 9l6 6 6-6" />
+                </svg>
+              </div>
+            </div>
+          </div>
         </div>
-      </div>
-    </div>
+      </template>
 
-    <div class="ai-activity-form__footer">
-      <button type="submit" class="ai-activity-form__submit" :disabled="isGenerating" :aria-busy="isGenerating">
-        <span v-if="isGenerating" class="ai-activity-form__submit-busy" role="status">
-          <span>{{ t('aiForm.generating') }}</span>
-          <span class="ai-activity-form__submit-hint">{{ t('aiForm.generatingHint') }}</span>
-        </span>
-        <template v-else>
-          <span>{{ t('aiForm.submit') }}</span>
-          <svg class="ai-activity-form__submit-arrow" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M4 12h15M13 6l6 6-6 6" />
-          </svg>
-        </template>
-      </button>
+      <template #settings>
+        <div class="ai-activity-form__aside-settings">
+          <fieldset class="ai-activity-form__fieldset" aria-describedby="ai-form-style-hint">
+            <legend class="ai-activity-form__legend">
+              {{ t('teacher.quizEditor.settings.visualStyle') }}
+            </legend>
+            <div class="ai-activity-form__styles">
+              <label
+                v-for="style in styles"
+                :key="style.key"
+                class="ai-activity-form__option"
+              >
+                <input
+                  class="ai-activity-form__option-input"
+                  type="radio"
+                  name="ai-intro-theme"
+                  :value="style.key"
+                  :checked="introTheme === style.key"
+                  @change="chooseStyle(style.key)"
+                >
+                <span class="ai-activity-form__style-card">
+                  <IntroThemePreview :tone="style.tone" />
+                  <span class="ai-activity-form__style-name">{{ t(style.nameKey) }}</span>
+                </span>
+              </label>
+            </div>
+            <p id="ai-form-style-hint" class="ai-activity-form__hint">
+              {{ t('teacher.quizEditor.settings.visualStyleHint') }}
+            </p>
+          </fieldset>
 
-      <p v-if="errorMessage" class="ai-activity-form__error" role="alert">
-        {{ errorMessage }}
-      </p>
-    </div>
+          <div class="ai-activity-form__advanced">
+            <button
+              type="button"
+              class="ai-activity-form__advanced-toggle"
+              :aria-expanded="isAdvancedOpen"
+              aria-controls="ai-form-advanced"
+              @click="isAdvancedOpen = !isAdvancedOpen"
+            >
+              <span>{{ t('aiForm.advancedToggle') }}</span>
+              <svg
+                class="ai-activity-form__advanced-chevron"
+                :class="{ 'ai-activity-form__advanced-chevron--open': isAdvancedOpen }"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <path d="M6 9l6 6 6-6" />
+              </svg>
+            </button>
+
+            <div
+              v-if="isAdvancedOpen"
+              id="ai-form-advanced"
+              class="ai-activity-form__advanced-body"
+            >
+              <div v-if="hasGradingAndAnswers" class="ai-activity-form__setting">
+                <label class="ai-activity-form__switch-label" for="ai-form-show-answers">
+                  {{ t('teacher.quizEditor.settings.showAnswers') }}
+                </label>
+                <input
+                  id="ai-form-show-answers"
+                  class="ai-activity-form__switch"
+                  type="checkbox"
+                  role="switch"
+                  :checked="showAnswers"
+                  aria-describedby="ai-form-show-answers-hint"
+                  @change="onShowAnswersChange"
+                >
+                <p id="ai-form-show-answers-hint" class="ai-activity-form__hint">
+                  {{ t('teacher.quizEditor.settings.showAnswersHint') }}
+                </p>
+              </div>
+
+              <div v-if="hasGradingAndAnswers" class="ai-activity-form__setting">
+                <label class="ai-activity-form__switch-label" for="ai-form-grading">
+                  {{ t('teacher.quizEditor.settings.grading') }}
+                </label>
+                <input
+                  id="ai-form-grading"
+                  class="ai-activity-form__switch"
+                  type="checkbox"
+                  role="switch"
+                  :checked="isGradingOpen"
+                  aria-describedby="ai-form-grading-hint"
+                  @change="toggleGrading"
+                >
+                <p id="ai-form-grading-hint" class="ai-activity-form__hint">
+                  {{ t('teacher.quizEditor.settings.gradingHint') }}
+                </p>
+
+                <fieldset v-if="isGradingOpen" class="ai-activity-form__scales">
+                  <legend class="ai-activity-form__sub-legend">
+                    {{ t('teacher.quizEditor.settings.scale') }}
+                  </legend>
+                  <label
+                    v-for="scale in GRADING_SCALE_TYPES"
+                    :key="scale"
+                    class="ai-activity-form__option"
+                  >
+                    <input
+                      class="ai-activity-form__option-input"
+                      type="radio"
+                      name="ai-grading-scale"
+                      :value="scale"
+                      :checked="gradingScale === scale"
+                      @change="chooseScale(scale)"
+                    >
+                    <span class="ai-activity-form__scale-name">
+                      {{ t(`teacher.gradingScales.${scale}`) }}
+                    </span>
+                  </label>
+                </fieldset>
+
+                <table v-if="gradingScale" class="ai-activity-form__thresholds">
+                  <caption class="ai-activity-form__caption">
+                    {{ t('teacher.quizEditor.settings.thresholds') }}
+                  </caption>
+                  <tbody>
+                    <tr v-for="threshold in thresholds" :key="threshold.label">
+                      <th scope="row">{{ threshold.label }}</th>
+                      <td>{{ t('teacher.quizEditor.settings.from', { percent: threshold.minPercent }) }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="ai-activity-form__setting ai-activity-form__setting--stack">
+                <fieldset class="ai-activity-form__timer-modes" aria-describedby="ai-form-timer-hint">
+                  <legend class="ai-activity-form__legend">
+                    {{ t('teacher.quizEditor.settings.timer.title') }}
+                  </legend>
+                  <div class="ai-activity-form__timer-grid">
+                    <label
+                      v-for="mode in TIMER_MODES"
+                      :key="mode"
+                      class="ai-activity-form__option ai-activity-form__option--grow"
+                    >
+                      <input
+                        class="ai-activity-form__option-input"
+                        type="radio"
+                        name="ai-timer-mode"
+                        :value="mode"
+                        :checked="timer.mode === mode"
+                        @change="chooseTimerMode(mode)"
+                      >
+                      <span class="ai-activity-form__scale-name">
+                        {{ t(`teacher.quizEditor.settings.timer.${mode}`) }}
+                      </span>
+                    </label>
+                  </div>
+                </fieldset>
+                <p id="ai-form-timer-hint" class="ai-activity-form__hint">
+                  {{ t(`teacher.quizEditor.settings.timer.${timer.mode}Hint`) }}
+                </p>
+
+                <div v-if="timer.mode === 'limit'" class="ai-activity-form__minutes">
+                  <label class="ai-activity-form__minutes-label" for="ai-form-time-limit">
+                    {{ t('teacher.quizEditor.settings.timer.minutes') }}
+                  </label>
+                  <input
+                    id="ai-form-time-limit"
+                    ref="minutesRef"
+                    :value="minutesText"
+                    class="ai-activity-form__minutes-input"
+                    type="number"
+                    inputmode="numeric"
+                    :min="MIN_TIME_LIMIT_MINUTES"
+                    :max="MAX_TIME_LIMIT_MINUTES"
+                    step="1"
+                    :aria-invalid="minutesError !== ''"
+                    :aria-describedby="minutesError ? 'ai-form-timer-hint ai-form-time-limit-error' : 'ai-form-timer-hint'"
+                    @input="onMinutesInput(($event.target as HTMLInputElement).value)"
+                    @change="validateMinutes"
+                  >
+                  <p
+                    v-if="minutesError"
+                    id="ai-form-time-limit-error"
+                    class="ai-activity-form__error"
+                    role="alert"
+                  >
+                    {{ minutesError }}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </template>
+
+      <template #actions>
+        <div class="ai-activity-form__footer">
+          <button type="submit" class="ai-activity-form__submit" :disabled="isGenerating" :aria-busy="isGenerating">
+            <span v-if="isGenerating" class="ai-activity-form__submit-busy" role="status">
+              <span>{{ t('aiForm.generating') }}</span>
+              <span class="ai-activity-form__submit-hint">{{ t('aiForm.generatingHint') }}</span>
+            </span>
+            <template v-else>
+              <span>{{ t('aiForm.submit') }}</span>
+              <svg class="ai-activity-form__submit-arrow" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 12h15M13 6l6 6-6 6" />
+              </svg>
+            </template>
+          </button>
+
+          <p v-if="errorMessage" class="ai-activity-form__error" role="alert">
+            {{ errorMessage }}
+          </p>
+        </div>
+      </template>
+    </EditorWorkspace>
   </form>
 </template>
 
@@ -391,6 +405,7 @@ import {
 import { computed, nextTick, ref } from 'vue'
 import { useI18n } from '#imports'
 import { IntroThemePreview, findTheme } from '@/entities/intro-theme'
+import { EditorWorkspace } from '@/shared'
 import {
   AGE_RANGES,
   COUNT_BOUNDS,
@@ -657,6 +672,10 @@ async function onSubmit(): Promise<void> {
 $switch-knob: 26px;
 
 .ai-activity-form {
+  width: 100%;
+}
+
+.ai-activity-form__main-card {
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -665,8 +684,38 @@ $switch-knob: 26px;
   @include card-surface;
 
   @include tablet {
-    gap: 24px;
-    padding: 28px;
+    gap: 22px;
+    padding: 24px 28px;
+  }
+}
+
+.ai-activity-form__params-row {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+
+  @include tablet {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    align-items: start;
+  }
+}
+
+.ai-activity-form__aside-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 20px 16px;
+  border-radius: 24px;
+  @include card-surface;
+
+  @include desktop {
+    padding: 16px 18px 20px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
   }
 }
 
@@ -722,7 +771,7 @@ $switch-knob: 26px;
   }
 
   &:focus {
-    border-color: var(--color-blue-dark);
+    border-color: var(--color-blue);
   }
 
   &:focus-visible {
@@ -824,8 +873,8 @@ $switch-knob: 26px;
   }
 
   .ai-activity-form__option-input:checked + & {
-    border-color: var(--color-blue-dark);
-    background: var(--color-blue-dark);
+    border-color: var(--color-blue);
+    background: var(--color-blue);
     color: var(--color-white);
 
     &::before {
@@ -858,7 +907,7 @@ $switch-knob: 26px;
   transition: border-color 0.2s ease;
 
   &:focus {
-    border-color: var(--color-blue-dark);
+    border-color: var(--color-blue);
   }
 
   &:focus-visible {
@@ -899,7 +948,7 @@ $switch-knob: 26px;
   transition: border-color 0.2s ease;
 
   &:focus {
-    border-color: var(--color-blue-dark);
+    border-color: var(--color-blue);
   }
 
   &:focus-visible {
@@ -927,7 +976,7 @@ $switch-knob: 26px;
   transition: stroke 0.15s ease;
 
   .ai-activity-form__select:focus + & {
-    stroke: var(--color-blue-dark);
+    stroke: var(--color-blue);
   }
 
   @media (hover: hover) {
@@ -945,6 +994,10 @@ $switch-knob: 26px;
 
   @include tablet {
     grid-template-columns: repeat(auto-fill, 150px);
+  }
+
+  @include desktop {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -966,8 +1019,8 @@ $switch-knob: 26px;
   }
 
   .ai-activity-form__option-input:checked + & {
-    border-color: var(--color-blue-dark);
-    box-shadow: inset 0 0 0 2px var(--color-blue-dark);
+    border-color: var(--color-blue);
+    box-shadow: inset 0 0 0 2px var(--color-blue);
   }
 
   .ai-activity-form__option-input:focus-visible + & {
@@ -1178,8 +1231,8 @@ $switch-knob: 26px;
   }
 
   .ai-activity-form__option-input:checked + & {
-    border-color: var(--color-blue-dark);
-    background: var(--color-blue-dark);
+    border-color: var(--color-blue);
+    background: var(--color-blue);
     color: var(--color-white);
   }
 
@@ -1348,13 +1401,19 @@ $switch-knob: 26px;
     padding-inline: 28px;
   }
 
+  @include desktop {
+    align-self: stretch;
+    width: 100%;
+    min-width: 0;
+  }
+
   @media (hover: hover) {
-    &:hover {
+    &:hover:not(:disabled) {
       box-shadow: 0 14px 28px rgb(var(--rgb-blue) / 0.44);
     }
   }
 
-  &:active {
+  &:active:not(:disabled) {
     transform: scale(0.985);
   }
 
@@ -1381,7 +1440,7 @@ $switch-knob: 26px;
   transition: transform 0.2s ease;
 
   @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-    .ai-activity-form__submit:hover & {
+    .ai-activity-form__submit:hover:not(:disabled) & {
       transform: translateX(4px);
     }
   }

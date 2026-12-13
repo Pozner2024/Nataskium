@@ -1,0 +1,1357 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Нат-помощник — компактное расположение текста (Nataskium)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --blue: #4573F4;
+      --blue-light: #93B0F9;
+      --blue-dark: #2549C5;
+      --green: #5BA339;
+      --orange: #E98D34;
+      --text: #1A2140;
+      --text-muted: #5C6584;
+      --white: #FFFFFF;
+      --night: #171B3A;
+      --night-text: #9FA9D6;
+      --rgb-blue: 69 115 244;
+      --rgb-blue-light: 147 176 249;
+      --rgb-night: 23 27 58;
+      --rgb-text: 26 33 64;
+      --border: #E2E7F4;
+      --font-display: 'Unbounded', system-ui, sans-serif;
+      --font-body: 'Onest', system-ui, sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-body);
+      color: var(--text);
+      background: #EEF2FA;
+      min-height: 100vh;
+      padding: 14px 16px 36px;
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--blue-light);
+      outline-offset: 2px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+
+    /* ===== Control Bar ===== */
+    .toolbar {
+      max-width: 1440px;
+      margin: 0 auto 12px;
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 13px 18px;
+      box-shadow: 0 8px 24px rgb(var(--rgb-text) / 0.06);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px 18px;
+    }
+
+    .toolbar__title {
+      font-family: var(--font-display);
+      font-size: 14.5px;
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+
+    .toolbar__sub {
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .toolbar__groups {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 14px;
+    }
+
+    .ctrl-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .ctrl-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .seg {
+      display: inline-flex;
+      background: #EEF2FA;
+      padding: 3px;
+      border-radius: 11px;
+      gap: 2px;
+      flex-wrap: wrap;
+    }
+
+    .seg button {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--font-body);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 7px 11px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .seg button:hover { color: var(--text); }
+
+    .seg button.active {
+      background: var(--white);
+      color: var(--text);
+      box-shadow: 0 2px 6px rgb(var(--rgb-text) / 0.1);
+    }
+
+    .seg button.active[data-variant="current"] {
+      background: #FFF1E6;
+      color: #9A4A0D;
+    }
+
+    .seg button.active[data-variant="v1"] {
+      background: var(--blue);
+      color: var(--white);
+    }
+
+    /* ===== Diagnostic Note ===== */
+    .note-bar {
+      max-width: 1440px;
+      margin: 0 auto 14px;
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--blue);
+      border-radius: 14px;
+      padding: 10px 16px;
+      font-size: 13px;
+      line-height: 1.45;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 16px;
+    }
+
+    .note-bar--warn { border-left-color: var(--orange); background: #FFFBF7; }
+
+    .note-bar__badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #EBF1FF;
+      color: var(--blue-dark);
+      white-space: nowrap;
+    }
+    .note-bar--warn .note-bar__badge { background: #FDEBD9; color: #9A4A0D; }
+
+    /* ===== Stage & Viewport Frames ===== */
+    .stage {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: center;
+    }
+
+    .viewport {
+      position: relative;
+      background: var(--white);
+      overflow: hidden;
+      transition: width 0.24s ease, height 0.24s ease, border-radius 0.24s ease;
+    }
+
+    .viewport--desktop {
+      width: min(1440px, 100%);
+      height: 760px;
+      border-radius: 18px;
+      border: 1px solid #D3DCF0;
+      box-shadow: 0 24px 60px rgb(var(--rgb-text) / 0.14);
+    }
+
+    .viewport--mobile {
+      width: 375px;
+      height: 667px;
+      border-radius: 36px;
+      border: 9px solid #1E243C;
+      box-shadow: 0 26px 58px rgb(var(--rgb-text) / 0.22);
+    }
+
+    /* ===== Mock Nataskium Page Behind Glass Overlay ===== */
+    .mock-site {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 18px 18px, rgb(var(--rgb-blue) / 0.06) 1.5px, transparent 1.5px),
+        var(--white);
+      background-size: 24px 24px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    .mock-header {
+      height: 68px;
+      padding: 0 28px;
+      background: var(--white);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .viewport--mobile .mock-header { height: 56px; padding: 0 16px; }
+
+    .mock-logo {
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--blue);
+    }
+
+    .mock-nav {
+      display: flex;
+      gap: 20px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .viewport--mobile .mock-nav { display: none; }
+
+    .mock-main {
+      padding: 24px 32px;
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 22px;
+      max-width: 1120px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    .viewport--mobile .mock-main { padding: 16px; grid-template-columns: 1fr; gap: 14px; }
+
+    .mock-h1 {
+      font-family: var(--font-display);
+      font-size: 22px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .viewport--mobile .mock-h1 { font-size: 17px; }
+
+    .mock-p {
+      font-size: 14px;
+      color: var(--text-muted);
+      line-height: 1.5;
+      margin-bottom: 16px;
+    }
+
+    .mock-card {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 6px 20px rgb(var(--rgb-text) / 0.05);
+      margin-bottom: 14px;
+    }
+
+    .mock-card__title { font-weight: 700; font-size: 15px; margin-bottom: 10px; }
+
+    .mock-input {
+      border: 1px solid #D3DCF0;
+      border-radius: 11px;
+      padding: 10px 12px;
+      font-size: 13.5px;
+      background: #F9FBFF;
+      margin-bottom: 10px;
+    }
+
+    .mock-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    .mock-opt {
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      background: #F2F5FC;
+      border: 1px solid var(--border);
+    }
+    .mock-opt--ok { background: #EAF6E4; border-color: var(--green); color: #2E6418; }
+
+    .mock-btn {
+      display: inline-block;
+      margin-top: 10px;
+      padding: 10px 18px;
+      border-radius: 11px;
+      font-weight: 700;
+      font-size: 13.5px;
+      background: var(--orange);
+      color: var(--white);
+    }
+    .mock-btn--blue { background: var(--blue); }
+    .viewport--mobile .mock-aside { display: none; }
+
+    /* =====================================================================
+       SHARED BRAND GLASS SURFACE (IDENTICAL TO NatAssistant.vue!)
+       ===================================================================== */
+    .nat-glass {
+      position: absolute;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      background: rgb(var(--rgb-night) / 0.46);
+      backdrop-filter: blur(7px);
+      -webkit-backdrop-filter: blur(7px);
+      overflow: hidden;
+    }
+
+    /* Full-height geometry (used by Current, V1, V3) */
+    .nat-glass--full {
+      inset: 0;
+      padding: 14px 14px 16px;
+      gap: 10px;
+    }
+
+    .viewport--desktop .nat-glass--full {
+      inset: 88px 32px 24px auto;
+      width: 420px;
+      padding: 18px;
+      border: 1px solid rgb(var(--rgb-blue-light) / 0.3);
+      border-radius: 28px;
+      box-shadow: 0 20px 56px rgb(var(--rgb-night) / 0.36);
+    }
+
+    /* Content-hugging glass card (used by V2) */
+    .nat-glass--hug {
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: auto;
+      max-height: 88%;
+      padding: 10px 14px 16px;
+      gap: 10px;
+      border-top: 1px solid rgb(var(--rgb-blue-light) / 0.32);
+      border-radius: 26px 26px 0 0;
+      box-shadow: 0 -14px 40px rgb(var(--rgb-night) / 0.28);
+    }
+
+    .viewport--desktop .nat-glass--hug {
+      left: auto;
+      right: 32px;
+      bottom: 24px;
+      width: 420px;
+      max-height: calc(100% - 112px);
+      padding: 18px;
+      border: 1px solid rgb(var(--rgb-blue-light) / 0.3);
+      border-radius: 28px;
+      box-shadow: 0 20px 56px rgb(var(--rgb-night) / 0.36);
+    }
+
+    .v2-tap-outside {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      background: rgb(var(--rgb-night) / 0.14);
+    }
+
+    .sheet-grab {
+      display: flex;
+      justify-content: center;
+      padding-bottom: 2px;
+      flex-shrink: 0;
+    }
+    .sheet-grab span {
+      width: 38px;
+      height: 4px;
+      border-radius: 99px;
+      background: rgb(var(--rgb-night) / 0.55);
+    }
+    .viewport--desktop .sheet-grab { display: none; }
+
+    /* ===== Shared Brand Dark-Night Primitives ===== */
+    .nat-float { animation: natFloat 3.2s ease-in-out infinite; }
+    .nat-shadow { filter: drop-shadow(0 8px 16px rgb(var(--rgb-night) / 0.42)); flex-shrink: 0; }
+
+    @keyframes natFloat {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      50% { transform: translateY(-5px) rotate(2deg); }
+    }
+
+    .typing-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 2px;
+    }
+    .typing-dots span {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--blue-light);
+      animation: dotPulse 0.85s ease-in-out infinite;
+    }
+    .typing-dots span:nth-child(2) { animation-delay: 0.15s; }
+    .typing-dots span:nth-child(3) { animation-delay: 0.3s; }
+
+    @keyframes dotPulse {
+      0%, 80%, 100% { opacity: 0.35; transform: translateY(0); }
+      40% { opacity: 1; transform: translateY(-4px); }
+    }
+
+    /* Buttons on glass */
+    .glass-btn {
+      min-width: 44px;
+      height: 44px;
+      padding: 0;
+      border: 1px solid rgb(var(--rgb-blue-light) / 0.32);
+      border-radius: 50%;
+      background: rgb(var(--rgb-night) / 0.9);
+      color: var(--white);
+      font-family: var(--font-body);
+      font-size: 18px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      box-shadow: 0 8px 20px rgb(var(--rgb-night) / 0.32);
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .glass-btn:hover { background: var(--night); border-color: var(--blue-light); }
+
+    .glass-pill-btn {
+      min-height: 44px;
+      padding: 0 14px;
+      border: 1px solid rgb(var(--rgb-blue-light) / 0.32);
+      border-radius: 999px;
+      background: rgb(var(--rgb-night) / 0.88);
+      color: var(--white);
+      font-family: var(--font-body);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgb(var(--rgb-night) / 0.28);
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .glass-pill-btn:hover { background: var(--night); border-color: var(--blue-light); }
+
+    /* Improved Chat Bubbles (V1, V2, V3) */
+    .msg {
+      max-width: 84%;
+      padding: 12px 15px;
+      border-radius: 18px;
+      font-size: 14px;
+      line-height: 1.5;
+      overflow-wrap: break-word;
+      box-shadow: 0 10px 24px rgb(var(--rgb-night) / 0.3);
+    }
+
+    .msg--bot {
+      align-self: flex-start;
+      background: var(--night);
+      border: 1px solid rgb(var(--rgb-blue-light) / 0.3);
+      color: #ECF1FF;
+      border-bottom-left-radius: 6px;
+    }
+
+    .msg--user {
+      align-self: flex-end;
+      background: var(--blue);
+      color: var(--white);
+      border-bottom-right-radius: 6px;
+    }
+
+    .msg__title {
+      display: block;
+      margin-bottom: 5px;
+      color: var(--white);
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .msg__hello-title {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--white);
+      font-family: var(--font-display);
+      font-size: 13.5px;
+      font-weight: 600;
+      line-height: 1.3;
+    }
+
+    .msg__hello-sub {
+      color: var(--night-text);
+      font-size: 13.5px;
+      line-height: 1.45;
+    }
+
+    /* Greeting row (Nat + bubble aligned cleanly) */
+    .hello-block {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .hello-block .msg--bot {
+      max-width: none;
+      flex: 1;
+    }
+
+    /* Starter Prompt Cards (dark-night pills, >= 44px touch targets) */
+    .starters {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      width: 100%;
+    }
+
+    .starter-btn {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 14px;
+      border: 1px solid rgb(var(--rgb-blue-light) / 0.36);
+      border-radius: 16px;
+      background: rgb(var(--rgb-night) / 0.92);
+      color: var(--white);
+      font-family: var(--font-body);
+      font-size: 13.5px;
+      font-weight: 500;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgb(var(--rgb-night) / 0.28);
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .starter-btn:hover {
+      background: var(--text);
+      border-color: var(--blue-light);
+      transform: translateY(-1px);
+    }
+
+    .starter-btn__arr {
+      color: var(--blue-light);
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    /* Compact single-row horizontal chip rail after dialog starts */
+    .chip-rail {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      flex-shrink: 0;
+      padding: 2px 0;
+      scrollbar-width: none;
+    }
+    .chip-rail::-webkit-scrollbar { display: none; }
+
+    .mini-chip {
+      flex-shrink: 0;
+      min-height: 36px;
+      padding: 7px 13px;
+      border: 1px solid rgb(var(--rgb-blue-light) / 0.36);
+      border-radius: 999px;
+      background: rgb(var(--rgb-night) / 0.92);
+      color: var(--white);
+      font-family: var(--font-body);
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .mini-chip:hover { background: var(--text); border-color: var(--blue-light); }
+
+    /* Composer (same dark-night pill, improved 44px button + 16px mobile input) */
+    .composer {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 4px 4px 16px;
+      background: var(--night);
+      border: 1px solid rgb(var(--rgb-blue-light) / 0.36);
+      border-radius: 999px;
+      box-shadow: 0 12px 30px rgb(var(--rgb-night) / 0.44);
+      flex-shrink: 0;
+    }
+
+    .composer:focus-within { border-color: var(--blue-light); }
+
+    .composer input {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      background: transparent;
+      color: var(--white);
+      font-family: var(--font-body);
+      font-size: 14px;
+      padding: 8px 4px 8px 0;
+      outline: none;
+    }
+    .viewport--mobile .composer input { font-size: 16px; }
+    .composer input::placeholder { color: var(--night-text); }
+
+    .composer__send {
+      width: 44px;
+      height: 44px;
+      border: none;
+      border-radius: 50%;
+      background: var(--blue);
+      color: var(--white);
+      font-size: 17px;
+      font-weight: 700;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      transition: background 0.15s ease;
+    }
+    .composer__send:hover { background: var(--blue-dark); }
+
+    /* Scrollable feed with subtle top fade mask so messages don't hard-clip */
+    .feed-scroll {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      scrollbar-width: thin;
+      scrollbar-color: rgb(var(--rgb-blue-light) / 0.35) transparent;
+    }
+
+    .feed-scroll--fade {
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 18px, #000 100%);
+      mask-image: linear-gradient(to bottom, transparent 0, #000 18px, #000 100%);
+    }
+
+    .feed-thread {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 6px 2px 4px;
+    }
+
+    .feed-thread--bottom { margin-top: auto; }
+
+    /* Top bar for V1 / V2 / V3 */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .top-bar--end { justify-content: flex-end; }
+
+    .top-bar__id {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 5px 14px 5px 8px;
+      border-radius: 999px;
+      background: rgb(var(--rgb-night) / 0.9);
+      border: 1px solid rgb(var(--rgb-blue-light) / 0.28);
+      color: var(--white);
+      box-shadow: 0 8px 20px rgb(var(--rgb-night) / 0.28);
+      min-width: 0;
+    }
+
+    .top-bar__name {
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .top-bar__tag {
+      font-size: 12px;
+      color: var(--night-text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .top-bar__actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    /* V2 collapsible topics bar */
+    .v2-feed {
+      flex: 0 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 2px 2px 4px;
+      scrollbar-width: thin;
+      scrollbar-color: rgb(var(--rgb-blue-light) / 0.35) transparent;
+    }
+
+    .v2-toggle-row {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    .v2-toggle-btn {
+      align-self: flex-start;
+      min-height: 36px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      border: 1px solid rgb(var(--rgb-blue-light) / 0.34);
+      background: rgb(var(--rgb-night) / 0.88);
+      color: var(--blue-light);
+      font-family: var(--font-body);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .v2-toggle-btn:hover { color: var(--white); border-color: var(--blue-light); }
+
+    /* V3 centered welcome cluster */
+    .v3-center {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 12px;
+      padding: 8px 0;
+    }
+
+    /* =====================================================================
+       EXACT CURRENT REPLICA (NatAssistant.vue AS IS)
+       ===================================================================== */
+    .cur__header {
+      display: flex;
+      flex-shrink: 0;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .cur__hero { display: flex; flex: 1; align-items: flex-end; gap: 10px; min-width: 0; }
+    .cur__greeting {
+      padding: 12px 15px;
+      background: var(--night);
+      border: 1px solid rgb(var(--rgb-blue-light) / 0.28);
+      border-radius: 20px 20px 20px 6px;
+      color: var(--white);
+      box-shadow: 0 14px 32px rgb(var(--rgb-night) / 0.38);
+    }
+    .cur__title { font-family: var(--font-display); font-size: 13.5px; font-weight: 600; line-height: 1.3; margin-bottom: 3px; }
+    .cur__sub { color: var(--night-text); font-size: 12.5px; line-height: 1.4; }
+    .cur__close {
+      display: grid; place-items: center; flex-shrink: 0;
+      width: 36px; height: 36px; border-radius: 50%;
+      border: 1px solid rgb(var(--rgb-blue-light) / 0.3);
+      background: rgb(var(--rgb-night) / 0.88);
+      color: var(--white); font-size: 18px; cursor: pointer;
+    }
+    .cur__feed {
+      display: flex; flex: 1 1 auto; flex-direction: column; gap: 8px;
+      min-height: 0; overflow-y: auto; scrollbar-width: none;
+    }
+    .cur__feed::-webkit-scrollbar { display: none; }
+    .cur__msg {
+      max-width: 90%; padding: 11px 14px; border-radius: 18px;
+      font-size: 12.5px; line-height: 1.45;
+      box-shadow: 0 10px 24px rgb(var(--rgb-night) / 0.32);
+    }
+    .cur__msg--user { align-self: flex-end; background: var(--blue); color: var(--white); border-bottom-right-radius: 5px; }
+    .cur__msg--bot { align-self: flex-start; background: var(--night); border: 1px solid rgb(var(--rgb-blue-light) / 0.28); color: var(--white); border-bottom-left-radius: 5px; }
+    .cur__msg-title { display: block; margin-bottom: 4px; font-size: 13px; font-weight: 700; }
+    .cur__chips { display: flex; flex-shrink: 0; flex-wrap: wrap; gap: 6px; margin-top: auto; }
+    .cur__chip {
+      padding: 7px 12px; border: 1px solid rgb(var(--rgb-blue-light) / 0.36); border-radius: 999px;
+      background: rgb(var(--rgb-night) / 0.92); color: var(--white);
+      font-family: var(--font-body); font-size: 12px; font-weight: 500; text-align: left; cursor: pointer;
+    }
+    .cur__composer {
+      display: flex; align-items: center; padding: 0 6px 0 0;
+      background: var(--night); border: 1px solid rgb(var(--rgb-blue-light) / 0.34);
+      border-radius: 999px; box-shadow: 0 12px 30px rgb(var(--rgb-night) / 0.44); flex-shrink: 0;
+    }
+    .cur__input {
+      flex: 1; min-width: 0; padding: 12px 8px 12px 16px; border: none; background: transparent;
+      color: var(--white); font-family: var(--font-body); font-size: 14px; outline: none;
+    }
+    .cur__input::placeholder { color: var(--night-text); }
+    .cur__send {
+      width: 36px; height: 36px; margin: 6px 0; border: none; border-radius: 50%;
+      background: var(--blue); color: var(--white); font-size: 16px; cursor: pointer; flex-shrink: 0;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .nat-float, .typing-dots span { animation: none; }
+      .viewport, .starter-btn, .seg button { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="toolbar">
+    <div>
+      <h1 class="toolbar__title">Нат-помощник · Компоновка на полупрозрачном стекле</h1>
+      <p class="toolbar__sub">Тот же полупрозрачный фон и цвета NatAssistant.vue — сравниваем только расположение текста</p>
+    </div>
+
+    <div class="toolbar__groups">
+      <div class="ctrl-group">
+        <span class="ctrl-label">Вариант</span>
+        <div class="seg" role="group" aria-label="Выбор варианта">
+          <button type="button" data-variant="current">Сейчас (как есть)</button>
+          <button type="button" data-variant="v1" class="active">Вариант 1 ★</button>
+          <button type="button" data-variant="v2">Вариант 2</button>
+          <button type="button" data-variant="v3">Вариант 3</button>
+        </div>
+      </div>
+
+      <div class="ctrl-group">
+        <span class="ctrl-label">Экран</span>
+        <div class="seg" role="group" aria-label="Выбор устройства">
+          <button type="button" data-device="desktop" class="active">Десктоп (1440px)</button>
+          <button type="button" data-device="mobile">Мобильный (375px)</button>
+        </div>
+      </div>
+
+      <div class="ctrl-group">
+        <span class="ctrl-label">Чат</span>
+        <div class="seg" role="group" aria-label="Состояние чата">
+          <button type="button" data-preset="empty" class="active">Пустой (0)</button>
+          <button type="button" data-preset="one">1 вопрос</button>
+          <button type="button" data-preset="long">Длинная (5+)</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div id="noteBar" class="note-bar" aria-live="polite"></div>
+
+  <main class="stage">
+    <div id="viewport" class="viewport viewport--desktop">
+      <div class="mock-site" aria-hidden="true">
+        <div class="mock-header">
+          <div class="mock-logo">Nataskium</div>
+          <div class="mock-nav">
+            <span>Мои задания</span>
+            <span>Библиотека</span>
+            <span>Шкалы оценок</span>
+            <span>Настройки</span>
+          </div>
+        </div>
+        <div class="mock-main">
+          <div>
+            <div class="mock-h1">Редактирование викторины</div>
+            <div class="mock-p">Добавьте вопросы, выберите правильные ответы и настройте шкалу оценивания для класса.</div>
+            <div class="mock-card">
+              <div class="mock-card__title">Вопрос 1 · Фотосинтез и растения</div>
+              <div class="mock-input">Какой газ растения выделяют на свету в процессе фотосинтеза?</div>
+              <div class="mock-opts">
+                <div class="mock-opt mock-opt--ok">✓ Кислород</div>
+                <div class="mock-opt">Углекислый газ</div>
+                <div class="mock-opt">Азот</div>
+                <div class="mock-opt">Водород</div>
+              </div>
+              <span class="mock-btn">Сохранить задание</span>
+            </div>
+            <div class="mock-card">
+              <div class="mock-card__title">Вопрос 2 · Органы растения</div>
+              <div class="mock-input">Какая часть растения отвечает за всасывание воды и минеральных веществ из почвы?</div>
+              <div class="mock-opts">
+                <div class="mock-opt mock-opt--ok">✓ Корень</div>
+                <div class="mock-opt">Стебель</div>
+              </div>
+            </div>
+          </div>
+          <aside class="mock-aside">
+            <div class="mock-card">
+              <div class="mock-card__title">Настройки оценивания</div>
+              <div class="mock-p" style="margin-bottom:10px;">Шкала: 10-балльная. Оценка зависит только от доли правильных ответов.</div>
+              <span class="mock-btn mock-btn--blue">Поделиться ссылкой</span>
+            </div>
+            <div class="mock-card">
+              <div class="mock-card__title">Подсказка редактора</div>
+              <div class="mock-p" style="margin-bottom:0;">Сгенерируйте дополнительные вопросы с помощью AI или возьмите готовые задания из библиотеки.</div>
+            </div>
+          </aside>
+        </div>
+      </div>
+
+      <div id="assistantMount"></div>
+    </div>
+  </main>
+
+  <script>
+    const ARTICLES = [
+      {
+        id: 'gradingScale',
+        chip: 'Как настроить шкалу оценок?',
+        title: 'Шкалы оценок: готовые и свои',
+        answer: 'В настройках задания включи оценивание и выбери 10-балльную, 5-балльную, американскую (A–F) или создай свою шкалу. Оценка считается строго по проценту правильных ответов — скорость и очки не влияют.',
+      },
+      {
+        id: 'shareLink',
+        chip: 'Как поделиться заданием?',
+        title: 'Как поделиться ссылкой с классом',
+        answer: 'Нажми кнопку «Поделиться» — скопируется уникальная ссылка. Отправь её в чат класса: учащиеся откроют страницу задания сразу, без регистрации и паролей.',
+      },
+      {
+        id: 'resultsPrivacy',
+        chip: 'Сохраняются ли результаты учащихся?',
+        title: 'Почему результаты не сохраняются',
+        answer: 'Мы не собираем и не храним данные учащихся. Сервер проверяет ответы и сразу показывает процент и оценку на экране учащегося — в кабинете учителя результаты не сохраняются.',
+      },
+    ];
+
+    const PRESETS = {
+      empty: [],
+      one: [
+        { sender: 'user', text: ARTICLES[0].chip },
+        { sender: 'bot', title: ARTICLES[0].title, text: ARTICLES[0].answer },
+      ],
+      long: [
+        { sender: 'user', text: ARTICLES[0].chip },
+        { sender: 'bot', title: ARTICLES[0].title, text: ARTICLES[0].answer },
+        { sender: 'user', text: ARTICLES[1].chip },
+        { sender: 'bot', title: ARTICLES[1].title, text: ARTICLES[1].answer },
+        { sender: 'user', text: ARTICLES[2].chip },
+        { sender: 'bot', title: ARTICLES[2].title, text: ARTICLES[2].answer },
+      ],
+    };
+
+    const NOTES = {
+      current: {
+        warn: true,
+        badge: 'Сейчас (как есть)',
+        empty: 'Пропасть 400–600 px между приветствием наверху и вопросами внизу: шапка прибита к верху, чипсы улетели вниз через margin-top: auto.',
+        one: 'Переписка прилипла наверху под шапкой, а вопросы и ввод — внизу. Взгляд скачет через пустоту; левая ось пузырей смещена относительно приветствия на 66 px.',
+        long: 'Большая шапка (~105 px) + 3 ряда чипсов снизу (~115 px) зажимают ленту в узкую щель, особенно на 375px. Мелкий текст (12.5px).',
+      },
+      v1: {
+        warn: false,
+        badge: 'Вариант 1 ★ · Снизу над вводом',
+        empty: 'Тот же стеклянный фон, но приветствие Ната, 3 вопроса (≥44 px) и поле ввода стоят плотной группой внизу — пропасти нет вообще, всё под рукой.',
+        one: 'Диалог растёт снизу вверх прямо над полем ввода — взгляд не прыгает. Оставшиеся подсказки свернулись в 1 компактную строку.',
+        long: 'Приветствие уехало вверх со скроллом (мягкий fade), сверху только кнопка «Сначала» и «×». ~82% высоты свободно для чтения текста 14px.',
+      },
+      v2: {
+        warn: false,
+        badge: 'Вариант 2 · Карточка по контенту',
+        empty: 'Само стеклянное окно обнимает контент (~340 px на десктопе, компактный bottom-sheet на 375px) — никакой пустоты, а редактор почти полностью виден.',
+        one: 'Стеклянная карточка плавно подросла ровно под диалог. Чипсы свернулись в кнопку «Частые вопросы ▾».',
+        long: 'Карточка вышла на максимум, включился скролл, а шапка сжалась в компактную полоску — максимум места для сообщений.',
+      },
+      v3: {
+        warn: false,
+        badge: 'Вариант 3 · Центр → Диалог',
+        empty: 'На том же стекле приветствие Ната и 3 вопроса собраны единым компактным блоком по центру — пропасти между ними нет.',
+        one: 'После первого вопроса стартовый блок сменился тонкой шапкой с кнопкой «Вопросы», переписка идёт сверху вниз прямо под ней.',
+        long: 'Самая просторная лента (~84% высоты): чипсы не съедают низ экрана, но открываются по кнопке «Вопросы» в шапке.',
+      },
+    };
+
+    const state = {
+      variant: 'v1',
+      device: 'desktop',
+      preset: 'empty',
+      messages: [],
+      isTyping: false,
+      drawerOpen: false,
+      draft: '',
+    };
+
+    let typingTimer = null;
+
+    function natSvg(size) {
+      return `<svg width="${size}" height="${size}" viewBox="460 180 284 328" fill="none" aria-hidden="true">
+        <path fill="#93B0F9" d="M584.5 186.4c-18 7.5-26.3 29.4-17.7 46.9 3.8 7.6 11 14.7 17.7 17.3l4.5 1.7v33.7h16v-17c0-15.4.2-17.1 1.8-17.6 8.5-2.7 17.8-10.7 21.3-18.7 5.4-11.9 2.5-28.5-6.6-38.5-8.5-9.5-24.7-12.9-37-7.8z"/>
+        <path fill="#FFFFFF" fill-rule="evenodd" d="M573.6 287.6c-61.3 11.1-109.1 69.8-102.8 126.1 6.4 56.1 50.3 95 110.7 98.1 35.7 1.9 65.1-5.1 84.8-20.2 5.8-4.4 5.7-4.4 5.7-.1 0 10.1 3.2 11.5 26.9 11.5 18.5 0 18.9 0 21.4-2.4 1.4-1.3 2.9-3.5 3.2-4.8.3-1.3.4-26.2.2-55.3-.4-59-.3-57.8-7.7-76.2-15.2-37.9-55.1-69.4-97.4-76.8-11-1.9-34.2-1.9-45 .1zm47.6 50.8c24.2 6.2 40.8 20.7 48.3 42.3 11.7 33.6-.9 66.7-31.1 81.4-22.6 11.1-61.7 11-84.3-.2-38.4-19-46.8-73.6-16.2-104.7 19-19.2 52.2-26.7 83.3-18.8z"/>
+        <rect fill="#FFFFFF" x="550" y="376" width="30" height="64" rx="15"/>
+        <rect fill="#FFFFFF" x="614" y="376" width="30" height="64" rx="15"/>
+      </svg>`;
+    }
+
+    function esc(str) {
+      return str.replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function remainingArticles() {
+      const asked = new Set(state.messages.filter((m) => m.sender === 'user').map((m) => m.text));
+      const left = ARTICLES.filter((a) => !asked.has(a.chip));
+      return left.length ? left : ARTICLES;
+    }
+
+    function findReply(text) {
+      const q = text.toLowerCase();
+      if (q.includes('шкал') || q.includes('оцен')) return ARTICLES[0];
+      if (q.includes('ссыл') || q.includes('подел')) return ARTICLES[1];
+      if (q.includes('результ') || q.includes('сохран')) return ARTICLES[2];
+      return {
+        title: 'Нат на связи',
+        answer: 'Отличный вопрос! В рабочем приложении здесь подключена база знаний и AI-подсказка по текущей странице.',
+      };
+    }
+
+    function ask(text) {
+      const clean = text.trim();
+      if (!clean || state.isTyping) return;
+      state.draft = '';
+      state.drawerOpen = false;
+      state.messages.push({ sender: 'user', text: clean });
+      state.isTyping = true;
+      updatePresetHighlight();
+      render();
+
+      clearTimeout(typingTimer);
+      typingTimer = setTimeout(() => {
+        const reply = findReply(clean);
+        state.isTyping = false;
+        state.messages.push({ sender: 'bot', title: reply.title, text: reply.answer });
+        updatePresetHighlight();
+        render();
+      }, 360);
+    }
+
+    function resetChat() {
+      clearTimeout(typingTimer);
+      state.isTyping = false;
+      state.messages = [];
+      state.drawerOpen = false;
+      state.preset = 'empty';
+      syncControls();
+      render();
+    }
+
+    function updatePresetHighlight() {
+      const len = state.messages.length;
+      state.preset = len === 0 ? 'empty' : len <= 2 ? 'one' : 'long';
+      syncControls();
+    }
+
+    function syncControls() {
+      document.querySelectorAll('[data-variant]').forEach((b) => b.classList.toggle('active', b.dataset.variant === state.variant));
+      document.querySelectorAll('[data-device]').forEach((b) => b.classList.toggle('active', b.dataset.device === state.device));
+      document.querySelectorAll('[data-preset]').forEach((b) => b.classList.toggle('active', b.dataset.preset === state.preset));
+    }
+
+    function renderNote() {
+      const info = NOTES[state.variant];
+      const key = state.messages.length === 0 ? 'empty' : state.messages.length <= 2 ? 'one' : 'long';
+      const bar = document.getElementById('noteBar');
+      bar.className = 'note-bar' + (info.warn ? ' note-bar--warn' : '');
+      bar.innerHTML = `<span>${esc(info[key])}</span><span class="note-bar__badge">${esc(info.badge)}</span>`;
+    }
+
+    function renderMsgs(list, clsPrefix) {
+      return list.map((m) => `
+        <div class="${clsPrefix} ${clsPrefix}--${m.sender}">
+          ${m.title ? `<strong class="${clsPrefix === 'cur__msg' ? 'cur__msg-title' : 'msg__title'}">${esc(m.title)}</strong>` : ''}
+          <div>${esc(m.text)}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderTyping(cls) {
+      return `<div class="${cls}" aria-label="Нат печатает ответ"><span class="typing-dots"><span></span><span></span><span></span></span></div>`;
+    }
+
+    function renderComposer() {
+      return `
+        <form class="composer" data-form>
+          <label class="sr-only" for="chatInput">Задай вопрос Нату</label>
+          <input id="chatInput" type="text" value="${esc(state.draft)}" placeholder="Задай вопрос Нату" autocomplete="off" />
+          <button type="submit" class="composer__send" aria-label="Отправить вопрос">↑</button>
+        </form>
+      `;
+    }
+
+    function renderStarters(list) {
+      return `
+        <div class="starters">
+          ${list.map((a) => `
+            <button type="button" class="starter-btn" data-ask="${esc(a.chip)}">
+              <span>${esc(a.chip)}</span>
+              <span class="starter-btn__arr" aria-hidden="true">→</span>
+            </button>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    /* ===== Variant 0: Current ===== */
+    function renderCurrent() {
+      const hasFeed = state.messages.length > 0 || state.isTyping;
+      return `
+        <div class="nat-glass nat-glass--full" role="dialog" aria-label="Помощник Нат">
+          <div class="cur__header">
+            <div class="cur__hero">
+              <div class="nat-shadow"><div class="nat-float">${natSvg(56)}</div></div>
+              <div class="cur__greeting">
+                <div class="cur__title">Привет, я Нат!</div>
+                <div class="cur__sub">Чем я могу помочь на странице редактора?</div>
+              </div>
+            </div>
+            <button type="button" class="cur__close" aria-label="Закрыть" onclick="resetChat()">×</button>
+          </div>
+          ${hasFeed ? `<div class="cur__feed" data-feed>${renderMsgs(state.messages, 'cur__msg')}${state.isTyping ? renderTyping('cur__msg cur__msg--bot') : ''}</div>` : ''}
+          <div class="cur__chips">
+            ${ARTICLES.map((a) => `<button type="button" class="cur__chip" data-ask="${esc(a.chip)}">${esc(a.chip)}</button>`).join('')}
+          </div>
+          <form class="cur__composer" data-form>
+            <label class="sr-only" for="chatInput">Задай вопрос Нату</label>
+            <input id="chatInput" class="cur__input" type="text" value="${esc(state.draft)}" placeholder="Задай вопрос Нату" autocomplete="off" />
+            <button type="submit" class="cur__send" aria-label="Отправить">↑</button>
+          </form>
+        </div>
+      `;
+    }
+
+    /* ===== Variant 1: Compact Bottom-Up Over Composer ===== */
+    function renderV1() {
+      const isEmpty = state.messages.length === 0 && !state.isTyping;
+      const left = remainingArticles();
+
+      return `
+        <div class="nat-glass nat-glass--full" role="dialog" aria-label="Помощник Нат">
+          <div class="top-bar ${isEmpty ? 'top-bar--end' : ''}">
+            ${!isEmpty ? `
+              <div class="top-bar__id">
+                ${natSvg(28)}
+                <span class="top-bar__name">Нат</span>
+                <span class="top-bar__tag">· помощник</span>
+              </div>
+            ` : ''}
+            <div class="top-bar__actions">
+              ${!isEmpty ? '<button type="button" class="glass-pill-btn" onclick="resetChat()">Сначала</button>' : ''}
+              <button type="button" class="glass-btn" aria-label="Закрыть" onclick="resetChat()">×</button>
+            </div>
+          </div>
+
+          <div class="feed-scroll ${!isEmpty ? 'feed-scroll--fade' : ''}" data-feed>
+            <div class="feed-thread feed-thread--bottom">
+              <div class="hello-block">
+                <div class="nat-shadow"><div class="nat-float">${natSvg(52)}</div></div>
+                <div class="msg msg--bot">
+                  <span class="msg__hello-title">Привет, я Нат!</span>
+                  <div class="msg__hello-sub">Чем я могу помочь на странице редактора?</div>
+                </div>
+              </div>
+              ${isEmpty ? renderStarters(ARTICLES) : ''}
+              ${renderMsgs(state.messages, 'msg')}
+              ${state.isTyping ? renderTyping('msg msg--bot') : ''}
+            </div>
+          </div>
+
+          ${!isEmpty ? `
+            <div class="chip-rail" aria-label="Быстрые вопросы">
+              ${left.map((a) => `<button type="button" class="mini-chip" data-ask="${esc(a.chip)}">${esc(a.chip)}</button>`).join('')}
+            </div>
+          ` : ''}
+
+          ${renderComposer()}
+        </div>
+      `;
+    }
+
+    /* ===== Variant 2: Content-Hugging Glass Card ===== */
+    function renderV2() {
+      const isEmpty = state.messages.length === 0 && !state.isTyping;
+      const isCompactHeader = state.messages.length >= 3;
+      const left = remainingArticles();
+
+      return `
+        ${state.device === 'mobile' ? '<div class="v2-tap-outside" aria-hidden="true"></div>' : ''}
+        <div class="nat-glass nat-glass--hug" role="dialog" aria-label="Помощник Нат">
+          <div class="sheet-grab" aria-hidden="true"><span></span></div>
+
+          ${isCompactHeader ? `
+            <div class="top-bar">
+              <div class="top-bar__id">
+                ${natSvg(28)}
+                <span class="top-bar__name">Нат</span>
+                <span class="top-bar__tag">· помощник</span>
+              </div>
+              <div class="top-bar__actions">
+                <button type="button" class="glass-pill-btn" onclick="resetChat()">Сначала</button>
+                <button type="button" class="glass-btn" aria-label="Закрыть" onclick="resetChat()">×</button>
+              </div>
+            </div>
+          ` : `
+            <div class="top-bar" style="align-items:flex-start;">
+              <div class="hello-block">
+                <div class="nat-shadow"><div class="nat-float">${natSvg(50)}</div></div>
+                <div class="msg msg--bot">
+                  <span class="msg__hello-title">Привет, я Нат!</span>
+                  <div class="msg__hello-sub">Чем я могу помочь на странице редактора?</div>
+                </div>
+              </div>
+              <button type="button" class="glass-btn" aria-label="Закрыть" onclick="resetChat()">×</button>
+            </div>
+          `}
+
+          ${isEmpty ? renderStarters(ARTICLES) : `
+            <div class="v2-feed ${isCompactHeader ? 'feed-scroll--fade' : ''}" data-feed>
+              ${renderMsgs(state.messages, 'msg')}
+              ${state.isTyping ? renderTyping('msg msg--bot') : ''}
+            </div>
+            <div class="v2-toggle-row">
+              <button type="button" class="v2-toggle-btn" data-toggle-drawer>
+                ${state.drawerOpen ? 'Скрыть частые вопросы ▴' : 'Частые вопросы ▾'}
+              </button>
+              ${state.drawerOpen ? renderStarters(left) : ''}
+            </div>
+          `}
+
+          ${renderComposer()}
+        </div>
+      `;
+    }
+
+    /* ===== Variant 3: Centered Start Cluster -> Clean Top-Down Dialog ===== */
+    function renderV3() {
+      const isEmpty = state.messages.length === 0 && !state.isTyping;
+
+      return `
+        <div class="nat-glass nat-glass--full" role="dialog" aria-label="Помощник Нат">
+          <div class="top-bar ${isEmpty ? 'top-bar--end' : ''}">
+            ${!isEmpty ? `
+              <div class="top-bar__id">
+                ${natSvg(28)}
+                <span class="top-bar__name">Нат</span>
+              </div>
+            ` : ''}
+            <div class="top-bar__actions">
+              ${!isEmpty ? `<button type="button" class="glass-pill-btn" data-toggle-drawer>${state.drawerOpen ? 'Скрыть' : 'Вопросы'}</button>` : ''}
+              ${!isEmpty ? '<button type="button" class="glass-pill-btn" onclick="resetChat()">Сначала</button>' : ''}
+              <button type="button" class="glass-btn" aria-label="Закрыть" onclick="resetChat()">×</button>
+            </div>
+          </div>
+
+          ${isEmpty ? `
+            <div class="v3-center">
+              <div class="hello-block">
+                <div class="nat-shadow"><div class="nat-float">${natSvg(56)}</div></div>
+                <div class="msg msg--bot">
+                  <span class="msg__hello-title">Привет, я Нат!</span>
+                  <div class="msg__hello-sub">Чем я могу помочь на странице редактора?</div>
+                </div>
+              </div>
+              ${renderStarters(ARTICLES)}
+            </div>
+          ` : `
+            ${state.drawerOpen ? renderStarters(ARTICLES) : ''}
+            <div class="feed-scroll feed-scroll--fade" data-feed>
+              <div class="feed-thread">
+                ${renderMsgs(state.messages, 'msg')}
+                ${state.isTyping ? renderTyping('msg msg--bot') : ''}
+              </div>
+            </div>
+          `}
+
+          ${renderComposer()}
+        </div>
+      `;
+    }
+
+    function render() {
+      const vp = document.getElementById('viewport');
+      vp.className = 'viewport viewport--' + state.device;
+
+      const mount = document.getElementById('assistantMount');
+      const renderers = { current: renderCurrent, v1: renderV1, v2: renderV2, v3: renderV3 };
+      mount.innerHTML = renderers[state.variant]();
+      renderNote();
+
+      const feed = mount.querySelector('[data-feed]');
+      if (feed) feed.scrollTop = feed.scrollHeight;
+
+      mount.querySelectorAll('[data-ask]').forEach((btn) => {
+        btn.addEventListener('click', () => ask(btn.dataset.ask));
+      });
+
+      const toggle = mount.querySelector('[data-toggle-drawer]');
+      if (toggle) {
+        toggle.addEventListener('click', () => {
+          state.drawerOpen = !state.drawerOpen;
+          render();
+        });
+      }
+
+      const form = mount.querySelector('[data-form]');
+      const input = mount.querySelector('#chatInput');
+      if (input) input.addEventListener('input', (e) => { state.draft = e.target.value; });
+      if (form && input) {
+        form.addEventListener('submit', (e) => {
+          e.preventDefault();
+          ask(input.value);
+        });
+      }
+    }
+
+    document.querySelectorAll('[data-variant]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.variant = btn.dataset.variant;
+        state.drawerOpen = false;
+        syncControls();
+        render();
+      });
+    });
+
+    document.querySelectorAll('[data-device]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.device = btn.dataset.device;
+        syncControls();
+        render();
+      });
+    });
+
+    document.querySelectorAll('[data-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        clearTimeout(typingTimer);
+        state.isTyping = false;
+        state.drawerOpen = false;
+        state.preset = btn.dataset.preset;
+        state.messages = PRESETS[state.preset].map((m) => ({ ...m }));
+        syncControls();
+        render();
+      });
+    });
+
+    render();
+  </script>
+</body>
+</html>

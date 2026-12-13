@@ -15,174 +15,190 @@
     </div>
 
     <form v-else ref="form" class="fill-blanks-editor__form" novalidate @submit.prevent="save">
-      <div role="status">
-        <div v-if="isSavedNoticeShown" ref="savedNotice" class="fill-blanks-editor__saved">
-          <p class="fill-blanks-editor__saved-title">{{ t('teacher.fillBlanksEditor.saved') }}</p>
-          <p class="fill-blanks-editor__saved-hint">{{ t('teacher.fillBlanksEditor.savedHint') }}</p>
-          <div class="fill-blanks-editor__saved-actions">
-            <button class="fill-blanks-editor__saved-copy" type="button" @click="copyLink">
-              {{ t('teacher.quizEditor.settings.copy') }}
-            </button>
-            <NuxtLink class="fill-blanks-editor__saved-try" :to="previewPath">
-              {{ t('teacher.quizEditor.tryActivity') }}
-            </NuxtLink>
-            <NuxtLink class="fill-blanks-editor__saved-link" :to="localePath(TEACHER_PATHS.activities)">
-              {{ t('teacher.fillBlanksEditor.toActivities') }}
-            </NuxtLink>
+      <EditorWorkspace>
+        <template #notice>
+          <div role="status">
+            <div v-if="isSavedNoticeShown" ref="savedNotice" class="fill-blanks-editor__saved">
+              <p class="fill-blanks-editor__saved-title">{{ t('teacher.fillBlanksEditor.saved') }}</p>
+              <p class="fill-blanks-editor__saved-hint">{{ t('teacher.fillBlanksEditor.savedHint') }}</p>
+              <div class="fill-blanks-editor__saved-actions">
+                <button class="fill-blanks-editor__saved-copy" type="button" @click="copyLink">
+                  {{ t('teacher.quizEditor.settings.copy') }}
+                </button>
+                <NuxtLink class="fill-blanks-editor__saved-try" :to="previewPath">
+                  {{ t('teacher.quizEditor.tryActivity') }}
+                </NuxtLink>
+                <NuxtLink class="fill-blanks-editor__saved-link" :to="localePath(TEACHER_PATHS.activities)">
+                  {{ t('teacher.fillBlanksEditor.toActivities') }}
+                </NuxtLink>
+              </div>
+              <p class="fill-blanks-editor__saved-copy-status">{{ copyMessage }}</p>
+            </div>
           </div>
-          <p class="fill-blanks-editor__saved-copy-status">{{ copyMessage }}</p>
-        </div>
-      </div>
+        </template>
 
-      <label class="fill-blanks-editor__label" for="fill-blanks-title">{{ t('teacher.fillBlanksEditor.titleLabel') }}</label>
-      <input
-        id="fill-blanks-title"
-        v-model="store.fillBlanks.title"
-        class="fill-blanks-editor__title-input"
-        type="text"
-        :maxlength="QUIZ_TITLE_MAX_LENGTH"
-        :placeholder="t('teacher.fillBlanksEditor.titlePlaceholder')"
-        :aria-invalid="titleError !== undefined"
-        :aria-describedby="titleError ? 'fill-blanks-title-error' : undefined"
-      >
-      <p v-if="titleError" id="fill-blanks-title-error" class="fill-blanks-editor__field-error" role="alert">{{ titleError }}</p>
-
-      <GroupSelect
-        class="fill-blanks-editor__group"
-        :model-value="store.fillBlanks.group"
-        :disabled="isSaving"
-        :invalid="groupError !== undefined"
-        @change="store.fillBlanks.group = $event"
-      />
-      <p v-if="groupError" id="quiz-group-error" class="fill-blanks-editor__field-error" role="alert">{{ groupError }}</p>
-
-      <div class="fill-blanks-editor__text-head">
-        <h2 id="fill-blanks-text-heading" class="fill-blanks-editor__text-title">{{ t('teacher.fillBlanksEditor.textHeading') }}</h2>
-        <p class="fill-blanks-editor__blanks-count">
-          {{ t('teacher.fillBlanksEditor.bankCount', { count: store.blanksCount, max: MAX_FILL_BLANKS }) }}
-        </p>
-      </div>
-      <p class="fill-blanks-editor__hint">
-        {{ t('teacher.fillBlanksEditor.textHint', { min: MIN_FILL_BLANKS, max: MAX_FILL_BLANKS }) }}
-      </p>
-
-      <section class="fill-blanks-editor__card" aria-labelledby="fill-blanks-text-heading">
-        <div class="fill-blanks-editor__field-head">
-          <label class="fill-blanks-editor__field-label" for="fill-blanks-text">{{ t('teacher.fillBlanksEditor.textLabel') }}</label>
-          <span class="fill-blanks-editor__counter" :class="{ 'fill-blanks-editor__counter--over': isTextOverLimit }" aria-hidden="true">
-            {{ t('teacher.fillBlanksEditor.textCounter', { count: store.segmentsLength, max: MAX_FILL_BLANKS_TEXT_LENGTH }) }}
-          </span>
-        </div>
-
-        <div class="fill-blanks-editor__toolbar">
-          <button
-            class="fill-blanks-editor__mark-blank"
-            type="button"
-            :disabled="!canWrap || isSaving"
-            @mousedown.prevent
-            @click="markSelection"
-          >
-            {{ t('teacher.fillBlanksEditor.markBlank') }}
-          </button>
-          <p class="fill-blanks-editor__toolbar-hint">{{ t('teacher.fillBlanksEditor.markBlankHint') }}</p>
-        </div>
-
-        <textarea
-          id="fill-blanks-text"
-          ref="textArea"
-          v-model="store.fillBlanks.text"
-          class="fill-blanks-editor__textarea"
-          :rows="textRows"
-          :placeholder="t('teacher.fillBlanksEditor.textPlaceholder')"
-          :aria-invalid="textError !== undefined"
-          :aria-describedby="textDescribedBy"
-          @select="syncSelection"
-          @keyup="syncSelection"
-          @mouseup="syncSelection"
-          @touchend="syncSelection"
-          @input="syncSelection"
-          @focus="syncSelection"
-        />
-        <span id="fill-blanks-text-count" class="fill-blanks-editor__sr-only">
-          {{ t('teacher.fillBlanksEditor.textSrCounter', { count: store.segmentsLength, max: MAX_FILL_BLANKS_TEXT_LENGTH }) }}
-        </span>
-        <p v-if="textError" id="fill-blanks-text-error" class="fill-blanks-editor__field-error" role="alert">{{ textError }}</p>
-      </section>
-
-      <section class="fill-blanks-editor__card" aria-labelledby="fill-blanks-preview-heading">
-        <h3 id="fill-blanks-preview-heading" class="fill-blanks-editor__subhead">{{ t('teacher.fillBlanksEditor.previewHeading') }}</h3>
-        <p v-if="isPreviewEmpty" class="fill-blanks-editor__empty-hint">{{ t('teacher.fillBlanksEditor.previewEmpty') }}</p>
-        <p v-else class="fill-blanks-editor__preview">
-          <template v-for="(segment, index) in store.segments" :key="index">
-            <template v-if="segment">{{ segment }}</template>
-            <button
-              v-if="index < store.spans.length"
-              class="fill-blanks-editor__blank-chip"
-              :class="{ 'fill-blanks-editor__blank-chip--invalid': isBlankInvalid(index) }"
-              type="button"
-              :aria-label="t('teacher.fillBlanksEditor.previewBlankRemove', { word: store.spans[index]!.word })"
-              @click="store.unmarkBlank(index)"
+        <template #meta>
+          <div class="fill-blanks-editor__meta-field">
+            <label class="fill-blanks-editor__label" for="fill-blanks-title">{{ t('teacher.fillBlanksEditor.titleLabel') }}</label>
+            <input
+              id="fill-blanks-title"
+              v-model="store.fillBlanks.title"
+              class="fill-blanks-editor__title-input"
+              type="text"
+              :maxlength="QUIZ_TITLE_MAX_LENGTH"
+              :placeholder="t('teacher.fillBlanksEditor.titlePlaceholder')"
+              :aria-invalid="titleError !== undefined"
+              :aria-describedby="titleError ? 'fill-blanks-title-error' : undefined"
             >
-              <span>{{ store.spans[index]!.word }}</span>
-              <span class="fill-blanks-editor__blank-x" aria-hidden="true">×</span>
+            <p v-if="titleError" id="fill-blanks-title-error" class="fill-blanks-editor__field-error" role="alert">{{ titleError }}</p>
+          </div>
+
+          <div class="fill-blanks-editor__meta-field">
+            <GroupSelect
+              class="fill-blanks-editor__group"
+              :model-value="store.fillBlanks.group"
+              :disabled="isSaving"
+              :invalid="groupError !== undefined"
+              plain
+              @change="store.fillBlanks.group = $event"
+            />
+            <p v-if="groupError" id="quiz-group-error" class="fill-blanks-editor__field-error" role="alert">{{ groupError }}</p>
+          </div>
+        </template>
+
+        <template #main>
+          <div class="fill-blanks-editor__text-head">
+            <h2 id="fill-blanks-text-heading" class="fill-blanks-editor__text-title">{{ t('teacher.fillBlanksEditor.textHeading') }}</h2>
+            <p class="fill-blanks-editor__blanks-count">
+              {{ t('teacher.fillBlanksEditor.bankCount', { count: store.blanksCount, max: MAX_FILL_BLANKS }) }}
+            </p>
+          </div>
+          <p class="fill-blanks-editor__hint">
+            {{ t('teacher.fillBlanksEditor.textHint', { min: MIN_FILL_BLANKS, max: MAX_FILL_BLANKS }) }}
+          </p>
+
+          <section class="fill-blanks-editor__card" aria-labelledby="fill-blanks-text-heading">
+            <div class="fill-blanks-editor__field-head">
+              <label class="fill-blanks-editor__field-label" for="fill-blanks-text">{{ t('teacher.fillBlanksEditor.textLabel') }}</label>
+              <span class="fill-blanks-editor__counter" :class="{ 'fill-blanks-editor__counter--over': isTextOverLimit }" aria-hidden="true">
+                {{ t('teacher.fillBlanksEditor.textCounter', { count: store.segmentsLength, max: MAX_FILL_BLANKS_TEXT_LENGTH }) }}
+              </span>
+            </div>
+
+            <div class="fill-blanks-editor__toolbar">
+              <button
+                class="fill-blanks-editor__mark-blank"
+                type="button"
+                :disabled="!canWrap || isSaving"
+                @mousedown.prevent
+                @click="markSelection"
+              >
+                {{ t('teacher.fillBlanksEditor.markBlank') }}
+              </button>
+              <p class="fill-blanks-editor__toolbar-hint">{{ t('teacher.fillBlanksEditor.markBlankHint') }}</p>
+            </div>
+
+            <textarea
+              id="fill-blanks-text"
+              ref="textArea"
+              v-model="store.fillBlanks.text"
+              class="fill-blanks-editor__textarea"
+              :rows="textRows"
+              :placeholder="t('teacher.fillBlanksEditor.textPlaceholder')"
+              :aria-invalid="textError !== undefined"
+              :aria-describedby="textDescribedBy"
+              @select="syncSelection"
+              @keyup="syncSelection"
+              @mouseup="syncSelection"
+              @touchend="syncSelection"
+              @input="syncSelection"
+              @focus="syncSelection"
+            />
+            <span id="fill-blanks-text-count" class="fill-blanks-editor__sr-only">
+              {{ t('teacher.fillBlanksEditor.textSrCounter', { count: store.segmentsLength, max: MAX_FILL_BLANKS_TEXT_LENGTH }) }}
+            </span>
+            <p v-if="textError" id="fill-blanks-text-error" class="fill-blanks-editor__field-error" role="alert">{{ textError }}</p>
+          </section>
+
+          <section class="fill-blanks-editor__card" aria-labelledby="fill-blanks-preview-heading">
+            <h3 id="fill-blanks-preview-heading" class="fill-blanks-editor__subhead">{{ t('teacher.fillBlanksEditor.previewHeading') }}</h3>
+            <p v-if="isPreviewEmpty" class="fill-blanks-editor__empty-hint">{{ t('teacher.fillBlanksEditor.previewEmpty') }}</p>
+            <p v-else class="fill-blanks-editor__preview">
+              <template v-for="(segment, index) in store.segments" :key="index">
+                <template v-if="segment">{{ segment }}</template>
+                <button
+                  v-if="index < store.spans.length"
+                  class="fill-blanks-editor__blank-chip"
+                  :class="{ 'fill-blanks-editor__blank-chip--invalid': isBlankInvalid(index) }"
+                  type="button"
+                  :aria-label="t('teacher.fillBlanksEditor.previewBlankRemove', { word: store.spans[index]!.word })"
+                  @click="store.unmarkBlank(index)"
+                >
+                  <span>{{ store.spans[index]!.word }}</span>
+                  <span class="fill-blanks-editor__blank-x" aria-hidden="true">×</span>
+                </button>
+              </template>
+            </p>
+          </section>
+
+          <section class="fill-blanks-editor__card" aria-labelledby="fill-blanks-bank-heading">
+            <div class="fill-blanks-editor__field-head">
+              <h3 id="fill-blanks-bank-heading" class="fill-blanks-editor__subhead">{{ t('teacher.fillBlanksEditor.bankHeading') }}</h3>
+              <span class="fill-blanks-editor__counter">
+                {{ t('teacher.fillBlanksEditor.bankCount', { count: store.blanksCount, max: MAX_FILL_BLANKS }) }}
+              </span>
+            </div>
+            <p v-if="store.blanksCount === 0" class="fill-blanks-editor__empty-hint">{{ t('teacher.fillBlanksEditor.bankEmpty') }}</p>
+            <ul v-else class="fill-blanks-editor__bank-list">
+              <li
+                v-for="(span, index) in store.spans"
+                :key="`${index}-${span.word}`"
+                class="fill-blanks-editor__bank-item"
+                :class="{ 'fill-blanks-editor__bank-item--invalid': isBlankInvalid(index) }"
+              >
+                {{ span.word }}
+              </li>
+            </ul>
+            <p v-if="store.blanksCount < MIN_FILL_BLANKS" id="fill-blanks-min-blanks" class="fill-blanks-editor__limit">
+              {{ t('teacher.fillBlanksEditor.minReached', { min: MIN_FILL_BLANKS }) }}
+            </p>
+            <p v-if="store.blanksCount >= MAX_FILL_BLANKS" id="fill-blanks-max-blanks" class="fill-blanks-editor__limit">
+              {{ t('teacher.fillBlanksEditor.maxReached', { max: MAX_FILL_BLANKS }) }}
+            </p>
+          </section>
+
+          <AiInlineGenerator
+            kind="fillblanks"
+            :disabled="isSaving"
+            :run-authorized="authorizedRequest"
+            @generated="onAiGenerated"
+          />
+        </template>
+
+        <template #settings>
+          <section class="fill-blanks-editor__settings-section" aria-labelledby="fill-blanks-settings-heading">
+            <h2 id="fill-blanks-settings-heading" class="fill-blanks-editor__settings-title">{{ t('teacher.quizEditor.settings.title') }}</h2>
+            <ActivitySettings
+              ref="settings"
+              :settings="store.fillBlanks"
+              :disabled="isSaving"
+              kind="fillblanks"
+              compact
+              @update="updateSettings"
+            />
+          </section>
+        </template>
+
+        <template #actions>
+          <p v-if="errorMessage" class="fill-blanks-editor__error-text" role="alert">{{ errorMessage }}</p>
+          <p v-if="store.isDirty && !isSaving" class="fill-blanks-editor__unsaved">{{ t('teacher.fillBlanksEditor.unsaved') }}</p>
+          <div class="fill-blanks-editor__actions">
+            <button class="fill-blanks-editor__save" type="submit" :disabled="isSaving">
+              {{ isSaving ? t('teacher.fillBlanksEditor.saving') : t('teacher.fillBlanksEditor.save') }}
             </button>
-          </template>
-        </p>
-      </section>
-
-      <section class="fill-blanks-editor__card" aria-labelledby="fill-blanks-bank-heading">
-        <div class="fill-blanks-editor__field-head">
-          <h3 id="fill-blanks-bank-heading" class="fill-blanks-editor__subhead">{{ t('teacher.fillBlanksEditor.bankHeading') }}</h3>
-          <span class="fill-blanks-editor__counter">
-            {{ t('teacher.fillBlanksEditor.bankCount', { count: store.blanksCount, max: MAX_FILL_BLANKS }) }}
-          </span>
-        </div>
-        <p v-if="store.blanksCount === 0" class="fill-blanks-editor__empty-hint">{{ t('teacher.fillBlanksEditor.bankEmpty') }}</p>
-        <ul v-else class="fill-blanks-editor__bank-list">
-          <li
-            v-for="(span, index) in store.spans"
-            :key="`${index}-${span.word}`"
-            class="fill-blanks-editor__bank-item"
-            :class="{ 'fill-blanks-editor__bank-item--invalid': isBlankInvalid(index) }"
-          >
-            {{ span.word }}
-          </li>
-        </ul>
-        <p v-if="store.blanksCount < MIN_FILL_BLANKS" id="fill-blanks-min-blanks" class="fill-blanks-editor__limit">
-          {{ t('teacher.fillBlanksEditor.minReached', { min: MIN_FILL_BLANKS }) }}
-        </p>
-        <p v-if="store.blanksCount >= MAX_FILL_BLANKS" id="fill-blanks-max-blanks" class="fill-blanks-editor__limit">
-          {{ t('teacher.fillBlanksEditor.maxReached', { max: MAX_FILL_BLANKS }) }}
-        </p>
-      </section>
-
-      <AiInlineGenerator
-        kind="fillblanks"
-        :disabled="isSaving"
-        :run-authorized="authorizedRequest"
-        @generated="onAiGenerated"
-      />
-
-      <section class="fill-blanks-editor__settings-section" aria-labelledby="fill-blanks-settings-heading">
-        <h2 id="fill-blanks-settings-heading" class="fill-blanks-editor__settings-title">{{ t('teacher.quizEditor.settings.title') }}</h2>
-        <ActivitySettings
-          ref="settings"
-          :settings="store.fillBlanks"
-          :disabled="isSaving"
-          kind="fillblanks"
-          @update="updateSettings"
-        />
-      </section>
-
-      <p v-if="errorMessage" class="fill-blanks-editor__error-text" role="alert">{{ errorMessage }}</p>
-
-      <p v-if="store.isDirty && !isSaving" class="fill-blanks-editor__unsaved">{{ t('teacher.fillBlanksEditor.unsaved') }}</p>
-
-      <div class="fill-blanks-editor__actions">
-        <button class="fill-blanks-editor__save" type="submit" :disabled="isSaving">
-          {{ isSaving ? t('teacher.fillBlanksEditor.saving') : t('teacher.fillBlanksEditor.save') }}
-        </button>
-      </div>
+          </div>
+        </template>
+      </EditorWorkspace>
     </form>
 
     <AppConfirmDialog
@@ -213,7 +229,7 @@ import { playUrl } from '@/entities/quiz'
 import { ActivitySettings, GroupSelect, type ActivitySettingsValue } from '@/features/activity-settings'
 import { AiInlineGenerator } from '@/features/ai-activity-form'
 import { authorizedRequest } from '@/features/auth'
-import { AppConfirmDialog, EditorSkeleton, TEACHER_PATHS } from '@/shared'
+import { AppConfirmDialog, EditorSkeleton, EditorWorkspace, TEACHER_PATHS } from '@/shared'
 import { issueText } from './fillBlanksErrors'
 import { wrapSelectionAsBlank } from './fillBlanksParser'
 import { useFillBlanksEditorStore } from './store'
@@ -605,7 +621,7 @@ onBeforeUnmount(() => {
   }
 
   &:focus {
-    border-color: var(--color-blue-dark);
+    border-color: var(--color-blue);
   }
 
   &[aria-invalid='true'] {
@@ -614,7 +630,7 @@ onBeforeUnmount(() => {
 }
 
 .fill-blanks-editor__group {
-  margin-top: 16px;
+  margin-top: 0;
 }
 
 .fill-blanks-editor__field-error {
@@ -746,7 +762,7 @@ onBeforeUnmount(() => {
   }
 
   &:focus {
-    border-color: var(--color-blue-dark);
+    border-color: var(--color-blue);
   }
 
   &[aria-invalid='true'] {
@@ -897,8 +913,14 @@ onBeforeUnmount(() => {
 .fill-blanks-editor__saved-link {
   @extend %pill-button;
 
-  background: var(--color-blue-dark);
+  background: var(--color-blue);
   color: var(--color-white);
+
+  @media (hover: hover) {
+    &:hover {
+      background: var(--color-blue-dark);
+    }
+  }
 
   @include tablet {
     width: auto;
@@ -929,70 +951,64 @@ onBeforeUnmount(() => {
   }
 }
 
+.fill-blanks-editor__meta-field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
 .fill-blanks-editor__settings-section {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  margin-top: 28px;
+  margin-top: 8px;
   padding-top: 20px;
   border-top: 2px solid rgb(var(--rgb-blue) / 0.13);
+
+  @include desktop {
+    gap: 0;
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
 }
 
 .fill-blanks-editor__settings-title {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 1.3;
+  @include editor-settings-title;
 }
 
 .fill-blanks-editor__error-text {
   @extend %error;
 
-  margin-top: 16px;
+  margin: 0;
   padding: 12px 14px;
   border-radius: 16px;
   background: rgb(var(--rgb-orange) / 0.14);
 }
 
 .fill-blanks-editor__unsaved {
-  margin: 16px 0 0;
+  margin: 0;
   color: var(--color-text-muted);
-  font-size: 16px;
-  font-weight: 500;
+  font-size: 14px;
+  font-weight: 600;
 }
 
 .fill-blanks-editor__actions {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  margin-top: 20px;
 
   @include tablet {
     align-items: center;
   }
+
+  @include desktop {
+    align-items: stretch;
+  }
 }
 
 .fill-blanks-editor__save {
-  @extend %pill-button;
-
-  background: rgb(var(--rgb-blue) / 0.1);
-  color: var(--color-blue-dark);
-
-  @include tablet {
-    width: auto;
-    min-width: 240px;
-    padding-inline: 28px;
-  }
-
-  @media (hover: hover) {
-    &:hover:not(:disabled) {
-      background: rgb(var(--rgb-blue) / 0.16);
-    }
-  }
-
-  &:active:not(:disabled) {
-    background: rgb(var(--rgb-blue) / 0.24);
-  }
+  @include editor-save-button;
 }
 
 .fill-blanks-editor__sr-only {

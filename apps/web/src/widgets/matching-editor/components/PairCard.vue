@@ -118,7 +118,7 @@ function describedBy(field: PairField, error: string | undefined): string {
   }
 
   &:focus {
-    border-color: var(--color-blue-dark);
+    border-color: var(--color-blue);
   }
 
   &[aria-invalid='true'] {

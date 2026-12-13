@@ -4,7 +4,7 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
       <span>{{ t('teacher.sidebar.activities') }}</span>
     </NuxtLink>
-    <span class="editor-top-bar__type">{{ typeLabel }}</span>
+    <span v-if="typeLabel" class="editor-top-bar__type">{{ typeLabel }}</span>
   </div>
 </template>
 
@@ -14,7 +14,7 @@ import { useI18n, useLocalePath } from '#imports'
 import { TEACHER_PATHS } from '../config'
 
 defineProps<{
-  typeLabel: string
+  typeLabel?: string
 }>()
 
 const { t } = useI18n()

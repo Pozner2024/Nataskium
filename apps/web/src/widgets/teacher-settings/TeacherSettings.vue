@@ -362,12 +362,19 @@ async function saveName() {
   padding: 0 16px;
   border: 0;
   border-radius: 12px;
-  background: var(--color-blue-dark);
+  background: var(--color-blue);
   color: var(--color-white);
   font: inherit;
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
+  transition: background-color 0.2s ease;
+
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      background: var(--color-blue-dark);
+    }
+  }
 
   &:disabled {
     opacity: 0.6;

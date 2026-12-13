@@ -652,7 +652,7 @@ function onTargetDrop(event: DragEvent, folderId: string | null) {
   padding: 0 18px;
   border: 0;
   border-radius: 14px;
-  background: var(--color-blue-dark);
+  background: var(--color-blue);
   box-shadow: 0 8px 18px rgb(var(--rgb-blue) / 0.3);
   color: var(--color-white);
   font: inherit;
@@ -660,11 +660,13 @@ function onTargetDrop(event: DragEvent, folderId: string | null) {
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition:
+    background-color 0.2s ease,
     box-shadow 0.2s ease,
     transform 0.2s ease;
 
   @media (hover: hover) {
     &:hover {
+      background: var(--color-blue-dark);
       box-shadow: 0 12px 24px rgb(var(--rgb-blue) / 0.4);
     }
   }
@@ -719,7 +721,7 @@ function onTargetDrop(event: DragEvent, folderId: string | null) {
 
 .my-activities__back-btn--drop-target {
   background: rgb(var(--rgb-blue) / 0.2);
-  outline: 2px dashed var(--color-blue-dark);
+  outline: 2px dashed var(--color-blue);
   outline-offset: -2px;
 }
 
@@ -740,7 +742,7 @@ function onTargetDrop(event: DragEvent, folderId: string | null) {
     width: 18px;
     height: 18px;
     fill: none;
-    stroke: var(--color-blue-dark);
+    stroke: var(--color-blue);
     stroke-width: 2;
     stroke-linecap: round;
     stroke-linejoin: round;

@@ -17,165 +17,182 @@
     </div>
 
     <form v-else ref="form" class="anagram-editor__form" novalidate @submit.prevent="save">
-      <div role="status">
-        <div v-if="isSavedNoticeShown" ref="savedNotice" class="anagram-editor__saved">
-          <p class="anagram-editor__saved-title">{{ t('teacher.anagramEditor.saved') }}</p>
-          <p class="anagram-editor__saved-hint">{{ t('teacher.anagramEditor.savedHint') }}</p>
-          <div class="anagram-editor__saved-actions">
-            <button class="anagram-editor__saved-copy" type="button" @click="copyLink">
-              {{ t('teacher.quizEditor.settings.copy') }}
-            </button>
-            <NuxtLink class="anagram-editor__saved-try" :to="previewPath">
-              {{ t('teacher.quizEditor.tryActivity') }}
-            </NuxtLink>
-            <NuxtLink class="anagram-editor__saved-link" :to="localePath(TEACHER_PATHS.activities)">
-              {{ t('teacher.anagramEditor.toActivities') }}
-            </NuxtLink>
+      <EditorWorkspace>
+        <template #notice>
+          <div role="status">
+            <div v-if="isSavedNoticeShown" ref="savedNotice" class="anagram-editor__saved">
+              <p class="anagram-editor__saved-title">{{ t('teacher.anagramEditor.saved') }}</p>
+              <p class="anagram-editor__saved-hint">{{ t('teacher.anagramEditor.savedHint') }}</p>
+              <div class="anagram-editor__saved-actions">
+                <button class="anagram-editor__saved-copy" type="button" @click="copyLink">
+                  {{ t('teacher.quizEditor.settings.copy') }}
+                </button>
+                <NuxtLink class="anagram-editor__saved-try" :to="previewPath">
+                  {{ t('teacher.quizEditor.tryActivity') }}
+                </NuxtLink>
+                <NuxtLink class="anagram-editor__saved-link" :to="localePath(TEACHER_PATHS.activities)">
+                  {{ t('teacher.anagramEditor.toActivities') }}
+                </NuxtLink>
+              </div>
+              <p class="anagram-editor__saved-copy-status">{{ copyMessage }}</p>
+            </div>
           </div>
-          <p class="anagram-editor__saved-copy-status">{{ copyMessage }}</p>
-        </div>
-      </div>
+        </template>
 
-      <label class="anagram-editor__label" for="anagram-title">{{ t('teacher.anagramEditor.titleLabel') }}</label>
-      <input
-        id="anagram-title"
-        v-model="store.activity.title"
-        class="anagram-editor__title-input"
-        type="text"
-        :maxlength="QUIZ_TITLE_MAX_LENGTH"
-        :placeholder="t('teacher.anagramEditor.titlePlaceholder')"
-        :disabled="isSaving"
-        :aria-invalid="titleError !== undefined"
-        :aria-describedby="titleError ? 'anagram-title-error' : undefined"
-      >
-      <p v-if="titleError" id="anagram-title-error" class="anagram-editor__field-error" role="alert">{{ titleError }}</p>
-
-      <GroupSelect
-        class="anagram-editor__group-select"
-        :model-value="store.activity.group"
-        :disabled="isSaving"
-        :invalid="groupError !== undefined"
-        @change="store.activity.group = $event"
-      />
-      <p v-if="groupError" id="quiz-group-error" class="anagram-editor__field-error" role="alert">{{ groupError }}</p>
-
-      <div class="anagram-editor__section-head">
-        <h2 id="anagram-words-heading" class="anagram-editor__section-title">
-          {{ t('teacher.anagramEditor.wordsHeading') }}
-        </h2>
-        <p class="anagram-editor__counter">
-          {{ t('teacher.anagramEditor.wordsCount', { count: store.activity.items.length, max: MAX_ANAGRAM_ITEMS }) }}
-        </p>
-      </div>
-      <p class="anagram-editor__hint">{{ t('teacher.anagramEditor.wordsHint') }}</p>
-
-      <ol class="anagram-editor__items" aria-labelledby="anagram-words-heading">
-        <li v-for="(item, index) in store.activity.items" :key="itemKey(index)" class="anagram-editor__card">
-          <div class="anagram-editor__card-head">
-            <span class="anagram-editor__card-number">
-              {{ t('teacher.anagramEditor.wordLabel', { n: index + 1 }) }}
-            </span>
-            <button
-              class="anagram-editor__remove"
-              type="button"
-              :disabled="!store.canRemoveItem || isSaving"
-              @click="store.removeItem(index)"
+        <template #meta>
+          <div class="anagram-editor__meta-field">
+            <label class="anagram-editor__label" for="anagram-title">{{ t('teacher.anagramEditor.titleLabel') }}</label>
+            <input
+              id="anagram-title"
+              v-model="store.activity.title"
+              class="anagram-editor__title-input"
+              type="text"
+              :maxlength="QUIZ_TITLE_MAX_LENGTH"
+              :placeholder="t('teacher.anagramEditor.titlePlaceholder')"
+              :disabled="isSaving"
+              :aria-invalid="titleError !== undefined"
+              :aria-describedby="titleError ? 'anagram-title-error' : undefined"
             >
-              {{ t('teacher.anagramEditor.removeWord') }}
-            </button>
+            <p v-if="titleError" id="anagram-title-error" class="anagram-editor__field-error" role="alert">{{ titleError }}</p>
           </div>
 
-          <label class="anagram-editor__sub-label" :for="`anagram-word-${index}`">
-            {{ t('teacher.anagramEditor.wordFieldLabel') }}
-          </label>
-          <input
-            :id="`anagram-word-${index}`"
-            v-model="item.word"
-            class="anagram-editor__input anagram-editor__input--word"
-            type="text"
-            :maxlength="ANAGRAM_WORD_MAX_LENGTH"
-            :placeholder="t('teacher.anagramEditor.wordPlaceholder')"
-            :disabled="isSaving"
-            :aria-invalid="fieldError(`items.${index}.word`) !== undefined"
-            :aria-describedby="fieldError(`items.${index}.word`) ? `anagram-word-${index}-error` : undefined"
+          <div class="anagram-editor__meta-field">
+            <GroupSelect
+              class="anagram-editor__group-select"
+              :model-value="store.activity.group"
+              :disabled="isSaving"
+              :invalid="groupError !== undefined"
+              plain
+              @change="store.activity.group = $event"
+            />
+            <p v-if="groupError" id="quiz-group-error" class="anagram-editor__field-error" role="alert">{{ groupError }}</p>
+          </div>
+        </template>
+
+        <template #main>
+          <div class="anagram-editor__section-head">
+            <h2 id="anagram-words-heading" class="anagram-editor__section-title">
+              {{ t('teacher.anagramEditor.wordsHeading') }}
+            </h2>
+            <p class="anagram-editor__counter">
+              {{ t('teacher.anagramEditor.wordsCount', { count: store.activity.items.length, max: MAX_ANAGRAM_ITEMS }) }}
+            </p>
+          </div>
+          <p class="anagram-editor__hint">{{ t('teacher.anagramEditor.wordsHint') }}</p>
+
+          <ol class="anagram-editor__items" aria-labelledby="anagram-words-heading">
+            <li v-for="(item, index) in store.activity.items" :key="itemKey(index)" class="anagram-editor__card">
+              <div class="anagram-editor__card-head">
+                <span class="anagram-editor__card-number">
+                  {{ t('teacher.anagramEditor.wordLabel', { n: index + 1 }) }}
+                </span>
+                <button
+                  class="anagram-editor__remove"
+                  type="button"
+                  :disabled="!store.canRemoveItem || isSaving"
+                  @click="store.removeItem(index)"
+                >
+                  {{ t('teacher.anagramEditor.removeWord') }}
+                </button>
+              </div>
+
+              <label class="anagram-editor__sub-label" :for="`anagram-word-${index}`">
+                {{ t('teacher.anagramEditor.wordFieldLabel') }}
+              </label>
+              <input
+                :id="`anagram-word-${index}`"
+                v-model="item.word"
+                class="anagram-editor__input anagram-editor__input--word"
+                type="text"
+                :maxlength="ANAGRAM_WORD_MAX_LENGTH"
+                :placeholder="t('teacher.anagramEditor.wordPlaceholder')"
+                :disabled="isSaving"
+                :aria-invalid="fieldError(`items.${index}.word`) !== undefined"
+                :aria-describedby="fieldError(`items.${index}.word`) ? `anagram-word-${index}-error` : undefined"
+              >
+              <p
+                v-if="fieldError(`items.${index}.word`)"
+                :id="`anagram-word-${index}-error`"
+                class="anagram-editor__field-error"
+                role="alert"
+              >
+                {{ fieldError(`items.${index}.word`) }}
+              </p>
+
+              <label class="anagram-editor__sub-label anagram-editor__sub-label--hint" :for="`anagram-hint-${index}`">
+                {{ t('teacher.anagramEditor.hintFieldLabel') }}
+              </label>
+              <input
+                :id="`anagram-hint-${index}`"
+                v-model="item.hint"
+                class="anagram-editor__input"
+                type="text"
+                :maxlength="ANAGRAM_HINT_MAX_LENGTH"
+                :placeholder="t('teacher.anagramEditor.hintPlaceholder')"
+                :disabled="isSaving"
+                :aria-invalid="fieldError(`items.${index}.hint`) !== undefined"
+                :aria-describedby="fieldError(`items.${index}.hint`) ? `anagram-hint-${index}-error` : undefined"
+              >
+              <p
+                v-if="fieldError(`items.${index}.hint`)"
+                :id="`anagram-hint-${index}-error`"
+                class="anagram-editor__field-error"
+                role="alert"
+              >
+                {{ fieldError(`items.${index}.hint`) }}
+              </p>
+            </li>
+          </ol>
+
+          <p v-if="itemsError" class="anagram-editor__field-error" role="alert">{{ itemsError }}</p>
+
+          <button
+            class="anagram-editor__add"
+            type="button"
+            :disabled="!store.canAddItem || isSaving"
+            @click="addItem"
           >
-          <p
-            v-if="fieldError(`items.${index}.word`)"
-            :id="`anagram-word-${index}-error`"
-            class="anagram-editor__field-error"
-            role="alert"
-          >
-            {{ fieldError(`items.${index}.word`) }}
+            {{ t('teacher.anagramEditor.addWord') }}
+          </button>
+          <p v-if="!store.canAddItem" class="anagram-editor__limit">
+            {{ t('teacher.anagramEditor.maxReached', { max: MAX_ANAGRAM_ITEMS }) }}
           </p>
 
-          <label class="anagram-editor__sub-label anagram-editor__sub-label--hint" :for="`anagram-hint-${index}`">
-            {{ t('teacher.anagramEditor.hintFieldLabel') }}
-          </label>
-          <input
-            :id="`anagram-hint-${index}`"
-            v-model="item.hint"
-            class="anagram-editor__input"
-            type="text"
-            :maxlength="ANAGRAM_HINT_MAX_LENGTH"
-            :placeholder="t('teacher.anagramEditor.hintPlaceholder')"
+          <AiInlineGenerator
+            kind="anagram"
             :disabled="isSaving"
-            :aria-invalid="fieldError(`items.${index}.hint`) !== undefined"
-            :aria-describedby="fieldError(`items.${index}.hint`) ? `anagram-hint-${index}-error` : undefined"
-          >
-          <p
-            v-if="fieldError(`items.${index}.hint`)"
-            :id="`anagram-hint-${index}-error`"
-            class="anagram-editor__field-error"
-            role="alert"
-          >
-            {{ fieldError(`items.${index}.hint`) }}
-          </p>
-        </li>
-      </ol>
+            :run-authorized="authorizedRequest"
+            :max-count="remainingItemsForAi"
+            @generated="onAiGenerated"
+          />
+        </template>
 
-      <p v-if="itemsError" class="anagram-editor__field-error" role="alert">{{ itemsError }}</p>
+        <template #settings>
+          <section class="anagram-editor__settings-section" aria-labelledby="anagram-settings-heading">
+            <h2 id="anagram-settings-heading" class="anagram-editor__settings-title">
+              {{ t('teacher.quizEditor.settings.title') }}
+            </h2>
+            <ActivitySettings
+              ref="settings"
+              :settings="store.activity"
+              :disabled="isSaving"
+              kind="anagram"
+              compact
+              @update="updateSettings"
+            />
+          </section>
+        </template>
 
-      <button
-        class="anagram-editor__add"
-        type="button"
-        :disabled="!store.canAddItem || isSaving"
-        @click="addItem"
-      >
-        {{ t('teacher.anagramEditor.addWord') }}
-      </button>
-      <p v-if="!store.canAddItem" class="anagram-editor__limit">
-        {{ t('teacher.anagramEditor.maxReached', { max: MAX_ANAGRAM_ITEMS }) }}
-      </p>
-
-      <AiInlineGenerator
-        kind="anagram"
-        :disabled="isSaving"
-        :run-authorized="authorizedRequest"
-        :max-count="remainingItemsForAi"
-        @generated="onAiGenerated"
-      />
-
-      <section class="anagram-editor__settings-section" aria-labelledby="anagram-settings-heading">
-        <h2 id="anagram-settings-heading" class="anagram-editor__settings-title">
-          {{ t('teacher.quizEditor.settings.title') }}
-        </h2>
-        <ActivitySettings
-          ref="settings"
-          :settings="store.activity"
-          :disabled="isSaving"
-          kind="anagram"
-          @update="updateSettings"
-        />
-      </section>
-
-      <p v-if="errorMessage" class="anagram-editor__error-text" role="alert">{{ errorMessage }}</p>
-      <p v-if="store.isDirty && !isSaving" class="anagram-editor__unsaved">{{ t('teacher.anagramEditor.unsaved') }}</p>
-
-      <div class="anagram-editor__actions">
-        <button class="anagram-editor__save" type="submit" :disabled="isSaving">
-          {{ isSaving ? t('teacher.anagramEditor.saving') : t('teacher.anagramEditor.save') }}
-        </button>
-      </div>
+        <template #actions>
+          <p v-if="errorMessage" class="anagram-editor__error-text" role="alert">{{ errorMessage }}</p>
+          <p v-if="store.isDirty && !isSaving" class="anagram-editor__unsaved">{{ t('teacher.anagramEditor.unsaved') }}</p>
+          <div class="anagram-editor__actions">
+            <button class="anagram-editor__save" type="submit" :disabled="isSaving">
+              {{ isSaving ? t('teacher.anagramEditor.saving') : t('teacher.anagramEditor.save') }}
+            </button>
+          </div>
+        </template>
+      </EditorWorkspace>
     </form>
 
     <AppConfirmDialog
@@ -206,7 +223,7 @@ import { playUrl } from '@/entities/quiz'
 import { ActivitySettings, GroupSelect, type ActivitySettingsValue } from '@/features/activity-settings'
 import { AiInlineGenerator } from '@/features/ai-activity-form'
 import { authorizedRequest } from '@/features/auth'
-import { AppConfirmDialog, EditorSkeleton, TEACHER_PATHS } from '@/shared'
+import { AppConfirmDialog, EditorSkeleton, EditorWorkspace, TEACHER_PATHS } from '@/shared'
 import { issueText } from './anagramErrors'
 import { useAnagramEditorStore } from './store'
 
@@ -560,8 +577,14 @@ onBeforeUnmount(() => {
 }
 
 .anagram-editor__saved-copy {
-  background: var(--color-blue-dark);
+  background: var(--color-blue);
   color: var(--color-white);
+
+  @media (hover: hover) {
+    &:hover {
+      background: var(--color-blue-dark);
+    }
+  }
 }
 
 .anagram-editor__saved-copy-status {
@@ -599,7 +622,7 @@ onBeforeUnmount(() => {
   }
 
   &:focus {
-    border-color: var(--color-blue-dark);
+    border-color: var(--color-blue);
   }
 
   &[aria-invalid='true'] {
@@ -608,7 +631,7 @@ onBeforeUnmount(() => {
 }
 
 .anagram-editor__group-select {
-  margin-top: 16px;
+  margin-top: 0;
 }
 
 .anagram-editor__field-error {
@@ -729,7 +752,7 @@ onBeforeUnmount(() => {
   }
 
   &:focus {
-    border-color: var(--color-blue-dark);
+    border-color: var(--color-blue);
   }
 
   &[aria-invalid='true'] {
@@ -761,63 +784,54 @@ onBeforeUnmount(() => {
   text-align: center;
 }
 
+.anagram-editor__meta-field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
 .anagram-editor__settings-section {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  margin-top: 28px;
+  margin-top: 8px;
   padding-top: 20px;
   border-top: 2px solid rgb(var(--rgb-blue) / 0.13);
+
+  @include desktop {
+    gap: 0;
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
 }
 
 .anagram-editor__settings-title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 1.25;
+  @include editor-settings-title;
 }
 
 .anagram-editor__error-text {
   @extend %error;
 
-  margin-top: 18px;
+  margin: 0;
   padding: 12px 14px;
   border-radius: 16px;
   background: rgb(var(--rgb-orange) / 0.14);
 }
 
 .anagram-editor__unsaved {
-  margin: 14px 0 0;
+  margin: 0;
   color: var(--color-text-muted);
-  font-size: 15px;
-  font-weight: 500;
-  text-align: center;
+  font-size: 14px;
+  font-weight: 600;
 }
 
 .anagram-editor__actions {
   display: flex;
   justify-content: center;
-  margin-top: 18px;
 }
 
 .anagram-editor__save {
-  @extend %pill-button;
-
-  background: var(--color-blue);
-  color: var(--color-white);
-  box-shadow: 0 6px 16px rgb(var(--rgb-blue) / 0.28);
-
-  @include tablet {
-    width: auto;
-    min-width: 240px;
-    padding-inline: 28px;
-  }
-
-  @media (hover: hover) {
-    &:hover:not(:disabled) {
-      background: var(--color-blue-dark);
-    }
-  }
+  @include editor-save-button;
 }
 </style>

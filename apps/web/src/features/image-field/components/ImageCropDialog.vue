@@ -245,7 +245,7 @@ onBeforeUnmount(() => {
 .image-crop__range {
   flex: 1;
   min-width: 0;
-  accent-color: var(--color-blue-dark);
+  accent-color: var(--color-blue);
 }
 
 %action-button {
@@ -273,12 +273,12 @@ onBeforeUnmount(() => {
 .image-crop__done {
   @extend %action-button;
 
-  background: var(--color-blue-dark);
+  background: var(--color-blue);
   color: var(--color-white);
 
   @media (hover: hover) {
     &:hover:not(:disabled) {
-      background: var(--color-blue);
+      background: var(--color-blue-dark);
     }
   }
 }

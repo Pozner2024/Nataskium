@@ -1,5 +1,5 @@
 <template>
-  <div class="activity-settings">
+  <div class="activity-settings" :class="{ 'activity-settings--compact': compact }">
     <div v-if="hasGradingAndAnswers" class="activity-settings__row">
       <label class="activity-settings__switch-label" for="quiz-show-answers">
         {{ t('teacher.quizEditor.settings.showAnswers') }}
@@ -209,8 +209,9 @@ const props = withDefaults(
     disabled: boolean
     // Подсказки зависят от типа: у викторины проверка после каждого ответа, у сопоставления — одна в конце
     kind?: ActivityKind
+    compact?: boolean
   }>(),
-  { kind: 'quiz' },
+  { kind: 'quiz', compact: false },
 )
 
 const emit = defineEmits<{
@@ -386,6 +387,39 @@ $switch-knob: 26px;
   gap: 12px;
 }
 
+.activity-settings--compact {
+  @include desktop {
+    gap: 0;
+
+    .activity-settings__row {
+      padding: 14px 18px;
+      border: 0;
+      border-bottom: 1px solid rgb(var(--rgb-blue) / 0.12);
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
+
+      &:last-child {
+        border-bottom: 0;
+        padding-bottom: 18px;
+      }
+    }
+
+    .activity-settings__switch-label,
+    .activity-settings__legend--title {
+      font-size: 15px;
+    }
+
+    .activity-settings__scales {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .activity-settings__styles {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+}
+
 .activity-settings__row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -515,8 +549,8 @@ $switch-knob: 26px;
   }
 
   .activity-settings__scale-input:checked + & {
-    border-color: var(--color-blue-dark);
-    background: var(--color-blue-dark);
+    border-color: var(--color-blue);
+    background: var(--color-blue);
     color: var(--color-white);
   }
 
@@ -705,8 +739,8 @@ $switch-knob: 26px;
   }
 
   .activity-settings__scale-input:checked + & {
-    border-color: var(--color-blue-dark);
-    box-shadow: inset 0 0 0 2px var(--color-blue-dark);
+    border-color: var(--color-blue);
+    box-shadow: inset 0 0 0 2px var(--color-blue);
   }
 
   .activity-settings__scale-input:focus-visible + & {

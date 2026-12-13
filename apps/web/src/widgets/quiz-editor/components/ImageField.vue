@@ -546,7 +546,7 @@ $question-image-max-height: 34vh;
       width: 16px;
       height: 16px;
       border: 2px solid rgb(var(--rgb-blue) / 0.25);
-      border-top-color: var(--color-blue-dark);
+      border-top-color: var(--color-blue);
       border-radius: 50%;
       animation: image-field-spin 0.8s linear infinite;
     }

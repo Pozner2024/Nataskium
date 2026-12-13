@@ -252,7 +252,7 @@ onMounted(async () => {
   }
 
   &:focus {
-    border-color: var(--color-blue-dark);
+    border-color: var(--color-blue);
   }
 
   &[aria-invalid='true'] {
@@ -472,7 +472,7 @@ onMounted(async () => {
     outline: none;
 
     &::after {
-      outline: 3px solid var(--color-blue-dark);
+      outline: 3px solid var(--color-blue);
       outline-offset: 2px;
     }
   }

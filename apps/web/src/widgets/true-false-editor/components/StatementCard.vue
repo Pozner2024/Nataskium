@@ -234,7 +234,7 @@ const statementRows = computed(() => Math.max(MIN_STATEMENT_ROWS, Math.ceil(item
   }
 
   &:focus {
-    border-color: var(--color-blue-dark);
+    border-color: var(--color-blue);
   }
 
   &[aria-invalid='true'] {
@@ -319,13 +319,13 @@ const statementRows = computed(() => Math.max(MIN_STATEMENT_ROWS, Math.ceil(item
   transition: background-color 0.2s ease;
 
   &:has(:checked) {
-    border-color: var(--color-blue-dark);
-    background: var(--color-blue-dark);
+    border-color: var(--color-blue);
+    background: var(--color-blue);
     color: var(--color-white);
   }
 
   &:has(:focus-visible) {
-    outline: 3px solid var(--color-blue-dark);
+    outline: 3px solid var(--color-blue);
     outline-offset: 2px;
   }
 

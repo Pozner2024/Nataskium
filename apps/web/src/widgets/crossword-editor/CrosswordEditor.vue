@@ -21,173 +21,188 @@
         {{ props.crosswordId ? t('teacher.crosswordEditor.editHeading') : t('teacher.crosswordEditor.newHeading') }}
       </h1>
 
-      <div v-if="isSavedNoticeShown" ref="savedNotice" class="crossword-editor__saved" role="status">
-        <p class="crossword-editor__saved-title">{{ t('teacher.crosswordEditor.saved') }}</p>
-        <div class="crossword-editor__saved-actions">
-          <button class="crossword-editor__saved-btn crossword-editor__saved-btn--primary" type="button" @click="copyShareLink">
-            {{ t('teacher.crosswordEditor.copyLink') }}
-          </button>
-          <NuxtLink v-if="sharePath" class="crossword-editor__saved-btn" :to="sharePath">
-            {{ t('teacher.crosswordEditor.openPlay') }}
-          </NuxtLink>
-          <NuxtLink class="crossword-editor__saved-btn" :to="localePath(TEACHER_PATHS.activities)">
-            {{ t('teacher.crosswordEditor.toActivities') }}
-          </NuxtLink>
-        </div>
-        <p v-if="copyMessage" class="crossword-editor__copy-status">{{ copyMessage }}</p>
-      </div>
+      <EditorWorkspace>
+        <template #notice>
+          <div v-if="isSavedNoticeShown" ref="savedNotice" class="crossword-editor__saved" role="status">
+            <p class="crossword-editor__saved-title">{{ t('teacher.crosswordEditor.saved') }}</p>
+            <div class="crossword-editor__saved-actions">
+              <button class="crossword-editor__saved-btn crossword-editor__saved-btn--primary" type="button" @click="copyShareLink">
+                {{ t('teacher.crosswordEditor.copyLink') }}
+              </button>
+              <NuxtLink v-if="sharePath" class="crossword-editor__saved-btn" :to="sharePath">
+                {{ t('teacher.crosswordEditor.openPlay') }}
+              </NuxtLink>
+              <NuxtLink class="crossword-editor__saved-btn" :to="localePath(TEACHER_PATHS.activities)">
+                {{ t('teacher.crosswordEditor.toActivities') }}
+              </NuxtLink>
+            </div>
+            <p v-if="copyMessage" class="crossword-editor__copy-status">{{ copyMessage }}</p>
+          </div>
+        </template>
 
-      <div class="crossword-editor__field">
-        <label class="crossword-editor__label" for="crossword-title">{{ t('teacher.crosswordEditor.titleLabel') }}</label>
-        <input
-          id="crossword-title"
-          v-model="store.activity.title"
-          class="crossword-editor__input"
-          type="text"
-          :maxlength="QUIZ_TITLE_MAX_LENGTH"
-          :placeholder="t('teacher.crosswordEditor.titlePlaceholder')"
-          :disabled="isSaving"
-          :aria-invalid="titleError !== undefined"
-          :aria-describedby="titleError ? 'crossword-title-error' : undefined"
-        >
-        <p v-if="titleError" id="crossword-title-error" class="crossword-editor__field-error" role="alert">{{ titleError }}</p>
-      </div>
-
-      <GroupSelect
-        :model-value="store.activity.group"
-        :disabled="isSaving"
-        :invalid="groupError !== undefined"
-        @change="store.activity.group = $event"
-      />
-      <p v-if="groupError" id="quiz-group-error" class="crossword-editor__field-error" role="alert">{{ groupError }}</p>
-
-      <p class="crossword-editor__hint">{{ t('teacher.crosswordEditor.wordsHint') }}</p>
-
-      <ol class="crossword-editor__list">
-        <li
-          v-for="(item, index) in store.activity.items"
-          :key="itemKey(index)"
-          class="crossword-editor__card"
-          :class="{ 'crossword-editor__card--unconnected': store.unplacedIndexes.includes(index) }"
-        >
-          <div class="crossword-editor__card-head">
-            <span class="crossword-editor__card-num">{{ t('teacher.crosswordEditor.wordTitle', { n: index + 1 }) }}</span>
-            <button
-              v-if="store.canRemoveWord"
-              class="crossword-editor__remove"
-              type="button"
+        <template #meta>
+          <div class="crossword-editor__field">
+            <label class="crossword-editor__label" for="crossword-title">{{ t('teacher.crosswordEditor.titleLabel') }}</label>
+            <input
+              id="crossword-title"
+              v-model="store.activity.title"
+              class="crossword-editor__input"
+              type="text"
+              :maxlength="QUIZ_TITLE_MAX_LENGTH"
+              :placeholder="t('teacher.crosswordEditor.titlePlaceholder')"
               :disabled="isSaving"
-              @click="store.removeWord(index)"
+              :aria-invalid="titleError !== undefined"
+              :aria-describedby="titleError ? 'crossword-title-error' : undefined"
             >
-              {{ t('teacher.crosswordEditor.removeWord') }}
+            <p v-if="titleError" id="crossword-title-error" class="crossword-editor__field-error" role="alert">{{ titleError }}</p>
+          </div>
+
+          <div class="crossword-editor__field">
+            <GroupSelect
+              :model-value="store.activity.group"
+              :disabled="isSaving"
+              :invalid="groupError !== undefined"
+              plain
+              @change="store.activity.group = $event"
+            />
+            <p v-if="groupError" id="quiz-group-error" class="crossword-editor__field-error" role="alert">{{ groupError }}</p>
+          </div>
+        </template>
+
+        <template #main>
+          <p class="crossword-editor__hint">{{ t('teacher.crosswordEditor.wordsHint') }}</p>
+
+          <ol class="crossword-editor__list">
+            <li
+              v-for="(item, index) in store.activity.items"
+              :key="itemKey(index)"
+              class="crossword-editor__card"
+              :class="{ 'crossword-editor__card--unconnected': store.unplacedIndexes.includes(index) }"
+            >
+              <div class="crossword-editor__card-head">
+                <span class="crossword-editor__card-num">{{ t('teacher.crosswordEditor.wordTitle', { n: index + 1 }) }}</span>
+                <button
+                  v-if="store.canRemoveWord"
+                  class="crossword-editor__remove"
+                  type="button"
+                  :disabled="isSaving"
+                  @click="store.removeWord(index)"
+                >
+                  {{ t('teacher.crosswordEditor.removeWord') }}
+                </button>
+              </div>
+
+              <div class="crossword-editor__subfields">
+                <div class="crossword-editor__field">
+                  <label class="crossword-editor__sublabel" :for="`cw-word-${index}`">
+                    {{ t('teacher.crosswordEditor.wordLabel') }}
+                  </label>
+                  <input
+                    :id="`cw-word-${index}`"
+                    v-model="item.word"
+                    class="crossword-editor__input"
+                    type="text"
+                    :maxlength="CROSSWORD_WORD_MAX_LENGTH"
+                    :placeholder="t('teacher.crosswordEditor.wordPlaceholder')"
+                    :disabled="isSaving"
+                    :aria-invalid="fieldError(`items.${index}.word`) !== undefined"
+                    :aria-describedby="fieldError(`items.${index}.word`) ? `cw-word-${index}-error` : undefined"
+                    @input="scheduleLayoutRecompute"
+                  >
+                  <p
+                    v-if="fieldError(`items.${index}.word`)"
+                    :id="`cw-word-${index}-error`"
+                    class="crossword-editor__field-error"
+                    role="alert"
+                  >
+                    {{ fieldError(`items.${index}.word`) }}
+                  </p>
+                </div>
+
+                <div class="crossword-editor__field">
+                  <label class="crossword-editor__sublabel" :for="`cw-clue-${index}`">
+                    {{ t('teacher.crosswordEditor.clueLabel') }}
+                  </label>
+                  <input
+                    :id="`cw-clue-${index}`"
+                    v-model="item.clue"
+                    class="crossword-editor__input"
+                    type="text"
+                    :maxlength="CROSSWORD_CLUE_MAX_LENGTH"
+                    :placeholder="t('teacher.crosswordEditor.cluePlaceholder')"
+                    :disabled="isSaving"
+                    :aria-invalid="fieldError(`items.${index}.clue`) !== undefined"
+                    :aria-describedby="fieldError(`items.${index}.clue`) ? `cw-clue-${index}-error` : undefined"
+                  >
+                  <p
+                    v-if="fieldError(`items.${index}.clue`)"
+                    :id="`cw-clue-${index}-error`"
+                    class="crossword-editor__field-error"
+                    role="alert"
+                  >
+                    {{ fieldError(`items.${index}.clue`) }}
+                  </p>
+                </div>
+              </div>
+            </li>
+          </ol>
+
+          <p v-if="itemsError" class="crossword-editor__field-error" role="alert">{{ itemsError }}</p>
+
+          <button
+            class="crossword-editor__add"
+            type="button"
+            :disabled="!store.canAddWord || isSaving"
+            @click="addWord"
+          >
+            {{ t('teacher.crosswordEditor.addWord') }}
+          </button>
+          <p v-if="!store.canAddWord" class="crossword-editor__limit">
+            {{ t('teacher.crosswordEditor.maxReached', { max: MAX_CROSSWORD_WORDS }) }}
+          </p>
+
+          <AiInlineGenerator
+            :kind="CROSSWORD_ACTIVITY"
+            :max-count="remainingAiSlots"
+            :disabled="isSaving"
+            :run-authorized="authorizedRequest"
+            @generated="onInlineGenerated"
+          />
+
+          <CrosswordPreviewGrid
+            :layout="store.layout"
+            :unplaced-indexes="store.unplacedIndexes"
+            :disabled="isSaving"
+            @rebuild="store.rebuildGrid()"
+          />
+        </template>
+
+        <template #settings>
+          <section class="crossword-editor__settings-section" aria-labelledby="crossword-settings-heading">
+            <h2 id="crossword-settings-heading" class="crossword-editor__settings-title">
+              {{ t('teacher.quizEditor.settings.title') }}
+            </h2>
+            <ActivitySettings
+              ref="settings"
+              :settings="store.activity"
+              :disabled="isSaving"
+              kind="crossword"
+              compact
+              @update="updateSettings"
+            />
+          </section>
+        </template>
+
+        <template #actions>
+          <p v-if="errorMessage" class="crossword-editor__error-text" role="alert">{{ errorMessage }}</p>
+          <p v-if="store.isDirty && !isSaving" class="crossword-editor__unsaved">{{ t('teacher.crosswordEditor.unsaved') }}</p>
+          <div class="crossword-editor__actions">
+            <button class="crossword-editor__save" type="submit" :disabled="isSaving">
+              {{ isSaving ? t('teacher.crosswordEditor.saving') : t('teacher.crosswordEditor.save') }}
             </button>
           </div>
-
-          <div class="crossword-editor__subfields">
-            <div class="crossword-editor__field">
-              <label class="crossword-editor__sublabel" :for="`cw-word-${index}`">
-                {{ t('teacher.crosswordEditor.wordLabel') }}
-              </label>
-              <input
-                :id="`cw-word-${index}`"
-                v-model="item.word"
-                class="crossword-editor__input"
-                type="text"
-                :maxlength="CROSSWORD_WORD_MAX_LENGTH"
-                :placeholder="t('teacher.crosswordEditor.wordPlaceholder')"
-                :disabled="isSaving"
-                :aria-invalid="fieldError(`items.${index}.word`) !== undefined"
-                :aria-describedby="fieldError(`items.${index}.word`) ? `cw-word-${index}-error` : undefined"
-                @input="scheduleLayoutRecompute"
-              >
-              <p
-                v-if="fieldError(`items.${index}.word`)"
-                :id="`cw-word-${index}-error`"
-                class="crossword-editor__field-error"
-                role="alert"
-              >
-                {{ fieldError(`items.${index}.word`) }}
-              </p>
-            </div>
-
-            <div class="crossword-editor__field">
-              <label class="crossword-editor__sublabel" :for="`cw-clue-${index}`">
-                {{ t('teacher.crosswordEditor.clueLabel') }}
-              </label>
-              <input
-                :id="`cw-clue-${index}`"
-                v-model="item.clue"
-                class="crossword-editor__input"
-                type="text"
-                :maxlength="CROSSWORD_CLUE_MAX_LENGTH"
-                :placeholder="t('teacher.crosswordEditor.cluePlaceholder')"
-                :disabled="isSaving"
-                :aria-invalid="fieldError(`items.${index}.clue`) !== undefined"
-                :aria-describedby="fieldError(`items.${index}.clue`) ? `cw-clue-${index}-error` : undefined"
-              >
-              <p
-                v-if="fieldError(`items.${index}.clue`)"
-                :id="`cw-clue-${index}-error`"
-                class="crossword-editor__field-error"
-                role="alert"
-              >
-                {{ fieldError(`items.${index}.clue`) }}
-              </p>
-            </div>
-          </div>
-        </li>
-      </ol>
-
-      <p v-if="itemsError" class="crossword-editor__field-error" role="alert">{{ itemsError }}</p>
-
-      <button
-        class="crossword-editor__add"
-        type="button"
-        :disabled="!store.canAddWord || isSaving"
-        @click="addWord"
-      >
-        {{ t('teacher.crosswordEditor.addWord') }}
-      </button>
-      <p v-if="!store.canAddWord" class="crossword-editor__limit">
-        {{ t('teacher.crosswordEditor.maxReached', { max: MAX_CROSSWORD_WORDS }) }}
-      </p>
-
-      <AiInlineGenerator
-        :kind="CROSSWORD_ACTIVITY"
-        :max-count="remainingAiSlots"
-        :disabled="isSaving"
-        :run-authorized="authorizedRequest"
-        @generated="onInlineGenerated"
-      />
-
-      <CrosswordPreviewGrid
-        :layout="store.layout"
-        :unplaced-indexes="store.unplacedIndexes"
-        :disabled="isSaving"
-        @rebuild="store.rebuildGrid()"
-      />
-
-      <section class="crossword-editor__settings-section" aria-labelledby="crossword-settings-heading">
-        <h2 id="crossword-settings-heading" class="crossword-editor__settings-title">
-          {{ t('teacher.quizEditor.settings.title') }}
-        </h2>
-        <ActivitySettings
-          ref="settings"
-          :settings="store.activity"
-          :disabled="isSaving"
-          kind="crossword"
-          @update="updateSettings"
-        />
-      </section>
-
-      <p v-if="errorMessage" class="crossword-editor__error-text" role="alert">{{ errorMessage }}</p>
-      <p v-if="store.isDirty && !isSaving" class="crossword-editor__unsaved">{{ t('teacher.crosswordEditor.unsaved') }}</p>
-
-      <div class="crossword-editor__actions">
-        <button class="crossword-editor__save" type="submit" :disabled="isSaving">
-          {{ isSaving ? t('teacher.crosswordEditor.saving') : t('teacher.crosswordEditor.save') }}
-        </button>
-      </div>
+        </template>
+      </EditorWorkspace>
     </form>
 
     <AppConfirmDialog
@@ -218,7 +233,7 @@ import { playUrl } from '@/entities/quiz'
 import { ActivitySettings, GroupSelect, type ActivitySettingsValue } from '@/features/activity-settings'
 import { AiInlineGenerator } from '@/features/ai-activity-form'
 import { authorizedRequest } from '@/features/auth'
-import { AppConfirmDialog, EditorSkeleton, TEACHER_PATHS } from '@/shared'
+import { AppConfirmDialog, EditorSkeleton, EditorWorkspace, TEACHER_PATHS } from '@/shared'
 import CrosswordPreviewGrid from './components/CrosswordPreviewGrid.vue'
 import { issueText } from './crosswordErrors'
 import { useCrosswordEditorStore } from './store'
@@ -418,6 +433,7 @@ onBeforeUnmount(() => {
 
 <style scoped lang="scss">
 @use '@/assets/styles/breakpoints.module' as *;
+@use '@/assets/styles/mixins' as *;
 
 .crossword-editor {
   width: 100%;
@@ -647,13 +663,15 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: 12px;
   margin-top: 8px;
+
+  @include desktop {
+    gap: 0;
+    margin-top: 0;
+  }
 }
 
 .crossword-editor__settings-title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 18px;
-  font-weight: 700;
+  @include editor-settings-title;
 }
 
 .crossword-editor__field-error,
@@ -691,33 +709,9 @@ onBeforeUnmount(() => {
 .crossword-editor__actions {
   display: flex;
   justify-content: center;
-  margin-top: 4px;
 }
 
 .crossword-editor__save {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  min-height: 52px;
-  padding: 12px 24px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--color-orange);
-  color: var(--color-white);
-  font: inherit;
-  font-size: 16px;
-  font-weight: 700;
-  cursor: pointer;
-
-  @include tablet {
-    width: auto;
-    min-width: 260px;
-  }
-
-  &:disabled {
-    cursor: not-allowed;
-    opacity: 0.6;
-  }
+  @include editor-save-button;
 }
 </style>

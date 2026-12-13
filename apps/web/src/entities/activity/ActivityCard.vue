@@ -124,7 +124,7 @@ const countKey = computed(() => ACTIVITY_COUNT_KEYS[props.activity.type].teacher
   text-decoration: none;
 
   &:focus-visible {
-    outline: 3px solid var(--color-blue-dark);
+    outline: 3px solid var(--color-blue);
     outline-offset: 2px;
   }
 }

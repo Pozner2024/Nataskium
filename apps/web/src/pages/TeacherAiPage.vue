@@ -1,5 +1,6 @@
 <template>
   <div class="teacher-ai-page">
+    <EditorTopBar />
     <h1 class="teacher-ai-page__title">{{ t('aiForm.pageTitle') }}</h1>
     <CreateModeSwitch mode="ai" />
     <AiActivityForm :run-authorized="authorizedRequest" @generated="onGenerated" />
@@ -12,6 +13,7 @@ import { ANAGRAM_ACTIVITY, COMBO_ACTIVITY, CROSSWORD_ACTIVITY, FILL_BLANKS_ACTIV
 import { navigateTo, useI18n, useLocalePath, useSeoMeta } from '#imports'
 import { AiActivityForm, CreateModeSwitch, type AiFormGeneratedPayload } from '@/features/ai-activity-form'
 import { authorizedRequest } from '@/features/auth'
+import { EditorTopBar } from '@/shared'
 import { useAnagramEditorStore } from '@/widgets/anagram-editor'
 import { useComboEditorStore } from '@/widgets/combo-editor'
 import { useCrosswordEditorStore } from '@/widgets/crossword-editor'
@@ -125,25 +127,10 @@ async function onGenerated({ result, settings }: AiFormGeneratedPayload): Promis
 </script>
 
 <style scoped lang="scss">
-@use '@/assets/styles/breakpoints.module' as *;
 @use '@/assets/styles/mixins' as *;
 
 .teacher-ai-page {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  width: 100%;
-
-  @include tablet {
-    max-width: 760px;
-    margin-inline: auto;
-    gap: 20px;
-  }
-
-  @include desktop {
-    padding-top: 12px;
-    gap: 24px;
-  }
+  @include editor-column;
 }
 
 .teacher-ai-page__title {

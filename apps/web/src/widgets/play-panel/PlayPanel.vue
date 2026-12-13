@@ -496,8 +496,8 @@ onBeforeUnmount(() => {
   font-weight: 700;
 
   .play-panel__style-input:checked + & {
-    border-color: var(--color-blue-dark);
-    box-shadow: inset 0 0 0 2px var(--color-blue-dark);
+    border-color: var(--color-blue);
+    box-shadow: inset 0 0 0 2px var(--color-blue);
     color: var(--color-text);
   }
 

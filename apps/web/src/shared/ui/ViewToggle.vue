@@ -71,7 +71,7 @@ const { t } = useI18n()
   }
 
   &:focus-visible {
-    outline: 3px solid var(--color-blue-dark);
+    outline: 3px solid var(--color-blue);
     outline-offset: 2px;
   }
 }

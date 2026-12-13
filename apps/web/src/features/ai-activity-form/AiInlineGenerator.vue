@@ -522,7 +522,7 @@ async function onGenerate(): Promise<void> {
   }
 
   &:focus {
-    border-color: var(--color-blue-dark);
+    border-color: var(--color-blue);
   }
 
   &:focus-visible {
@@ -620,8 +620,8 @@ async function onGenerate(): Promise<void> {
   }
 
   .ai-inline-generator__option-input:checked + & {
-    border-color: var(--color-blue-dark);
-    background: var(--color-blue-dark);
+    border-color: var(--color-blue);
+    background: var(--color-blue);
     color: var(--color-white);
 
     &::before {
@@ -654,7 +654,7 @@ async function onGenerate(): Promise<void> {
   transition: border-color 0.2s ease;
 
   &:focus {
-    border-color: var(--color-blue-dark);
+    border-color: var(--color-blue);
   }
 
   &:focus-visible {
@@ -694,7 +694,7 @@ async function onGenerate(): Promise<void> {
   transition: border-color 0.2s ease;
 
   &:focus {
-    border-color: var(--color-blue-dark);
+    border-color: var(--color-blue);
   }
 
   &:focus-visible {
@@ -710,7 +710,7 @@ async function onGenerate(): Promise<void> {
   width: 18px;
   height: 18px;
   fill: none;
-  stroke: var(--color-blue-dark);
+  stroke: var(--color-blue);
   stroke-width: 2.2;
   stroke-linecap: round;
   stroke-linejoin: round;

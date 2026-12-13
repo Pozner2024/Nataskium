@@ -17,120 +17,137 @@
     </div>
 
     <form v-else ref="form" class="combo-editor__form" novalidate @submit.prevent="save">
-      <div role="status">
-        <div v-if="isSavedNoticeShown" ref="savedNotice" class="combo-editor__saved">
-          <p class="combo-editor__saved-title">{{ t('teacher.comboEditor.saved') }}</p>
-          <p class="combo-editor__saved-hint">{{ t('teacher.comboEditor.savedHint') }}</p>
-          <div class="combo-editor__saved-actions">
-            <button class="combo-editor__saved-copy" type="button" @click="copyLink">
-              {{ t('teacher.quizEditor.settings.copy') }}
-            </button>
-            <NuxtLink class="combo-editor__saved-try" :to="previewPath">
-              {{ t('teacher.quizEditor.tryActivity') }}
-            </NuxtLink>
-            <NuxtLink class="combo-editor__saved-link" :to="localePath(TEACHER_PATHS.activities)">
-              {{ t('teacher.comboEditor.toActivities') }}
-            </NuxtLink>
+      <EditorWorkspace>
+        <template #notice>
+          <div role="status">
+            <div v-if="isSavedNoticeShown" ref="savedNotice" class="combo-editor__saved">
+              <p class="combo-editor__saved-title">{{ t('teacher.comboEditor.saved') }}</p>
+              <p class="combo-editor__saved-hint">{{ t('teacher.comboEditor.savedHint') }}</p>
+              <div class="combo-editor__saved-actions">
+                <button class="combo-editor__saved-copy" type="button" @click="copyLink">
+                  {{ t('teacher.quizEditor.settings.copy') }}
+                </button>
+                <NuxtLink class="combo-editor__saved-try" :to="previewPath">
+                  {{ t('teacher.quizEditor.tryActivity') }}
+                </NuxtLink>
+                <NuxtLink class="combo-editor__saved-link" :to="localePath(TEACHER_PATHS.activities)">
+                  {{ t('teacher.comboEditor.toActivities') }}
+                </NuxtLink>
+              </div>
+              <p class="combo-editor__saved-copy-status">{{ copyMessage }}</p>
+            </div>
           </div>
-          <p class="combo-editor__saved-copy-status">{{ copyMessage }}</p>
-        </div>
-      </div>
+        </template>
 
-      <label class="combo-editor__label" for="combo-title">{{ t('teacher.comboEditor.titleLabel') }}</label>
-      <input
-        id="combo-title"
-        v-model="store.activity.title"
-        class="combo-editor__title-input"
-        type="text"
-        :maxlength="QUIZ_TITLE_MAX_LENGTH"
-        :placeholder="t('teacher.comboEditor.titlePlaceholder')"
-        :disabled="isSaving"
-        :aria-invalid="titleError !== undefined"
-      >
-      <p v-if="titleError" class="combo-editor__field-error" role="alert">{{ titleError }}</p>
+        <template #meta>
+          <div class="combo-editor__meta-field">
+            <label class="combo-editor__label" for="combo-title">{{ t('teacher.comboEditor.titleLabel') }}</label>
+            <input
+              id="combo-title"
+              v-model="store.activity.title"
+              class="combo-editor__title-input"
+              type="text"
+              :maxlength="QUIZ_TITLE_MAX_LENGTH"
+              :placeholder="t('teacher.comboEditor.titlePlaceholder')"
+              :disabled="isSaving"
+              :aria-invalid="titleError !== undefined"
+            >
+            <p v-if="titleError" class="combo-editor__field-error" role="alert">{{ titleError }}</p>
+          </div>
 
-      <GroupSelect
-        class="combo-editor__group-select"
-        :model-value="store.activity.group"
-        :disabled="isSaving"
-        :invalid="groupError !== undefined"
-        @change="store.activity.group = $event"
-      />
-      <p v-if="groupError" class="combo-editor__field-error" role="alert">{{ groupError }}</p>
+          <div class="combo-editor__meta-field">
+            <GroupSelect
+              class="combo-editor__group-select"
+              :model-value="store.activity.group"
+              :disabled="isSaving"
+              :invalid="groupError !== undefined"
+              plain
+              @change="store.activity.group = $event"
+            />
+            <p v-if="groupError" class="combo-editor__field-error" role="alert">{{ groupError }}</p>
+          </div>
+        </template>
 
-      <div class="combo-editor__section-head">
-        <h2 id="combo-blocks-heading" class="combo-editor__section-title">
-          {{ t('teacher.comboEditor.blocksHeading') }}
-        </h2>
-        <p class="combo-editor__counter">
-          {{ t('teacher.comboEditor.blocksCount', { count: store.activity.blocks.length, max: MAX_COMBO_BLOCKS }) }}
-        </p>
-      </div>
-      <p class="combo-editor__hint">{{ t('teacher.comboEditor.blocksHint') }}</p>
+        <template #main>
+          <div class="combo-editor__section-head">
+            <h2 id="combo-blocks-heading" class="combo-editor__section-title">
+              {{ t('teacher.comboEditor.blocksHeading') }}
+            </h2>
+            <p class="combo-editor__counter">
+              {{ t('teacher.comboEditor.blocksCount', { count: store.activity.blocks.length, max: MAX_COMBO_BLOCKS }) }}
+            </p>
+          </div>
+          <p class="combo-editor__hint">{{ t('teacher.comboEditor.blocksHint') }}</p>
 
-      <ol class="combo-editor__blocks" aria-labelledby="combo-blocks-heading">
-        <ComboBlockCard
-          v-for="(_, index) in store.activity.blocks"
-          :key="blockKey(index)"
-          :index="index"
-          :is-last="index === store.activity.blocks.length - 1"
-          :can-remove="store.canRemoveBlock"
-          :disabled="isSaving"
-          :field-error="fieldError"
-          :upload-image="uploadImage"
-        />
-      </ol>
+          <ol class="combo-editor__blocks" aria-labelledby="combo-blocks-heading">
+            <ComboBlockCard
+              v-for="(_, index) in store.activity.blocks"
+              :key="blockKey(index)"
+              :index="index"
+              :is-last="index === store.activity.blocks.length - 1"
+              :can-remove="store.canRemoveBlock"
+              :disabled="isSaving"
+              :field-error="fieldError"
+              :upload-image="uploadImage"
+            />
+          </ol>
 
-      <p v-if="blocksError" class="combo-editor__field-error" role="alert">{{ blocksError }}</p>
+          <p v-if="blocksError" class="combo-editor__field-error" role="alert">{{ blocksError }}</p>
 
-      <div class="combo-editor__add-bar">
-        <p class="combo-editor__add-title">{{ t('teacher.comboEditor.addBlockHeading') }}</p>
-        <div class="combo-editor__add-buttons">
-          <button
-            v-for="kind in COMBO_BLOCK_KINDS"
-            :key="kind"
-            class="combo-editor__add"
-            type="button"
-            :disabled="!store.canAddBlock || isSaving"
-            @click="store.addBlock(kind)"
-          >
-            + {{ t(`gameTypes.${kind}.name`) }}
-          </button>
-        </div>
-      </div>
-      <p v-if="!store.canAddBlock" class="combo-editor__limit">
-        {{ t('teacher.comboEditor.maxReached', { max: MAX_COMBO_BLOCKS }) }}
-      </p>
+          <div class="combo-editor__add-bar">
+            <p class="combo-editor__add-title">{{ t('teacher.comboEditor.addBlockHeading') }}</p>
+            <div class="combo-editor__add-buttons">
+              <button
+                v-for="kind in COMBO_BLOCK_KINDS"
+                :key="kind"
+                class="combo-editor__add"
+                type="button"
+                :disabled="!store.canAddBlock || isSaving"
+                @click="store.addBlock(kind)"
+              >
+                + {{ t(`gameTypes.${kind}.name`) }}
+              </button>
+            </div>
+          </div>
+          <p v-if="!store.canAddBlock" class="combo-editor__limit">
+            {{ t('teacher.comboEditor.maxReached', { max: MAX_COMBO_BLOCKS }) }}
+          </p>
 
-      <AiInlineGenerator
-        kind="combo"
-        :disabled="isSaving"
-        :run-authorized="authorizedRequest"
-        :max-count="AI_COMBO_MAX_BLOCKS"
-        @generated="onAiGenerated"
-      />
+          <AiInlineGenerator
+            kind="combo"
+            :disabled="isSaving"
+            :run-authorized="authorizedRequest"
+            :max-count="AI_COMBO_MAX_BLOCKS"
+            @generated="onAiGenerated"
+          />
+        </template>
 
-      <section class="combo-editor__settings-section" aria-labelledby="combo-settings-heading">
-        <h2 id="combo-settings-heading" class="combo-editor__settings-title">
-          {{ t('teacher.quizEditor.settings.title') }}
-        </h2>
-        <ActivitySettings
-          ref="settings"
-          :settings="store.activity"
-          :disabled="isSaving"
-          kind="combo"
-          @update="updateSettings"
-        />
-      </section>
+        <template #settings>
+          <section class="combo-editor__settings-section" aria-labelledby="combo-settings-heading">
+            <h2 id="combo-settings-heading" class="combo-editor__settings-title">
+              {{ t('teacher.quizEditor.settings.title') }}
+            </h2>
+            <ActivitySettings
+              ref="settings"
+              :settings="store.activity"
+              :disabled="isSaving"
+              kind="combo"
+              compact
+              @update="updateSettings"
+            />
+          </section>
+        </template>
 
-      <p v-if="errorMessage" class="combo-editor__error-text" role="alert">{{ errorMessage }}</p>
-      <p v-if="store.isDirty && !isSaving" class="combo-editor__unsaved">{{ t('teacher.comboEditor.unsaved') }}</p>
-
-      <div class="combo-editor__actions">
-        <button class="combo-editor__save" type="submit" :disabled="isSaving">
-          {{ isSaving ? t('teacher.comboEditor.saving') : t('teacher.comboEditor.save') }}
-        </button>
-      </div>
+        <template #actions>
+          <p v-if="errorMessage" class="combo-editor__error-text" role="alert">{{ errorMessage }}</p>
+          <p v-if="store.isDirty && !isSaving" class="combo-editor__unsaved">{{ t('teacher.comboEditor.unsaved') }}</p>
+          <div class="combo-editor__actions">
+            <button class="combo-editor__save" type="submit" :disabled="isSaving">
+              {{ isSaving ? t('teacher.comboEditor.saving') : t('teacher.comboEditor.save') }}
+            </button>
+          </div>
+        </template>
+      </EditorWorkspace>
     </form>
 
     <AppConfirmDialog
@@ -161,7 +178,7 @@ import { imageApi, playUrl, type UploadedImage } from '@/entities/quiz'
 import { ActivitySettings, GroupSelect, type ActivitySettingsValue } from '@/features/activity-settings'
 import { AiInlineGenerator } from '@/features/ai-activity-form'
 import { authorizedRequest } from '@/features/auth'
-import { AppConfirmDialog, EditorSkeleton, TEACHER_PATHS } from '@/shared'
+import { AppConfirmDialog, EditorSkeleton, EditorWorkspace, TEACHER_PATHS } from '@/shared'
 import ComboBlockCard from './components/ComboBlockCard.vue'
 import { issueText } from './comboErrors'
 import { useComboEditorStore } from './store'
@@ -420,8 +437,14 @@ onBeforeUnmount(() => {
 }
 
 .combo-editor__saved-copy {
-  background: var(--color-blue-dark);
+  background: var(--color-blue);
   color: var(--color-white);
+
+  @media (hover: hover) {
+    &:hover {
+      background: var(--color-blue-dark);
+    }
+  }
 }
 
 .combo-editor__saved-try,
@@ -465,7 +488,7 @@ onBeforeUnmount(() => {
 }
 
 .combo-editor__group-select {
-  margin-top: 4px;
+  margin-top: 0;
 }
 
 .combo-editor__section-head {
@@ -561,13 +584,21 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: 12px;
   margin-top: 12px;
+
+  @include desktop {
+    gap: 0;
+    margin-top: 0;
+  }
+}
+
+.combo-editor__meta-field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 
 .combo-editor__settings-title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 18px;
-  font-weight: 700;
+  @include editor-settings-title;
 }
 
 .combo-editor__field-error,
@@ -605,34 +636,9 @@ onBeforeUnmount(() => {
 .combo-editor__actions {
   display: flex;
   justify-content: center;
-  margin-top: 4px;
 }
 
 .combo-editor__save {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  min-height: 52px;
-  padding: 12px 24px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--color-orange);
-  color: var(--color-white);
-  font: inherit;
-  font-size: 17px;
-  font-weight: 700;
-  cursor: pointer;
-
-  @include tablet {
-    width: auto;
-    min-width: 240px;
-    padding-inline: 28px;
-  }
-
-  &:disabled {
-    opacity: 0.55;
-    cursor: not-allowed;
-  }
+  @include editor-save-button;
 }
 </style>

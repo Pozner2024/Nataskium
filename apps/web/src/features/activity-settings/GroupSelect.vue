@@ -1,5 +1,5 @@
 <template>
-  <div v-if="groups.length > 0" class="group-select">
+  <div v-if="groups.length > 0" class="group-select" :class="{ 'group-select--plain': plain }">
     <label class="group-select__label" for="quiz-group">{{ t('teacher.quizEditor.settings.group') }}</label>
     <div class="group-select__control">
       <select
@@ -19,7 +19,7 @@
       </svg>
     </div>
   </div>
-  <div v-else-if="modelValue === '' && isFailed" class="group-select">
+  <div v-else-if="modelValue === '' && isFailed" class="group-select" :class="{ 'group-select--plain': plain }">
     <p class="group-select__error" role="alert">{{ t('teacher.quizEditor.settings.groupLoadFailed') }}</p>
     <button class="group-select__retry" type="button" @click="load">{{ t('teacher.activities.retry') }}</button>
   </div>
@@ -30,11 +30,15 @@ import { onMounted } from 'vue'
 import { useI18n } from '#imports'
 import { useLibraryGroups } from '@/entities/library'
 
-defineProps<{
-  modelValue: string
-  disabled: boolean
-  invalid?: boolean
-}>()
+withDefaults(
+  defineProps<{
+    modelValue: string
+    disabled: boolean
+    invalid?: boolean
+    plain?: boolean
+  }>(),
+  { invalid: false, plain: false },
+)
 
 const emit = defineEmits<{
   change: [slug: string]
@@ -49,6 +53,7 @@ onMounted(load)
 </script>
 
 <style scoped lang="scss">
+@use '@/assets/styles/breakpoints.module' as *;
 @use '@/assets/styles/mixins' as *;
 
 .group-select {
@@ -58,6 +63,26 @@ onMounted(load)
   padding: 18px 16px;
   border-radius: 22px;
   @include card-surface;
+}
+
+.group-select--plain {
+  @include tablet {
+    gap: 8px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+
+    .group-select__label {
+      font-size: 16px;
+    }
+
+    .group-select__input {
+      min-height: 52px;
+      border-color: rgb(var(--rgb-blue) / 0.35);
+    }
+  }
 }
 
 .group-select__label {
@@ -77,7 +102,7 @@ onMounted(load)
   align-self: flex-start;
   min-height: 44px;
   padding: 0 16px;
-  border: 2px solid var(--color-blue-dark);
+  border: 2px solid var(--color-blue);
   border-radius: 14px;
   background: var(--color-white);
   color: var(--color-blue-dark);
@@ -107,7 +132,7 @@ onMounted(load)
   cursor: pointer;
 
   &:focus {
-    border-color: var(--color-blue-dark);
+    border-color: var(--color-blue);
   }
 
   &:disabled {
@@ -130,7 +155,7 @@ onMounted(load)
   transition: stroke 0.15s ease;
 
   .group-select__input:focus + & {
-    stroke: var(--color-blue-dark);
+    stroke: var(--color-blue);
   }
 
   @media (hover: hover) {

@@ -15,104 +15,120 @@
     </div>
 
     <form v-else ref="form" class="matching-editor__form" novalidate @submit.prevent="save">
-      <div role="status">
-        <div v-if="isSavedNoticeShown" ref="savedNotice" class="matching-editor__saved">
-          <p class="matching-editor__saved-title">{{ t('teacher.matchingEditor.saved') }}</p>
-          <p class="matching-editor__saved-hint">{{ t('teacher.matchingEditor.savedHint') }}</p>
-          <div class="matching-editor__saved-actions">
-            <button class="matching-editor__saved-copy" type="button" @click="copyLink">
-              {{ t('teacher.quizEditor.settings.copy') }}
-            </button>
-            <NuxtLink class="matching-editor__saved-try" :to="previewPath">
-              {{ t('teacher.quizEditor.tryActivity') }}
-            </NuxtLink>
-            <NuxtLink class="matching-editor__saved-link" :to="localePath(TEACHER_PATHS.activities)">
-              {{ t('teacher.matchingEditor.toActivities') }}
-            </NuxtLink>
+      <EditorWorkspace>
+        <template #notice>
+          <div role="status">
+            <div v-if="isSavedNoticeShown" ref="savedNotice" class="matching-editor__saved">
+              <p class="matching-editor__saved-title">{{ t('teacher.matchingEditor.saved') }}</p>
+              <p class="matching-editor__saved-hint">{{ t('teacher.matchingEditor.savedHint') }}</p>
+              <div class="matching-editor__saved-actions">
+                <button class="matching-editor__saved-copy" type="button" @click="copyLink">
+                  {{ t('teacher.quizEditor.settings.copy') }}
+                </button>
+                <NuxtLink class="matching-editor__saved-try" :to="previewPath">
+                  {{ t('teacher.quizEditor.tryActivity') }}
+                </NuxtLink>
+                <NuxtLink class="matching-editor__saved-link" :to="localePath(TEACHER_PATHS.activities)">
+                  {{ t('teacher.matchingEditor.toActivities') }}
+                </NuxtLink>
+              </div>
+              <p class="matching-editor__saved-copy-status">{{ copyMessage }}</p>
+            </div>
           </div>
-          <p class="matching-editor__saved-copy-status">{{ copyMessage }}</p>
-        </div>
-      </div>
+        </template>
 
-      <label class="matching-editor__label" for="matching-title">{{ t('teacher.matchingEditor.titleLabel') }}</label>
-      <input
-        id="matching-title"
-        v-model="store.matching.title"
-        class="matching-editor__title-input"
-        type="text"
-        :maxlength="QUIZ_TITLE_MAX_LENGTH"
-        :placeholder="t('teacher.matchingEditor.titlePlaceholder')"
-        :aria-invalid="titleError !== undefined"
-        :aria-describedby="titleError ? 'matching-title-error' : undefined"
-      >
-      <p v-if="titleError" id="matching-title-error" class="matching-editor__field-error" role="alert">{{ titleError }}</p>
+        <template #meta>
+          <div class="matching-editor__meta-field">
+            <label class="matching-editor__label" for="matching-title">{{ t('teacher.matchingEditor.titleLabel') }}</label>
+            <input
+              id="matching-title"
+              v-model="store.matching.title"
+              class="matching-editor__title-input"
+              type="text"
+              :maxlength="QUIZ_TITLE_MAX_LENGTH"
+              :placeholder="t('teacher.matchingEditor.titlePlaceholder')"
+              :aria-invalid="titleError !== undefined"
+              :aria-describedby="titleError ? 'matching-title-error' : undefined"
+            >
+            <p v-if="titleError" id="matching-title-error" class="matching-editor__field-error" role="alert">{{ titleError }}</p>
+          </div>
 
-      <GroupSelect
-        class="matching-editor__group"
-        :model-value="store.matching.group"
-        :disabled="isSaving"
-        :invalid="groupError !== undefined"
-        @change="store.matching.group = $event"
-      />
-      <p v-if="groupError" id="quiz-group-error" class="matching-editor__field-error" role="alert">{{ groupError }}</p>
+          <div class="matching-editor__meta-field">
+            <GroupSelect
+              class="matching-editor__group"
+              :model-value="store.matching.group"
+              :disabled="isSaving"
+              :invalid="groupError !== undefined"
+              plain
+              @change="store.matching.group = $event"
+            />
+            <p v-if="groupError" id="quiz-group-error" class="matching-editor__field-error" role="alert">{{ groupError }}</p>
+          </div>
+        </template>
 
-      <div class="matching-editor__pairs-head">
-        <h2 id="matching-pairs-heading" class="matching-editor__pairs-title">{{ t('teacher.matchingEditor.pairsHeading') }}</h2>
-        <p class="matching-editor__pairs-count">
-          {{ t('teacher.matchingEditor.pairsCount', { count: store.matching.pairs.length, max: MAX_MATCHING_PAIRS }) }}
-        </p>
-      </div>
-      <p class="matching-editor__hint">{{ t('teacher.matchingEditor.pairsHint') }}</p>
+        <template #main>
+          <div class="matching-editor__pairs-head">
+            <h2 id="matching-pairs-heading" class="matching-editor__pairs-title">{{ t('teacher.matchingEditor.pairsHeading') }}</h2>
+            <p class="matching-editor__pairs-count">
+              {{ t('teacher.matchingEditor.pairsCount', { count: store.matching.pairs.length, max: MAX_MATCHING_PAIRS }) }}
+            </p>
+          </div>
+          <p class="matching-editor__hint">{{ t('teacher.matchingEditor.pairsHint') }}</p>
 
-      <ol class="matching-editor__pairs" aria-labelledby="matching-pairs-heading">
-        <PairCard v-for="(_, index) in store.matching.pairs" :key="pairKey(index)" :index="index" />
-      </ol>
-      <p v-if="pairsError" class="matching-editor__field-error" role="alert">{{ pairsError }}</p>
-      <p v-if="!store.canRemovePair" id="matching-min-pairs" class="matching-editor__limit">
-        {{ t('teacher.matchingEditor.minReached', { min: MIN_MATCHING_PAIRS }) }}
-      </p>
+          <ol class="matching-editor__pairs" aria-labelledby="matching-pairs-heading">
+            <PairCard v-for="(_, index) in store.matching.pairs" :key="pairKey(index)" :index="index" />
+          </ol>
+          <p v-if="pairsError" class="matching-editor__field-error" role="alert">{{ pairsError }}</p>
+          <p v-if="!store.canRemovePair" id="matching-min-pairs" class="matching-editor__limit">
+            {{ t('teacher.matchingEditor.minReached', { min: MIN_MATCHING_PAIRS }) }}
+          </p>
 
-      <button
-        class="matching-editor__add"
-        type="button"
-        :disabled="!store.canAddPair"
-        :aria-describedby="store.canAddPair ? undefined : 'matching-max-pairs'"
-        @click="addPair"
-      >
-        {{ t('teacher.matchingEditor.addPair') }}
-      </button>
-      <p v-if="!store.canAddPair" id="matching-max-pairs" class="matching-editor__limit">
-        {{ t('teacher.matchingEditor.maxReached', { max: MAX_MATCHING_PAIRS }) }}
-      </p>
+          <button
+            class="matching-editor__add"
+            type="button"
+            :disabled="!store.canAddPair"
+            :aria-describedby="store.canAddPair ? undefined : 'matching-max-pairs'"
+            @click="addPair"
+          >
+            {{ t('teacher.matchingEditor.addPair') }}
+          </button>
+          <p v-if="!store.canAddPair" id="matching-max-pairs" class="matching-editor__limit">
+            {{ t('teacher.matchingEditor.maxReached', { max: MAX_MATCHING_PAIRS }) }}
+          </p>
 
-      <AiInlineGenerator
-        kind="matching"
-        :disabled="isSaving"
-        :run-authorized="authorizedRequest"
-        :max-count="remainingPairsForAi"
-        @generated="onAiGenerated"
-      />
+          <AiInlineGenerator
+            kind="matching"
+            :disabled="isSaving"
+            :run-authorized="authorizedRequest"
+            :max-count="remainingPairsForAi"
+            @generated="onAiGenerated"
+          />
+        </template>
 
-      <section class="matching-editor__settings-section" aria-labelledby="matching-settings-heading">
-        <h2 id="matching-settings-heading" class="matching-editor__settings-title">{{ t('teacher.quizEditor.settings.title') }}</h2>
-        <ActivitySettings
-          ref="settings"
-          :settings="store.matching"
-          :disabled="isSaving"
-          kind="matching"
-          @update="updateSettings"
-        />
-      </section>
+        <template #settings>
+          <section class="matching-editor__settings-section" aria-labelledby="matching-settings-heading">
+            <h2 id="matching-settings-heading" class="matching-editor__settings-title">{{ t('teacher.quizEditor.settings.title') }}</h2>
+            <ActivitySettings
+              ref="settings"
+              :settings="store.matching"
+              :disabled="isSaving"
+              kind="matching"
+              compact
+              @update="updateSettings"
+            />
+          </section>
+        </template>
 
-      <p v-if="errorMessage" class="matching-editor__error-text" role="alert">{{ errorMessage }}</p>
-
-      <p v-if="store.isDirty && !isSaving" class="matching-editor__unsaved">{{ t('teacher.matchingEditor.unsaved') }}</p>
-
-      <div class="matching-editor__actions">
-        <button class="matching-editor__save" type="submit" :disabled="isSaving">
-          {{ isSaving ? t('teacher.matchingEditor.saving') : t('teacher.matchingEditor.save') }}
-        </button>
-      </div>
+        <template #actions>
+          <p v-if="errorMessage" class="matching-editor__error-text" role="alert">{{ errorMessage }}</p>
+          <p v-if="store.isDirty && !isSaving" class="matching-editor__unsaved">{{ t('teacher.matchingEditor.unsaved') }}</p>
+          <div class="matching-editor__actions">
+            <button class="matching-editor__save" type="submit" :disabled="isSaving">
+              {{ isSaving ? t('teacher.matchingEditor.saving') : t('teacher.matchingEditor.save') }}
+            </button>
+          </div>
+        </template>
+      </EditorWorkspace>
     </form>
 
     <AppConfirmDialog
@@ -135,7 +151,7 @@ import { playUrl } from '@/entities/quiz'
 import { ActivitySettings, GroupSelect, type ActivitySettingsValue } from '@/features/activity-settings'
 import { AiInlineGenerator } from '@/features/ai-activity-form'
 import { authorizedRequest } from '@/features/auth'
-import { AppConfirmDialog, EditorSkeleton, TEACHER_PATHS } from '@/shared'
+import { AppConfirmDialog, EditorSkeleton, EditorWorkspace, TEACHER_PATHS } from '@/shared'
 import PairCard from './components/PairCard.vue'
 import { issueText } from './matchingErrors'
 import { useMatchingEditorStore } from './store'
@@ -464,23 +480,29 @@ onBeforeUnmount(() => {
   flex-direction: column;
 }
 
+.matching-editor__meta-field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
 .matching-editor__label {
-  font-size: 17px;
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: 700;
   line-height: 1.3;
 }
 
 .matching-editor__title-input {
   width: 100%;
-  min-height: 60px;
+  min-height: 52px;
   margin-top: 8px;
-  padding: 12px 16px;
-  border: 2px solid var(--color-text-muted);
-  border-radius: 18px;
+  padding: 10px 16px;
+  border: 2px solid rgb(var(--rgb-blue) / 0.35);
+  border-radius: 14px;
   background: var(--color-white);
   color: var(--color-text);
   font: inherit;
-  font-size: 20px;
+  font-size: 17px;
   font-weight: 700;
   line-height: 1.25;
   transition: border-color 0.2s ease;
@@ -491,7 +513,7 @@ onBeforeUnmount(() => {
   }
 
   &:focus {
-    border-color: var(--color-blue-dark);
+    border-color: var(--color-blue);
   }
 
   &[aria-invalid='true'] {
@@ -500,7 +522,7 @@ onBeforeUnmount(() => {
 }
 
 .matching-editor__group {
-  margin-top: 16px;
+  margin-top: 0;
 }
 
 .matching-editor__field-error {
@@ -645,8 +667,14 @@ onBeforeUnmount(() => {
 .matching-editor__saved-link {
   @extend %pill-button;
 
-  background: var(--color-blue-dark);
+  background: var(--color-blue);
   color: var(--color-white);
+
+  @media (hover: hover) {
+    &:hover {
+      background: var(--color-blue-dark);
+    }
+  }
 
   @include tablet {
     width: auto;
@@ -682,66 +710,54 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  margin-top: 28px;
+  margin-top: 8px;
   padding-top: 20px;
   border-top: 2px solid rgb(var(--rgb-blue) / 0.13);
+
+  @include desktop {
+    gap: 0;
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
 }
 
 .matching-editor__settings-title {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 1.3;
+  @include editor-settings-title;
 }
 
 .matching-editor__error-text {
   @extend %error;
 
-  margin-top: 16px;
+  margin: 0;
   padding: 12px 14px;
   border-radius: 16px;
   background: rgb(var(--rgb-orange) / 0.14);
 }
 
 .matching-editor__unsaved {
-  margin: 16px 0 0;
+  margin: 0;
   color: var(--color-text-muted);
-  font-size: 16px;
-  font-weight: 500;
+  font-size: 14px;
+  font-weight: 600;
 }
 
 .matching-editor__actions {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  margin-top: 20px;
 
   @include tablet {
     align-items: center;
   }
+
+  @include desktop {
+    align-items: stretch;
+  }
 }
 
 .matching-editor__save {
-  @extend %pill-button;
-
-  background: rgb(var(--rgb-blue) / 0.1);
-  color: var(--color-blue-dark);
-
-  @include tablet {
-    width: auto;
-    min-width: 240px;
-    padding-inline: 28px;
-  }
-
-  @media (hover: hover) {
-    &:hover:not(:disabled) {
-      background: rgb(var(--rgb-blue) / 0.16);
-    }
-  }
-
-  &:active:not(:disabled) {
-    background: rgb(var(--rgb-blue) / 0.24);
-  }
+  @include editor-save-button;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -91,7 +91,7 @@ button.game-type-card {
   -webkit-tap-highlight-color: transparent;
 
   &:focus-visible {
-    outline: 3px solid var(--color-blue-dark);
+    outline: 3px solid var(--color-blue);
     outline-offset: 2px;
   }
 }
@@ -135,7 +135,7 @@ button.game-type-card {
 }
 
 div.game-type-card:has(.game-type-card__link:focus-visible) {
-  outline: 3px solid var(--color-blue-dark);
+  outline: 3px solid var(--color-blue);
   outline-offset: 2px;
 }
 </style>

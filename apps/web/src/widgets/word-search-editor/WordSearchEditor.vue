@@ -21,155 +21,170 @@
         {{ props.wordSearchId ? t('teacher.wordSearchEditor.editHeading') : t('teacher.wordSearchEditor.newHeading') }}
       </h1>
 
-      <div v-if="isSavedNoticeShown" ref="savedNotice" class="ws-editor__saved" role="status">
-        <p class="ws-editor__saved-title">{{ t('teacher.wordSearchEditor.saved') }}</p>
-        <div class="ws-editor__saved-actions">
-          <button class="ws-editor__saved-btn ws-editor__saved-btn--primary" type="button" @click="copyShareLink">
-            {{ t('teacher.wordSearchEditor.copyLink') }}
-          </button>
-          <NuxtLink v-if="sharePath" class="ws-editor__saved-btn" :to="sharePath">
-            {{ t('teacher.wordSearchEditor.openPlay') }}
-          </NuxtLink>
-          <NuxtLink class="ws-editor__saved-btn" :to="localePath(TEACHER_PATHS.activities)">
-            {{ t('teacher.wordSearchEditor.toActivities') }}
-          </NuxtLink>
-        </div>
-        <p v-if="copyMessage" class="ws-editor__copy-status">{{ copyMessage }}</p>
-      </div>
+      <EditorWorkspace>
+        <template #notice>
+          <div v-if="isSavedNoticeShown" ref="savedNotice" class="ws-editor__saved" role="status">
+            <p class="ws-editor__saved-title">{{ t('teacher.wordSearchEditor.saved') }}</p>
+            <div class="ws-editor__saved-actions">
+              <button class="ws-editor__saved-btn ws-editor__saved-btn--primary" type="button" @click="copyShareLink">
+                {{ t('teacher.wordSearchEditor.copyLink') }}
+              </button>
+              <NuxtLink v-if="sharePath" class="ws-editor__saved-btn" :to="sharePath">
+                {{ t('teacher.wordSearchEditor.openPlay') }}
+              </NuxtLink>
+              <NuxtLink class="ws-editor__saved-btn" :to="localePath(TEACHER_PATHS.activities)">
+                {{ t('teacher.wordSearchEditor.toActivities') }}
+              </NuxtLink>
+            </div>
+            <p v-if="copyMessage" class="ws-editor__copy-status">{{ copyMessage }}</p>
+          </div>
+        </template>
 
-      <div class="ws-editor__field">
-        <label class="ws-editor__label" for="ws-title">{{ t('teacher.wordSearchEditor.titleLabel') }}</label>
-        <input
-          id="ws-title"
-          v-model="store.activity.title"
-          class="ws-editor__input"
-          type="text"
-          :maxlength="QUIZ_TITLE_MAX_LENGTH"
-          :placeholder="t('teacher.wordSearchEditor.titlePlaceholder')"
-          :disabled="isSaving"
-          :aria-invalid="titleError !== undefined"
-          :aria-describedby="titleError ? 'ws-title-error' : undefined"
-        >
-        <p v-if="titleError" id="ws-title-error" class="ws-editor__field-error" role="alert">{{ titleError }}</p>
-      </div>
-
-      <GroupSelect
-        :model-value="store.activity.group"
-        :disabled="isSaving"
-        :invalid="groupError !== undefined"
-        @change="store.activity.group = $event"
-      />
-      <p v-if="groupError" id="ws-group-error" class="ws-editor__field-error" role="alert">{{ groupError }}</p>
-
-      <p class="ws-editor__hint">{{ t('teacher.wordSearchEditor.wordsHint') }}</p>
-
-      <ol class="ws-editor__list">
-        <li v-for="(_, index) in store.activity.words" :key="index" class="ws-editor__card">
-          <div class="ws-editor__card-head">
-            <label class="ws-editor__card-num" :for="`ws-word-${index}`">
-              {{ t('teacher.wordSearchEditor.wordTitle', { n: index + 1 }) }}
-            </label>
-            <button
-              v-if="store.canRemoveWord"
-              class="ws-editor__remove"
-              type="button"
+        <template #meta>
+          <div class="ws-editor__field">
+            <label class="ws-editor__label" for="ws-title">{{ t('teacher.wordSearchEditor.titleLabel') }}</label>
+            <input
+              id="ws-title"
+              v-model="store.activity.title"
+              class="ws-editor__input"
+              type="text"
+              :maxlength="QUIZ_TITLE_MAX_LENGTH"
+              :placeholder="t('teacher.wordSearchEditor.titlePlaceholder')"
               :disabled="isSaving"
-              @click="store.removeWord(index)"
+              :aria-invalid="titleError !== undefined"
+              :aria-describedby="titleError ? 'ws-title-error' : undefined"
             >
-              {{ t('teacher.wordSearchEditor.removeWord') }}
-            </button>
+            <p v-if="titleError" id="ws-title-error" class="ws-editor__field-error" role="alert">{{ titleError }}</p>
           </div>
 
-          <input
-            :id="`ws-word-${index}`"
-            v-model="store.activity.words[index]"
-            class="ws-editor__input"
-            type="text"
-            :maxlength="WORD_SEARCH_WORD_MAX_LENGTH"
-            :placeholder="t('teacher.wordSearchEditor.wordPlaceholder')"
-            :disabled="isSaving"
-            :aria-invalid="fieldError(`words.${index}`) !== undefined"
-            :aria-describedby="fieldError(`words.${index}`) ? `ws-word-${index}-error` : undefined"
-            @input="scheduleLayoutRecompute"
+          <div class="ws-editor__field">
+            <GroupSelect
+              :model-value="store.activity.group"
+              :disabled="isSaving"
+              :invalid="groupError !== undefined"
+              plain
+              @change="store.activity.group = $event"
+            />
+            <p v-if="groupError" id="ws-group-error" class="ws-editor__field-error" role="alert">{{ groupError }}</p>
+          </div>
+        </template>
+
+        <template #main>
+          <p class="ws-editor__hint">{{ t('teacher.wordSearchEditor.wordsHint') }}</p>
+
+          <ol class="ws-editor__list">
+            <li v-for="(_, index) in store.activity.words" :key="index" class="ws-editor__card">
+              <div class="ws-editor__card-head">
+                <label class="ws-editor__card-num" :for="`ws-word-${index}`">
+                  {{ t('teacher.wordSearchEditor.wordTitle', { n: index + 1 }) }}
+                </label>
+                <button
+                  v-if="store.canRemoveWord"
+                  class="ws-editor__remove"
+                  type="button"
+                  :disabled="isSaving"
+                  @click="store.removeWord(index)"
+                >
+                  {{ t('teacher.wordSearchEditor.removeWord') }}
+                </button>
+              </div>
+
+              <input
+                :id="`ws-word-${index}`"
+                v-model="store.activity.words[index]"
+                class="ws-editor__input"
+                type="text"
+                :maxlength="WORD_SEARCH_WORD_MAX_LENGTH"
+                :placeholder="t('teacher.wordSearchEditor.wordPlaceholder')"
+                :disabled="isSaving"
+                :aria-invalid="fieldError(`words.${index}`) !== undefined"
+                :aria-describedby="fieldError(`words.${index}`) ? `ws-word-${index}-error` : undefined"
+                @input="scheduleLayoutRecompute"
+              >
+              <p
+                v-if="fieldError(`words.${index}`)"
+                :id="`ws-word-${index}-error`"
+                class="ws-editor__field-error"
+                role="alert"
+              >
+                {{ fieldError(`words.${index}`) }}
+              </p>
+            </li>
+          </ol>
+
+          <p v-if="wordsError" class="ws-editor__field-error" role="alert">{{ wordsError }}</p>
+
+          <button
+            class="ws-editor__add"
+            type="button"
+            :disabled="!store.canAddWord || isSaving"
+            @click="addWord"
           >
-          <p
-            v-if="fieldError(`words.${index}`)"
-            :id="`ws-word-${index}-error`"
-            class="ws-editor__field-error"
-            role="alert"
-          >
-            {{ fieldError(`words.${index}`) }}
+            {{ t('teacher.wordSearchEditor.addWord') }}
+          </button>
+          <p v-if="!store.canAddWord" class="ws-editor__limit">
+            {{ t('teacher.wordSearchEditor.maxReached', { max: MAX_WORD_SEARCH_WORDS }) }}
           </p>
-        </li>
-      </ol>
 
-      <p v-if="wordsError" class="ws-editor__field-error" role="alert">{{ wordsError }}</p>
-
-      <button
-        class="ws-editor__add"
-        type="button"
-        :disabled="!store.canAddWord || isSaving"
-        @click="addWord"
-      >
-        {{ t('teacher.wordSearchEditor.addWord') }}
-      </button>
-      <p v-if="!store.canAddWord" class="ws-editor__limit">
-        {{ t('teacher.wordSearchEditor.maxReached', { max: MAX_WORD_SEARCH_WORDS }) }}
-      </p>
-
-      <AiInlineGenerator
-        :kind="WORD_SEARCH_ACTIVITY"
-        :max-count="remainingAiSlots"
-        :disabled="isSaving"
-        :run-authorized="authorizedRequest"
-        @generated="onInlineGenerated"
-      />
-
-      <div class="ws-editor__option">
-        <label class="ws-editor__toggle">
-          <input
-            type="checkbox"
-            class="ws-editor__checkbox"
-            :checked="store.activity.allowDiagonals"
+          <AiInlineGenerator
+            :kind="WORD_SEARCH_ACTIVITY"
+            :max-count="remainingAiSlots"
             :disabled="isSaving"
-            aria-describedby="ws-diagonals-hint"
-            @change="onDiagonalsChange"
-          >
-          <span class="ws-editor__toggle-label">{{ t('teacher.wordSearchEditor.allowDiagonalsLabel') }}</span>
-        </label>
-        <p id="ws-diagonals-hint" class="ws-editor__option-hint">
-          {{ t('teacher.wordSearchEditor.allowDiagonalsHint') }}
-        </p>
-      </div>
+            :run-authorized="authorizedRequest"
+            @generated="onInlineGenerated"
+          />
 
-      <WordSearchPreviewGrid
-        :layout="store.layout"
-        :unplaced-indexes="store.unplacedIndexes"
-        :disabled="isSaving"
-        @rebuild="store.rebuildGrid()"
-      />
+          <div class="ws-editor__option">
+            <label class="ws-editor__toggle">
+              <input
+                type="checkbox"
+                class="ws-editor__checkbox"
+                :checked="store.activity.allowDiagonals"
+                :disabled="isSaving"
+                aria-describedby="ws-diagonals-hint"
+                @change="onDiagonalsChange"
+              >
+              <span class="ws-editor__toggle-label">{{ t('teacher.wordSearchEditor.allowDiagonalsLabel') }}</span>
+            </label>
+            <p id="ws-diagonals-hint" class="ws-editor__option-hint">
+              {{ t('teacher.wordSearchEditor.allowDiagonalsHint') }}
+            </p>
+          </div>
 
-      <section class="ws-editor__settings-section" aria-labelledby="ws-settings-heading">
-        <h2 id="ws-settings-heading" class="ws-editor__settings-title">
-          {{ t('teacher.quizEditor.settings.title') }}
-        </h2>
-        <ActivitySettings
-          ref="settings"
-          :settings="store.activity"
-          :disabled="isSaving"
-          kind="wordsearch"
-          @update="updateSettings"
-        />
-      </section>
+          <WordSearchPreviewGrid
+            :layout="store.layout"
+            :unplaced-indexes="store.unplacedIndexes"
+            :disabled="isSaving"
+            @rebuild="store.rebuildGrid()"
+          />
+        </template>
 
-      <p v-if="errorMessage" class="ws-editor__error-text" role="alert">{{ errorMessage }}</p>
-      <p v-if="store.isDirty && !isSaving" class="ws-editor__unsaved">{{ t('teacher.wordSearchEditor.unsaved') }}</p>
+        <template #settings>
+          <section class="ws-editor__settings-section" aria-labelledby="ws-settings-heading">
+            <h2 id="ws-settings-heading" class="ws-editor__settings-title">
+              {{ t('teacher.quizEditor.settings.title') }}
+            </h2>
+            <ActivitySettings
+              ref="settings"
+              :settings="store.activity"
+              :disabled="isSaving"
+              kind="wordsearch"
+              compact
+              @update="updateSettings"
+            />
+          </section>
+        </template>
 
-      <div class="ws-editor__actions">
-        <button class="ws-editor__save" type="submit" :disabled="isSaving">
-          {{ isSaving ? t('teacher.wordSearchEditor.saving') : t('teacher.wordSearchEditor.save') }}
-        </button>
-      </div>
+        <template #actions>
+          <p v-if="errorMessage" class="ws-editor__error-text" role="alert">{{ errorMessage }}</p>
+          <p v-if="store.isDirty && !isSaving" class="ws-editor__unsaved">{{ t('teacher.wordSearchEditor.unsaved') }}</p>
+          <div class="ws-editor__actions">
+            <button class="ws-editor__save" type="submit" :disabled="isSaving">
+              {{ isSaving ? t('teacher.wordSearchEditor.saving') : t('teacher.wordSearchEditor.save') }}
+            </button>
+          </div>
+        </template>
+      </EditorWorkspace>
     </form>
 
     <AppConfirmDialog
@@ -199,7 +214,7 @@ import { playUrl } from '@/entities/quiz'
 import { ActivitySettings, GroupSelect, type ActivitySettingsValue } from '@/features/activity-settings'
 import { AiInlineGenerator } from '@/features/ai-activity-form'
 import { authorizedRequest } from '@/features/auth'
-import { AppConfirmDialog, EditorSkeleton, TEACHER_PATHS } from '@/shared'
+import { AppConfirmDialog, EditorSkeleton, EditorWorkspace, TEACHER_PATHS } from '@/shared'
 import WordSearchPreviewGrid from './components/WordSearchPreviewGrid.vue'
 import { useWordSearchEditorStore } from './store'
 import { issueText } from './wordSearchErrors'
@@ -397,6 +412,7 @@ onBeforeUnmount(() => {
 
 <style scoped lang="scss">
 @use '@/assets/styles/breakpoints.module' as *;
+@use '@/assets/styles/mixins' as *;
 
 .ws-editor {
   width: 100%;
@@ -655,12 +671,14 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   gap: 10px;
+
+  @include desktop {
+    gap: 0;
+  }
 }
 
 .ws-editor__settings-title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 18px;
+  @include editor-settings-title;
 }
 
 .ws-editor__field-error,
@@ -685,27 +703,13 @@ onBeforeUnmount(() => {
   @include tablet {
     align-items: center;
   }
+
+  @include desktop {
+    align-items: stretch;
+  }
 }
 
 .ws-editor__save {
-  min-height: 50px;
-  padding: 12px 24px;
-  border: none;
-  border-radius: 999px;
-  background: var(--color-orange);
-  color: var(--color-white);
-  font: inherit;
-  font-size: 16px;
-  font-weight: 700;
-  cursor: pointer;
-
-  @include tablet {
-    min-width: 240px;
-  }
-
-  &:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-  }
+  @include editor-save-button;
 }
 </style>

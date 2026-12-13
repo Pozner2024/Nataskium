@@ -263,7 +263,7 @@ async function onDropToRoot(event: DragEvent) {
 
 .teacher-sidebar__link--drop-target {
   background: rgb(var(--rgb-blue) / 0.18);
-  outline: 2px dashed var(--color-blue-dark);
+  outline: 2px dashed var(--color-blue);
   outline-offset: -2px;
 }
 

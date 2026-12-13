@@ -17,194 +17,211 @@
     </div>
 
     <form v-else ref="form" class="group-sort-editor__form" novalidate @submit.prevent="save">
-      <div role="status">
-        <div v-if="isSavedNoticeShown" ref="savedNotice" class="group-sort-editor__saved">
-          <p class="group-sort-editor__saved-title">{{ t('teacher.groupSortEditor.saved') }}</p>
-          <p class="group-sort-editor__saved-hint">{{ t('teacher.groupSortEditor.savedHint') }}</p>
-          <div class="group-sort-editor__saved-actions">
-            <button class="group-sort-editor__saved-copy" type="button" @click="copyLink">
-              {{ t('teacher.quizEditor.settings.copy') }}
-            </button>
-            <NuxtLink class="group-sort-editor__saved-try" :to="previewPath">
-              {{ t('teacher.quizEditor.tryActivity') }}
-            </NuxtLink>
-            <NuxtLink class="group-sort-editor__saved-link" :to="localePath(TEACHER_PATHS.activities)">
-              {{ t('teacher.groupSortEditor.toActivities') }}
-            </NuxtLink>
+      <EditorWorkspace>
+        <template #notice>
+          <div role="status">
+            <div v-if="isSavedNoticeShown" ref="savedNotice" class="group-sort-editor__saved">
+              <p class="group-sort-editor__saved-title">{{ t('teacher.groupSortEditor.saved') }}</p>
+              <p class="group-sort-editor__saved-hint">{{ t('teacher.groupSortEditor.savedHint') }}</p>
+              <div class="group-sort-editor__saved-actions">
+                <button class="group-sort-editor__saved-copy" type="button" @click="copyLink">
+                  {{ t('teacher.quizEditor.settings.copy') }}
+                </button>
+                <NuxtLink class="group-sort-editor__saved-try" :to="previewPath">
+                  {{ t('teacher.quizEditor.tryActivity') }}
+                </NuxtLink>
+                <NuxtLink class="group-sort-editor__saved-link" :to="localePath(TEACHER_PATHS.activities)">
+                  {{ t('teacher.groupSortEditor.toActivities') }}
+                </NuxtLink>
+              </div>
+              <p class="group-sort-editor__saved-copy-status">{{ copyMessage }}</p>
+            </div>
           </div>
-          <p class="group-sort-editor__saved-copy-status">{{ copyMessage }}</p>
-        </div>
-      </div>
+        </template>
 
-      <label class="group-sort-editor__label" for="group-sort-title">{{ t('teacher.groupSortEditor.titleLabel') }}</label>
-      <input
-        id="group-sort-title"
-        v-model="store.activity.title"
-        class="group-sort-editor__title-input"
-        type="text"
-        :maxlength="QUIZ_TITLE_MAX_LENGTH"
-        :placeholder="t('teacher.groupSortEditor.titlePlaceholder')"
-        :disabled="isSaving"
-        :aria-invalid="titleError !== undefined"
-        :aria-describedby="titleError ? 'group-sort-title-error' : undefined"
-      >
-      <p v-if="titleError" id="group-sort-title-error" class="group-sort-editor__field-error" role="alert">{{ titleError }}</p>
-
-      <GroupSelect
-        class="group-sort-editor__group-select"
-        :model-value="store.activity.group"
-        :disabled="isSaving"
-        :invalid="groupError !== undefined"
-        @change="store.activity.group = $event"
-      />
-      <p v-if="groupError" id="quiz-group-error" class="group-sort-editor__field-error" role="alert">{{ groupError }}</p>
-
-      <div class="group-sort-editor__section-head">
-        <h2 id="group-sort-groups-heading" class="group-sort-editor__section-title">
-          {{ t('teacher.groupSortEditor.groupsHeading') }}
-        </h2>
-        <p class="group-sort-editor__counter">
-          {{ t('teacher.groupSortEditor.itemsCount', { count: store.totalItems, max: MAX_GROUP_SORT_TOTAL_ITEMS }) }}
-        </p>
-      </div>
-      <p class="group-sort-editor__hint">{{ t('teacher.groupSortEditor.groupsHint') }}</p>
-
-      <ol class="group-sort-editor__groups" aria-labelledby="group-sort-groups-heading">
-        <li v-for="(group, groupIndex) in store.activity.groups" :key="groupKey(groupIndex)" class="group-sort-editor__card">
-          <div class="group-sort-editor__card-head">
-            <span class="group-sort-editor__card-number">
-              {{ t('teacher.groupSortEditor.groupLabel', { n: groupIndex + 1 }) }}
-            </span>
-            <button
-              class="group-sort-editor__remove-group"
-              type="button"
-              :disabled="!store.canRemoveGroup || isSaving"
-              @click="store.removeGroup(groupIndex)"
+        <template #meta>
+          <div class="group-sort-editor__meta-field">
+            <label class="group-sort-editor__label" for="group-sort-title">{{ t('teacher.groupSortEditor.titleLabel') }}</label>
+            <input
+              id="group-sort-title"
+              v-model="store.activity.title"
+              class="group-sort-editor__title-input"
+              type="text"
+              :maxlength="QUIZ_TITLE_MAX_LENGTH"
+              :placeholder="t('teacher.groupSortEditor.titlePlaceholder')"
+              :disabled="isSaving"
+              :aria-invalid="titleError !== undefined"
+              :aria-describedby="titleError ? 'group-sort-title-error' : undefined"
             >
-              {{ t('teacher.groupSortEditor.removeGroup') }}
-            </button>
+            <p v-if="titleError" id="group-sort-title-error" class="group-sort-editor__field-error" role="alert">{{ titleError }}</p>
           </div>
 
-          <label class="group-sort-editor__sub-label" :for="`gs-group-${groupIndex}-name`">
-            {{ t('teacher.groupSortEditor.groupNameLabel') }}
-          </label>
-          <input
-            :id="`gs-group-${groupIndex}-name`"
-            v-model="group.name"
-            class="group-sort-editor__input group-sort-editor__input--name"
-            type="text"
-            :maxlength="GROUP_SORT_GROUP_NAME_MAX_LENGTH"
-            :placeholder="t('teacher.groupSortEditor.groupNamePlaceholder')"
-            :disabled="isSaving"
-            :aria-invalid="fieldError(`groups.${groupIndex}.name`) !== undefined"
-            :aria-describedby="fieldError(`groups.${groupIndex}.name`) ? `gs-group-${groupIndex}-name-error` : undefined"
-          >
-          <p
-            v-if="fieldError(`groups.${groupIndex}.name`)"
-            :id="`gs-group-${groupIndex}-name-error`"
-            class="group-sort-editor__field-error"
-            role="alert"
-          >
-            {{ fieldError(`groups.${groupIndex}.name`) }}
-          </p>
+          <div class="group-sort-editor__meta-field">
+            <GroupSelect
+              class="group-sort-editor__group-select"
+              :model-value="store.activity.group"
+              :disabled="isSaving"
+              :invalid="groupError !== undefined"
+              plain
+              @change="store.activity.group = $event"
+            />
+            <p v-if="groupError" id="quiz-group-error" class="group-sort-editor__field-error" role="alert">{{ groupError }}</p>
+          </div>
+        </template>
 
-          <p class="group-sort-editor__sub-label group-sort-editor__sub-label--items">
-            {{ t('teacher.groupSortEditor.itemsLabel') }}
-          </p>
+        <template #main>
+          <div class="group-sort-editor__section-head">
+            <h2 id="group-sort-groups-heading" class="group-sort-editor__section-title">
+              {{ t('teacher.groupSortEditor.groupsHeading') }}
+            </h2>
+            <p class="group-sort-editor__counter">
+              {{ t('teacher.groupSortEditor.itemsCount', { count: store.totalItems, max: MAX_GROUP_SORT_TOTAL_ITEMS }) }}
+            </p>
+          </div>
+          <p class="group-sort-editor__hint">{{ t('teacher.groupSortEditor.groupsHint') }}</p>
 
-          <ul class="group-sort-editor__items">
-            <li v-for="(_, itemIndex) in group.items" :key="itemIndex" class="group-sort-editor__item-row">
-              <div class="group-sort-editor__item-line">
-                <input
-                  :id="`gs-group-${groupIndex}-item-${itemIndex}`"
-                  v-model="group.items[itemIndex]"
-                  class="group-sort-editor__input"
-                  type="text"
-                  :maxlength="GROUP_SORT_ITEM_TEXT_MAX_LENGTH"
-                  :placeholder="t('teacher.groupSortEditor.itemPlaceholder', { n: itemIndex + 1 })"
-                  :aria-label="t('teacher.groupSortEditor.itemAriaLabel', { group: groupIndex + 1, n: itemIndex + 1 })"
-                  :disabled="isSaving"
-                  :aria-invalid="fieldError(`groups.${groupIndex}.items.${itemIndex}`) !== undefined"
-                  :aria-describedby="fieldError(`groups.${groupIndex}.items.${itemIndex}`) ? `gs-group-${groupIndex}-item-${itemIndex}-error` : undefined"
-                >
+          <ol class="group-sort-editor__groups" aria-labelledby="group-sort-groups-heading">
+            <li v-for="(group, groupIndex) in store.activity.groups" :key="groupKey(groupIndex)" class="group-sort-editor__card">
+              <div class="group-sort-editor__card-head">
+                <span class="group-sort-editor__card-number">
+                  {{ t('teacher.groupSortEditor.groupLabel', { n: groupIndex + 1 }) }}
+                </span>
                 <button
-                  class="group-sort-editor__remove-item"
+                  class="group-sort-editor__remove-group"
                   type="button"
-                  :disabled="!store.canRemoveItem(groupIndex) || isSaving"
-                  :aria-label="t('teacher.groupSortEditor.removeItem', { n: itemIndex + 1 })"
-                  @click="store.removeItem(groupIndex, itemIndex)"
+                  :disabled="!store.canRemoveGroup || isSaving"
+                  @click="store.removeGroup(groupIndex)"
                 >
-                  ×
+                  {{ t('teacher.groupSortEditor.removeGroup') }}
                 </button>
               </div>
+
+              <label class="group-sort-editor__sub-label" :for="`gs-group-${groupIndex}-name`">
+                {{ t('teacher.groupSortEditor.groupNameLabel') }}
+              </label>
+              <input
+                :id="`gs-group-${groupIndex}-name`"
+                v-model="group.name"
+                class="group-sort-editor__input group-sort-editor__input--name"
+                type="text"
+                :maxlength="GROUP_SORT_GROUP_NAME_MAX_LENGTH"
+                :placeholder="t('teacher.groupSortEditor.groupNamePlaceholder')"
+                :disabled="isSaving"
+                :aria-invalid="fieldError(`groups.${groupIndex}.name`) !== undefined"
+                :aria-describedby="fieldError(`groups.${groupIndex}.name`) ? `gs-group-${groupIndex}-name-error` : undefined"
+              >
               <p
-                v-if="fieldError(`groups.${groupIndex}.items.${itemIndex}`)"
-                :id="`gs-group-${groupIndex}-item-${itemIndex}-error`"
+                v-if="fieldError(`groups.${groupIndex}.name`)"
+                :id="`gs-group-${groupIndex}-name-error`"
                 class="group-sort-editor__field-error"
                 role="alert"
               >
-                {{ fieldError(`groups.${groupIndex}.items.${itemIndex}`) }}
+                {{ fieldError(`groups.${groupIndex}.name`) }}
               </p>
-            </li>
-          </ul>
 
-          <p v-if="fieldError(`groups.${groupIndex}.items`)" class="group-sort-editor__field-error" role="alert">
-            {{ fieldError(`groups.${groupIndex}.items`) }}
-          </p>
+              <p class="group-sort-editor__sub-label group-sort-editor__sub-label--items">
+                {{ t('teacher.groupSortEditor.itemsLabel') }}
+              </p>
+
+              <ul class="group-sort-editor__items">
+                <li v-for="(_, itemIndex) in group.items" :key="itemIndex" class="group-sort-editor__item-row">
+                  <div class="group-sort-editor__item-line">
+                    <input
+                      :id="`gs-group-${groupIndex}-item-${itemIndex}`"
+                      v-model="group.items[itemIndex]"
+                      class="group-sort-editor__input"
+                      type="text"
+                      :maxlength="GROUP_SORT_ITEM_TEXT_MAX_LENGTH"
+                      :placeholder="t('teacher.groupSortEditor.itemPlaceholder', { n: itemIndex + 1 })"
+                      :aria-label="t('teacher.groupSortEditor.itemAriaLabel', { group: groupIndex + 1, n: itemIndex + 1 })"
+                      :disabled="isSaving"
+                      :aria-invalid="fieldError(`groups.${groupIndex}.items.${itemIndex}`) !== undefined"
+                      :aria-describedby="fieldError(`groups.${groupIndex}.items.${itemIndex}`) ? `gs-group-${groupIndex}-item-${itemIndex}-error` : undefined"
+                    >
+                    <button
+                      class="group-sort-editor__remove-item"
+                      type="button"
+                      :disabled="!store.canRemoveItem(groupIndex) || isSaving"
+                      :aria-label="t('teacher.groupSortEditor.removeItem', { n: itemIndex + 1 })"
+                      @click="store.removeItem(groupIndex, itemIndex)"
+                    >
+                      ×
+                    </button>
+                  </div>
+                  <p
+                    v-if="fieldError(`groups.${groupIndex}.items.${itemIndex}`)"
+                    :id="`gs-group-${groupIndex}-item-${itemIndex}-error`"
+                    class="group-sort-editor__field-error"
+                    role="alert"
+                  >
+                    {{ fieldError(`groups.${groupIndex}.items.${itemIndex}`) }}
+                  </p>
+                </li>
+              </ul>
+
+              <p v-if="fieldError(`groups.${groupIndex}.items`)" class="group-sort-editor__field-error" role="alert">
+                {{ fieldError(`groups.${groupIndex}.items`) }}
+              </p>
+
+              <button
+                class="group-sort-editor__add-item"
+                type="button"
+                :disabled="!store.canAddItem(groupIndex) || isSaving"
+                @click="addItem(groupIndex)"
+              >
+                {{ t('teacher.groupSortEditor.addItem') }}
+              </button>
+            </li>
+          </ol>
+
+          <p v-if="groupsError" class="group-sort-editor__field-error" role="alert">{{ groupsError }}</p>
 
           <button
-            class="group-sort-editor__add-item"
+            class="group-sort-editor__add-group"
             type="button"
-            :disabled="!store.canAddItem(groupIndex) || isSaving"
-            @click="addItem(groupIndex)"
+            :disabled="!store.canAddGroup || isSaving"
+            @click="addGroup"
           >
-            {{ t('teacher.groupSortEditor.addItem') }}
+            {{ t('teacher.groupSortEditor.addGroup') }}
           </button>
-        </li>
-      </ol>
+          <p v-if="store.activity.groups.length >= MAX_GROUP_SORT_GROUPS" class="group-sort-editor__limit">
+            {{ t('teacher.groupSortEditor.maxGroupsReached', { max: MAX_GROUP_SORT_GROUPS }) }}
+          </p>
 
-      <p v-if="groupsError" class="group-sort-editor__field-error" role="alert">{{ groupsError }}</p>
+          <AiInlineGenerator
+            kind="groupsort"
+            :disabled="isSaving"
+            :run-authorized="authorizedRequest"
+            @generated="onAiGenerated"
+          />
+        </template>
 
-      <button
-        class="group-sort-editor__add-group"
-        type="button"
-        :disabled="!store.canAddGroup || isSaving"
-        @click="addGroup"
-      >
-        {{ t('teacher.groupSortEditor.addGroup') }}
-      </button>
-      <p v-if="store.activity.groups.length >= MAX_GROUP_SORT_GROUPS" class="group-sort-editor__limit">
-        {{ t('teacher.groupSortEditor.maxGroupsReached', { max: MAX_GROUP_SORT_GROUPS }) }}
-      </p>
+        <template #settings>
+          <section class="group-sort-editor__settings-section" aria-labelledby="group-sort-settings-heading">
+            <h2 id="group-sort-settings-heading" class="group-sort-editor__settings-title">
+              {{ t('teacher.quizEditor.settings.title') }}
+            </h2>
+            <ActivitySettings
+              ref="settings"
+              :settings="store.activity"
+              :disabled="isSaving"
+              kind="groupsort"
+              compact
+              @update="updateSettings"
+            />
+          </section>
+        </template>
 
-      <AiInlineGenerator
-        kind="groupsort"
-        :disabled="isSaving"
-        :run-authorized="authorizedRequest"
-        @generated="onAiGenerated"
-      />
-
-      <section class="group-sort-editor__settings-section" aria-labelledby="group-sort-settings-heading">
-        <h2 id="group-sort-settings-heading" class="group-sort-editor__settings-title">
-          {{ t('teacher.quizEditor.settings.title') }}
-        </h2>
-        <ActivitySettings
-          ref="settings"
-          :settings="store.activity"
-          :disabled="isSaving"
-          kind="groupsort"
-          @update="updateSettings"
-        />
-      </section>
-
-      <p v-if="errorMessage" class="group-sort-editor__error-text" role="alert">{{ errorMessage }}</p>
-      <p v-if="store.isDirty && !isSaving" class="group-sort-editor__unsaved">{{ t('teacher.groupSortEditor.unsaved') }}</p>
-
-      <div class="group-sort-editor__actions">
-        <button class="group-sort-editor__save" type="submit" :disabled="isSaving">
-          {{ isSaving ? t('teacher.groupSortEditor.saving') : t('teacher.groupSortEditor.save') }}
-        </button>
-      </div>
+        <template #actions>
+          <p v-if="errorMessage" class="group-sort-editor__error-text" role="alert">{{ errorMessage }}</p>
+          <p v-if="store.isDirty && !isSaving" class="group-sort-editor__unsaved">{{ t('teacher.groupSortEditor.unsaved') }}</p>
+          <div class="group-sort-editor__actions">
+            <button class="group-sort-editor__save" type="submit" :disabled="isSaving">
+              {{ isSaving ? t('teacher.groupSortEditor.saving') : t('teacher.groupSortEditor.save') }}
+            </button>
+          </div>
+        </template>
+      </EditorWorkspace>
     </form>
 
     <AppConfirmDialog
@@ -236,7 +253,7 @@ import { playUrl } from '@/entities/quiz'
 import { ActivitySettings, GroupSelect, type ActivitySettingsValue } from '@/features/activity-settings'
 import { AiInlineGenerator } from '@/features/ai-activity-form'
 import { authorizedRequest } from '@/features/auth'
-import { AppConfirmDialog, EditorSkeleton, TEACHER_PATHS } from '@/shared'
+import { AppConfirmDialog, EditorSkeleton, EditorWorkspace, TEACHER_PATHS } from '@/shared'
 import { issueText } from './groupSortErrors'
 import { useGroupSortEditorStore } from './store'
 
@@ -596,12 +613,12 @@ onBeforeUnmount(() => {
 }
 
 .group-sort-editor__saved-copy {
-  background: var(--color-blue-dark);
+  background: var(--color-blue);
   color: var(--color-white);
 
   @media (hover: hover) {
     &:hover {
-      background: var(--color-blue);
+      background: var(--color-blue-dark);
     }
   }
 }
@@ -641,7 +658,7 @@ onBeforeUnmount(() => {
   }
 
   &:focus {
-    border-color: var(--color-blue-dark);
+    border-color: var(--color-blue);
   }
 
   &[aria-invalid='true'] {
@@ -650,7 +667,7 @@ onBeforeUnmount(() => {
 }
 
 .group-sort-editor__group-select {
-  margin-top: 16px;
+  margin-top: 0;
 }
 
 .group-sort-editor__field-error {
@@ -771,7 +788,7 @@ onBeforeUnmount(() => {
   }
 
   &:focus {
-    border-color: var(--color-blue-dark);
+    border-color: var(--color-blue);
   }
 
   &[aria-invalid='true'] {
@@ -857,63 +874,54 @@ onBeforeUnmount(() => {
   text-align: center;
 }
 
+.group-sort-editor__meta-field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
 .group-sort-editor__settings-section {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  margin-top: 28px;
+  margin-top: 8px;
   padding-top: 20px;
   border-top: 2px solid rgb(var(--rgb-blue) / 0.13);
+
+  @include desktop {
+    gap: 0;
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
 }
 
 .group-sort-editor__settings-title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 1.25;
+  @include editor-settings-title;
 }
 
 .group-sort-editor__error-text {
   @extend %error;
 
-  margin-top: 18px;
+  margin: 0;
   padding: 12px 14px;
   border-radius: 16px;
   background: rgb(var(--rgb-orange) / 0.14);
 }
 
 .group-sort-editor__unsaved {
-  margin: 14px 0 0;
+  margin: 0;
   color: var(--color-text-muted);
-  font-size: 15px;
-  font-weight: 500;
-  text-align: center;
+  font-size: 14px;
+  font-weight: 600;
 }
 
 .group-sort-editor__actions {
   display: flex;
   justify-content: center;
-  margin-top: 18px;
 }
 
 .group-sort-editor__save {
-  @extend %pill-button;
-
-  background: var(--color-blue);
-  color: var(--color-white);
-  box-shadow: 0 6px 16px rgb(var(--rgb-blue) / 0.28);
-
-  @include tablet {
-    width: auto;
-    min-width: 240px;
-    padding-inline: 28px;
-  }
-
-  @media (hover: hover) {
-    &:hover:not(:disabled) {
-      background: var(--color-blue-dark);
-    }
-  }
+  @include editor-save-button;
 }
 </style>

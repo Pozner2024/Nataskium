@@ -11,10 +11,16 @@
         aria-haspopup="dialog"
         @click="open"
       >
-        <NatBadgeIcon :size="36" :paused="isOpen" />
+        <NatBadgeIcon :size="LAUNCHER_NAT_SIZE" :paused="isOpen" />
         <span class="nat-assistant__launcher-label">{{ t('natAssistant.launcherLabel') }}</span>
       </button>
     </div>
+
+    <div
+      class="nat-assistant__backdrop"
+      aria-hidden="true"
+      @click="close"
+    />
 
     <div
       ref="overlayEl"
@@ -23,13 +29,25 @@
       aria-modal="true"
       :aria-labelledby="titleId"
       :inert="!isOpen"
-      @click="onOverlayClick"
     >
-      <div class="nat-assistant__header" @click.stop>
-        <div class="nat-assistant__hero">
+      <div class="nat-assistant__grab" aria-hidden="true">
+        <span class="nat-assistant__grab-bar" />
+      </div>
+
+      <div
+        class="nat-assistant__header"
+        :class="{ 'nat-assistant__header--compact': isCompactHeader }"
+      >
+        <div v-if="isCompactHeader" class="nat-assistant__brand">
+          <NatBadgeIcon ref="heroNat" :size="NAT_SIZE_COMPACT" :paused="!isOpen" />
+          <h2 :id="titleId" class="nat-assistant__brand-name">{{ t('natAssistant.name') }}</h2>
+          <span class="nat-assistant__brand-tag">· {{ t('natAssistant.roleTag') }}</span>
+        </div>
+
+        <div v-else class="nat-assistant__hero">
           <div class="nat-assistant__nat">
             <div class="nat-assistant__nat-float">
-              <NatBadgeIcon ref="heroNat" :size="56" :paused="!isOpen" />
+              <NatBadgeIcon ref="heroNat" :size="NAT_SIZE_NORMAL" :paused="!isOpen" />
             </div>
           </div>
           <div class="nat-assistant__greeting">
@@ -38,63 +56,102 @@
           </div>
         </div>
 
-        <button
-          ref="closeBtn"
-          type="button"
-          class="nat-assistant__close"
-          :aria-label="t('natAssistant.closeAria')"
-          @click="close"
-        >
-          <svg class="nat-assistant__close-icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M6 6l12 12M18 6L6 18" />
-          </svg>
-        </button>
-      </div>
+        <div class="nat-assistant__actions">
+          <button
+            v-if="isCompactHeader"
+            type="button"
+            class="nat-assistant__reset"
+            @click="onReset"
+          >
+            {{ t('natAssistant.reset') }}
+          </button>
 
-      <div
-        v-if="messages.length > 0 || isTyping"
-        ref="feedEl"
-        class="nat-assistant__feed"
-        aria-live="polite"
-        @click.stop
-      >
-        <div
-          v-for="msg in messages"
-          :key="msg.id"
-          class="nat-assistant__msg"
-          :class="msg.sender === 'user' ? 'nat-assistant__msg--user' : 'nat-assistant__msg--bot'"
-        >
-          <strong v-if="msg.title" class="nat-assistant__msg-title">{{ msg.title }}</strong>
-          <p class="nat-assistant__msg-text">{{ msg.text }}</p>
-        </div>
-
-        <div
-          v-if="isTyping"
-          class="nat-assistant__msg nat-assistant__msg--bot"
-          :aria-label="t('natAssistant.typingAria')"
-        >
-          <span class="nat-assistant__typing" aria-hidden="true">
-            <span class="nat-assistant__dot" />
-            <span class="nat-assistant__dot" />
-            <span class="nat-assistant__dot" />
-          </span>
+          <button
+            ref="closeBtn"
+            type="button"
+            class="nat-assistant__close"
+            :aria-label="t('natAssistant.closeAria')"
+            @click="close"
+          >
+            <svg class="nat-assistant__close-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
         </div>
       </div>
 
-      <div class="nat-assistant__chips" @click.stop>
+      <div v-if="!hasConversation" class="nat-assistant__chips">
         <button
           v-for="(article, index) in contextArticles"
           :key="article.id"
           type="button"
           class="nat-assistant__chip"
           :style="{ '--chip-index': index }"
-          @click="pickArticle(article.id)"
+          @click="onPickArticle(article.id)"
         >
-          {{ article.chip }}
+          <span class="nat-assistant__chip-text">{{ article.chip }}</span>
+          <span class="nat-assistant__chip-arrow" aria-hidden="true">→</span>
         </button>
       </div>
 
-      <form class="nat-assistant__composer" @click.stop="onComposerClick" @submit.prevent="submitQuestion">
+      <template v-else>
+        <div
+          ref="feedEl"
+          class="nat-assistant__feed"
+          :class="{ 'nat-assistant__feed--fade': isCompactHeader }"
+          aria-live="polite"
+        >
+          <div
+            v-for="msg in messages"
+            :key="msg.id"
+            class="nat-assistant__msg"
+            :class="msg.sender === 'user' ? 'nat-assistant__msg--user' : 'nat-assistant__msg--bot'"
+          >
+            <strong v-if="msg.title" class="nat-assistant__msg-title">{{ msg.title }}</strong>
+            <p class="nat-assistant__msg-text">{{ msg.text }}</p>
+          </div>
+
+          <div
+            v-if="isTyping"
+            class="nat-assistant__msg nat-assistant__msg--bot"
+            :aria-label="t('natAssistant.typingAria')"
+          >
+            <span class="nat-assistant__typing" aria-hidden="true">
+              <span class="nat-assistant__dot" />
+              <span class="nat-assistant__dot" />
+              <span class="nat-assistant__dot" />
+            </span>
+          </div>
+        </div>
+
+        <div class="nat-assistant__faq">
+          <button
+            type="button"
+            class="nat-assistant__faq-toggle"
+            :aria-expanded="isFaqOpen"
+            :aria-controls="faqId"
+            @click="isFaqOpen = !isFaqOpen"
+          >
+            <span>{{ isFaqOpen ? t('natAssistant.faqHide') : t('natAssistant.faqShow') }}</span>
+            <span aria-hidden="true">{{ isFaqOpen ? '▴' : '▾' }}</span>
+          </button>
+
+          <div v-if="isFaqOpen" :id="faqId" class="nat-assistant__chips nat-assistant__chips--inline">
+            <button
+              v-for="article in remainingArticles"
+              :key="article.id"
+              type="button"
+              class="nat-assistant__chip"
+              @click="onPickArticle(article.id)"
+            >
+              <span class="nat-assistant__chip-text">{{ article.chip }}</span>
+              <span class="nat-assistant__chip-arrow" aria-hidden="true">→</span>
+            </button>
+          </div>
+        </div>
+      </template>
+
+      <form class="nat-assistant__composer" @click="onComposerClick" @submit.prevent="onSubmit">
         <input
           ref="inputEl"
           v-model="inputText"
@@ -102,6 +159,7 @@
           class="nat-assistant__input"
           :maxlength="ASSISTANT_QUESTION_MAX_LENGTH"
           :placeholder="t('natAssistant.inputPlaceholder')"
+          :aria-label="t('natAssistant.inputPlaceholder')"
           autocomplete="off"
         >
         <button
@@ -119,16 +177,22 @@
 
 <script setup lang="ts">
 import { ASSISTANT_QUESTION_MAX_LENGTH } from '@nataskium/shared/schemas'
-import { nextTick, onBeforeUnmount, useId, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, useId, useTemplateRef, watch } from 'vue'
 import { useI18n } from '#imports'
 import { NatBadgeIcon } from '@/shared'
+import type { AssistantArticleId } from './types'
 import { useNatAssistant } from './useNatAssistant'
 
 const FOCUSABLE_SELECTOR = 'button:not([disabled]):not([tabindex="-1"]), input:not([disabled])'
 const PANEL_MODE_QUERY = '(min-width: 768px)'
+const COMPACT_HEADER_MESSAGE_COUNT = 3
+const LAUNCHER_NAT_SIZE = 36
+const NAT_SIZE_NORMAL = 50
+const NAT_SIZE_COMPACT = 28
 
 const { t } = useI18n()
 const titleId = useId()
+const faqId = useId()
 
 const launcherBtn = useTemplateRef<HTMLButtonElement>('launcherBtn')
 const closeBtn = useTemplateRef<HTMLButtonElement>('closeBtn')
@@ -136,6 +200,8 @@ const overlayEl = useTemplateRef<HTMLElement>('overlayEl')
 const feedEl = useTemplateRef<HTMLElement>('feedEl')
 const inputEl = useTemplateRef<HTMLInputElement>('inputEl')
 const heroNat = useTemplateRef<InstanceType<typeof NatBadgeIcon>>('heroNat')
+
+const isFaqOpen = ref(false)
 
 const {
   isHidden,
@@ -148,15 +214,39 @@ const {
   greetingSub,
   open,
   close,
+  resetDialog,
   pickArticle,
   submitQuestion,
 } = useNatAssistant({
   onHappy: (durationMs) => heroNat.value?.triggerHappy(durationMs),
 })
 
-function onOverlayClick(event: MouseEvent) {
-  if (window.matchMedia(PANEL_MODE_QUERY).matches) return
-  if (event.target === overlayEl.value) close()
+const hasConversation = computed(() => messages.value.length > 0 || isTyping.value)
+const isCompactHeader = computed(() => messages.value.length >= COMPACT_HEADER_MESSAGE_COUNT)
+
+const remainingArticles = computed(() => {
+  const asked = new Set(messages.value.filter((msg) => msg.sender === 'user').map((msg) => msg.text))
+  const unasked = contextArticles.value.filter((article) => !asked.has(article.chip))
+  return unasked.length > 0 ? unasked : contextArticles.value
+})
+
+async function onPickArticle(id: AssistantArticleId) {
+  isFaqOpen.value = false
+  pickArticle(id)
+  await nextTick()
+  inputEl.value?.focus({ preventScroll: true })
+}
+
+function onSubmit() {
+  isFaqOpen.value = false
+  void submitQuestion()
+}
+
+async function onReset() {
+  isFaqOpen.value = false
+  resetDialog()
+  await nextTick()
+  inputEl.value?.focus({ preventScroll: true })
 }
 
 function onComposerClick(event: MouseEvent) {
@@ -178,6 +268,12 @@ function trapFocus(event: KeyboardEvent) {
   const first = focusable[0]
   const last = focusable[focusable.length - 1]
   if (!first || !last) return
+
+  if (!container.contains(document.activeElement)) {
+    event.preventDefault()
+    ;(event.shiftKey ? last : first).focus()
+    return
+  }
 
   if (event.shiftKey && document.activeElement === first) {
     event.preventDefault()
@@ -219,6 +315,7 @@ watch(isOpen, async (opened) => {
     await nextTick()
     closeBtn.value?.focus({ preventScroll: true })
   } else {
+    isFaqOpen.value = false
     document.removeEventListener('keydown', onKeydown)
     await nextTick()
     launcherBtn.value?.focus({ preventScroll: true })
@@ -293,19 +390,43 @@ onBeforeUnmount(() => {
   line-height: 1.2;
 }
 
+.nat-assistant__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-nat-assistant-overlay);
+  background: rgb(var(--rgb-footer-night) / 0.14);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.24s ease;
+
+  @include tablet {
+    display: none;
+  }
+}
+
+.nat-assistant--open .nat-assistant__backdrop {
+  opacity: 1;
+  pointer-events: auto;
+}
+
 .nat-assistant__overlay {
   --focus-color: var(--color-blue-light);
 
   position: fixed;
-  inset: 0;
+  inset: auto 0 0;
   z-index: var(--z-nat-assistant-overlay);
   display: flex;
   flex-direction: column;
-  justify-content: flex-start;
   gap: 10px;
-  padding: calc(14px + env(safe-area-inset-top, 0px)) 14px calc(16px + env(safe-area-inset-bottom, 0px));
+  height: auto;
+  max-height: 88vh;
+  max-height: 88dvh;
+  padding: 10px 14px calc(16px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid rgb(var(--rgb-blue-light) / 0.32);
+  border-radius: 26px 26px 0 0;
   background: rgb(var(--rgb-footer-night) / 0.46);
   backdrop-filter: blur(7px);
+  box-shadow: 0 -14px 40px rgb(var(--rgb-footer-night) / 0.28);
   opacity: 0;
   clip-path: circle(0% at 88% 95%);
   pointer-events: none;
@@ -314,8 +435,10 @@ onBeforeUnmount(() => {
     opacity 0.24s ease 0.08s;
 
   @include tablet {
-    inset: calc(var(--header-height) + 16px) 24px 20px auto;
+    inset: auto 24px 20px auto;
     width: 400px;
+    max-height: calc(100vh - var(--header-height) - 36px);
+    max-height: calc(100dvh - var(--header-height) - 36px);
     padding: 16px;
     border: 1px solid rgb(var(--rgb-blue-light) / 0.3);
     border-radius: 28px;
@@ -324,10 +447,11 @@ onBeforeUnmount(() => {
   }
 
   @include desktop {
-    top: calc(var(--header-height) + 20px);
     right: 32px;
     bottom: 24px;
     width: 420px;
+    max-height: calc(100vh - var(--header-height) - 44px);
+    max-height: calc(100dvh - var(--header-height) - 44px);
     padding: 18px;
   }
 }
@@ -345,29 +469,111 @@ onBeforeUnmount(() => {
   }
 }
 
+.nat-assistant__grab {
+  display: flex;
+  flex-shrink: 0;
+  justify-content: center;
+  padding-bottom: 2px;
+
+  @include tablet {
+    display: none;
+  }
+}
+
+.nat-assistant__grab-bar {
+  width: 38px;
+  height: 4px;
+  border-radius: 99px;
+  background: rgb(var(--rgb-footer-night) / 0.55);
+}
+
 .nat-assistant__header {
   display: flex;
   flex-shrink: 0;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
+}
+
+.nat-assistant__header--compact {
+  align-items: center;
+}
+
+.nat-assistant__brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 5px 14px 5px 8px;
+  border: 1px solid rgb(var(--rgb-blue-light) / 0.28);
+  border-radius: 999px;
+  background: rgb(var(--rgb-footer-night) / 0.9);
+  color: var(--color-white);
+  box-shadow: 0 8px 20px rgb(var(--rgb-footer-night) / 0.28);
+}
+
+.nat-assistant__brand-name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.nat-assistant__brand-tag {
+  overflow: hidden;
+  color: var(--color-night-text);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nat-assistant__actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+}
+
+.nat-assistant__reset {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid rgb(var(--rgb-blue-light) / 0.32);
+  border-radius: 999px;
+  background: rgb(var(--rgb-footer-night) / 0.88);
+  color: var(--color-white);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgb(var(--rgb-footer-night) / 0.28);
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+@media (hover: hover) {
+  .nat-assistant__reset:hover {
+    background: var(--color-night);
+    border-color: var(--color-blue-light);
+  }
 }
 
 .nat-assistant__close {
   display: grid;
   flex-shrink: 0;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   padding: 0;
-  border: 1px solid rgb(var(--rgb-blue-light) / 0.3);
+  border: 1px solid rgb(var(--rgb-blue-light) / 0.32);
   border-radius: 50%;
-  background: rgb(var(--rgb-footer-night) / 0.88);
+  background: rgb(var(--rgb-footer-night) / 0.9);
   color: var(--color-white);
   cursor: pointer;
+  box-shadow: 0 8px 20px rgb(var(--rgb-footer-night) / 0.32);
   opacity: 0;
   transform: translateY(-18px) scale(0.8);
-  transition: opacity 0.16s ease, transform 0.18s ease;
+  transition: opacity 0.16s ease, transform 0.18s ease, background 0.15s ease, border-color 0.15s ease;
 }
 
 .nat-assistant--open .nat-assistant__close {
@@ -375,7 +581,16 @@ onBeforeUnmount(() => {
   transform: translateY(0) scale(1);
   transition:
     opacity 0.28s ease 0.24s,
-    transform 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) 0.24s;
+    transform 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) 0.24s,
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+
+@media (hover: hover) {
+  .nat-assistant__close:hover {
+    background: var(--color-night);
+    border-color: var(--color-blue-light);
+  }
 }
 
 .nat-assistant__close-icon {
@@ -419,12 +634,14 @@ onBeforeUnmount(() => {
 }
 
 .nat-assistant__greeting {
+  flex: 1;
+  min-width: 0;
   padding: 12px 15px;
   background: var(--color-night);
-  border: 1px solid rgb(var(--rgb-blue-light) / 0.28);
-  border-radius: 20px 20px 20px 6px;
+  border: 1px solid rgb(var(--rgb-blue-light) / 0.3);
+  border-radius: 18px 18px 18px 6px;
   color: var(--color-white);
-  box-shadow: 0 14px 32px rgb(var(--rgb-footer-night) / 0.38);
+  box-shadow: 0 10px 24px rgb(var(--rgb-footer-night) / 0.32);
   transform-origin: left bottom;
   opacity: 0;
   transform: translate(-18px, 26px) scale(0.55);
@@ -440,7 +657,7 @@ onBeforeUnmount(() => {
 }
 
 .nat-assistant__title {
-  margin: 0 0 3px;
+  margin: 0 0 4px;
   font-family: var(--font-display);
   font-size: 13.5px;
   font-weight: 600;
@@ -450,39 +667,42 @@ onBeforeUnmount(() => {
 .nat-assistant__sub {
   margin: 0;
   color: var(--color-night-text);
-  font-size: 12.5px;
-  line-height: 1.4;
+  font-size: 13.5px;
+  line-height: 1.45;
 }
 
 .nat-assistant__feed {
   display: flex;
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
   min-height: 0;
+  padding: 2px 2px 4px;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: none;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--rgb-blue-light) / 0.35) transparent;
 }
 
-.nat-assistant__feed::-webkit-scrollbar {
-  display: none;
+.nat-assistant__feed--fade {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 18px, #000 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 18px, #000 100%);
 }
 
 .nat-assistant__msg {
-  max-width: 90%;
-  padding: 11px 14px;
+  max-width: 84%;
+  padding: 12px 15px;
   border-radius: 18px;
-  font-size: 12.5px;
-  line-height: 1.45;
-  box-shadow: 0 10px 24px rgb(var(--rgb-footer-night) / 0.32);
+  font-size: 14px;
+  line-height: 1.5;
+  box-shadow: 0 10px 24px rgb(var(--rgb-footer-night) / 0.3);
 }
 
 .nat-assistant__msg--user {
   align-self: flex-end;
   background: var(--color-blue);
   color: var(--color-white);
-  border-bottom-right-radius: 5px;
+  border-bottom-right-radius: 6px;
   transform-origin: right bottom;
   animation: nat-assistant-bubble 0.36s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
@@ -490,24 +710,25 @@ onBeforeUnmount(() => {
 .nat-assistant__msg--bot {
   align-self: flex-start;
   background: var(--color-night);
-  border: 1px solid rgb(var(--rgb-blue-light) / 0.28);
+  border: 1px solid rgb(var(--rgb-blue-light) / 0.3);
   color: var(--color-white);
-  border-bottom-left-radius: 5px;
+  border-bottom-left-radius: 6px;
   transform-origin: left bottom;
   animation: nat-assistant-bubble 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .nat-assistant__msg-title {
   display: block;
-  margin-bottom: 4px;
-  font-size: 13px;
+  margin-bottom: 5px;
+  color: var(--color-white);
+  font-size: 14px;
   font-weight: 700;
 }
 
 .nat-assistant__msg-text {
   margin: 0;
   white-space: pre-line;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .nat-assistant__typing {
@@ -533,27 +754,65 @@ onBeforeUnmount(() => {
   animation-delay: 0.3s;
 }
 
+.nat-assistant__faq {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.nat-assistant__faq-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid rgb(var(--rgb-blue-light) / 0.34);
+  border-radius: 999px;
+  background: rgb(var(--rgb-footer-night) / 0.88);
+  color: var(--color-blue-light);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+@media (hover: hover) {
+  .nat-assistant__faq-toggle:hover {
+    color: var(--color-white);
+    border-color: var(--color-blue-light);
+  }
+}
+
 .nat-assistant__chips {
   display: flex;
   flex-shrink: 0;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: auto;
+  flex-direction: column;
+  gap: 7px;
 }
 
 .nat-assistant__chip {
-  padding: 7px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
   border: 1px solid rgb(var(--rgb-blue-light) / 0.36);
-  border-radius: 999px;
+  border-radius: 16px;
   background: rgb(var(--rgb-footer-night) / 0.92);
   color: var(--color-white);
   font-family: var(--font-body);
-  font-size: 12px;
+  font-size: 13.5px;
   font-weight: 500;
   text-align: left;
   cursor: pointer;
+  box-shadow: 0 8px 20px rgb(var(--rgb-footer-night) / 0.28);
   opacity: 0;
-  transform: translateY(34px) scale(0.75);
+  transform: translateY(24px) scale(0.92);
   transition: opacity 0.14s ease, transform 0.18s ease;
 }
 
@@ -563,29 +822,46 @@ onBeforeUnmount(() => {
   transition:
     background 0.15s ease,
     border-color 0.15s ease,
-    opacity 0.26s ease calc(0.28s + var(--chip-index, 0) * 0.085s),
-    transform 0.46s cubic-bezier(0.34, 1.56, 0.64, 1) calc(0.28s + var(--chip-index, 0) * 0.085s);
+    opacity 0.24s ease calc(0.24s + var(--chip-index, 0) * 0.07s),
+    transform 0.4s cubic-bezier(0.34, 1.4, 0.64, 1) calc(0.24s + var(--chip-index, 0) * 0.07s);
+}
+
+.nat-assistant__chips--inline .nat-assistant__chip {
+  opacity: 1;
+  transform: none;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
 }
 
 @media (hover: hover) {
   .nat-assistant__chip:hover {
     border-color: var(--color-blue-light);
     background: var(--color-text);
-    transform: translateY(-2px);
   }
+}
+
+.nat-assistant__chip-text {
+  min-width: 0;
+}
+
+.nat-assistant__chip-arrow {
+  flex-shrink: 0;
+  color: var(--color-blue-light);
+  font-weight: 700;
 }
 
 .nat-assistant__composer {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
-  padding: 0 6px 0 0;
+  gap: 4px;
+  padding: 4px 4px 4px 16px;
   background: var(--color-night);
-  border: 1px solid rgb(var(--rgb-blue-light) / 0.34);
+  border: 1px solid rgb(var(--rgb-blue-light) / 0.36);
   border-radius: 999px;
   box-shadow: 0 12px 30px rgb(var(--rgb-footer-night) / 0.44);
   cursor: text;
   opacity: 0;
-  transform: translateY(52px) scale(0.9);
+  transform: translateY(36px) scale(0.94);
   transition: opacity 0.15s ease, transform 0.2s ease;
 }
 
@@ -593,8 +869,8 @@ onBeforeUnmount(() => {
   opacity: 1;
   transform: translateY(0) scale(1);
   transition:
-    opacity 0.28s ease 0.22s,
-    transform 0.46s cubic-bezier(0.34, 1.4, 0.64, 1) 0.22s,
+    opacity 0.26s ease 0.2s,
+    transform 0.42s cubic-bezier(0.34, 1.3, 0.64, 1) 0.2s,
     border-color 0.15s ease;
 }
 
@@ -602,17 +878,26 @@ onBeforeUnmount(() => {
   border-color: var(--color-blue-light);
 }
 
+.nat-assistant__composer:has(.nat-assistant__input:focus-visible) {
+  outline: 3px solid var(--focus-color);
+  outline-offset: 2px;
+}
+
 .nat-assistant__input {
   flex: 1;
   align-self: stretch;
   min-width: 0;
-  padding: 12px 8px 12px 16px;
+  padding: 8px 4px 8px 0;
   border: none;
   background: transparent;
   color: var(--color-white);
   font-family: var(--font-body);
-  font-size: 14px;
+  font-size: 16px;
   outline: none;
+
+  @include tablet {
+    font-size: 14px;
+  }
 }
 
 .nat-assistant__input::placeholder {
@@ -623,14 +908,14 @@ onBeforeUnmount(() => {
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  width: 36px;
-  height: 36px;
-  margin: 6px 0;
+  width: 44px;
+  height: 44px;
   border: none;
   border-radius: 50%;
   background: var(--color-blue);
   color: var(--color-white);
-  font-size: 16px;
+  font-size: 17px;
+  font-weight: 700;
   cursor: pointer;
   transition: background 0.15s ease, opacity 0.15s ease;
 }
@@ -653,14 +938,14 @@ onBeforeUnmount(() => {
   }
 
   50% {
-    transform: translateY(-6px) rotate(2deg);
+    transform: translateY(-5px) rotate(2deg);
   }
 }
 
 @keyframes nat-assistant-bubble {
   from {
     opacity: 0;
-    transform: translateY(20px) scale(0.68);
+    transform: translateY(16px) scale(0.84);
   }
 
   to {
@@ -693,12 +978,16 @@ onBeforeUnmount(() => {
 
   .nat-assistant__launcher-wrap,
   .nat-assistant__launcher,
+  .nat-assistant__backdrop,
   .nat-assistant__overlay,
   .nat-assistant__close,
+  .nat-assistant__reset,
+  .nat-assistant__faq-toggle,
   .nat-assistant__nat,
   .nat-assistant__greeting,
   .nat-assistant__chip,
-  .nat-assistant__composer {
+  .nat-assistant__composer,
+  .nat-assistant__send {
     transition: none;
   }
 }

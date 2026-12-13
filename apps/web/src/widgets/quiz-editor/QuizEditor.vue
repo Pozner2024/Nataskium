@@ -15,99 +15,115 @@
     </div>
 
     <form v-else ref="form" class="quiz-editor__form" novalidate @submit.prevent="save">
-      <div role="status">
-        <div v-if="isSavedNoticeShown" ref="savedNotice" class="quiz-editor__saved">
-          <p class="quiz-editor__saved-title">{{ t('teacher.quizEditor.saved') }}</p>
-          <p class="quiz-editor__saved-hint">{{ t('teacher.quizEditor.savedHint') }}</p>
-          <div class="quiz-editor__saved-actions">
-            <button class="quiz-editor__saved-copy" type="button" @click="copyLink">
-              {{ t('teacher.quizEditor.settings.copy') }}
-            </button>
-            <NuxtLink class="quiz-editor__saved-try" :to="previewPath">
-              {{ t('teacher.quizEditor.tryActivity') }}
-            </NuxtLink>
-            <NuxtLink class="quiz-editor__saved-link" :to="localePath(TEACHER_PATHS.activities)">
-              {{ t('teacher.quizEditor.toActivities') }}
-            </NuxtLink>
+      <EditorWorkspace>
+        <template #notice>
+          <div role="status">
+            <div v-if="isSavedNoticeShown" ref="savedNotice" class="quiz-editor__saved">
+              <p class="quiz-editor__saved-title">{{ t('teacher.quizEditor.saved') }}</p>
+              <p class="quiz-editor__saved-hint">{{ t('teacher.quizEditor.savedHint') }}</p>
+              <div class="quiz-editor__saved-actions">
+                <button class="quiz-editor__saved-copy" type="button" @click="copyLink">
+                  {{ t('teacher.quizEditor.settings.copy') }}
+                </button>
+                <NuxtLink class="quiz-editor__saved-try" :to="previewPath">
+                  {{ t('teacher.quizEditor.tryActivity') }}
+                </NuxtLink>
+                <NuxtLink class="quiz-editor__saved-link" :to="localePath(TEACHER_PATHS.activities)">
+                  {{ t('teacher.quizEditor.toActivities') }}
+                </NuxtLink>
+              </div>
+              <p class="quiz-editor__saved-copy-status">{{ copyMessage }}</p>
+            </div>
           </div>
-          <p class="quiz-editor__saved-copy-status">{{ copyMessage }}</p>
-        </div>
-      </div>
+        </template>
 
-      <label class="quiz-editor__label" for="quiz-title">{{ t('teacher.quizEditor.titleLabel') }}</label>
-      <input
-        id="quiz-title"
-        v-model="store.quiz.title"
-        class="quiz-editor__title-input"
-        type="text"
-        :maxlength="QUIZ_TITLE_MAX_LENGTH"
-        :placeholder="t('teacher.quizEditor.titlePlaceholder')"
-        :aria-invalid="titleError !== undefined"
-        :aria-describedby="titleError ? 'quiz-title-error' : undefined"
-      >
-      <p v-if="titleError" id="quiz-title-error" class="quiz-editor__field-error" role="alert">{{ titleError }}</p>
+        <template #meta>
+          <div class="quiz-editor__meta-field">
+            <label class="quiz-editor__label" for="quiz-title">{{ t('teacher.quizEditor.titleLabel') }}</label>
+            <input
+              id="quiz-title"
+              v-model="store.quiz.title"
+              class="quiz-editor__title-input"
+              type="text"
+              :maxlength="QUIZ_TITLE_MAX_LENGTH"
+              :placeholder="t('teacher.quizEditor.titlePlaceholder')"
+              :aria-invalid="titleError !== undefined"
+              :aria-describedby="titleError ? 'quiz-title-error' : undefined"
+            >
+            <p v-if="titleError" id="quiz-title-error" class="quiz-editor__field-error" role="alert">{{ titleError }}</p>
+          </div>
 
-      <GroupSelect
-        class="quiz-editor__group"
-        :model-value="store.quiz.group"
-        :disabled="store.saveStatus === 'saving'"
-        :invalid="groupError !== undefined"
-        @change="store.quiz.group = $event"
-      />
-      <p v-if="groupError" id="quiz-group-error" class="quiz-editor__field-error" role="alert">{{ groupError }}</p>
+          <div class="quiz-editor__meta-field">
+            <GroupSelect
+              class="quiz-editor__group"
+              :model-value="store.quiz.group"
+              :disabled="store.saveStatus === 'saving'"
+              :invalid="groupError !== undefined"
+              plain
+              @change="store.quiz.group = $event"
+            />
+            <p v-if="groupError" id="quiz-group-error" class="quiz-editor__field-error" role="alert">{{ groupError }}</p>
+          </div>
+        </template>
 
-      <div class="quiz-editor__questions-head">
-        <h2 id="quiz-questions-heading" class="quiz-editor__questions-title">{{ t('teacher.quizEditor.questionsHeading') }}</h2>
-        <p class="quiz-editor__questions-count">
-          {{ t('teacher.quizEditor.questionsCount', { count: store.quiz.questions.length, max: MAX_QUESTIONS }) }}
-        </p>
-      </div>
-      <ol class="quiz-editor__questions" aria-labelledby="quiz-questions-heading">
-        <QuestionCard
-          v-for="(_, index) in store.quiz.questions"
-          :key="index"
-          :index="index"
-          :expanded="store.expandedIndex === index"
-        />
-      </ol>
-      <p v-if="questionsError" class="quiz-editor__field-error" role="alert">{{ questionsError }}</p>
+        <template #main>
+          <div class="quiz-editor__questions-head">
+            <h2 id="quiz-questions-heading" class="quiz-editor__questions-title">{{ t('teacher.quizEditor.questionsHeading') }}</h2>
+            <p class="quiz-editor__questions-count">
+              {{ t('teacher.quizEditor.questionsCount', { count: store.quiz.questions.length, max: MAX_QUESTIONS }) }}
+            </p>
+          </div>
+          <ol class="quiz-editor__questions" aria-labelledby="quiz-questions-heading">
+            <QuestionCard
+              v-for="(_, index) in store.quiz.questions"
+              :key="index"
+              :index="index"
+              :expanded="store.expandedIndex === index"
+            />
+          </ol>
+          <p v-if="questionsError" class="quiz-editor__field-error" role="alert">{{ questionsError }}</p>
 
-      <button
-        class="quiz-editor__add"
-        type="button"
-        :disabled="store.quiz.questions.length >= MAX_QUESTIONS"
-        @click="store.addQuestion()"
-      >
-        {{ t('teacher.quizEditor.addQuestion') }}
-      </button>
+          <button
+            class="quiz-editor__add"
+            type="button"
+            :disabled="store.quiz.questions.length >= MAX_QUESTIONS"
+            @click="store.addQuestion()"
+          >
+            {{ t('teacher.quizEditor.addQuestion') }}
+          </button>
 
-      <AiInlineGenerator
-        kind="quiz"
-        :disabled="store.saveStatus === 'saving'"
-        :run-authorized="authorizedRequest"
-        :max-count="remainingQuestionsForAi"
-        @generated="onAiGenerated"
-      />
+          <AiInlineGenerator
+            kind="quiz"
+            :disabled="store.saveStatus === 'saving'"
+            :run-authorized="authorizedRequest"
+            :max-count="remainingQuestionsForAi"
+            @generated="onAiGenerated"
+          />
+        </template>
 
-      <section class="quiz-editor__settings-section" aria-labelledby="quiz-settings-heading">
-        <h2 id="quiz-settings-heading" class="quiz-editor__settings-title">{{ t('teacher.quizEditor.settings.title') }}</h2>
-        <ActivitySettings
-          ref="settings"
-          :settings="store.quiz"
-          :disabled="store.saveStatus === 'saving'"
-          @update="updateSettings"
-        />
-      </section>
+        <template #settings>
+          <section class="quiz-editor__settings-section" aria-labelledby="quiz-settings-heading">
+            <h2 id="quiz-settings-heading" class="quiz-editor__settings-title">{{ t('teacher.quizEditor.settings.title') }}</h2>
+            <ActivitySettings
+              ref="settings"
+              :settings="store.quiz"
+              :disabled="store.saveStatus === 'saving'"
+              compact
+              @update="updateSettings"
+            />
+          </section>
+        </template>
 
-      <p v-if="errorMessage" class="quiz-editor__error-text" role="alert">{{ errorMessage }}</p>
-
-      <p v-if="store.isDirty && store.saveStatus !== 'saving'" class="quiz-editor__unsaved">{{ t('teacher.quizEditor.unsaved') }}</p>
-
-      <div class="quiz-editor__actions">
-        <button class="quiz-editor__save" type="submit" :disabled="store.saveStatus === 'saving'">
-          {{ store.saveStatus === 'saving' ? t('teacher.quizEditor.saving') : t('teacher.quizEditor.save') }}
-        </button>
-      </div>
+        <template #actions>
+          <p v-if="errorMessage" class="quiz-editor__error-text" role="alert">{{ errorMessage }}</p>
+          <p v-if="store.isDirty && store.saveStatus !== 'saving'" class="quiz-editor__unsaved">{{ t('teacher.quizEditor.unsaved') }}</p>
+          <div class="quiz-editor__actions">
+            <button class="quiz-editor__save" type="submit" :disabled="store.saveStatus === 'saving'">
+              {{ store.saveStatus === 'saving' ? t('teacher.quizEditor.saving') : t('teacher.quizEditor.save') }}
+            </button>
+          </div>
+        </template>
+      </EditorWorkspace>
     </form>
 
     <AppConfirmDialog
@@ -130,7 +146,7 @@ import { playUrl } from '@/entities/quiz'
 import { ActivitySettings, GroupSelect, type ActivitySettingsValue } from '@/features/activity-settings'
 import { AiInlineGenerator } from '@/features/ai-activity-form'
 import { authorizedRequest } from '@/features/auth'
-import { AppConfirmDialog, EditorSkeleton, TEACHER_PATHS } from '@/shared'
+import { AppConfirmDialog, EditorSkeleton, EditorWorkspace, TEACHER_PATHS } from '@/shared'
 import QuestionCard from './components/QuestionCard.vue'
 import { issueText } from './quizErrors'
 import { useQuizEditorStore } from './store'
@@ -441,23 +457,29 @@ onBeforeUnmount(() => {
   flex-direction: column;
 }
 
+.quiz-editor__meta-field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
 .quiz-editor__label {
-  font-size: 15px;
-  font-weight: 500;
+  font-size: 16px;
+  font-weight: 700;
   line-height: 1.3;
 }
 
 .quiz-editor__title-input {
   width: 100%;
-  min-height: 56px;
+  min-height: 52px;
   margin-top: 8px;
-  padding: 12px 16px;
-  border: 2px solid var(--color-text-muted);
-  border-radius: 16px;
+  padding: 10px 16px;
+  border: 2px solid rgb(var(--rgb-blue) / 0.35);
+  border-radius: 14px;
   background: var(--color-white);
   color: var(--color-text);
   font: inherit;
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 700;
   line-height: 1.25;
   transition: border-color 0.2s ease;
@@ -468,7 +490,7 @@ onBeforeUnmount(() => {
   }
 
   &:focus {
-    border-color: var(--color-blue-dark);
+    border-color: var(--color-blue);
   }
 
   &[aria-invalid='true'] {
@@ -477,7 +499,7 @@ onBeforeUnmount(() => {
 }
 
 .quiz-editor__group {
-  margin-top: 16px;
+  margin-top: 0;
 }
 
 .quiz-editor__field-error {
@@ -486,15 +508,20 @@ onBeforeUnmount(() => {
   margin-top: 8px;
 }
 
-// Линия и заголовок отделяют вопросы от названия: список — часть викторины, а не отдельные задания
 .quiz-editor__questions-head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  margin-top: 28px;
-  padding-top: 20px;
+  margin-top: 12px;
+  padding-top: 16px;
   border-top: 2px solid rgb(var(--rgb-blue) / 0.13);
+
+  @include tablet {
+    margin-top: 4px;
+    padding-top: 0;
+    border-top: 0;
+  }
 }
 
 .quiz-editor__questions-title {
@@ -606,9 +633,15 @@ onBeforeUnmount(() => {
 .quiz-editor__saved-link {
   @extend %pill-button;
 
-  background: var(--color-blue-dark);
+  background: var(--color-blue);
   color: var(--color-white);
   text-decoration: none;
+
+  @media (hover: hover) {
+    &:hover {
+      background: var(--color-blue-dark);
+    }
+  }
 
   @include tablet {
     width: auto;
@@ -644,66 +677,54 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  margin-top: 28px;
+  margin-top: 8px;
   padding-top: 20px;
   border-top: 2px solid rgb(var(--rgb-blue) / 0.13);
+
+  @include desktop {
+    gap: 0;
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
 }
 
 .quiz-editor__settings-title {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 1.3;
+  @include editor-settings-title;
 }
 
 .quiz-editor__error-text {
   @extend %error;
 
-  margin-top: 16px;
+  margin: 0;
   padding: 12px 14px;
   border-radius: 16px;
   background: rgb(var(--rgb-orange) / 0.14);
 }
 
 .quiz-editor__unsaved {
-  margin: 16px 0 0;
+  margin: 0;
   color: var(--color-text-muted);
-  font-size: 15px;
-  font-weight: 500;
+  font-size: 14px;
+  font-weight: 600;
 }
 
 .quiz-editor__actions {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  margin-top: 20px;
 
   @include tablet {
     align-items: center;
   }
+
+  @include desktop {
+    align-items: stretch;
+  }
 }
 
 .quiz-editor__save {
-  @extend %pill-button;
-
-  background: rgb(var(--rgb-blue) / 0.1);
-  color: var(--color-blue-dark);
-
-  @include tablet {
-    width: auto;
-    min-width: 240px;
-    padding-inline: 28px;
-  }
-
-  @media (hover: hover) {
-    &:hover:not(:disabled) {
-      background: rgb(var(--rgb-blue) / 0.16);
-    }
-  }
-
-  &:active:not(:disabled) {
-    background: rgb(var(--rgb-blue) / 0.24);
-  }
+  @include editor-save-button;
 }
 
 @media (prefers-reduced-motion: reduce) {
