@@ -7,6 +7,7 @@ import {
   LIBRARY_THUMBNAIL_GROUPS,
   LIBRARY_THUMBNAIL_SEGMENTS,
   LIBRARY_THUMBNAIL_WORD_SEARCH_SIZE,
+  MISSING_LETTERS_ACTIVITY,
   QUIZ_ACTIVITY,
   RANK_ORDER_ACTIVITY,
   WORD_SEARCH_ACTIVITY,
@@ -99,7 +100,7 @@ export function makeQuizRepository(prisma: Prisma.TransactionClient): QuizReposi
       const groupsPath = `$[0 to ${LIBRARY_THUMBNAIL_GROUPS - 1}]`
       const wordSearchRowsPath = `$[0 to ${LIBRARY_THUMBNAIL_WORD_SEARCH_SIZE - 1}]`
       const rows = await prisma.$queryRaw<unknown[]>`
-        SELECT id::text AS id, type, title, share_token AS "shareToken", join_code AS "joinCode", grading_scale AS "gradingScale",
+        SELECT id::text AS id, type, title, share_token AS "shareToken", join_code AS "joinCode", public_number AS "publicNumber", grading_scale AS "gradingScale",
           folder_id::text AS "folderId",
           CASE
             WHEN type = ${FILL_BLANKS_ACTIVITY}
@@ -114,10 +115,20 @@ export function makeQuizRepository(prisma: Prisma.TransactionClient): QuizReposi
               AND jsonb_typeof(questions) = 'object'
               AND jsonb_typeof(questions->'items') = 'array'
               THEN jsonb_array_length(questions->'items')
+            WHEN type = ${MISSING_LETTERS_ACTIVITY}
+              AND jsonb_typeof(questions) = 'object'
+              AND questions->>'format' = 'text'
+              AND jsonb_typeof(questions->'gaps') = 'array'
+              THEN jsonb_array_length(questions->'gaps')
+            WHEN type = ${MISSING_LETTERS_ACTIVITY}
+              AND jsonb_typeof(questions) = 'object'
+              AND questions->>'format' = 'words'
+              AND jsonb_typeof(questions->'items') = 'array'
+              THEN jsonb_array_length(jsonb_path_query_array(questions, '$.items[*].gaps[*]'))
             WHEN type = ${GROUP_SORT_ACTIVITY}
               AND jsonb_typeof(questions) = 'array'
               THEN jsonb_array_length(jsonb_path_query_array(questions, '$[*].items[*]'))
-            WHEN type NOT IN (${FILL_BLANKS_ACTIVITY}, ${CROSSWORD_ACTIVITY}, ${WORD_SEARCH_ACTIVITY}, ${RANK_ORDER_ACTIVITY})
+            WHEN type NOT IN (${FILL_BLANKS_ACTIVITY}, ${CROSSWORD_ACTIVITY}, ${WORD_SEARCH_ACTIVITY}, ${RANK_ORDER_ACTIVITY}, ${MISSING_LETTERS_ACTIVITY})
               AND jsonb_typeof(questions) = 'array'
               THEN jsonb_array_length(questions)
           END AS "questionCount",
@@ -144,10 +155,27 @@ export function makeQuizRepository(prisma: Prisma.TransactionClient): QuizReposi
                   'endLabel', COALESCE(questions->'endLabel', '""'::jsonb)
                 )
               )
+            WHEN type = ${MISSING_LETTERS_ACTIVITY}
+              AND jsonb_typeof(questions) = 'object'
+              AND questions->>'format' = 'words'
+              AND jsonb_typeof(questions->'items') = 'array'
+              THEN jsonb_build_array(
+                jsonb_build_object('format', 'words', 'item', questions->'items'->0)
+              )
+            WHEN type = ${MISSING_LETTERS_ACTIVITY}
+              AND jsonb_typeof(questions) = 'object'
+              AND questions->>'format' = 'text'
+              THEN jsonb_build_array(
+                jsonb_build_object(
+                  'format', 'text',
+                  'text', COALESCE(questions->'text', '""'::jsonb),
+                  'gaps', COALESCE(questions->'gaps', '[]'::jsonb)
+                )
+              )
             WHEN type = ${GROUP_SORT_ACTIVITY}
               AND jsonb_typeof(questions) = 'array'
               THEN jsonb_path_query_array(questions, ${groupsPath}::jsonpath)
-            WHEN type NOT IN (${FILL_BLANKS_ACTIVITY}, ${CROSSWORD_ACTIVITY}, ${WORD_SEARCH_ACTIVITY}, ${RANK_ORDER_ACTIVITY})
+            WHEN type NOT IN (${FILL_BLANKS_ACTIVITY}, ${CROSSWORD_ACTIVITY}, ${WORD_SEARCH_ACTIVITY}, ${RANK_ORDER_ACTIVITY}, ${MISSING_LETTERS_ACTIVITY})
               AND jsonb_typeof(questions) = 'array'
               THEN jsonb_path_query_array(questions, ${headPath}::jsonpath)
           END AS head
@@ -164,7 +192,7 @@ export function makeQuizRepository(prisma: Prisma.TransactionClient): QuizReposi
       const groupsPath = `$[0 to ${LIBRARY_THUMBNAIL_GROUPS - 1}]`
       const wordSearchRowsPath = `$[0 to ${LIBRARY_THUMBNAIL_WORD_SEARCH_SIZE - 1}]`
       const rows = await prisma.$queryRaw<unknown[]>`
-        SELECT id::text AS id, type, title, share_token AS "shareToken", join_code AS "joinCode", grading_scale AS "gradingScale",
+        SELECT id::text AS id, type, title, share_token AS "shareToken", join_code AS "joinCode", public_number AS "publicNumber", grading_scale AS "gradingScale",
           folder_id::text AS "folderId",
           deleted_at AS "deletedAt",
           CASE
@@ -180,10 +208,20 @@ export function makeQuizRepository(prisma: Prisma.TransactionClient): QuizReposi
               AND jsonb_typeof(questions) = 'object'
               AND jsonb_typeof(questions->'items') = 'array'
               THEN jsonb_array_length(questions->'items')
+            WHEN type = ${MISSING_LETTERS_ACTIVITY}
+              AND jsonb_typeof(questions) = 'object'
+              AND questions->>'format' = 'text'
+              AND jsonb_typeof(questions->'gaps') = 'array'
+              THEN jsonb_array_length(questions->'gaps')
+            WHEN type = ${MISSING_LETTERS_ACTIVITY}
+              AND jsonb_typeof(questions) = 'object'
+              AND questions->>'format' = 'words'
+              AND jsonb_typeof(questions->'items') = 'array'
+              THEN jsonb_array_length(jsonb_path_query_array(questions, '$.items[*].gaps[*]'))
             WHEN type = ${GROUP_SORT_ACTIVITY}
               AND jsonb_typeof(questions) = 'array'
               THEN jsonb_array_length(jsonb_path_query_array(questions, '$[*].items[*]'))
-            WHEN type NOT IN (${FILL_BLANKS_ACTIVITY}, ${CROSSWORD_ACTIVITY}, ${WORD_SEARCH_ACTIVITY}, ${RANK_ORDER_ACTIVITY})
+            WHEN type NOT IN (${FILL_BLANKS_ACTIVITY}, ${CROSSWORD_ACTIVITY}, ${WORD_SEARCH_ACTIVITY}, ${RANK_ORDER_ACTIVITY}, ${MISSING_LETTERS_ACTIVITY})
               AND jsonb_typeof(questions) = 'array'
               THEN jsonb_array_length(questions)
           END AS "questionCount",
@@ -210,10 +248,27 @@ export function makeQuizRepository(prisma: Prisma.TransactionClient): QuizReposi
                   'endLabel', COALESCE(questions->'endLabel', '""'::jsonb)
                 )
               )
+            WHEN type = ${MISSING_LETTERS_ACTIVITY}
+              AND jsonb_typeof(questions) = 'object'
+              AND questions->>'format' = 'words'
+              AND jsonb_typeof(questions->'items') = 'array'
+              THEN jsonb_build_array(
+                jsonb_build_object('format', 'words', 'item', questions->'items'->0)
+              )
+            WHEN type = ${MISSING_LETTERS_ACTIVITY}
+              AND jsonb_typeof(questions) = 'object'
+              AND questions->>'format' = 'text'
+              THEN jsonb_build_array(
+                jsonb_build_object(
+                  'format', 'text',
+                  'text', COALESCE(questions->'text', '""'::jsonb),
+                  'gaps', COALESCE(questions->'gaps', '[]'::jsonb)
+                )
+              )
             WHEN type = ${GROUP_SORT_ACTIVITY}
               AND jsonb_typeof(questions) = 'array'
               THEN jsonb_path_query_array(questions, ${groupsPath}::jsonpath)
-            WHEN type NOT IN (${FILL_BLANKS_ACTIVITY}, ${CROSSWORD_ACTIVITY}, ${WORD_SEARCH_ACTIVITY}, ${RANK_ORDER_ACTIVITY})
+            WHEN type NOT IN (${FILL_BLANKS_ACTIVITY}, ${CROSSWORD_ACTIVITY}, ${WORD_SEARCH_ACTIVITY}, ${RANK_ORDER_ACTIVITY}, ${MISSING_LETTERS_ACTIVITY})
               AND jsonb_typeof(questions) = 'array'
               THEN jsonb_path_query_array(questions, ${headPath}::jsonpath)
           END AS head

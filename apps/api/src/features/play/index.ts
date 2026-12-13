@@ -2,6 +2,7 @@ export { makeCheckAnagram } from './application/checkAnagram'
 export { makeCheckAnswer } from './application/checkAnswer'
 export { makeCheckCombo } from './application/checkCombo'
 export { makeCheckCrossword } from './application/checkCrossword'
+export { makeCheckMissingLetters } from './application/checkMissingLetters'
 export { makeCheckRankOrder } from './application/checkRankOrder'
 export { makeCheckShortAnswer } from './application/checkShortAnswer'
 export { makeCheckTrueFalse } from './application/checkTrueFalse'
@@ -12,6 +13,7 @@ export { makeFinishCrossword } from './application/finishCrossword'
 export { makeFinishFillBlanks } from './application/finishFillBlanks'
 export { makeFinishGroupSort } from './application/finishGroupSort'
 export { makeFinishMatching } from './application/finishMatching'
+export { makeFinishMissingLetters } from './application/finishMissingLetters'
 export { makeFinishQuiz } from './application/finishQuiz'
 export { makeFinishShortAnswer } from './application/finishShortAnswer'
 export { makeFinishTrueFalse } from './application/finishTrueFalse'
@@ -25,6 +27,7 @@ export {
   toPlayCrosswordResponse,
   toPlayFillBlanksResponse,
   toPlayGroupSortResponse,
+  toPlayMissingLettersResponse,
   toPlayRankOrderResponse,
   toPlayShortAnswerResponse,
   toPlayTrueFalseResponse,
@@ -42,6 +45,7 @@ export type {
   PlayImageUrl,
   PlayJoinCodeSource,
   PlayMatchingSource,
+  PlayMissingLettersSource,
   PlayQuizSource,
   PlayRankOrderSource,
   PlayShortAnswerSource,
@@ -54,6 +58,7 @@ export type {
   PlayableFillBlanks,
   PlayableGroupSort,
   PlayableMatching,
+  PlayableMissingLetters,
   PlayableQuiz,
   PlayableRankOrder,
   PlayableShortAnswer,

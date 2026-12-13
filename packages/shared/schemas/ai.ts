@@ -7,6 +7,7 @@ import {
   FLIP_PAIRS_ACTIVITY,
   GROUP_SORT_ACTIVITY,
   MATCHING_ACTIVITY,
+  MISSING_LETTERS_ACTIVITY,
   QUIZ_ACTIVITY,
   RANK_ORDER_ACTIVITY,
   SHORT_ANSWER_ACTIVITY,
@@ -50,6 +51,13 @@ import {
   MIN_SHORT_ANSWER_QUESTIONS,
   shortAnswerQuestionSchema,
 } from './shortAnswer'
+import {
+  MAX_MISSING_LETTERS_WORDS,
+  MIN_MISSING_LETTERS_WORDS,
+  missingLettersAnswerModeSchema,
+  missingLettersContentSchema,
+  missingLettersFormatSchema,
+} from './missingLetters'
 
 export const AI_PROMPT_MAX_LENGTH = 4000
 export const AI_DEFAULT_ITEM_COUNT = 10
@@ -74,6 +82,7 @@ export const AI_ITEM_COUNT_BOUNDS: Record<ActivityKind, { min: number; max: numb
   wordsearch: { min: MIN_WORD_SEARCH_WORDS, max: MAX_WORD_SEARCH_WORDS },
   rankorder: { min: MIN_RANK_ORDER_ITEMS, max: MAX_RANK_ORDER_ITEMS },
   shortanswer: { min: MIN_SHORT_ANSWER_QUESTIONS, max: AI_SHORT_ANSWER_MAX_QUESTIONS },
+  missingletters: { min: MIN_MISSING_LETTERS_WORDS, max: MAX_MISSING_LETTERS_WORDS },
   combo: { min: MIN_COMBO_BLOCKS, max: AI_COMBO_MAX_BLOCKS },
 }
 
@@ -143,6 +152,13 @@ export const aiGenerateInputSchema = z.discriminatedUnion('kind', [
     kind: z.literal(SHORT_ANSWER_ACTIVITY),
     ...commonAiFields,
     count: countField(SHORT_ANSWER_ACTIVITY),
+  }),
+  z.strictObject({
+    kind: z.literal(MISSING_LETTERS_ACTIVITY),
+    ...commonAiFields,
+    count: countField(MISSING_LETTERS_ACTIVITY),
+    format: missingLettersFormatSchema.default('words'),
+    answerMode: missingLettersAnswerModeSchema.default('choices'),
   }),
   z.strictObject({
     kind: z.literal(COMBO_ACTIVITY),
@@ -241,6 +257,11 @@ export const aiGenerateResponseSchema = z.discriminatedUnion('kind', [
       .array(shortAnswerQuestionSchema)
       .min(MIN_SHORT_ANSWER_QUESTIONS)
       .max(AI_SHORT_ANSWER_MAX_QUESTIONS),
+  }),
+  z.object({
+    kind: z.literal(MISSING_LETTERS_ACTIVITY),
+    title: requiredText(QUIZ_TITLE_MAX_LENGTH),
+    content: missingLettersContentSchema,
   }),
   z.object({
     kind: z.literal(COMBO_ACTIVITY),

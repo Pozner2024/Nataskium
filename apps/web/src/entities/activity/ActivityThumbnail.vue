@@ -161,6 +161,30 @@
         </span>
       </template>
 
+      <template v-else-if="thumbnail.type === 'missingletters'">
+        <img
+          v-if="thumbnail.imageUrl && !isImageBroken"
+          class="activity-thumbnail__image"
+          :src="thumbnail.imageUrl"
+          alt=""
+          loading="lazy"
+          @error="isImageBroken = true"
+        >
+        <span v-if="thumbnail.hint" class="activity-thumbnail__text">{{ thumbnail.hint }}</span>
+        <span
+          :class="
+            thumbnail.format === 'words'
+              ? 'activity-thumbnail__ml-word'
+              : 'activity-thumbnail__passage'
+          "
+        >
+          <template v-for="(segment, position) in thumbnail.segments" :key="position">
+            <template v-if="segment">{{ segment }}</template>
+            <span v-if="position < thumbnail.segments.length - 1" class="activity-thumbnail__ml-gap" />
+          </template>
+        </span>
+      </template>
+
       <template v-else-if="thumbnail.type === 'combo'">
         <span class="activity-thumbnail__combo">
           <span class="activity-thumbnail__combo-badges">
@@ -215,6 +239,7 @@ const kind = computed(() => {
     case 'wordsearch':
     case 'rankorder':
     case 'shortanswer':
+    case 'missingletters':
     case 'combo':
       return props.thumbnail.type
     default:
@@ -594,6 +619,31 @@ $radius: 2cqw;
   height: 5.5cqw;
   border-radius: 999px;
   background: var(--preview-accent);
+}
+
+.activity-thumbnail__ml-word {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 1cqw;
+  font-family: var(--font-display);
+  font-size: 8.5cqw;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.activity-thumbnail__ml-gap {
+  @extend %plate;
+
+  display: inline-block;
+  width: 7.5cqw;
+  height: 7.5cqw;
+  margin-inline: 0.8cqw;
+  border: 1.5px dashed var(--preview-accent);
+  vertical-align: -1.4cqw;
 }
 
 .activity-thumbnail__combo {

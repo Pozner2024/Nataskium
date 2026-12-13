@@ -195,9 +195,12 @@ import { DEFAULT_LOCALE, SUPPORTED_LOCALES, isLocale, type Locale } from '@natas
 import {
   COMBO_ACTIVITY,
   COMBO_BLOCK_KINDS,
+  MISSING_LETTERS_ACTIVITY,
   type ActivityKind,
   type AiGenerateResponse,
   type ComboBlockKind,
+  type MissingLettersAnswerMode,
+  type MissingLettersFormat,
 } from '@nataskium/shared/schemas'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from '#imports'
@@ -219,8 +222,16 @@ const props = withDefaults(
     disabled?: boolean
     runAuthorized?: AiAuthorizedRunner
     maxCount?: number
+    missingLettersFormat?: MissingLettersFormat
+    missingLettersAnswerMode?: MissingLettersAnswerMode
   }>(),
-  { disabled: false, runAuthorized: undefined, maxCount: undefined },
+  {
+    disabled: false,
+    runAuthorized: undefined,
+    maxCount: undefined,
+    missingLettersFormat: 'words',
+    missingLettersAnswerMode: 'choices',
+  },
 )
 
 const emit = defineEmits<{
@@ -367,13 +378,23 @@ async function onGenerate(): Promise<void> {
           language: language.value,
           blockKinds: comboKinds.value,
         }
-      : {
-          kind: props.kind,
-          prompt: prompt.value.trim(),
-          ageRange: ageRange.value,
-          count: itemCount.value,
-          language: language.value,
-        },
+      : props.kind === MISSING_LETTERS_ACTIVITY
+        ? {
+            kind: MISSING_LETTERS_ACTIVITY,
+            prompt: prompt.value.trim(),
+            ageRange: ageRange.value,
+            count: itemCount.value,
+            language: language.value,
+            format: props.missingLettersFormat,
+            answerMode: props.missingLettersAnswerMode,
+          }
+        : {
+            kind: props.kind,
+            prompt: prompt.value.trim(),
+            ageRange: ageRange.value,
+            count: itemCount.value,
+            language: language.value,
+          },
   )
   if (result === null) return
 

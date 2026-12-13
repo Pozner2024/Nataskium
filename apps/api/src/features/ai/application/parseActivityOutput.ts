@@ -1,4 +1,12 @@
 import { crosswordKey, generateCrosswordLayout } from '@nataskium/shared/crossword'
+import {
+  isLetterChar,
+  normalizeMissingLettersAnswer,
+  normalizeMissingLettersLine,
+  normalizeMissingLettersMultiline,
+  suggestDistractors,
+  toCodePoints,
+} from '@nataskium/shared/missing-letters'
 import { shortAnswerKey } from '@nataskium/shared/short-answer'
 import { generateWordSearchLayout, wordSearchKey } from '@nataskium/shared/word-search'
 import {
@@ -11,7 +19,14 @@ import {
   MATCHING_ACTIVITY,
   MAX_GROUP_SORT_GROUPS,
   MAX_GROUP_SORT_ITEMS_PER_GROUP,
+  MAX_MISSING_LETTERS_DISTRACTORS,
+  MAX_MISSING_LETTERS_GAP_LENGTH,
+  MAX_MISSING_LETTERS_GAPS_PER_WORD,
+  MAX_MISSING_LETTERS_OPTION_LENGTH,
+  MAX_MISSING_LETTERS_TEXT_GAPS,
+  MAX_MISSING_LETTERS_TOTAL_GAPS,
   MAX_SHORT_ANSWER_VARIANTS,
+  MISSING_LETTERS_ACTIVITY,
   QUIZ_ACTIVITY,
   RANK_ORDER_ACTIVITY,
   SHORT_ANSWER_ACTIVITY,
@@ -32,6 +47,9 @@ import {
   type AiGenerateResponse,
   type ComboBlock,
   type ComboBlockKind,
+  type MissingLettersAnswerMode,
+  type MissingLettersFormat,
+  type MissingLettersGap,
 } from '@nataskium/shared/schemas'
 import { parseQuizOutput } from './parseQuizOutput'
 import { extractJsonRecord } from './promptHelpers'
@@ -393,6 +411,157 @@ function parseShortAnswerOutput(raw: string, requestedCount: number): ActivityPa
   return validated.success ? { ok: true, data: validated.data } : { ok: false }
 }
 
+function cleanGapDistractors(raw: unknown, expected: string, answerMode: MissingLettersAnswerMode): string[] {
+  if (answerMode !== 'choices') return []
+  const expectedKey = normalizeMissingLettersAnswer(expected)
+  const seen = new Set<string>([expectedKey])
+  const cleaned: string[] = []
+
+  if (Array.isArray(raw)) {
+    for (const candidate of raw) {
+      if (cleaned.length >= MAX_MISSING_LETTERS_DISTRACTORS) break
+      if (typeof candidate !== 'string') continue
+      const trimmed = candidate.normalize('NFC').trim()
+      const chars = toCodePoints(trimmed)
+      if (chars.length < 1 || chars.length > MAX_MISSING_LETTERS_OPTION_LENGTH) continue
+      if (!chars.every(isLetterChar)) continue
+      const key = normalizeMissingLettersAnswer(trimmed)
+      if (key === '' || seen.has(key)) continue
+      seen.add(key)
+      cleaned.push(trimmed)
+    }
+  }
+
+  return cleaned.length > 0 ? cleaned : suggestDistractors(expected)
+}
+
+function parseBracketedMissingLetters(
+  rawText: string,
+  rawDistractors: unknown,
+  answerMode: MissingLettersAnswerMode,
+  maxGaps: number,
+  mode: 'line' | 'multiline',
+): { cleanText: string; gaps: MissingLettersGap[] } | null {
+  const normalized =
+    mode === 'line' ? normalizeMissingLettersLine(rawText) : normalizeMissingLettersMultiline(rawText)
+  if (normalized.length === 0) return null
+
+  const distractorList = Array.isArray(rawDistractors) ? rawDistractors : []
+  const outChars: string[] = []
+  const gaps: MissingLettersGap[] = []
+  let cursor = 0
+  let gapOrdinal = 0
+
+  for (const match of normalized.matchAll(BLANK_PATTERN)) {
+    const matchIndex = match.index ?? 0
+    const beforeChars = toCodePoints(normalized.slice(cursor, matchIndex))
+    outChars.push(...beforeChars)
+    cursor = matchIndex + match[0].length
+
+    const inner = (match[1] ?? '').normalize('NFC')
+    const innerChars = toCodePoints(inner)
+    const start = outChars.length
+    outChars.push(...innerChars)
+    const end = outChars.length
+
+    const prevGap = gaps[gaps.length - 1]
+    const isValidGap =
+      gaps.length < maxGaps &&
+      innerChars.length >= 1 &&
+      innerChars.length <= MAX_MISSING_LETTERS_GAP_LENGTH &&
+      innerChars.every(isLetterChar) &&
+      (prevGap === undefined || prevGap.end < start)
+
+    if (isValidGap) {
+      const distractors = cleanGapDistractors(distractorList[gapOrdinal], inner, answerMode)
+      gaps.push({ start, end, distractors })
+    }
+    gapOrdinal++
+  }
+
+  outChars.push(...toCodePoints(normalized.slice(cursor)))
+  const cleanText = outChars.join('')
+  if (STRAY_BRACKET_PATTERN.test(cleanText)) return null
+  return { cleanText, gaps }
+}
+
+function parseMissingLettersOutput(
+  raw: string,
+  requestedCount: number,
+  format: MissingLettersFormat,
+  answerMode: MissingLettersAnswerMode,
+): ActivityParseResult {
+  const record = extractJsonRecord(raw)
+  if (record === null) return { ok: false }
+
+  if (format === 'text') {
+    if (typeof record.text !== 'string') return { ok: false }
+    const parsed = parseBracketedMissingLetters(
+      record.text,
+      record.distractors,
+      answerMode,
+      Math.min(requestedCount, MAX_MISSING_LETTERS_TEXT_GAPS),
+      'multiline',
+    )
+    if (parsed === null) return { ok: false }
+
+    const validated = aiGenerateResponseSchema.safeParse({
+      kind: MISSING_LETTERS_ACTIVITY,
+      title: record.title,
+      content: {
+        format: 'text',
+        answerMode,
+        text: parsed.cleanText,
+        gaps: parsed.gaps,
+      },
+    })
+    return validated.success ? { ok: true, data: validated.data } : { ok: false }
+  }
+
+  if (!Array.isArray(record.items)) return { ok: false }
+  const seenWords = new Set<string>()
+  const items: Array<{ word: string; hint: string; imageId: null; gaps: MissingLettersGap[] }> = []
+  let totalGaps = 0
+
+  for (const entry of record.items) {
+    if (items.length >= requestedCount) break
+    if (typeof entry !== 'object' || entry === null) continue
+    const candidate = entry as Record<string, unknown>
+    if (typeof candidate.word !== 'string') continue
+
+    const remainingGapBudget = MAX_MISSING_LETTERS_TOTAL_GAPS - totalGaps
+    if (remainingGapBudget <= 0) break
+
+    const parsed = parseBracketedMissingLetters(
+      candidate.word,
+      candidate.distractors,
+      answerMode,
+      Math.min(MAX_MISSING_LETTERS_GAPS_PER_WORD, remainingGapBudget),
+      'line',
+    )
+    if (parsed === null || parsed.gaps.length === 0) continue
+
+    const wordKey = normalizeMissingLettersAnswer(parsed.cleanText)
+    if (wordKey === '' || seenWords.has(wordKey)) continue
+    seenWords.add(wordKey)
+
+    const hint = typeof candidate.hint === 'string' ? candidate.hint.trim() : ''
+    items.push({ word: parsed.cleanText, hint, imageId: null, gaps: parsed.gaps })
+    totalGaps += parsed.gaps.length
+  }
+
+  const validated = aiGenerateResponseSchema.safeParse({
+    kind: MISSING_LETTERS_ACTIVITY,
+    title: record.title,
+    content: {
+      format: 'words',
+      answerMode,
+      items,
+    },
+  })
+  return validated.success ? { ok: true, data: validated.data } : { ok: false }
+}
+
 function stripAiComboBlockImages(block: ComboBlock): ComboBlock {
   if (block.kind === 'quiz') {
     return {
@@ -453,6 +622,9 @@ export function parseActivityOutput(raw: string, input: AiGenerateInput): Activi
   if (input.kind === WORD_SEARCH_ACTIVITY) return parseWordSearchOutput(raw, input.count)
   if (input.kind === RANK_ORDER_ACTIVITY) return parseRankOrderOutput(raw, input.count)
   if (input.kind === SHORT_ANSWER_ACTIVITY) return parseShortAnswerOutput(raw, input.count)
+  if (input.kind === MISSING_LETTERS_ACTIVITY) {
+    return parseMissingLettersOutput(raw, input.count, input.format, input.answerMode)
+  }
   if (input.kind === COMBO_ACTIVITY) return parseComboOutput(raw, input.count, input.blockKinds)
   return parseAnagramOutput(raw, input.count)
 }

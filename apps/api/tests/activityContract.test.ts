@@ -37,6 +37,7 @@ const TOKENS: Record<ActivityKind, string> = {
   wordsearch: 'w'.repeat(22),
   rankorder: 'r'.repeat(22),
   shortanswer: 's'.repeat(22),
+  missingletters: 'l'.repeat(22),
   combo: 'b'.repeat(22),
 }
 
@@ -52,6 +53,12 @@ const HEADS: Record<ActivityKind, unknown[]> = {
   wordsearch: WORD_SEARCH_SAMPLE.grid.slice(0, 4),
   rankorder: [{ prompt: 'Расставьте планеты от Солнца', startLabel: 'Ближе', endLabel: 'Дальше' }],
   shortanswer: [{ text: 'Столица Франции?', imageId: null, answers: ['Париж'] }],
+  missingletters: [
+    {
+      format: 'words',
+      item: { word: 'молоко', hint: 'Напиток', imageId: null, gaps: [{ start: 1, end: 2, distractors: ['а', 'е'] }] },
+    },
+  ],
   combo: [
     { kind: 'truefalse', item: { statement: 'Земля круглая', answer: true } },
     { kind: 'shortanswer', question: { text: 'Столица Франции?', imageId: null, answers: ['Париж'] } },
@@ -93,6 +100,14 @@ const COPY_QUESTIONS: Record<ActivityKind, unknown> = {
     ],
   },
   shortanswer: HEADS.shortanswer,
+  missingletters: {
+    format: 'words',
+    answerMode: 'choices',
+    items: [
+      { word: 'молоко', hint: 'Напиток', imageId: null, gaps: [{ start: 1, end: 2, distractors: ['а', 'е'] }] },
+      { word: 'корова', hint: 'Животное', imageId: null, gaps: [{ start: 1, end: 2, distractors: ['а', 'у'] }] },
+    ],
+  },
   combo: HEADS.combo,
 }
 
@@ -140,6 +155,7 @@ describe('контракт типов заданий (ADR-0017)', () => {
       createWordSearch: vi.fn(async () => ({ id: 'id-wordsearch' })),
       createRankOrder: vi.fn(async () => ({ id: 'id-rankorder' })),
       createShortAnswer: vi.fn(async () => ({ id: 'id-shortanswer' })),
+      createMissingLetters: vi.fn(async () => ({ id: 'id-missingletters' })),
       createCombo: vi.fn(async () => ({ id: 'id-combo' })),
     })
 
@@ -322,6 +338,30 @@ describe('контракт типов заданий (ADR-0017)', () => {
           : null,
       ),
     }
+    const missingLetters = {
+      findByShareToken: vi.fn(async (t: string) =>
+        t === TOKENS.missingletters
+          ? {
+              title: 'Missing Letters',
+              showAnswers: true,
+              shuffleQuestions: false,
+              gradingScale: null,
+              customGradingScale: null,
+              timer: { mode: 'none' as const },
+              introTheme: 'nataskium-night' as const,
+              updatedAt: UPDATED_AT,
+              content: {
+                format: 'words' as const,
+                answerMode: 'choices' as const,
+                items: [
+                  { word: 'молоко', hint: 'Напиток', imageId: null, gaps: [{ start: 1, end: 2, distractors: ['а', 'е'] }] },
+                  { word: 'корова', hint: 'Животное', imageId: null, gaps: [{ start: 1, end: 2, distractors: ['а', 'у'] }] },
+                ],
+              },
+            }
+          : null,
+      ),
+    }
     const combo = {
       findByShareToken: vi.fn(async (t: string) =>
         t === TOKENS.combo
@@ -354,6 +394,7 @@ describe('контракт типов заданий (ADR-0017)', () => {
       wordSearch,
       rankOrder,
       shortAnswer,
+      missingLetters,
       combo,
       imageUrl: () => null,
       shuffle: (items) => [...items],

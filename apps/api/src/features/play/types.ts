@@ -7,6 +7,7 @@ import type {
   FlipPairsInput,
   GroupSortInput,
   MatchingInput,
+  MissingLettersInput,
   QuizInput,
   RankOrderInput,
   ShortAnswerInput,
@@ -140,6 +141,21 @@ export type PlayableShortAnswer = Pick<
 export type PlayShortAnswerSource = {
   // Только type = shortanswer; удалённые не находятся
   findByShareToken(token: string): Promise<PlayableShortAnswer | null>
+}
+
+export type PlayableMissingLetters = Pick<
+  MissingLettersInput,
+  'title' | 'showAnswers' | 'timer' | 'introTheme' | 'content'
+> & {
+  shuffleQuestions?: boolean
+  gradingScale: GradingScaleValue | null
+  customGradingScale?: readonly GradeThreshold[] | null
+  updatedAt: Date
+}
+
+export type PlayMissingLettersSource = {
+  // Только type = missingletters; удалённые не находятся
+  findByShareToken(token: string): Promise<PlayableMissingLetters | null>
 }
 
 export type PlayableCombo = Pick<

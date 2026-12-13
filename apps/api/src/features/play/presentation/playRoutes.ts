@@ -24,6 +24,10 @@ import {
   type PlayGroupSortFinishResponse,
   type PlayMatchingFinishInput,
   type PlayMatchingFinishResponse,
+  type PlayMissingLettersCheckInput,
+  type PlayMissingLettersCheckResponse,
+  type PlayMissingLettersFinishInput,
+  type PlayMissingLettersFinishResponse,
   type PlayRankOrderCheckInput,
   type PlayRankOrderCheckResponse,
   type PlayResolveCodeInput,
@@ -51,6 +55,8 @@ import {
   playFinishInputSchema,
   playGroupSortFinishInputSchema,
   playMatchingFinishInputSchema,
+  playMissingLettersCheckInputSchema,
+  playMissingLettersFinishInputSchema,
   playRankOrderCheckInputSchema,
   playResolveCodeInputSchema,
   playShortAnswerCheckInputSchema,
@@ -85,6 +91,8 @@ export type PlayRouterDeps = {
   checkRankOrder: (shareToken: string, input: PlayRankOrderCheckInput) => Promise<PlayRankOrderCheckResponse>
   checkShortAnswer: (shareToken: string, input: PlayShortAnswerCheckInput) => Promise<PlayShortAnswerCheckResponse>
   finishShortAnswer: (shareToken: string, input: PlayShortAnswerFinishInput) => Promise<PlayShortAnswerFinishResponse>
+  checkMissingLetters: (shareToken: string, input: PlayMissingLettersCheckInput) => Promise<PlayMissingLettersCheckResponse>
+  finishMissingLetters: (shareToken: string, input: PlayMissingLettersFinishInput) => Promise<PlayMissingLettersFinishResponse>
   checkCombo: (shareToken: string, input: PlayComboCheckInput) => Promise<PlayComboCheckResponse>
   finishCombo: (shareToken: string, input: PlayComboFinishInput) => Promise<PlayComboFinishResponse>
   clientIp: (c: Context) => string
@@ -186,6 +194,16 @@ export function makePlayRouter(deps: PlayRouterDeps) {
   router.post('/:shareToken/short-answer/finish', deps.limiters.finish.middleware(byIp), async (c) => {
     const input = await readJsonBody(c, playShortAnswerFinishInputSchema)
     return c.json(await deps.finishShortAnswer(c.req.param('shareToken'), input))
+  })
+
+  router.post('/:shareToken/missing-letters/check', deps.limiters.check.middleware(byIp), async (c) => {
+    const input = await readJsonBody(c, playMissingLettersCheckInputSchema)
+    return c.json(await deps.checkMissingLetters(c.req.param('shareToken'), input))
+  })
+
+  router.post('/:shareToken/missing-letters/finish', deps.limiters.finish.middleware(byIp), async (c) => {
+    const input = await readJsonBody(c, playMissingLettersFinishInputSchema)
+    return c.json(await deps.finishMissingLetters(c.req.param('shareToken'), input))
   })
 
   router.post('/:shareToken/combo/check', deps.limiters.check.middleware(byIp), async (c) => {

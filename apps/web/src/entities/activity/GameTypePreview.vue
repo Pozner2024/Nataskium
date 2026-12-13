@@ -246,6 +246,25 @@
       <path class="game-type-preview__glyph" d="M123 87l4.5 4.5 8.5-9.5" />
     </svg>
 
+    <svg v-else-if="kind === 'missingletters'" viewBox="0 0 160 120" fill="none">
+      <rect class="game-type-preview__box" x="12" y="14" width="136" height="54" rx="7" />
+      <rect class="game-type-preview__bar" x="22" y="37" width="16" height="8" rx="4" />
+      <rect class="game-type-preview__slot game-type-preview__slot--orange" x="43" y="29" width="22" height="24" rx="6" />
+      <rect class="game-type-preview__bar" x="70" y="37" width="24" height="8" rx="4" />
+      <rect class="game-type-preview__blue" x="99" y="29" width="22" height="24" rx="6" />
+      <circle class="game-type-preview__cell-dot game-type-preview__cell-dot--on" cx="110" cy="41" r="3" />
+      <rect class="game-type-preview__bar" x="126" y="37" width="12" height="8" rx="4" />
+
+      <rect class="game-type-preview__blue" x="22" y="78" width="32" height="28" rx="7" />
+      <circle class="game-type-preview__cell-dot game-type-preview__cell-dot--on" cx="38" cy="92" r="3.5" />
+
+      <rect class="game-type-preview__box" x="64" y="78" width="32" height="28" rx="7" />
+      <circle class="game-type-preview__cell-dot" cx="80" cy="92" r="3.5" />
+
+      <rect class="game-type-preview__green" x="106" y="78" width="32" height="28" rx="7" />
+      <circle class="game-type-preview__cell-dot game-type-preview__cell-dot--on" cx="122" cy="92" r="3.5" />
+    </svg>
+
     <svg v-else-if="kind === 'combo'" viewBox="0 0 160 120" fill="none">
       <rect class="game-type-preview__box" x="14" y="14" width="62" height="42" rx="7" />
       <rect class="game-type-preview__bar" x="22" y="23" width="38" height="6" rx="3" />
@@ -292,6 +311,7 @@ const kind = computed<ActivityType>(() => {
     case 'wordsearch':
     case 'rankorder':
     case 'shortanswer':
+    case 'missingletters':
     case 'combo':
       return props.type
     default:

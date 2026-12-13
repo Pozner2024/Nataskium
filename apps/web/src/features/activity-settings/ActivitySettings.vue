@@ -210,8 +210,9 @@ const props = withDefaults(
     // Подсказки зависят от типа: у викторины проверка после каждого ответа, у сопоставления — одна в конце
     kind?: ActivityKind
     compact?: boolean
+    showShuffle?: boolean
   }>(),
-  { kind: 'quiz', compact: false },
+  { kind: 'quiz', compact: false, showShuffle: true },
 )
 
 const emit = defineEmits<{
@@ -229,16 +230,20 @@ const HINT_KEYS: Partial<Record<ActivityKind, { showAnswers: string; grading: st
   crossword: { showAnswers: 'teacher.crosswordSettings.showAnswersHint', grading: 'teacher.crosswordSettings.gradingHint' },
   wordsearch: { showAnswers: 'teacher.wordSearchSettings.showAnswersHint', grading: 'teacher.wordSearchSettings.gradingHint' },
   shortanswer: { showAnswers: 'teacher.shortAnswerSettings.showAnswersHint', grading: 'teacher.shortAnswerSettings.gradingHint' },
+  missingletters: {
+    showAnswers: 'teacher.missingLettersSettings.showAnswersHint',
+    grading: 'teacher.missingLettersSettings.gradingHint',
+  },
   combo: { showAnswers: 'teacher.comboSettings.showAnswersHint', grading: 'teacher.comboSettings.gradingHint' },
 }
 
 const hintKeys = computed(
   () => HINT_KEYS[props.kind] ?? { showAnswers: 'teacher.quizEditor.settings.showAnswersHint', grading: 'teacher.quizEditor.settings.gradingHint' },
 )
-const SHUFFLE_SUPPORTED_KINDS: ReadonlySet<ActivityKind> = new Set(['quiz', 'truefalse', 'anagram', 'shortanswer', 'combo'])
+const SHUFFLE_SUPPORTED_KINDS: ReadonlySet<ActivityKind> = new Set(['quiz', 'truefalse', 'anagram', 'shortanswer', 'missingletters', 'combo'])
 
 const hasGradingAndAnswers = computed(() => props.kind !== 'flippairs' && props.kind !== 'rankorder')
-const supportsShuffleQuestions = computed(() => SHUFFLE_SUPPORTED_KINDS.has(props.kind))
+const supportsShuffleQuestions = computed(() => props.showShuffle && SHUFFLE_SUPPORTED_KINDS.has(props.kind))
 const availableScales = ALL_GRADING_SCALE_TYPES
 const thresholds = computed(() => {
   const scale = props.settings.gradingScale

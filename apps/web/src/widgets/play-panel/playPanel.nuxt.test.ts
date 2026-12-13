@@ -72,7 +72,7 @@ describe('PlayPanel: «Настройки»', () => {
     expect(wrapper.get('.play-panel__settings').find('[aria-label="Настройки"]').exists()).toBe(true)
   })
 
-  it('открывает и закрывает меню; QR-код активен, «Внедрить» отключён', async () => {
+  it('открывает и закрывает меню; ссылка и QR-код активны, «Внедрить» отключён', async () => {
     const wrapper = await mountPanel()
     expect(gear(wrapper).attributes('aria-expanded')).toBe('false')
     expect(wrapper.find('#play-panel-settings').exists()).toBe(false)
@@ -81,9 +81,10 @@ describe('PlayPanel: «Настройки»', () => {
     expect(gear(wrapper).attributes('aria-expanded')).toBe('true')
     expect(gear(wrapper).attributes('aria-controls')).toBe('play-panel-settings')
     const items = wrapper.get('#play-panel-settings').findAll('button')
-    expect(items.map((item) => item.text())).toEqual(['QR-код', 'Внедрить скоро'])
+    expect(items.map((item) => item.text())).toEqual(['Скопировать ссылку', 'Скачать QR-код', 'Внедрить скоро'])
     expect(items[0]!.attributes('disabled')).toBeUndefined()
-    expect(items[1]!.attributes('disabled')).toBeDefined()
+    expect(items[1]!.attributes('disabled')).toBeUndefined()
+    expect(items[2]!.attributes('disabled')).toBeDefined()
 
     await gear(wrapper).trigger('click')
     expect(wrapper.find('#play-panel-settings').exists()).toBe(false)
@@ -244,8 +245,41 @@ describe('PlayPanel: редактирование и копирование из
     expect(editLink.attributes('href')).toBe('/teacher/flip-pairs/11111111-1111-4111-8111-111111111111')
   })
 
-  it('авторизованный учитель в библиотеке: «Скопировать и редактировать» обрабатывает 409 и 401', async () => {
+  it('авторизованный учитель в библиотеке: своё задание по publicNumber показывает «Редактировать» и код в меню', async () => {
     useAuthStore().setSession({ accessToken: 'access-1', teacher: TEACHER })
+    vi.spyOn(quizApi, 'list').mockResolvedValueOnce({
+      quizzes: [
+        {
+          id: '22222222-2222-4222-8222-222222222222',
+          type: 'missingletters',
+          title: 'Столицы',
+          questionCount: 4,
+          gradingScale: null,
+          shareToken: TOKEN,
+          joinCode: '5678',
+          publicNumber: 12,
+          introTheme: 'nataskium-night',
+          folderId: null,
+          thumbnail: null,
+        },
+      ],
+    })
+    const wrapper = await mountLibraryPanel('/library/quiz/12-столицы')
+
+    const editLink = wrapper.find('.play-panel__actions a')
+    expect(editLink.exists()).toBe(true)
+    expect(editLink.text()).toBe('Редактировать')
+    expect(editLink.attributes('href')).toBe('/teacher/missing-letters/22222222-2222-4222-8222-222222222222')
+
+    await gear(wrapper).trigger('click')
+    const menuTexts = wrapper.get('#play-panel-settings').findAll('button').map((item) => item.text())
+    expect(menuTexts[0]).toContain('Скопировать код')
+    expect(menuTexts[0]).toContain('5678')
+  })
+
+  it('авторизованный учитель в библиотеке: чужое задание показывает «Скопировать и редактировать» и обрабатывает 409 и 401', async () => {
+    useAuthStore().setSession({ accessToken: 'access-1', teacher: TEACHER })
+    vi.spyOn(quizApi, 'list').mockResolvedValueOnce({ quizzes: [] })
     const takeSpy = vi.spyOn(libraryApi, 'take').mockRejectedValueOnce(new ApiError(409))
     const wrapper = await mountLibraryPanel('/library/quiz/12-столицы')
 

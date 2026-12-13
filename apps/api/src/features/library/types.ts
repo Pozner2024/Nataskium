@@ -1,4 +1,4 @@
-import type { ActivityKind, AnagramInput, ComboInput, CrosswordInput, FillBlanksInput, FlipPairsInput, GroupSortInput, IntroThemeKey, MatchingInput, QuizInput, RankOrderInput, ShortAnswerInput, TrueFalseInput, WordSearchInput } from '@nataskium/shared/schemas'
+import type { ActivityKind, AnagramInput, ComboInput, CrosswordInput, FillBlanksInput, FlipPairsInput, GroupSortInput, IntroThemeKey, MatchingInput, MissingLettersInput, QuizInput, RankOrderInput, ShortAnswerInput, TrueFalseInput, WordSearchInput } from '@nataskium/shared/schemas'
 
 export type LibraryGroupRow = { slug: string; names: unknown }
 
@@ -90,6 +90,9 @@ export type LibraryCreateRankOrderCopy = (teacherId: string, input: RankOrderInp
 
 // То же для «короткого ответа»; в app.ts — createShortAnswer из features/shortAnswer
 export type LibraryCreateShortAnswerCopy = (teacherId: string, input: ShortAnswerInput, options: { isPublic: boolean }) => Promise<{ id: string }>
+
+// То же для «пропущенных букв»; в app.ts — createMissingLetters из features/missingLetters
+export type LibraryCreateMissingLettersCopy = (teacherId: string, input: MissingLettersInput, options: { isPublic: boolean }) => Promise<{ id: string }>
 
 // То же для «комбинированного теста»; в app.ts — createCombo из features/combo
 export type LibraryCreateComboCopy = (teacherId: string, input: ComboInput, options: { isPublic: boolean }) => Promise<{ id: string }>

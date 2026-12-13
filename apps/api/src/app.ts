@@ -81,6 +81,7 @@ import {
   makeCheckAnswer,
   makeCheckCombo,
   makeCheckCrossword,
+  makeCheckMissingLetters,
   makeCheckRankOrder,
   makeCheckShortAnswer,
   makeCheckTrueFalse,
@@ -91,6 +92,7 @@ import {
   makeFinishFillBlanks,
   makeFinishGroupSort,
   makeFinishMatching,
+  makeFinishMissingLetters,
   makeFinishShortAnswer,
   makeFinishTrueFalse,
   makeFinishQuiz,
@@ -221,6 +223,16 @@ import {
   makeShortAnswerRouter,
   makeUpdateShortAnswer,
 } from './features/shortAnswer'
+import {
+  MISSING_LETTERS_ROUTES_BASE_PATH,
+  type MissingLettersTransaction,
+  makeCreateMissingLetters,
+  makeDeleteMissingLetters,
+  makeGetMissingLetters,
+  makeMissingLettersRepository,
+  makeMissingLettersRouter,
+  makeUpdateMissingLetters,
+} from './features/missingLetters'
 import {
   COMBO_ROUTES_BASE_PATH,
   type ComboTransaction,
@@ -660,6 +672,26 @@ export function createApp({ env, prisma, limits, passwordHasher, emailSender, go
     }),
   )
 
+  // Пропущенные буквы: тот же кабинет, лимит 100 заданий, картинки (для списка слов) и лимитеры общие с викторинами
+  const missingLetters = makeMissingLettersRepository(prisma)
+  const missingLettersTransaction: MissingLettersTransaction = (work) =>
+    prisma.$transaction((tx) =>
+      work({ missingLetters: makeMissingLettersRepository(tx), images: makeQuizImageRepository(tx) }),
+    )
+  const missingLettersWriteDeps = { missingLetters, transaction: missingLettersTransaction, imageFiles }
+  app.route(
+    MISSING_LETTERS_ROUTES_BASE_PATH,
+    makeMissingLettersRouter({
+      getMissingLetters: makeGetMissingLetters({ missingLetters }),
+      createMissingLetters: makeCreateMissingLetters(missingLettersWriteDeps),
+      updateMissingLetters: makeUpdateMissingLetters(missingLettersWriteDeps),
+      deleteMissingLetters: makeDeleteMissingLetters(missingLettersWriteDeps),
+      imageUrl,
+      requireAuth: makeRequireAuth(tokens.verifyAccessToken),
+      limiters: teacherActivityLimiters,
+    }),
+  )
+
   // Комбинированный тест: тот же кабинет, лимит 100 заданий, картинки и лимитеры общие с викторинами
   const combo = makeComboRepository(prisma)
   const comboTransaction: ComboTransaction = (work) =>
@@ -713,7 +745,7 @@ export function createApp({ env, prisma, limits, passwordHasher, emailSender, go
   }
   const resolveFailureLimiter = playLimiter(PLAY_LIMITS.resolveFailure)
   const play = {
-    getPlayActivity: makeGetPlayActivity({ quizzes, matchings, trueFalses: trueFalse, fillBlanks, groupSort, anagram, flipPairs, crossword, wordSearch, rankOrder, shortAnswer, combo, imageUrl, shuffle: secureShuffle }),
+    getPlayActivity: makeGetPlayActivity({ quizzes, matchings, trueFalses: trueFalse, fillBlanks, groupSort, anagram, flipPairs, crossword, wordSearch, rankOrder, shortAnswer, missingLetters, combo, imageUrl, shuffle: secureShuffle }),
     checkAnswer: makeCheckAnswer({ quizzes }),
     finishQuiz: makeFinishQuiz({ quizzes }),
     finishMatching: makeFinishMatching({ matchings }),
@@ -730,6 +762,8 @@ export function createApp({ env, prisma, limits, passwordHasher, emailSender, go
     checkRankOrder: makeCheckRankOrder({ rankOrder }),
     checkShortAnswer: makeCheckShortAnswer({ shortAnswer }),
     finishShortAnswer: makeFinishShortAnswer({ shortAnswer }),
+    checkMissingLetters: makeCheckMissingLetters({ missingLetters }),
+    finishMissingLetters: makeFinishMissingLetters({ missingLetters }),
     checkCombo: makeCheckCombo({ combo }),
     finishCombo: makeFinishCombo({ combo }),
   }
@@ -788,6 +822,7 @@ export function createApp({ env, prisma, limits, passwordHasher, emailSender, go
         createWordSearch: makeCreateWordSearch({ wordSearch }),
         createRankOrder: makeCreateRankOrder(rankOrderWriteDeps),
         createShortAnswer: makeCreateShortAnswer(shortAnswerWriteDeps),
+        createMissingLetters: makeCreateMissingLetters(missingLettersWriteDeps),
         createCombo: makeCreateCombo(comboWriteDeps),
       }),
       requireAuth: makeRequireAuth(tokens.verifyAccessToken),

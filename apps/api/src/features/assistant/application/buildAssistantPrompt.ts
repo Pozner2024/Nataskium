@@ -19,7 +19,7 @@ const CONTEXT_DESCRIPTIONS: Record<AssistantContext, string> = {
 
 const PLATFORM_FACTS = [
   'Nataskium is a platform of educational games and interactive activities for teachers.',
-  'Supported activity types (12): quiz, matching, true/false, fill in the blanks, group sort, anagram, flip pairs, crossword, word search, rank order, short answer, and combo (multi-block activity).',
+  'Supported activity types (13): quiz, matching, true/false, fill in the blanks, group sort, anagram, memory match, crossword, word search, rank order, short answer, missing letters (words list or coherent text, keyboard input or multiple-choice options), and combo (multi-block activity).',
   'Grading is optional and configured by the teacher per activity. The grade is calculated strictly from the percentage of correct answers (speed and points never affect the grade). Built-in scales: 10-point, 5-point, A-F, plus custom scales.',
   'Sharing and privacy: the teacher shares a unique link to the activity page. Students open the link directly without registration, accounts, or entering names. Results are checked on the server and shown on the student screen; in v1 results are NOT saved and there is no teacher gradebook.',
   'No live classroom mode or homework assignment tracking in v1.',

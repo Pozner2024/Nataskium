@@ -18,6 +18,7 @@ export const LIBRARY_THUMBNAIL_OPTION_MAX_LENGTH = 40
 export const LIBRARY_THUMBNAIL_OPTIONS = 4
 export const LIBRARY_THUMBNAIL_DEFINITIONS = 3
 export const LIBRARY_THUMBNAIL_SEGMENTS = 3
+export const LIBRARY_THUMBNAIL_MISSING_LETTERS_SEGMENTS = 4
 export const LIBRARY_THUMBNAIL_GROUPS = 4
 export const LIBRARY_THUMBNAIL_ANAGRAM_LETTERS = 10
 export const LIBRARY_THUMBNAIL_FLIP_PAIRS_CARDS = 2
@@ -148,6 +149,14 @@ export const libraryThumbnailSchema = z.discriminatedUnion('type', [
     type: z.literal('shortanswer'),
     text: thumbnailText,
     imageUrl: imageUrlSchema,
+  }),
+  z.strictObject({
+    type: z.literal('missingletters'),
+    format: z.enum(['words', 'text']),
+    segments: z.array(thumbnailText).min(1).max(LIBRARY_THUMBNAIL_MISSING_LETTERS_SEGMENTS),
+    hint: thumbnailText,
+    imageUrl: imageUrlSchema,
+    gapCount: z.number().int().min(1),
   }),
   z.strictObject({
     type: z.literal('combo'),

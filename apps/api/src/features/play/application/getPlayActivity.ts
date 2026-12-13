@@ -1,4 +1,5 @@
 import { assignCrosswordNumbers, splitCrosswordCells } from '@nataskium/shared/crossword'
+import { extractGapAnswers, splitByGaps } from '@nataskium/shared/missing-letters'
 import {
   ANAGRAM_ACTIVITY,
   COMBO_ACTIVITY,
@@ -6,6 +7,7 @@ import {
   FILL_BLANKS_ACTIVITY,
   FLIP_PAIRS_ACTIVITY,
   GROUP_SORT_ACTIVITY,
+  MISSING_LETTERS_ACTIVITY,
   type PlayActivityResponse,
   type PlayAnagramResponse,
   type PlayComboBlock,
@@ -15,6 +17,7 @@ import {
   type PlayFlipPairsResponse,
   type PlayGroupSortResponse,
   type PlayMatchingResponse,
+  type PlayMissingLettersResponse,
   type PlayRankOrderResponse,
   type PlayShortAnswerResponse,
   type PlayTrueFalseResponse,
@@ -32,6 +35,7 @@ import type {
   PlayGroupSortSource,
   PlayImageUrl,
   PlayMatchingSource,
+  PlayMissingLettersSource,
   PlayQuizSource,
   PlayRankOrderSource,
   PlayShortAnswerSource,
@@ -45,6 +49,7 @@ import type {
   PlayableFlipPairs,
   PlayableGroupSort,
   PlayableMatching,
+  PlayableMissingLetters,
   PlayableRankOrder,
   PlayableShortAnswer,
   PlayableTrueFalse,
@@ -255,6 +260,62 @@ export function toPlayShortAnswerResponse(
   }
 }
 
+// Для страницы задания: только видимые фрагменты и перемешанные варианты, без скрытых букв, gapLength и imageId
+export function toPlayMissingLettersResponse(
+  activity: PlayableMissingLetters,
+  imageUrl: PlayImageUrl,
+  shuffle: PlayShuffle,
+): PlayMissingLettersResponse {
+  const { content } = activity
+  const isChoices = content.answerMode === 'choices'
+
+  if (content.format === 'text') {
+    const expected = extractGapAnswers(content.text, content.gaps)
+    return {
+      type: MISSING_LETTERS_ACTIVITY,
+      title: activity.title,
+      showAnswers: activity.showAnswers,
+      shuffleQuestions: false,
+      version: quizVersion(activity),
+      timer: activity.timer,
+      introTheme: activity.introTheme,
+      answerMode: content.answerMode,
+      content: {
+        format: 'text',
+        segments: splitByGaps(content.text, content.gaps),
+        ...(isChoices
+          ? { choices: content.gaps.map((gap, index) => shuffle([expected[index]!, ...gap.distractors])) }
+          : {}),
+      },
+    }
+  }
+
+  return {
+    type: MISSING_LETTERS_ACTIVITY,
+    title: activity.title,
+    showAnswers: activity.showAnswers,
+    shuffleQuestions: Boolean(activity.shuffleQuestions),
+    version: quizVersion(activity),
+    timer: activity.timer,
+    introTheme: activity.introTheme,
+    answerMode: content.answerMode,
+    content: {
+      format: 'words',
+      items: content.items.map((item) => {
+        const expected = extractGapAnswers(item.word, item.gaps)
+        return {
+          segments: splitByGaps(item.word, item.gaps),
+          hint: item.hint,
+          imageUrl: item.imageId === null ? null : imageUrl(item.imageId),
+          ...(isChoices
+            ? { choices: item.gaps.map((gap, index) => shuffle([expected[index]!, ...gap.distractors])) }
+            : {}),
+        }
+      }),
+    },
+  }
+}
+
 export function toPlayComboResponse(
   combo: PlayableCombo,
   imageUrl: PlayImageUrl,
@@ -311,6 +372,7 @@ type GetPlayActivityDeps = {
   wordSearch: PlayWordSearchSource
   rankOrder: PlayRankOrderSource
   shortAnswer: PlayShortAnswerSource
+  missingLetters: PlayMissingLettersSource
   combo: PlayComboSource
   imageUrl: PlayImageUrl
   shuffle: PlayShuffle
@@ -343,6 +405,8 @@ export function makeGetPlayActivity(deps: GetPlayActivityDeps) {
     if (rankOrder !== null) return toPlayRankOrderResponse(rankOrder, deps.imageUrl, deps.shuffle)
     const shortAnswer = await deps.shortAnswer.findByShareToken(shareToken)
     if (shortAnswer !== null) return toPlayShortAnswerResponse(shortAnswer, deps.imageUrl)
+    const missingLetters = await deps.missingLetters.findByShareToken(shareToken)
+    if (missingLetters !== null) return toPlayMissingLettersResponse(missingLetters, deps.imageUrl, deps.shuffle)
     const combo = await deps.combo.findByShareToken(shareToken)
     if (combo !== null) return toPlayComboResponse(combo, deps.imageUrl, deps.shuffle)
     throw playQuizNotFound()

@@ -4,7 +4,7 @@ import { activityKindSchema } from './activity'
 import { customGradingScaleResponseSchema, gradingScaleValueSchema } from './customGradingScale'
 import { folderIdSchema } from './folder'
 import { introThemeKeySchema } from './introTheme'
-import { libraryThumbnailSchema } from './library'
+import { libraryNumberSchema, libraryThumbnailSchema } from './library'
 import {
   imageIdSchema,
   joinCodeSchema,
@@ -27,6 +27,7 @@ export const quizSummarySchema = z.object({
   gradingScale: gradingScaleValueSchema.nullable(),
   shareToken: shareTokenSchema,
   joinCode: joinCodeSchema,
+  publicNumber: libraryNumberSchema.optional(),
   introTheme: introThemeKeySchema,
   folderId: folderIdSchema.nullable(),
   // null — у задания нет содержимого или его начало не прошло схему

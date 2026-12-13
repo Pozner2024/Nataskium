@@ -178,6 +178,7 @@ describe('play combo use-cases', () => {
       wordSearch: emptySource,
       rankOrder: emptySource,
       shortAnswer: emptySource,
+      missingLetters: emptySource,
       combo: { findByShareToken: vi.fn(async () => makePlayable()) },
       imageUrl: () => null,
       shuffle: <T>(items: readonly T[]) => [...items],

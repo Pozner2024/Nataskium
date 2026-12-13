@@ -1,3 +1,4 @@
+import { splitByGaps } from '@nataskium/shared/missing-letters'
 import {
   ANAGRAM_ACTIVITY,
   COMBO_ACTIVITY,
@@ -10,6 +11,7 @@ import {
   LIBRARY_THUMBNAIL_DEFINITIONS,
   LIBRARY_THUMBNAIL_FLIP_PAIRS_CARDS,
   LIBRARY_THUMBNAIL_GROUPS,
+  LIBRARY_THUMBNAIL_MISSING_LETTERS_SEGMENTS,
   LIBRARY_THUMBNAIL_OPTION_MAX_LENGTH,
   LIBRARY_THUMBNAIL_OPTIONS,
   LIBRARY_THUMBNAIL_SEGMENTS,
@@ -20,6 +22,7 @@ import {
   MATCHING_ACTIVITY,
   MIN_RANK_ORDER_ITEMS,
   MIN_WORD_SEARCH_WORDS,
+  MISSING_LETTERS_ACTIVITY,
   QUIZ_ACTIVITY,
   RANK_ORDER_ACTIVITY,
   SHORT_ANSWER_ACTIVITY,
@@ -32,6 +35,8 @@ import {
   flipPairsCardSchema,
   groupSortGroupSchema,
   matchingPairSchema,
+  missingLettersGapSchema,
+  missingLettersWordItemSchema,
   quizQuestionSchema,
   shortAnswerQuestionSchema,
   trueFalseItemSchema,
@@ -164,6 +169,39 @@ export function toActivityThumbnail(row: ThumbnailSource, imageUrl: ImageUrl): L
         type: SHORT_ANSWER_ACTIVITY,
         text: clipText(question.text),
         imageUrl: question.imageId === null ? null : imageUrl(question.imageId),
+      }
+    }
+    case MISSING_LETTERS_ACTIVITY: {
+      if (row.questionCount < 1) return null
+      const missingLettersHeadSchema = z.discriminatedUnion('format', [
+        z.object({ format: z.literal('words'), item: missingLettersWordItemSchema }),
+        z.object({ format: z.literal('text'), text: z.string(), gaps: z.array(missingLettersGapSchema) }),
+      ])
+      const head = parseHead(row, missingLettersHeadSchema)?.[0]
+      if (head === undefined) return null
+      if (head.format === 'words') {
+        const segments = splitByGaps(head.item.word, head.item.gaps)
+          .slice(0, LIBRARY_THUMBNAIL_MISSING_LETTERS_SEGMENTS)
+          .map(clipText)
+        return {
+          type: MISSING_LETTERS_ACTIVITY,
+          format: 'words',
+          segments,
+          hint: clipText(head.item.hint),
+          imageUrl: head.item.imageId === null ? null : imageUrl(head.item.imageId),
+          gapCount: row.questionCount,
+        }
+      }
+      const segments = splitByGaps(head.text, head.gaps)
+        .slice(0, LIBRARY_THUMBNAIL_MISSING_LETTERS_SEGMENTS)
+        .map(clipText)
+      return {
+        type: MISSING_LETTERS_ACTIVITY,
+        format: 'text',
+        segments,
+        hint: '',
+        imageUrl: null,
+        gapCount: row.questionCount,
       }
     }
     case COMBO_ACTIVITY: {

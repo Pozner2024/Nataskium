@@ -71,7 +71,7 @@ const MANUAL_CHECKS = [
     `CHECK ( ("timer_mode" = 'limit' AND "time_limit_seconds" IS NOT NULL AND "time_limit_seconds" BETWEEN 60 AND 10800) OR ("timer_mode" <> 'limit' AND "time_limit_seconds" IS NULL) )`,
   ],
   ['quizzes', 'quizzes_intro_theme_check', `CHECK ("intro_theme" IN ('nataskium-night', 'nataskium-day'))`],
-  ['quizzes', 'quizzes_type_check', `CHECK ("type" IN ('quiz', 'matching', 'truefalse', 'fillblanks', 'groupsort', 'anagram', 'flippairs', 'crossword', 'wordsearch', 'rankorder', 'shortanswer', 'combo'))`],
+  ['quizzes', 'quizzes_type_check', `CHECK ("type" IN ('quiz', 'matching', 'truefalse', 'fillblanks', 'groupsort', 'anagram', 'flippairs', 'crossword', 'wordsearch', 'rankorder', 'shortanswer', 'missingletters', 'combo'))`],
   // CASE обязателен: в AND jsonb_array_length на не-массиве может вычислиться первым и бросить ошибку
   [
     'quizzes',
@@ -123,6 +123,11 @@ const MANUAL_CHECKS = [
     'quizzes',
     'quizzes_shortanswer_questions_check',
     `CHECK ( "type" <> 'shortanswer' OR ( jsonb_typeof("questions") = 'array' AND jsonb_array_length("questions") BETWEEN 1 AND 50 ) )`,
+  ],
+  [
+    'quizzes',
+    'quizzes_missingletters_questions_check',
+    `CHECK ( "type" <> 'missingletters' OR ( jsonb_typeof("questions") = 'object' AND ("questions"->>'answerMode') IN ('keyboard', 'choices') AND ( ( ("questions"->>'format') = 'words' AND jsonb_typeof("questions"->'items') = 'array' AND jsonb_array_length("questions"->'items') BETWEEN 2 AND 20 ) OR ( ("questions"->>'format') = 'text' AND jsonb_typeof("questions"->'text') = 'string' AND char_length("questions"->>'text') BETWEEN 2 AND 2000 AND jsonb_typeof("questions"->'gaps') = 'array' AND jsonb_array_length("questions"->'gaps') BETWEEN 2 AND 20 ) ) ) )`,
   ],
   [
     'quizzes',

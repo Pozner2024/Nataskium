@@ -55,6 +55,52 @@
             <p v-if="comboKindsError" class="ai-activity-form__error" role="alert">{{ comboKindsError }}</p>
           </fieldset>
 
+          <fieldset v-if="activityKind === MISSING_LETTERS_ACTIVITY" class="ai-activity-form__fieldset">
+            <legend class="ai-activity-form__legend">
+              {{ t('aiForm.missingLettersFormatLabel') }}
+            </legend>
+            <div class="ai-activity-form__chips">
+              <label
+                v-for="fmt in MISSING_LETTERS_FORMATS"
+                :key="fmt"
+                class="ai-activity-form__option"
+              >
+                <input
+                  class="ai-activity-form__option-input"
+                  type="radio"
+                  name="ai-missing-letters-format"
+                  :value="fmt"
+                  :checked="missingLettersFormat === fmt"
+                  @change="missingLettersFormat = fmt"
+                >
+                <span class="ai-activity-form__chip">{{ t(`teacher.missingLettersEditor.formats.${fmt}`) }}</span>
+              </label>
+            </div>
+          </fieldset>
+
+          <fieldset v-if="activityKind === MISSING_LETTERS_ACTIVITY" class="ai-activity-form__fieldset">
+            <legend class="ai-activity-form__legend">
+              {{ t('aiForm.missingLettersAnswerModeLabel') }}
+            </legend>
+            <div class="ai-activity-form__chips">
+              <label
+                v-for="mode in MISSING_LETTERS_ANSWER_MODES"
+                :key="mode"
+                class="ai-activity-form__option"
+              >
+                <input
+                  class="ai-activity-form__option-input"
+                  type="radio"
+                  name="ai-missing-letters-mode"
+                  :value="mode"
+                  :checked="missingLettersAnswerMode === mode"
+                  @change="missingLettersAnswerMode = mode"
+                >
+                <span class="ai-activity-form__chip">{{ t(`teacher.missingLettersSettings.answerModes.${mode}`) }}</span>
+              </label>
+            </div>
+          </fieldset>
+
           <div class="ai-activity-form__field">
             <div class="ai-activity-form__field-head">
               <label class="ai-activity-form__label" for="ai-form-prompt">
@@ -396,10 +442,15 @@ import {
   INTRO_THEME_KEYS,
   MAX_TIME_LIMIT_SECONDS,
   MIN_TIME_LIMIT_SECONDS,
+  MISSING_LETTERS_ACTIVITY,
+  MISSING_LETTERS_ANSWER_MODES,
+  MISSING_LETTERS_FORMATS,
   TIMER_MODES,
   type ActivityKind,
   type ComboBlockKind,
   type IntroThemeKey,
+  type MissingLettersAnswerMode,
+  type MissingLettersFormat,
   type QuizTimer,
 } from '@nataskium/shared/schemas'
 import { computed, nextTick, ref } from 'vue'
@@ -436,6 +487,8 @@ const { t, locale } = useI18n()
 const activityKind = ref<ActivityKind>('quiz')
 const comboKinds = ref<ComboBlockKind[]>([...COMBO_BLOCK_KINDS])
 const comboKindsError = ref('')
+const missingLettersFormat = ref<MissingLettersFormat>('words')
+const missingLettersAnswerMode = ref<MissingLettersAnswerMode>('choices')
 const prompt = ref('')
 const promptError = ref('')
 const promptRef = ref<HTMLTextAreaElement | null>(null)
@@ -648,13 +701,23 @@ async function onSubmit(): Promise<void> {
           language: language.value,
           blockKinds: comboKinds.value,
         }
-      : {
-          kind: activityKind.value,
-          prompt: prompt.value.trim(),
-          ageRange: ageRange.value,
-          count: itemCount.value,
-          language: language.value,
-        },
+      : activityKind.value === MISSING_LETTERS_ACTIVITY
+        ? {
+            kind: MISSING_LETTERS_ACTIVITY,
+            prompt: prompt.value.trim(),
+            ageRange: ageRange.value,
+            count: itemCount.value,
+            language: language.value,
+            format: missingLettersFormat.value,
+            answerMode: missingLettersAnswerMode.value,
+          }
+        : {
+            kind: activityKind.value,
+            prompt: prompt.value.trim(),
+            ageRange: ageRange.value,
+            count: itemCount.value,
+            language: language.value,
+          },
   )
   if (result === null) return
 

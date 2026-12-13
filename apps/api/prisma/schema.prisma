@@ -144,7 +144,7 @@ model Quiz {
   gradingScale       String?   @map("grading_scale")
   // Собственная шкала оценок [{ minPercent, label }] при grading_scale = 'custom' (2–12 ступеней)
   customGradingScale Json?     @map("custom_grading_scale")
-  // Тип задания: quiz | matching | truefalse | fillblanks | groupsort | anagram | flippairs | crossword | wordsearch | rankorder | shortanswer | combo (ADR-0013, ADR-0016, ADR-0017, ADR-0021).
+  // Тип задания: quiz | matching | truefalse | fillblanks | groupsort | anagram | flippairs | crossword | wordsearch | rankorder | shortanswer | missingletters | combo (ADR-0013, ADR-0016, ADR-0017, ADR-0021).
   // CHECK quizzes_type_check и проверки содержимого по типу добавлены вручную в миграциях
   type               String    @default("quiz")
   // Содержимое задания по типу: quiz — массив вопросов, matching — массив пар { term, definition } (2–10),
@@ -157,6 +157,8 @@ model Quiz {
   // wordsearch — объект { width, height, allowDiagonals, grid, words: [{ word, row, col, direction }] } (3–12 слов),
   // rankorder — объект { prompt, startLabel, endLabel, items: [{ text, imageId }] } (3–10 карточек, без оценки),
   // shortanswer — массив вопросов { text, imageId, answers: string[] } (1–50 вопросов, 1–2 допустимых ответа),
+  // missingletters — объект { format: 'words', answerMode, items: [{ word, hint, imageId, gaps }] } (2–20 слов)
+  //   или { format: 'text', answerMode, text, gaps } (2–2000 символов, 2–20 пропусков),
   // combo — массив разнородных блоков { kind: quiz | truefalse | shortanswer | anagram, ... } (2–20 блоков).
   // Имя колонки историческое, переименование отложено (ADR-0013)
   questions          Json

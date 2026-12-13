@@ -13,6 +13,7 @@ import {
   type GroupSortInput,
   MATCHING_ACTIVITY,
   MAX_QUIZZES_PER_TEACHER,
+  MISSING_LETTERS_ACTIVITY,
   QUIZ_ACTIVITY,
   RANK_ORDER_ACTIVITY,
   SHORT_ANSWER_ACTIVITY,
@@ -20,6 +21,7 @@ import {
   WORD_SEARCH_ACTIVITY,
   type LibraryTakeResponse,
   type MatchingInput,
+  type MissingLettersInput,
   type QuizInput,
   type RankOrderInput,
   type ShortAnswerInput,
@@ -32,6 +34,7 @@ import {
   flipPairsInputSchema,
   groupSortInputSchema,
   matchingInputSchema,
+  missingLettersInputSchema,
   quizInputSchema,
   rankOrderContentSchema,
   rankOrderInputSchema,
@@ -51,6 +54,7 @@ import type {
   LibraryCreateFlipPairsCopy,
   LibraryCreateGroupSortCopy,
   LibraryCreateMatchingCopy,
+  LibraryCreateMissingLettersCopy,
   LibraryCreateRankOrderCopy,
   LibraryCreateShortAnswerCopy,
   LibraryCreateTrueFalseCopy,
@@ -80,6 +84,7 @@ export type TakeLibraryQuizDeps = {
   createWordSearch: LibraryCreateWordSearchCopy
   createRankOrder: LibraryCreateRankOrderCopy
   createShortAnswer: LibraryCreateShortAnswerCopy
+  createMissingLetters: LibraryCreateMissingLettersCopy
   createCombo: LibraryCreateComboCopy
   generateId?: () => string
 }
@@ -264,6 +269,37 @@ function remapShortAnswerImages(input: ShortAnswerInput, newId: () => string): {
     return { ...question, imageId: to }
   })
   return { input: { ...input, questions }, pairs }
+}
+
+function parseMissingLettersCopySource(number: number, row: LibraryQuizCopyRow): MissingLettersInput {
+  const parsed = missingLettersInputSchema.safeParse({
+    title: row.title,
+    showAnswers: row.showAnswers,
+    shuffleQuestions: Boolean(row.shuffleQuestions),
+    gradingScale: row.gradingScale,
+    customGradingScale: row.customGradingScale ?? null,
+    group: row.groupSlug,
+    timer: timerFromColumns(row.timerMode, row.timeLimitSeconds),
+    introTheme: row.introTheme,
+    content: row.questions,
+  })
+  if (!parsed.success) throw new Error(`Library missing letters #${number} does not match the missing letters schema`)
+  return parsed.data
+}
+
+function remapMissingLettersImages(
+  input: MissingLettersInput,
+  newId: () => string,
+): { input: MissingLettersInput; pairs: ImagePair[] } {
+  if (input.content.format !== 'words') return { input, pairs: [] }
+  const pairs: ImagePair[] = []
+  const items = input.content.items.map((item) => {
+    if (item.imageId === null) return item
+    const to = newId()
+    pairs.push({ from: item.imageId, to })
+    return { ...item, imageId: to }
+  })
+  return { input: { ...input, content: { ...input.content, items } }, pairs }
 }
 
 function parseComboCopySource(number: number, row: LibraryQuizCopyRow): ComboInput {
@@ -550,6 +586,29 @@ export function makeTakeLibraryQuiz(deps: TakeLibraryQuizDeps) {
     }
   }
 
+  async function takeMissingLetters(teacherId: string, number: number, row: LibraryQuizCopyRow): Promise<LibraryTakeResponse> {
+    const source = parseMissingLettersCopySource(number, row)
+    if ((await deps.countQuizzes(teacherId)) >= MAX_QUIZZES_PER_TEACHER) throw quizLimitReached()
+
+    const { input, pairs } = remapMissingLettersImages(source, generateId)
+    const { imageCopier } = deps
+    if (pairs.length > 0 && imageCopier === null) throw imageStorageUnavailable()
+    if (imageCopier === null || pairs.length === 0) {
+      const created = await deps.createMissingLetters(teacherId, input, { isPublic: false })
+      return { quizId: created.id, type: MISSING_LETTERS_ACTIVITY }
+    }
+
+    const newIds = pairs.map((pair) => pair.to)
+    try {
+      await copyImages(imageCopier, teacherId, pairs)
+      const created = await deps.createMissingLetters(teacherId, input, { isPublic: false })
+      return { quizId: created.id, type: MISSING_LETTERS_ACTIVITY }
+    } catch (error) {
+      await discardCopies(imageCopier, newIds)
+      throw error
+    }
+  }
+
   async function takeCombo(teacherId: string, number: number, row: LibraryQuizCopyRow): Promise<LibraryTakeResponse> {
     const source = parseComboCopySource(number, row)
     if ((await deps.countQuizzes(teacherId)) >= MAX_QUIZZES_PER_TEACHER) throw quizLimitReached()
@@ -597,6 +656,8 @@ export function makeTakeLibraryQuiz(deps: TakeLibraryQuizDeps) {
         return takeRankOrder(teacherId, number, row)
       case SHORT_ANSWER_ACTIVITY:
         return takeShortAnswer(teacherId, number, row)
+      case MISSING_LETTERS_ACTIVITY:
+        return takeMissingLetters(teacherId, number, row)
       case COMBO_ACTIVITY:
         return takeCombo(teacherId, number, row)
       case QUIZ_ACTIVITY:

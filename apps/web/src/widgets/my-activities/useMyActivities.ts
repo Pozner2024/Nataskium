@@ -8,6 +8,7 @@ import { flipPairsApi } from '@/entities/flip-pairs'
 import { folderApi, useFoldersStore } from '@/entities/folder'
 import { groupSortApi } from '@/entities/group-sort'
 import { matchingApi } from '@/entities/matching'
+import { missingLettersApi } from '@/entities/missing-letters'
 import { quizApi } from '@/entities/quiz'
 import { rankOrderApi } from '@/entities/rank-order'
 import { shortAnswerApi } from '@/entities/short-answer'
@@ -29,6 +30,7 @@ const REMOVE_APIS: Record<ActivityType, { remove: (id: string, accessToken: stri
   wordsearch: wordSearchApi,
   rankorder: rankOrderApi,
   shortanswer: shortAnswerApi,
+  missingletters: missingLettersApi,
   combo: comboApi,
 }
 

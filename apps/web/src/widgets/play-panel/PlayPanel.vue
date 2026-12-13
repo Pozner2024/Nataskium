@@ -38,9 +38,20 @@
         <svg class="play-panel__icon" viewBox="0 0 24 24" aria-hidden="true"><path :d="GEAR_ICON" /></svg>
       </button>
       <ul v-if="isSettingsOpen" id="play-panel-settings" class="play-panel__menu">
+        <li v-if="ownedActivity?.joinCode">
+          <button class="play-panel__menu-item play-panel__menu-item--active" type="button" @click="copyCodeFromMenu">
+            <span>{{ t('shareDialog.copyCode') }}</span>
+            <span class="play-panel__code-badge">{{ ownedActivity.joinCode }}</span>
+          </button>
+        </li>
         <li>
-          <button class="play-panel__menu-item play-panel__menu-item--active" type="button" @click="openShareFromMenu">
-            {{ t('playPanel.qr') }}
+          <button class="play-panel__menu-item play-panel__menu-item--active" type="button" @click="copyLinkFromMenu">
+            {{ t('shareDialog.copyLink') }}
+          </button>
+        </li>
+        <li>
+          <button class="play-panel__menu-item play-panel__menu-item--active" type="button" @click="downloadQrFromMenu">
+            {{ t('shareDialog.downloadQr') }}
           </button>
         </li>
         <li>
@@ -101,7 +112,7 @@ import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from
 import { NuxtLink } from '#components'
 import { navigateTo, useI18n, useLocalePath, useRoute, useRouter } from '#imports'
 import { authorizedRequest, restoreSession, useAuthStore } from '@/features/auth'
-import { ShareActivityDialog } from '@/features/share-activity'
+import { ShareActivityDialog, downloadActivityQrPng } from '@/features/share-activity'
 import { IntroThemePreview, findTheme } from '@/entities/intro-theme'
 import { libraryApi } from '@/entities/library'
 import { playUrl, quizApi } from '@/entities/quiz'
@@ -135,6 +146,7 @@ const currentShareUrl = ref('')
 const isLoginOpen = ref(false)
 const copyMessage = ref('')
 const ownedActivity = ref<{ id: string; type: ActivityKind; joinCode: string } | null>(null)
+const isResolvingOwner = ref(false)
 const isCopying = ref(false)
 let isUnmounted = false
 // Гость без признака входа запрос не шлёт: restoreSession сразу считает его гостем
@@ -146,7 +158,9 @@ const editHref = computed(() =>
     ? null
     : localePath(editActivityPath(ownedActivity.value.type, ownedActivity.value.id)),
 )
-const canCopyFromLibrary = computed(() => props.source.kind === 'library' && auth.isAuthenticated)
+const canCopyFromLibrary = computed(
+  () => props.source.kind === 'library' && auth.isAuthenticated && !isResolvingOwner.value && ownedActivity.value === null,
+)
 
 // Ссылка учителя — без языка (язык ученик получает по браузеру); задание библиотеки — на текущем языке сайта
 function shareLink(): string {
@@ -155,15 +169,20 @@ function shareLink(): string {
 }
 
 async function resolveOwnedActivity(): Promise<void> {
-  if (props.source.kind !== 'share' || !auth.isAuthenticated) return
-  const { token } = props.source
+  if (!auth.isAuthenticated) return
+  isResolvingOwner.value = true
   try {
     const { quizzes } = await authorizedRequest((accessToken) => quizApi.list(accessToken))
     if (isUnmounted) return
-    const match = quizzes.find((item) => item.shareToken === token)
+    const match =
+      props.source.kind === 'share'
+        ? quizzes.find((item) => item.shareToken === props.source.token)
+        : quizzes.find((item) => item.publicNumber === props.source.number)
     ownedActivity.value = match ? { id: match.id, type: match.type, joinCode: match.joinCode } : null
   } catch {
     ownedActivity.value = null
+  } finally {
+    isResolvingOwner.value = false
   }
 }
 
@@ -214,9 +233,29 @@ function openShare(): void {
   isShareOpen.value = true
 }
 
-function openShareFromMenu(): void {
+async function copyFromMenu(value: string, okKey: string): Promise<void> {
   isSettingsOpen.value = false
-  openShare()
+  try {
+    await navigator.clipboard.writeText(value)
+    copyMessage.value = t(okKey)
+  } catch {
+    copyMessage.value = t('shareDialog.copyFailed')
+  }
+}
+
+async function copyCodeFromMenu(): Promise<void> {
+  const code = ownedActivity.value?.joinCode
+  if (!code) return
+  await copyFromMenu(code, 'shareDialog.codeCopied')
+}
+
+async function copyLinkFromMenu(): Promise<void> {
+  await copyFromMenu(shareLink(), 'shareDialog.linkCopied')
+}
+
+function downloadQrFromMenu(): void {
+  isSettingsOpen.value = false
+  downloadActivityQrPng(shareLink(), ownedActivity.value?.joinCode)
 }
 
 function onOutsidePointer(event: PointerEvent): void {
@@ -433,13 +472,19 @@ onBeforeUnmount(() => {
   }
 }
 
-.play-panel__soon {
+.play-panel__soon,
+.play-panel__code-badge {
   padding: 2px 8px;
   border-radius: 999px;
   background: rgb(var(--rgb-blue) / 0.1);
   color: var(--color-blue-dark);
   font-size: 12px;
   font-weight: 700;
+}
+
+.play-panel__code-badge {
+  font-family: var(--font-display);
+  letter-spacing: 0.04em;
 }
 
 .play-panel__status {

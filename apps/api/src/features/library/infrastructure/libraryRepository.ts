@@ -8,6 +8,7 @@ import {
   LIBRARY_THUMBNAIL_GROUPS,
   LIBRARY_THUMBNAIL_SEGMENTS,
   LIBRARY_THUMBNAIL_WORD_SEARCH_SIZE,
+  MISSING_LETTERS_ACTIVITY,
   RANK_ORDER_ACTIVITY,
   WORD_SEARCH_ACTIVITY,
   activityKindSchema,
@@ -116,10 +117,20 @@ export function makeLibraryRepository(prisma: PrismaClient): LibraryRepository {
               AND jsonb_typeof(q.questions) = 'object'
               AND jsonb_typeof(q.questions->'items') = 'array'
               THEN jsonb_array_length(q.questions->'items')
+            WHEN q.type = ${MISSING_LETTERS_ACTIVITY}
+              AND jsonb_typeof(q.questions) = 'object'
+              AND q.questions->>'format' = 'text'
+              AND jsonb_typeof(q.questions->'gaps') = 'array'
+              THEN jsonb_array_length(q.questions->'gaps')
+            WHEN q.type = ${MISSING_LETTERS_ACTIVITY}
+              AND jsonb_typeof(q.questions) = 'object'
+              AND q.questions->>'format' = 'words'
+              AND jsonb_typeof(q.questions->'items') = 'array'
+              THEN jsonb_array_length(jsonb_path_query_array(q.questions, '$.items[*].gaps[*]'))
             WHEN q.type = ${GROUP_SORT_ACTIVITY}
               AND jsonb_typeof(q.questions) = 'array'
               THEN jsonb_array_length(jsonb_path_query_array(q.questions, '$[*].items[*]'))
-            WHEN q.type NOT IN (${FILL_BLANKS_ACTIVITY}, ${CROSSWORD_ACTIVITY}, ${WORD_SEARCH_ACTIVITY}, ${RANK_ORDER_ACTIVITY})
+            WHEN q.type NOT IN (${FILL_BLANKS_ACTIVITY}, ${CROSSWORD_ACTIVITY}, ${WORD_SEARCH_ACTIVITY}, ${RANK_ORDER_ACTIVITY}, ${MISSING_LETTERS_ACTIVITY})
               AND jsonb_typeof(q.questions) = 'array'
               THEN jsonb_array_length(q.questions)
           END AS "questionCount",
@@ -146,10 +157,27 @@ export function makeLibraryRepository(prisma: PrismaClient): LibraryRepository {
                   'endLabel', COALESCE(q.questions->'endLabel', '""'::jsonb)
                 )
               )
+            WHEN q.type = ${MISSING_LETTERS_ACTIVITY}
+              AND jsonb_typeof(q.questions) = 'object'
+              AND q.questions->>'format' = 'words'
+              AND jsonb_typeof(q.questions->'items') = 'array'
+              THEN jsonb_build_array(
+                jsonb_build_object('format', 'words', 'item', q.questions->'items'->0)
+              )
+            WHEN q.type = ${MISSING_LETTERS_ACTIVITY}
+              AND jsonb_typeof(q.questions) = 'object'
+              AND q.questions->>'format' = 'text'
+              THEN jsonb_build_array(
+                jsonb_build_object(
+                  'format', 'text',
+                  'text', COALESCE(q.questions->'text', '""'::jsonb),
+                  'gaps', COALESCE(q.questions->'gaps', '[]'::jsonb)
+                )
+              )
             WHEN q.type = ${GROUP_SORT_ACTIVITY}
               AND jsonb_typeof(q.questions) = 'array'
               THEN jsonb_path_query_array(q.questions, ${groupsPath}::jsonpath)
-            WHEN q.type NOT IN (${FILL_BLANKS_ACTIVITY}, ${CROSSWORD_ACTIVITY}, ${WORD_SEARCH_ACTIVITY}, ${RANK_ORDER_ACTIVITY})
+            WHEN q.type NOT IN (${FILL_BLANKS_ACTIVITY}, ${CROSSWORD_ACTIVITY}, ${WORD_SEARCH_ACTIVITY}, ${RANK_ORDER_ACTIVITY}, ${MISSING_LETTERS_ACTIVITY})
               AND jsonb_typeof(q.questions) = 'array'
               THEN jsonb_path_query_array(q.questions, ${headPath}::jsonpath)
           END AS head

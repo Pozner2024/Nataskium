@@ -1,0 +1,537 @@
+<template>
+  <form class="text-play-stage" novalidate @submit.prevent="onSubmit">
+    <p class="text-play-stage__progress">
+      {{ t('missingLettersPlay.textProgress', { filled: filledCount, total: totalGaps }) }}
+    </p>
+
+    <div class="text-play-stage__passage">
+      <p v-for="(line, lineIndex) in parsedLines" :key="lineIndex" class="text-play-stage__line">
+        <template v-for="(token, tokenIndex) in line" :key="tokenIndex">
+          <span v-if="token.kind === 'space'" class="text-play-stage__space">{{ token.text }}</span>
+          <span v-else class="text-play-stage__word">
+            <template v-for="(part, partIndex) in token.parts" :key="partIndex">
+              <template v-if="part.kind === 'text'">{{ part.text }}</template>
+
+              <input
+                v-else-if="answerMode === 'keyboard'"
+                :ref="(el) => setInputRef(part.gapIndex, el)"
+                :value="answers[part.gapIndex] ?? ''"
+                class="text-play-stage__input"
+                type="text"
+                autocomplete="off"
+                autocorrect="off"
+                autocapitalize="off"
+                spellcheck="false"
+                enterkeyhint="next"
+                :maxlength="MISSING_LETTERS_STUDENT_INPUT_MAX_LENGTH"
+                :style="{ width: inputWidth(answers[part.gapIndex] ?? '') }"
+                :aria-label="t('missingLettersPlay.gapAria', { n: part.gapIndex + 1 })"
+                :disabled="!canAnswer"
+                @input="emit('updateAnswer', part.gapIndex, ($event.target as HTMLInputElement).value)"
+                @keydown.enter.prevent="onKeyboardEnter(part.gapIndex)"
+              >
+
+              <button
+                v-else
+                type="button"
+                class="text-play-stage__slot"
+                :class="{
+                  'text-play-stage__slot--active': activeGap === part.gapIndex && canAnswer,
+                  'text-play-stage__slot--filled': Boolean(answers[part.gapIndex]),
+                }"
+                :aria-pressed="activeGap === part.gapIndex"
+                :aria-label="t('missingLettersPlay.gapAria', { n: part.gapIndex + 1 })"
+                :disabled="!canAnswer"
+                @click="activeGap = part.gapIndex"
+              >
+                {{ answers[part.gapIndex] || '·' }}
+              </button>
+            </template>
+          </span>
+        </template>
+      </p>
+    </div>
+
+    <div
+      v-if="answerMode === 'choices' && canAnswer && activeChoices.length > 0"
+      class="text-play-stage__dock"
+      role="group"
+      :aria-label="t('missingLettersPlay.choicesAria', { n: activeGap + 1 })"
+    >
+      <div class="text-play-stage__dock-head">
+        <button
+          type="button"
+          class="text-play-stage__nav"
+          :disabled="activeGap <= 0"
+          :aria-label="t('missingLettersPlay.prevGap')"
+          @click="activeGap -= 1"
+        >
+          ‹
+        </button>
+        <span class="text-play-stage__dock-label">
+          {{ t('missingLettersPlay.activeGapLabel', { current: activeGap + 1, total: totalGaps }) }}
+        </span>
+        <button
+          type="button"
+          class="text-play-stage__nav"
+          :disabled="activeGap >= totalGaps - 1"
+          :aria-label="t('missingLettersPlay.nextGap')"
+          @click="activeGap += 1"
+        >
+          ›
+        </button>
+      </div>
+
+      <div class="text-play-stage__choices">
+        <button
+          v-for="option in activeChoices"
+          :key="option"
+          type="button"
+          class="text-play-stage__choice"
+          :class="{ 'text-play-stage__choice--selected': answers[activeGap] === option }"
+          :aria-pressed="answers[activeGap] === option"
+          @click="chooseOption(option)"
+        >
+          {{ option }}
+        </button>
+      </div>
+    </div>
+
+    <div class="text-play-stage__actions">
+      <button
+        type="submit"
+        class="text-play-stage__submit"
+        :disabled="!isAllFilled || !canAnswer || busy"
+      >
+        {{ t('missingLettersPlay.check') }}
+      </button>
+    </div>
+  </form>
+</template>
+
+<script setup lang="ts">
+import {
+  MISSING_LETTERS_STUDENT_INPUT_MAX_LENGTH,
+  type MissingLettersAnswerMode,
+} from '@nataskium/shared/schemas'
+import { computed, ref, type ComponentPublicInstance } from 'vue'
+import { useI18n } from '#imports'
+
+type WordPart = { kind: 'text'; text: string } | { kind: 'gap'; gapIndex: number }
+type LineToken = { kind: 'space'; text: string } | { kind: 'word'; parts: WordPart[] }
+
+const props = defineProps<{
+  segments: readonly string[]
+  choices: readonly (readonly string[])[] | null
+  answerMode: MissingLettersAnswerMode
+  answers: readonly string[]
+  filledCount: number
+  totalGaps: number
+  canAnswer: boolean
+  busy: boolean
+}>()
+
+const emit = defineEmits<{
+  updateAnswer: [gapIndex: number, value: string]
+  selectOption: []
+  submit: []
+}>()
+
+const { t } = useI18n()
+const activeGap = ref(0)
+const inputRefs = ref<(HTMLInputElement | null)[]>([])
+
+const isAllFilled = computed(() => props.totalGaps > 0 && props.filledCount === props.totalGaps)
+const activeChoices = computed(() => props.choices?.[activeGap.value] ?? [])
+
+const parsedLines = computed<LineToken[][]>(() => {
+  const lines: LineToken[][] = [[]]
+  let currentWord: WordPart[] = []
+
+  const flushWord = (): void => {
+    if (currentWord.length > 0) {
+      lines[lines.length - 1]!.push({ kind: 'word', parts: currentWord })
+      currentWord = []
+    }
+  }
+
+  props.segments.forEach((segment, index) => {
+    const rawLines = segment.split('\n')
+    rawLines.forEach((linePart, linePos) => {
+      if (linePos > 0) {
+        flushWord()
+        lines.push([])
+      }
+      const chunks = linePart.split(/(\s+)/)
+      for (const chunk of chunks) {
+        if (chunk.length === 0) continue
+        if (/^\s+$/.test(chunk)) {
+          flushWord()
+          lines[lines.length - 1]!.push({ kind: 'space', text: chunk })
+        } else {
+          currentWord.push({ kind: 'text', text: chunk })
+        }
+      }
+    })
+
+    if (index < props.segments.length - 1) {
+      currentWord.push({ kind: 'gap', gapIndex: index })
+    }
+  })
+
+  flushWord()
+  return lines
+})
+
+function setInputRef(index: number, el: Element | ComponentPublicInstance | null): void {
+  inputRefs.value[index] = el instanceof HTMLInputElement ? el : null
+}
+
+function inputWidth(value: string): string {
+  const len = Math.max(2, [...value].length + 1)
+  return `${Math.min(len * 0.9 + 1.1, 7.5)}ch`
+}
+
+function onKeyboardEnter(gapIndex: number): void {
+  const nextEmpty = props.answers.findIndex((val, idx) => idx > gapIndex && val.trim().length === 0)
+  if (nextEmpty !== -1) {
+    inputRefs.value[nextEmpty]?.focus()
+    return
+  }
+  const anyEmpty = props.answers.findIndex((val) => val.trim().length === 0)
+  if (anyEmpty !== -1) {
+    inputRefs.value[anyEmpty]?.focus()
+    return
+  }
+  emit('submit')
+}
+
+function chooseOption(option: string): void {
+  const currentGap = activeGap.value
+  emit('selectOption')
+  emit('updateAnswer', currentGap, option)
+  const nextEmpty = props.answers.findIndex(
+    (val, idx) => idx > currentGap && val.trim().length === 0,
+  )
+  if (nextEmpty !== -1) {
+    activeGap.value = nextEmpty
+    return
+  }
+  const firstEmpty = props.answers.findIndex(
+    (val, idx) => idx !== currentGap && val.trim().length === 0,
+  )
+  if (firstEmpty !== -1) {
+    activeGap.value = firstEmpty
+  }
+}
+
+function onSubmit(): void {
+  if (!isAllFilled.value || !props.canAnswer || props.busy) return
+  emit('submit')
+}
+
+function focus(): void {
+  if (props.answerMode === 'keyboard' && props.canAnswer) {
+    inputRefs.value[0]?.focus()
+  }
+}
+
+defineExpose({ focus })
+</script>
+
+<style scoped lang="scss">
+@use '@/assets/styles/breakpoints.module' as *;
+@use '@/assets/styles/mixins' as *;
+
+.text-play-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.text-play-stage__progress {
+  margin: 0;
+  color: var(--g-muted);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+
+  @include tablet {
+    font-size: 16px;
+  }
+
+  @include desktop {
+    font-size: 18px;
+  }
+}
+
+.text-play-stage__passage {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px 18px;
+  border-radius: 24px;
+  background: var(--g-surface);
+  box-shadow: inset 0 0 0 1px var(--g-line);
+  font-size: 19px;
+  font-weight: 500;
+  line-height: 2.1;
+  color: var(--g-text);
+
+  @include tablet {
+    gap: 14px;
+    padding: 26px 28px;
+    font-size: 22px;
+    line-height: 2.15;
+  }
+
+  @include desktop {
+    gap: 16px;
+    padding: 32px 38px;
+    font-size: 26px;
+    line-height: 2.2;
+  }
+
+  :fullscreen & {
+    @include desktop {
+      padding: 38px 46px;
+      font-size: 30px;
+    }
+  }
+}
+
+.text-play-stage__line {
+  margin: 0;
+}
+
+.text-play-stage__space {
+  white-space: pre-wrap;
+}
+
+.text-play-stage__word {
+  display: inline;
+  white-space: nowrap;
+}
+
+.text-play-stage__input {
+  display: inline-block;
+  min-width: 40px;
+  height: 36px;
+  margin-inline: 2px;
+  padding: 2px 6px;
+  border: 2px solid var(--g-accent);
+  border-radius: 10px;
+  background: var(--color-white);
+  color: var(--color-night);
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 700;
+  text-align: center;
+  vertical-align: baseline;
+
+  @include tablet {
+    min-width: 46px;
+    height: 42px;
+    font-size: 20px;
+  }
+
+  @include desktop {
+    min-width: 54px;
+    height: 48px;
+    margin-inline: 4px;
+    border-radius: 12px;
+    font-size: 24px;
+  }
+
+  &:focus {
+    outline: 3px solid var(--g-focus);
+    outline-offset: 1px;
+  }
+
+  &:disabled {
+    opacity: 0.65;
+  }
+}
+
+.text-play-stage__slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  min-height: 34px;
+  margin-inline: 2px;
+  padding: 2px 8px;
+  border: 2px dashed var(--g-accent);
+  border-radius: 10px;
+  background: rgb(var(--rgb-blue) / 0.1);
+  color: var(--g-accent);
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1;
+  vertical-align: baseline;
+  cursor: pointer;
+
+  @include tablet {
+    min-width: 40px;
+    min-height: 40px;
+    padding: 3px 10px;
+    font-size: 20px;
+  }
+
+  @include desktop {
+    min-width: 48px;
+    min-height: 46px;
+    margin-inline: 4px;
+    padding: 4px 12px;
+    border-radius: 12px;
+    font-size: 24px;
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--g-focus);
+    outline-offset: 2px;
+  }
+
+  &--filled {
+    border-style: solid;
+    background: var(--g-surface);
+    color: var(--g-text);
+  }
+
+  &--active {
+    border-style: solid;
+    border-color: var(--g-accent);
+    background: var(--g-accent);
+    color: var(--color-white);
+  }
+}
+
+.text-play-stage__dock {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: var(--g-surface);
+  box-shadow: inset 0 0 0 1px var(--g-line);
+}
+
+.text-play-stage__dock-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.text-play-stage__dock-label {
+  color: var(--g-muted);
+  font-size: 14px;
+  font-weight: 600;
+
+  @include desktop {
+    font-size: 17px;
+  }
+}
+
+.text-play-stage__nav {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0 0 2px;
+  border: 1px solid var(--g-line);
+  border-radius: 50%;
+  background: var(--g-surface);
+  color: var(--g-text);
+  font: inherit;
+  font-size: 20px;
+  font-weight: 700;
+  cursor: pointer;
+
+  @include desktop {
+    width: 42px;
+    height: 42px;
+    font-size: 24px;
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--g-focus);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+}
+
+.text-play-stage__choices {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+
+  @include desktop {
+    gap: 14px;
+  }
+}
+
+.text-play-stage__choice {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 68px;
+  min-height: 48px;
+  padding: 8px 16px;
+  border: 2px solid var(--g-line);
+  border-radius: 14px;
+  background: var(--g-surface);
+  color: var(--g-text);
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  cursor: pointer;
+
+  @include tablet {
+    min-width: 80px;
+    min-height: 54px;
+    padding: 10px 22px;
+    font-size: 24px;
+  }
+
+  @include desktop {
+    min-width: 92px;
+    min-height: 60px;
+    padding: 12px 26px;
+    border-radius: 16px;
+    font-size: 28px;
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--g-focus);
+    outline-offset: 2px;
+  }
+
+  &--selected {
+    border-color: var(--g-accent);
+    background: var(--g-accent);
+    color: var(--color-white);
+  }
+}
+
+.text-play-stage__actions {
+  display: flex;
+  justify-content: center;
+}
+
+.text-play-stage__submit {
+  @include play-action;
+  max-width: 320px;
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}
+</style>
