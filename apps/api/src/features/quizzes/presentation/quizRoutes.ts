@@ -1,9 +1,13 @@
 // Кабинет учителя: все маршруты под requireAuth и лимитами на учителя, владелец проверяется в каждом use-case
 import {
+  type MoveQuizToFolderInput,
   type QuizInput,
   type QuizListResponse,
   type QuizResponse,
   type QuizSummary,
+  type TrashedQuizListResponse,
+  type TrashedQuizSummary,
+  moveQuizToFolderSchema,
   quizIdSchema,
   quizInputSchema,
 } from '@nataskium/shared/schemas'
@@ -20,10 +24,14 @@ const NO_CONTENT_STATUS = 204
 
 export type QuizRouterDeps = {
   listQuizzes: (teacherId: string) => Promise<QuizSummary[]>
+  listTrashedQuizzes: (teacherId: string) => Promise<TrashedQuizSummary[]>
   getQuiz: (teacherId: string, id: string) => Promise<StoredQuiz>
   createQuiz: (teacherId: string, input: QuizInput) => Promise<StoredQuiz>
   updateQuiz: (teacherId: string, id: string, input: QuizInput) => Promise<StoredQuiz>
   deleteQuiz: (teacherId: string, id: string) => Promise<void>
+  restoreQuiz: (teacherId: string, id: string) => Promise<void>
+  permanentDeleteQuiz: (teacherId: string, id: string) => Promise<void>
+  moveQuizToFolder: (teacherId: string, id: string, input: MoveQuizToFolderInput) => Promise<void>
   // null — хранилище не настроено
   imageUrl: (imageId: string) => string | null
   requireAuth: MiddlewareHandler
@@ -84,6 +92,29 @@ export function makeQuizRouter(deps: QuizRouterDeps) {
     const input = await readJsonBody(c, quizInputSchema)
     const quiz = await deps.createQuiz(c.get('teacherId'), input)
     return c.json(toQuizResponse(quiz, deps.imageUrl), CREATED_STATUS)
+  })
+
+  // Регистрируется до /:id, чтобы «trash» не перехватывался как id
+  router.get('/trash', readLimit, async (c) => {
+    const response: TrashedQuizListResponse = { quizzes: await deps.listTrashedQuizzes(c.get('teacherId')) }
+    return c.json(response)
+  })
+
+  router.post('/:id/restore', writeLimit, async (c) => {
+    await deps.restoreQuiz(c.get('teacherId'), parseId(c.req.param('id')))
+    return c.body(null, NO_CONTENT_STATUS)
+  })
+
+  router.delete('/:id/permanent', writeLimit, async (c) => {
+    await deps.permanentDeleteQuiz(c.get('teacherId'), parseId(c.req.param('id')))
+    return c.body(null, NO_CONTENT_STATUS)
+  })
+
+  router.patch('/:id/folder', writeLimit, async (c) => {
+    const id = parseId(c.req.param('id'))
+    const input = await readJsonBody(c, moveQuizToFolderSchema)
+    await deps.moveQuizToFolder(c.get('teacherId'), id, input)
+    return c.body(null, NO_CONTENT_STATUS)
   })
 
   router.get('/:id', readLimit, async (c) => {

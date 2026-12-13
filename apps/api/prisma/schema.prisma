@@ -25,6 +25,7 @@ model Teacher {
   passwordResets       PasswordReset[]
   pendingGoogleLinks   PendingGoogleLink[]
   pendingGoogleReauths PendingGoogleReauth[]
+  folders              Folder[]
   quizzes              Quiz[]
   quizImages           QuizImage[]
 
@@ -176,15 +177,34 @@ model Quiz {
   // Визуальный стиль проигрывателя (ADR 0015), выбирает учитель. CHECK quizzes_intro_theme_check добавлен вручную
   // в миграции add_intro_theme; список дублирует INTRO_THEME_KEYS из packages/shared
   introTheme         String    @default("nataskium-night") @map("intro_theme")
+  // Необязательная папка учителя в кабинете; при удалении папки задания остаются в «Моих заданиях»
+  folderId           String?   @map("folder_id") @db.Uuid
 
   teacher Teacher      @relation(fields: [teacherId], references: [id], onDelete: Cascade)
   group   LibraryGroup @relation(fields: [groupSlug], references: [slug], onDelete: Restrict)
+  folder  Folder?      @relation(fields: [folderId], references: [id], onDelete: SetNull)
   images  QuizImage[]
 
   @@index([teacherId, deletedAt])
+  @@index([teacherId, folderId])
   @@index([groupSlug, createdAt(sort: Desc)])
   @@index([type, createdAt(sort: Desc)])
   @@map("quizzes")
+}
+
+// Папка учителя в кабинете (один уровень, без вложенности). CHECK по длине и пробелам — в миграции add_folders
+model Folder {
+  id        String   @id @default(uuid()) @db.Uuid
+  teacherId String   @map("teacher_id") @db.Uuid
+  name      String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  teacher Teacher @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  quizzes Quiz[]
+
+  @@index([teacherId, createdAt])
+  @@map("folders")
 }
 
 // Разделы библиотеки — данные, а не enum: новая группа добавляется миграцией без правки кода.

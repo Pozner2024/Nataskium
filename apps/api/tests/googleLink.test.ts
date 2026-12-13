@@ -388,6 +388,7 @@ describe('POST /api/auth/google/link: очистка cookie при ошибка�
       logout: stub,
       logoutAll: stub,
       getMe: stub,
+      updateProfile: stub,
       requestPasswordReset: stub,
       resetPassword: stub,
       deleteAccount: stub,

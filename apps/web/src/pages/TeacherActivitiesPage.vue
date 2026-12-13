@@ -1,15 +1,26 @@
 <template>
   <div class="teacher-activities-page">
-    <h1 class="teacher-activities-page__title">{{ t('teacher.activities.title') }}</h1>
+    <div class="teacher-activities-page__head">
+      <h1 class="teacher-activities-page__title">{{ t('teacher.activities.title') }}</h1>
+      <NuxtLink class="teacher-activities-page__trash" :to="localePath(TEACHER_PATHS.trash)">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />
+        </svg>
+        <span>{{ t('teacher.trash.title') }}</span>
+      </NuxtLink>
+    </div>
     <ManageActivities />
   </div>
 </template>
 
 <script setup lang="ts">
-import { useI18n, useSeoMeta } from '#imports'
+import { NuxtLink } from '#components'
+import { useI18n, useLocalePath, useSeoMeta } from '#imports'
 import { ManageActivities } from '@/widgets/my-activities'
+import { TEACHER_PATHS } from '@/shared'
 
 const { t } = useI18n()
+const localePath = useLocalePath()
 
 useSeoMeta({ title: () => t('teacher.activities.title'), robots: 'noindex, nofollow' })
 </script>
@@ -35,7 +46,55 @@ useSeoMeta({ title: () => t('teacher.activities.title'), robots: 'noindex, nofol
   }
 }
 
+.teacher-activities-page__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
 .teacher-activities-page__title {
   @include section-title;
+}
+
+.teacher-activities-page__trash {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1.5px solid rgb(var(--rgb-blue) / 0.22);
+  border-radius: 14px;
+  background: var(--color-white);
+  color: var(--color-text);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 0.2s ease, color 0.2s ease;
+
+  svg {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      background: rgb(var(--rgb-blue) / 0.08);
+      color: var(--color-blue-dark);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .teacher-activities-page__trash {
+    transition: none;
+  }
 }
 </style>

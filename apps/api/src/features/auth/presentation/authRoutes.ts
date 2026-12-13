@@ -9,6 +9,7 @@ import {
   type LoginInput,
   type RegisterInput,
   type ResetPasswordInput,
+  type UpdateProfileInput,
   type VerifyEmailInput,
   changePasswordSchema,
   deleteAccountSchema,
@@ -19,6 +20,7 @@ import {
   loginSchema,
   registerSchema,
   resetPasswordSchema,
+  updateProfileSchema,
   verifyEmailSchema,
 } from '@nataskium/shared/schemas'
 import { type Context, Hono, type MiddlewareHandler } from 'hono'
@@ -144,6 +146,7 @@ export type AuthRouterDeps = {
   logout: (rawRefreshToken: string | undefined) => Promise<void>
   logoutAll: (teacherId: string) => Promise<void>
   getMe: (teacherId: string) => Promise<TeacherView>
+  updateProfile: (teacherId: string, input: UpdateProfileInput) => Promise<TeacherView>
   requestPasswordReset: (input: ForgotPasswordInput) => Promise<void>
   resetPassword: (input: ResetPasswordInput) => Promise<void>
   deleteAccount: (teacherId: string, input: DeleteAccountInput) => Promise<void>
@@ -471,6 +474,12 @@ export function makeAuthRouter(deps: AuthRouterDeps) {
 
   router.get('/me', deps.limiters.mePerIp.middleware(byIp), deps.requireAuth, async (c) => {
     const teacher = await deps.getMe(c.get('teacherId'))
+    return c.json({ teacher })
+  })
+
+  router.patch('/me', deps.limiters.mePerIp.middleware(byIp), deps.requireAuth, async (c) => {
+    const input = await readJsonBody(c, updateProfileSchema)
+    const teacher = await deps.updateProfile(c.get('teacherId'), input)
     return c.json({ teacher })
   })
 

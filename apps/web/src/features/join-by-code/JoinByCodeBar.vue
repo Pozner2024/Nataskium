@@ -206,13 +206,10 @@ onBeforeUnmount(() => {
     letter-spacing: normal;
   }
 
-  &:focus {
-    outline: none;
-  }
-
+  // Фокус показывает рамка капсулы (:focus-within), своя обводка поля наезжала на кнопку
+  &:focus,
   &:focus-visible {
-    outline: 3px solid var(--focus-color);
-    outline-offset: 2px;
+    outline: none;
   }
 
   &:disabled {
@@ -330,10 +327,6 @@ onBeforeUnmount(() => {
 
     &::placeholder {
       font-size: 13px;
-    }
-
-    &:focus-visible {
-      outline-offset: 1px;
     }
   }
 

@@ -27,6 +27,7 @@ export function toTeacherView(teacher: TeacherAccount): TeacherView {
     displayName: teacher.displayName,
     hasPassword: teacher.passwordHash !== null,
     hasGoogle: teacher.googleId !== null,
+    ...(teacher.createdAt ? { createdAt: teacher.createdAt.toISOString() } : {}),
   }
 }
 

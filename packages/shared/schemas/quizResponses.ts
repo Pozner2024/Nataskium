@@ -2,6 +2,7 @@ import { z } from 'zod'
 import type { QuizResult } from '../grading'
 import { activityKindSchema } from './activity'
 import { customGradingScaleResponseSchema, gradingScaleValueSchema } from './customGradingScale'
+import { folderIdSchema } from './folder'
 import { introThemeKeySchema } from './introTheme'
 import { libraryThumbnailSchema } from './library'
 import {
@@ -27,12 +28,21 @@ export const quizSummarySchema = z.object({
   shareToken: shareTokenSchema,
   joinCode: joinCodeSchema,
   introTheme: introThemeKeySchema,
+  folderId: folderIdSchema.nullable(),
   // null — у задания нет содержимого или его начало не прошло схему
   thumbnail: libraryThumbnailSchema.nullable(),
 })
 
 export const quizListResponseSchema = z.object({
   quizzes: z.array(quizSummarySchema),
+})
+
+export const trashedQuizSummarySchema = quizSummarySchema.extend({
+  deletedAt: z.iso.datetime(),
+})
+
+export const trashedQuizListResponseSchema = z.object({
+  quizzes: z.array(trashedQuizSummarySchema),
 })
 
 // Только http(s): адрес картинки строит сервер, а javascript:/data: не должны пройти ни в какой приёмник
@@ -102,6 +112,8 @@ export const imageUploadResponseSchema = z.object({
 
 export type QuizSummary = z.infer<typeof quizSummarySchema>
 export type QuizListResponse = z.infer<typeof quizListResponseSchema>
+export type TrashedQuizSummary = z.infer<typeof trashedQuizSummarySchema>
+export type TrashedQuizListResponse = z.infer<typeof trashedQuizListResponseSchema>
 export type QuizResponse = z.infer<typeof quizResponseSchema>
 export type PlayQuizResponse = z.infer<typeof playQuizResponseSchema>
 export type PlayCheckResponse = z.infer<typeof playCheckResponseSchema>

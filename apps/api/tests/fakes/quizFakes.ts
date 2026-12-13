@@ -5,7 +5,7 @@ import type { QuizImageFiles, QuizImageLinks, QuizRepository, QuizTransaction, S
 // Группы, которые «есть в БД» у фейка
 const KNOWN_GROUPS = ['other', 'exact']
 
-type FakeRecord = { teacherId: string; deletedAt: Date | null; quiz: StoredQuiz }
+type FakeRecord = { teacherId: string; deletedAt: Date | null; folderId: string | null; quiz: StoredQuiz }
 
 export function makeFakeQuizRepository(takenTokens: string[] = []) {
   const records: FakeRecord[] = []
@@ -18,7 +18,7 @@ export function makeFakeQuizRepository(takenTokens: string[] = []) {
     async listByTeacher(teacherId) {
       return records
         .filter((r) => r.teacherId === teacherId && r.deletedAt === null)
-        .map(({ quiz }) => ({
+        .map(({ quiz, folderId }) => ({
           id: quiz.id,
           type: 'quiz' as const,
           title: quiz.title,
@@ -27,6 +27,25 @@ export function makeFakeQuizRepository(takenTokens: string[] = []) {
           shareToken: quiz.shareToken,
           joinCode: quiz.joinCode,
           introTheme: quiz.introTheme,
+          folderId,
+          head: quiz.questions.slice(0, LIBRARY_THUMBNAIL_DEFINITIONS),
+        }))
+    },
+    async listTrashedByTeacher(teacherId) {
+      return records
+        .filter((r) => r.teacherId === teacherId && r.deletedAt !== null)
+        .sort((a, b) => (b.deletedAt?.getTime() ?? 0) - (a.deletedAt?.getTime() ?? 0))
+        .map(({ quiz, deletedAt, folderId }) => ({
+          id: quiz.id,
+          type: 'quiz' as const,
+          title: quiz.title,
+          questionCount: quiz.questions.length,
+          gradingScale: quiz.gradingScale,
+          shareToken: quiz.shareToken,
+          joinCode: quiz.joinCode,
+          introTheme: quiz.introTheme,
+          folderId,
+          deletedAt: (deletedAt ?? new Date()).toISOString(),
           head: quiz.questions.slice(0, LIBRARY_THUMBNAIL_DEFINITIONS),
         }))
     },
@@ -41,7 +60,7 @@ export function makeFakeQuizRepository(takenTokens: string[] = []) {
       usedTokens.add(shareToken)
       usedCodes.add(joinCode)
       const quiz = { ...input, id: randomUUID(), shareToken, joinCode, updatedAt: new Date() }
-      records.push({ teacherId, deletedAt: null, quiz })
+      records.push({ teacherId, deletedAt: null, folderId: null, quiz })
       return quiz
     },
     async updateOwned(id, teacherId, input) {
@@ -57,6 +76,27 @@ export function makeFakeQuizRepository(takenTokens: string[] = []) {
       const record = alive(id, teacherId)
       if (record === undefined) return false
       record.deletedAt = new Date()
+      return true
+    },
+    async restoreOwned(id, teacherId) {
+      const record = records.find((r) => r.quiz.id === id && r.teacherId === teacherId && r.deletedAt !== null)
+      if (record === undefined) return false
+      record.deletedAt = null
+      return true
+    },
+    async hardDeleteOwned(id, teacherId) {
+      const index = records.findIndex((r) => r.quiz.id === id && r.teacherId === teacherId && r.deletedAt !== null)
+      if (index === -1) return false
+      records.splice(index, 1)
+      return true
+    },
+    async folderOwnedByTeacher() {
+      return true
+    },
+    async setFolderOwned(id, teacherId, folderId) {
+      const record = alive(id, teacherId)
+      if (record === undefined) return false
+      record.folderId = folderId
       return true
     },
     async purgeDeletedBefore(olderThan) {

@@ -51,7 +51,7 @@
             <span class="app-header__nav-label" :data-label="item.label">{{ item.label }}</span>
           </component>
 
-          <details ref="helpMenu" class="app-header__dropdown" @toggle="onDropdownToggle('help')">
+          <details ref="helpMenu" class="app-header__dropdown" @toggle="onDropdownToggle">
             <summary class="app-header__nav-link app-header__dropdown-trigger">
               {{ t('header.help') }}
             </summary>
@@ -76,23 +76,7 @@
               {{ createActivityLink.label }}
             </NuxtLink>
             <LanguageSwitcher compact class="app-header__bar-language" />
-            <details ref="accountMenu" class="app-header__dropdown app-header__account" @toggle="onDropdownToggle('account')">
-              <summary class="app-header__account-trigger" :aria-label="t('header.account')">
-                <span class="app-header__avatar" aria-hidden="true">{{ accountInitials }}</span>
-              </summary>
-              <ul class="app-header__dropdown-menu app-header__dropdown-menu--end">
-                <li>
-                  <NuxtLink class="app-header__dropdown-item" :to="settingsLink.to" @click="closeDropdowns">
-                    {{ settingsLink.label }}
-                  </NuxtLink>
-                </li>
-                <li>
-                  <button class="app-header__dropdown-item app-header__dropdown-button" type="button" @click="logout">
-                    {{ t('header.logout') }}
-                  </button>
-                </li>
-              </ul>
-            </details>
+            <button class="app-header__bar-logout" type="button" @click="logout">{{ t('header.logout') }}</button>
           </template>
 
           <template v-else>
@@ -160,7 +144,6 @@ const menu = useTemplateRef<HTMLElement>('menu')
 const groups = useTemplateRef<HTMLElement>('groups')
 const burger = useTemplateRef<HTMLButtonElement>('burger')
 const helpMenu = useTemplateRef<HTMLDetailsElement>('helpMenu')
-const accountMenu = useTemplateRef<HTMLDetailsElement>('accountMenu')
 const route = useRoute()
 const auth = useAuthStore()
 
@@ -178,18 +161,6 @@ const helpLinks = computed(() => HELP_LINKS.map(resolveLink))
 const loginLink = computed(() => resolveLink(SITE_LINKS.login))
 const registerLink = computed(() => resolveLink(SITE_LINKS.register))
 const createActivityLink = computed(() => resolveLink(SITE_LINKS.createActivity))
-const settingsLink = computed(() => resolveLink(SITE_LINKS.settings))
-const accountInitials = computed(() => {
-  const name = auth.teacher?.displayName?.trim()
-  if (name) {
-    const words = name.split(/\s+/).filter(Boolean)
-    const first = words[0]?.[0] ?? ''
-    const second = words[1]?.[0] ?? ''
-    return (first + second).toUpperCase()
-  }
-  const fallback = auth.teacher?.email?.trim() || t('header.account')
-  return (fallback[0] ?? '').toUpperCase()
-})
 
 function toggleMenu() {
   isMenuOpen.value = !isMenuOpen.value
@@ -201,7 +172,6 @@ function closeMenu() {
 
 function closeDropdowns() {
   helpMenu.value?.removeAttribute('open')
-  accountMenu.value?.removeAttribute('open')
 }
 
 function closeAll() {
@@ -225,33 +195,33 @@ function desktopLinkProps({ to, href }: ResolvedSiteLink) {
 
 function onDropdownOutsideClick(event: MouseEvent) {
   const target = event.target as Node
-  if (helpMenu.value?.contains(target) || accountMenu.value?.contains(target)) return
+  if (helpMenu.value?.contains(target)) return
   closeDropdowns()
 }
 
 function onDropdownKeydown(event: KeyboardEvent) {
   if (event.key !== 'Escape') return
-  const opened = helpMenu.value?.open ? helpMenu.value : accountMenu.value?.open ? accountMenu.value : null
-  if (!opened) return
+  if (!helpMenu.value?.open) return
   closeDropdowns()
-  opened.querySelector<HTMLElement>('summary')?.focus()
+  helpMenu.value.querySelector<HTMLElement>('summary')?.focus()
 }
 
 function listenDropdownDismiss(isOpen: boolean) {
   if (isOpen) {
-    document.addEventListener('pointerdown', onDropdownOutsideClick)
+    document.addEventListener('pointerdown', onOutsidePointerDown)
     document.addEventListener('keydown', onDropdownKeydown)
   } else {
-    document.removeEventListener('pointerdown', onDropdownOutsideClick)
+    document.removeEventListener('pointerdown', onOutsidePointerDown)
     document.removeEventListener('keydown', onDropdownKeydown)
   }
 }
 
-function onDropdownToggle(name: 'help' | 'account') {
-  const current = name === 'help' ? helpMenu.value : accountMenu.value
-  const other = name === 'help' ? accountMenu.value : helpMenu.value
-  if (current?.open) other?.removeAttribute('open')
-  listenDropdownDismiss(Boolean(helpMenu.value?.open || accountMenu.value?.open))
+function onOutsidePointerDown(event: MouseEvent) {
+  onDropdownOutsideClick(event)
+}
+
+function onDropdownToggle() {
+  listenDropdownDismiss(Boolean(helpMenu.value?.open))
 }
 
 function lockPageScroll(isLocked: boolean) {
@@ -549,7 +519,7 @@ $menu-divider: 1px solid rgb(var(--rgb-blue) / 0.13);
 }
 
 .app-header__bar-register,
-.app-header__account {
+.app-header__bar-logout {
   display: none;
 
   @include desktop {
@@ -592,7 +562,9 @@ $menu-divider: 1px solid rgb(var(--rgb-blue) / 0.13);
   text-decoration: none;
   transition:
     transform 0.2s ease,
-    box-shadow 0.2s ease;
+    box-shadow 0.2s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease;
 
   &:active {
     transform: scale(0.98);
@@ -610,46 +582,42 @@ $menu-divider: 1px solid rgb(var(--rgb-blue) / 0.13);
 }
 
 .app-header__cta--orange {
-  background: var(--color-orange);
+  border: 1px solid rgb(var(--rgb-orange) / 0.45);
+  background: rgb(var(--rgb-orange) / 0.1);
+  color: var(--color-text);
 
   @media (hover: hover) {
     &:hover {
-      box-shadow: 0 0 0 3px rgb(var(--rgb-orange) / 0.35);
+      border-color: rgb(var(--rgb-orange) / 0.7);
+      background: rgb(var(--rgb-orange) / 0.16);
     }
   }
 }
 
-.app-header__account-trigger {
-  display: inline-flex;
+.app-header__bar-logout {
   align-items: center;
-  justify-content: center;
-  gap: 6px;
   min-height: 40px;
-  padding: 4px 10px 4px 4px;
-  border-radius: 999px;
-  color: var(--color-text);
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--color-blue-dark);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
-  list-style: none;
   transition: background-color 0.2s ease;
 
-  &:hover {
-    background: rgb(var(--rgb-blue) / 0.1);
+  @media (hover: hover) {
+    &:hover {
+      background: rgb(var(--rgb-blue) / 0.1);
+    }
   }
-}
 
-.app-header__avatar {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: var(--color-blue);
-  color: var(--color-white);
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: 0.02em;
+  &:active {
+    background: rgb(var(--rgb-blue) / 0.18);
+  }
 }
 
 .app-header__dim {

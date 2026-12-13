@@ -13,6 +13,7 @@ export const TEACHER_ACCOUNT_SELECT = {
   passwordHash: true,
   googleId: true,
   emailVerifiedAt: true,
+  createdAt: true,
 } satisfies Prisma.TeacherSelect
 
 // Пароль сменили между сверкой и записью: откат транзакции, токены остаются
@@ -136,6 +137,15 @@ export function makeTeacherRepository(prisma: PrismaClient): TeacherRepository {
         const teacher = await prisma.teacher.findUnique({ where: { googleId: profile.googleId }, select: TEACHER_ACCOUNT_SELECT })
         return teacher === null ? { status: 'conflict' } : { status: 'signedIn', teacher }
       }
+    },
+
+    async updateDisplayName(teacherId, displayName) {
+      const { count } = await prisma.teacher.updateMany({
+        where: { id: teacherId },
+        data: { displayName },
+      })
+      if (count !== 1) return null
+      return prisma.teacher.findUnique({ where: { id: teacherId }, select: TEACHER_ACCOUNT_SELECT })
     },
   }
 }

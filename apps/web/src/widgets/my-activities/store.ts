@@ -51,6 +51,14 @@ export const useMyActivitiesStore = defineStore('my-activities', () => {
     activities.value = activities.value.filter((item) => item.id !== id)
   }
 
+  function setFolder(id: string, folderId: string | null): void {
+    activities.value = activities.value.map((item) => (item.id === id ? { ...item, folderId } : item))
+  }
+
+  function clearFolder(folderId: string): void {
+    activities.value = activities.value.map((item) => (item.folderId === folderId ? { ...item, folderId: null } : item))
+  }
+
   function clear(): void {
     generation.value++
     activities.value = []
@@ -59,5 +67,5 @@ export const useMyActivitiesStore = defineStore('my-activities', () => {
     hasLoaded.value = false
   }
 
-  return { activities, isValidFor, startLoad, setActivities, removeById, clear }
+  return { activities, isValidFor, startLoad, setActivities, removeById, setFolder, clearFolder, clear }
 })

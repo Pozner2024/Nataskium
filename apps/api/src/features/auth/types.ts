@@ -10,6 +10,7 @@ export type TeacherAccount = {
   passwordHash: string | null
   googleId: string | null
   emailVerifiedAt: Date | null
+  createdAt?: Date
 }
 
 export type GoogleTeacherProfile = {
@@ -43,6 +44,7 @@ export type TeacherRepository = {
   // Google (они ждали старый пароль)
   // CAS по хэшу, с которым сверили текущий пароль: false — учителя нет или пароль уже сменили (сброс, другая смена)
   changePassword(teacherId: string, verifiedPasswordHash: string, passwordHash: string): Promise<boolean>
+  updateDisplayName(teacherId: string, displayName: string | null): Promise<TeacherAccount | null>
 }
 
 export type RefreshSession = {

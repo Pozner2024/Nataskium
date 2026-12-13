@@ -9,9 +9,12 @@ import {
   type LoginInput,
   type RegisterInput,
   type ResetPasswordInput,
+  type TeacherView,
+  type UpdateProfileInput,
   type VerifyEmailInput,
   authSessionResponseSchema,
   googleReauthStartResponseSchema,
+  meResponseSchema,
   messageResponseSchema,
 } from '@nataskium/shared/schemas'
 import { apiRequest, apiRequestWithoutBody } from '@/shared'
@@ -57,6 +60,11 @@ export const authApi = {
   async googleReauthStart(input: GoogleReauthStartInput, accessToken: string): Promise<string> {
     const { url } = await apiRequest('/auth/google/reauth/start', googleReauthStartResponseSchema, { body: input, accessToken })
     return url
+  },
+
+  async updateProfile(input: UpdateProfileInput, accessToken: string): Promise<TeacherView> {
+    const { teacher } = await apiRequest('/auth/me', meResponseSchema, { method: 'PATCH', body: input, accessToken })
+    return teacher
   },
 }
 

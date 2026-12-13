@@ -15,6 +15,8 @@ export type {
   QuizResponse,
   QuizSummary,
   QuizTimer,
+  TrashedQuizListResponse,
+  TrashedQuizSummary,
 } from '@nataskium/shared/schemas'
 
 export type UploadedImage = ImageUploadResponse['image']

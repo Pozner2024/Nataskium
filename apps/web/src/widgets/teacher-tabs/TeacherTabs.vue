@@ -9,6 +9,19 @@
           <span class="teacher-tabs__label" :data-label="t(tab.labelKey)">{{ t(tab.labelKey) }}</span>
         </NuxtLink>
       </li>
+      <li class="teacher-tabs__cell">
+        <button
+          class="teacher-tabs__tab teacher-tabs__tab--button"
+          type="button"
+          :aria-expanded="drawerOpen"
+          @click="emit('open-drawer')"
+        >
+          <span class="teacher-tabs__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M4 6h7v5H4V6Zm9 0h7v5h-7V6ZM4 13h7v5H4v-5Zm9 0h7v5h-7v-5Z" /></svg>
+          </span>
+          <span class="teacher-tabs__label" :data-label="t('teacher.tabs.sections')">{{ t('teacher.tabs.sections') }}</span>
+        </button>
+      </li>
     </ul>
   </nav>
 </template>
@@ -31,6 +44,10 @@ const TABS = [
 
 const { t } = useI18n()
 const localePath = useLocalePath()
+
+withDefaults(defineProps<{ drawerOpen?: boolean }>(), { drawerOpen: false })
+
+const emit = defineEmits<{ 'open-drawer': [] }>()
 </script>
 
 <style scoped lang="scss">
@@ -69,9 +86,13 @@ const localePath = useLocalePath()
   gap: 2px;
   min-height: var(--tabs-height);
   padding: 6px 4px 8px;
+  border: 0;
   border-radius: 12px;
+  background: transparent;
   color: var(--color-text-muted);
+  font: inherit;
   text-decoration: none;
+  cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition:
     color 0.2s ease,

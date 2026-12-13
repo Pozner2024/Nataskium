@@ -19,7 +19,7 @@ import {
 import { Prisma } from '../../../generated/prisma/client'
 import { isForeignKeyViolation, isUniqueViolation } from '../../../shared/infrastructure'
 import { z } from 'zod'
-import type { QuizListRow, QuizRepository, StoredQuiz } from '../types'
+import type { QuizListRow, QuizRepository, StoredQuiz, TrashedQuizListRow } from '../types'
 
 const QUIZ_SELECT = {
   id: true,
@@ -68,9 +68,19 @@ const listRowSchema = quizSummarySchema.omit({ thumbnail: true }).extend({
   head: z.array(z.unknown()),
 })
 
+const trashedListRowSchema = listRowSchema.extend({
+  deletedAt: z.coerce.date().transform((date) => date.toISOString()),
+})
+
 function toQuizListRow(row: unknown): QuizListRow {
   const parsed = listRowSchema.safeParse(row)
   if (!parsed.success) throw new Error('Stored quiz does not match the quiz summary schema')
+  return parsed.data
+}
+
+function toTrashedQuizListRow(row: unknown): TrashedQuizListRow {
+  const parsed = trashedListRowSchema.safeParse(row)
+  if (!parsed.success) throw new Error('Stored trashed quiz does not match the trashed quiz summary schema')
   return parsed.data
 }
 
@@ -90,6 +100,7 @@ export function makeQuizRepository(prisma: Prisma.TransactionClient): QuizReposi
       const wordSearchRowsPath = `$[0 to ${LIBRARY_THUMBNAIL_WORD_SEARCH_SIZE - 1}]`
       const rows = await prisma.$queryRaw<unknown[]>`
         SELECT id::text AS id, type, title, share_token AS "shareToken", join_code AS "joinCode", grading_scale AS "gradingScale",
+          folder_id::text AS "folderId",
           CASE
             WHEN type = ${FILL_BLANKS_ACTIVITY}
               AND jsonb_typeof(questions) = 'object'
@@ -145,6 +156,72 @@ export function makeQuizRepository(prisma: Prisma.TransactionClient): QuizReposi
         ORDER BY created_at DESC
       `
       return rows.map(toQuizListRow)
+    },
+
+    async listTrashedByTeacher(teacherId) {
+      const headPath = `$[0 to ${LIBRARY_THUMBNAIL_DEFINITIONS - 1}]`
+      const segmentsPath = `$[0 to ${LIBRARY_THUMBNAIL_SEGMENTS - 1}]`
+      const groupsPath = `$[0 to ${LIBRARY_THUMBNAIL_GROUPS - 1}]`
+      const wordSearchRowsPath = `$[0 to ${LIBRARY_THUMBNAIL_WORD_SEARCH_SIZE - 1}]`
+      const rows = await prisma.$queryRaw<unknown[]>`
+        SELECT id::text AS id, type, title, share_token AS "shareToken", join_code AS "joinCode", grading_scale AS "gradingScale",
+          folder_id::text AS "folderId",
+          deleted_at AS "deletedAt",
+          CASE
+            WHEN type = ${FILL_BLANKS_ACTIVITY}
+              AND jsonb_typeof(questions) = 'object'
+              AND jsonb_typeof(questions->'blanks') = 'array'
+              THEN jsonb_array_length(questions->'blanks')
+            WHEN type IN (${CROSSWORD_ACTIVITY}, ${WORD_SEARCH_ACTIVITY})
+              AND jsonb_typeof(questions) = 'object'
+              AND jsonb_typeof(questions->'words') = 'array'
+              THEN jsonb_array_length(questions->'words')
+            WHEN type = ${RANK_ORDER_ACTIVITY}
+              AND jsonb_typeof(questions) = 'object'
+              AND jsonb_typeof(questions->'items') = 'array'
+              THEN jsonb_array_length(questions->'items')
+            WHEN type = ${GROUP_SORT_ACTIVITY}
+              AND jsonb_typeof(questions) = 'array'
+              THEN jsonb_array_length(jsonb_path_query_array(questions, '$[*].items[*]'))
+            WHEN type NOT IN (${FILL_BLANKS_ACTIVITY}, ${CROSSWORD_ACTIVITY}, ${WORD_SEARCH_ACTIVITY}, ${RANK_ORDER_ACTIVITY})
+              AND jsonb_typeof(questions) = 'array'
+              THEN jsonb_array_length(questions)
+          END AS "questionCount",
+          intro_theme AS "introTheme",
+          CASE
+            WHEN type = ${FILL_BLANKS_ACTIVITY}
+              AND jsonb_typeof(questions) = 'object'
+              AND jsonb_typeof(questions->'segments') = 'array'
+              THEN jsonb_path_query_array(questions->'segments', ${segmentsPath}::jsonpath)
+            WHEN type = ${CROSSWORD_ACTIVITY}
+              AND jsonb_typeof(questions) = 'object'
+              AND jsonb_typeof(questions->'words') = 'array'
+              THEN jsonb_path_query_array(questions->'words', '$[0]'::jsonpath)
+            WHEN type = ${WORD_SEARCH_ACTIVITY}
+              AND jsonb_typeof(questions) = 'object'
+              AND jsonb_typeof(questions->'grid') = 'array'
+              THEN jsonb_path_query_array(questions->'grid', ${wordSearchRowsPath}::jsonpath)
+            WHEN type = ${RANK_ORDER_ACTIVITY}
+              AND jsonb_typeof(questions) = 'object'
+              THEN jsonb_build_array(
+                jsonb_build_object(
+                  'prompt', COALESCE(questions->'prompt', '""'::jsonb),
+                  'startLabel', COALESCE(questions->'startLabel', '""'::jsonb),
+                  'endLabel', COALESCE(questions->'endLabel', '""'::jsonb)
+                )
+              )
+            WHEN type = ${GROUP_SORT_ACTIVITY}
+              AND jsonb_typeof(questions) = 'array'
+              THEN jsonb_path_query_array(questions, ${groupsPath}::jsonpath)
+            WHEN type NOT IN (${FILL_BLANKS_ACTIVITY}, ${CROSSWORD_ACTIVITY}, ${WORD_SEARCH_ACTIVITY}, ${RANK_ORDER_ACTIVITY})
+              AND jsonb_typeof(questions) = 'array'
+              THEN jsonb_path_query_array(questions, ${headPath}::jsonpath)
+          END AS head
+        FROM quizzes
+        WHERE teacher_id = ${teacherId}::uuid AND deleted_at IS NOT NULL
+        ORDER BY deleted_at DESC
+      `
+      return rows.map(toTrashedQuizListRow)
     },
 
     async countByTeacher(teacherId) {
@@ -207,6 +284,33 @@ export function makeQuizRepository(prisma: Prisma.TransactionClient): QuizReposi
       const { count } = await prisma.quiz.updateMany({
         where: { id, teacherId, type: QUIZ_ACTIVITY, deletedAt: null },
         data: { deletedAt: new Date() },
+      })
+      return count === 1
+    },
+
+    async restoreOwned(id, teacherId) {
+      const { count } = await prisma.quiz.updateMany({
+        where: { id, teacherId, deletedAt: { not: null } },
+        data: { deletedAt: null },
+      })
+      return count === 1
+    },
+
+    async hardDeleteOwned(id, teacherId) {
+      const { count } = await prisma.quiz.deleteMany({
+        where: { id, teacherId, deletedAt: { not: null } },
+      })
+      return count === 1
+    },
+
+    async folderOwnedByTeacher(folderId, teacherId) {
+      return (await prisma.folder.count({ where: { id: folderId, teacherId } })) === 1
+    },
+
+    async setFolderOwned(id, teacherId, folderId) {
+      const { count } = await prisma.quiz.updateMany({
+        where: { id, teacherId, deletedAt: null },
+        data: { folderId },
       })
       return count === 1
     },

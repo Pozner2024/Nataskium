@@ -49,8 +49,18 @@ import {
   makeStartGoogleReauth,
   makeTeacherRepository,
   makeTokenService,
+  makeUpdateProfile,
   makeVerifyEmail,
 } from './features/auth'
+import {
+  FOLDER_ROUTES_BASE_PATH,
+  makeCreateFolder,
+  makeDeleteFolder,
+  makeFolderRepository,
+  makeFolderRouter,
+  makeListFolders,
+  makeRenameFolder,
+} from './features/folders'
 import {
   LIBRARY_LIMITS,
   LIBRARY_PLAY_ROUTES_BASE_PATH,
@@ -107,9 +117,13 @@ import {
   makeDeleteQuiz,
   makeGetQuiz,
   makeListQuizzes,
+  makeListTrashedQuizzes,
+  makeMoveQuizToFolder,
+  makePermanentDeleteQuiz,
   makePurgeDeletedQuizzes,
   makeQuizRepository,
   makeQuizRouter,
+  makeRestoreQuiz,
   makeUpdateQuiz,
   type QuizImageFiles,
   type QuizTransaction,
@@ -382,6 +396,7 @@ export function createApp({ env, prisma, limits, passwordHasher, emailSender, go
       logout: makeLogout({ refreshTokens, tokens }),
       logoutAll: makeLogoutAll({ refreshTokens }),
       getMe: makeGetMe({ teachers }),
+      updateProfile: makeUpdateProfile({ teachers }),
       requestPasswordReset: makeRequestPasswordReset({
         teachers,
         passwordResets,
@@ -465,11 +480,29 @@ export function createApp({ env, prisma, limits, passwordHasher, emailSender, go
     QUIZ_ROUTES_BASE_PATH,
     makeQuizRouter({
       listQuizzes: makeListQuizzes({ quizzes, imageUrl }),
+      listTrashedQuizzes: makeListTrashedQuizzes({ quizzes, imageUrl }),
       getQuiz: makeGetQuiz({ quizzes }),
       createQuiz: makeCreateQuiz(quizWriteDeps),
       updateQuiz: makeUpdateQuiz(quizWriteDeps),
       deleteQuiz: makeDeleteQuiz(quizWriteDeps),
+      restoreQuiz: makeRestoreQuiz({ quizzes }),
+      permanentDeleteQuiz: makePermanentDeleteQuiz({ quizzes }),
+      moveQuizToFolder: makeMoveQuizToFolder({ quizzes }),
       imageUrl,
+      requireAuth: makeRequireAuth(tokens.verifyAccessToken),
+      limiters: teacherActivityLimiters,
+    }),
+  )
+
+  // Папки кабинета учителя: те же лимитеры read/write, что и у заданий
+  const folders = makeFolderRepository(prisma)
+  app.route(
+    FOLDER_ROUTES_BASE_PATH,
+    makeFolderRouter({
+      listFolders: makeListFolders({ folders }),
+      createFolder: makeCreateFolder({ folders }),
+      renameFolder: makeRenameFolder({ folders }),
+      deleteFolder: makeDeleteFolder({ folders }),
       requireAuth: makeRequireAuth(tokens.verifyAccessToken),
       limiters: teacherActivityLimiters,
     }),

@@ -10,6 +10,7 @@ export const teacherViewSchema = z.object({
   displayName: z.string().nullable(),
   hasPassword: z.boolean(),
   hasGoogle: z.boolean(),
+  createdAt: z.iso.datetime().optional(),
 })
 
 // Ответ входа, подтверждения email, привязки Google и refresh. Refresh-токен — только в httpOnly cookie, не в теле

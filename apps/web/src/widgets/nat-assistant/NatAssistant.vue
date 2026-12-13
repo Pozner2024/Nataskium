@@ -25,7 +25,19 @@
       :inert="!isOpen"
       @click="onOverlayClick"
     >
-      <div class="nat-assistant__top" @click.stop>
+      <div class="nat-assistant__header" @click.stop>
+        <div class="nat-assistant__hero">
+          <div class="nat-assistant__nat">
+            <div class="nat-assistant__nat-float">
+              <NatBadgeIcon ref="heroNat" :size="56" :paused="!isOpen" />
+            </div>
+          </div>
+          <div class="nat-assistant__greeting">
+            <h2 :id="titleId" class="nat-assistant__title">{{ t('natAssistant.greetingTitle') }}</h2>
+            <p class="nat-assistant__sub">{{ greetingSub }}</p>
+          </div>
+        </div>
+
         <button
           ref="closeBtn"
           type="button"
@@ -37,18 +49,6 @@
             <path d="M6 6l12 12M18 6L6 18" />
           </svg>
         </button>
-      </div>
-
-      <div class="nat-assistant__hero" @click.stop>
-        <div class="nat-assistant__nat">
-          <div class="nat-assistant__nat-float">
-            <NatBadgeIcon ref="heroNat" :size="56" :paused="!isOpen" />
-          </div>
-        </div>
-        <div class="nat-assistant__greeting">
-          <h2 :id="titleId" class="nat-assistant__title">{{ t('natAssistant.greetingTitle') }}</h2>
-          <p class="nat-assistant__sub">{{ greetingSub }}</p>
-        </div>
       </div>
 
       <div
@@ -155,6 +155,7 @@ const {
 })
 
 function onOverlayClick(event: MouseEvent) {
+  if (window.matchMedia(PANEL_MODE_QUERY).matches) return
   if (event.target === overlayEl.value) close()
 }
 
@@ -300,7 +301,7 @@ onBeforeUnmount(() => {
   z-index: var(--z-nat-assistant-overlay);
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
+  justify-content: flex-start;
   gap: 10px;
   padding: calc(14px + env(safe-area-inset-top, 0px)) 14px calc(16px + env(safe-area-inset-bottom, 0px));
   background: rgb(var(--rgb-footer-night) / 0.46);
@@ -313,9 +314,8 @@ onBeforeUnmount(() => {
     opacity 0.24s ease 0.08s;
 
   @include tablet {
-    inset: auto 24px 20px auto;
+    inset: calc(var(--header-height) + 16px) 24px 20px auto;
     width: 400px;
-    max-height: min(640px, calc(100dvh - 40px));
     padding: 16px;
     border: 1px solid rgb(var(--rgb-blue-light) / 0.3);
     border-radius: 28px;
@@ -324,6 +324,7 @@ onBeforeUnmount(() => {
   }
 
   @include desktop {
+    top: calc(var(--header-height) + 20px);
     right: 32px;
     bottom: 24px;
     width: 420px;
@@ -344,41 +345,37 @@ onBeforeUnmount(() => {
   }
 }
 
-.nat-assistant__top {
+.nat-assistant__header {
   display: flex;
-  align-items: center;
+  flex-shrink: 0;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 8px;
-  margin-bottom: auto;
-  opacity: 0;
-  transform: translateY(-18px) scale(0.8);
-  transition: opacity 0.16s ease, transform 0.18s ease;
-
-  @include tablet {
-    margin-bottom: 4px;
-  }
-}
-
-.nat-assistant--open .nat-assistant__top {
-  opacity: 1;
-  transform: translateY(0) scale(1);
-  transition:
-    opacity 0.28s ease 0.24s,
-    transform 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) 0.24s;
+  gap: 10px;
 }
 
 .nat-assistant__close {
   display: grid;
+  flex-shrink: 0;
   place-items: center;
   width: 36px;
   height: 36px;
-  margin-left: auto;
   padding: 0;
   border: 1px solid rgb(var(--rgb-blue-light) / 0.3);
   border-radius: 50%;
   background: rgb(var(--rgb-footer-night) / 0.88);
   color: var(--color-white);
   cursor: pointer;
+  opacity: 0;
+  transform: translateY(-18px) scale(0.8);
+  transition: opacity 0.16s ease, transform 0.18s ease;
+}
+
+.nat-assistant--open .nat-assistant__close {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transition:
+    opacity 0.28s ease 0.24s,
+    transform 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) 0.24s;
 }
 
 .nat-assistant__close-icon {
@@ -393,8 +390,10 @@ onBeforeUnmount(() => {
 
 .nat-assistant__hero {
   display: flex;
+  flex: 1;
   align-items: flex-end;
   gap: 10px;
+  min-width: 0;
 }
 
 .nat-assistant__nat {
@@ -457,21 +456,13 @@ onBeforeUnmount(() => {
 
 .nat-assistant__feed {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: 8px;
   min-height: 0;
-  max-height: 40vh;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
-
-  @include tablet {
-    max-height: 300px;
-  }
-
-  @include desktop {
-    max-height: 340px;
-  }
 }
 
 .nat-assistant__feed::-webkit-scrollbar {
@@ -544,8 +535,10 @@ onBeforeUnmount(() => {
 
 .nat-assistant__chips {
   display: flex;
+  flex-shrink: 0;
   flex-wrap: wrap;
   gap: 6px;
+  margin-top: auto;
 }
 
 .nat-assistant__chip {
@@ -701,7 +694,7 @@ onBeforeUnmount(() => {
   .nat-assistant__launcher-wrap,
   .nat-assistant__launcher,
   .nat-assistant__overlay,
-  .nat-assistant__top,
+  .nat-assistant__close,
   .nat-assistant__nat,
   .nat-assistant__greeting,
   .nat-assistant__chip,

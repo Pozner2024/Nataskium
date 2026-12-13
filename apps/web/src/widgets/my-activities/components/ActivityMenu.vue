@@ -8,6 +8,9 @@
         <button class="activity-menu__item" type="button" @click="choose('edit')">{{ t('teacher.activities.edit') }}</button>
       </li>
       <li>
+        <button class="activity-menu__item" type="button" @click="choose('move')">{{ t('teacher.folders.moveToFolder') }}</button>
+      </li>
+      <li>
         <button class="activity-menu__item" type="button" @click="choose('delete')">{{ t('teacher.activities.delete') }}</button>
       </li>
     </ul>
@@ -24,6 +27,7 @@ defineProps<{
 
 const emit = defineEmits<{
   edit: []
+  move: []
   delete: []
 }>()
 
@@ -37,9 +41,10 @@ function close() {
   trigger.value?.focus()
 }
 
-function choose(action: 'edit' | 'delete') {
+function choose(action: 'edit' | 'move' | 'delete') {
   close()
   if (action === 'edit') emit('edit')
+  else if (action === 'move') emit('move')
   else emit('delete')
 }
 </script>

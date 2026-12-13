@@ -13,6 +13,7 @@ export interface Activity {
   shareToken: string
   joinCode: string
   introTheme: IntroThemeKey
+  folderId?: string | null
   // null — у задания нет содержимого для превью
   thumbnail: LibraryThumbnail | null
 }

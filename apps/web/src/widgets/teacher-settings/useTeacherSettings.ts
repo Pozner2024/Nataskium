@@ -1,6 +1,6 @@
-import { changePasswordSchema, deleteAccountSchema, googleReauthStartSchema } from '@nataskium/shared/schemas'
+import { changePasswordSchema, deleteAccountSchema, googleReauthStartSchema, updateProfileSchema } from '@nataskium/shared/schemas'
 import { computed, ref, watch } from 'vue'
-import { authApi, authorizedRequest, logout, useAuthForm, useSessionSync } from '@/features/auth'
+import { authApi, authorizedRequest, logout, useAuthForm, useAuthStore, useSessionSync } from '@/features/auth'
 import type { ChangePasswordPayload } from '@/features/change-password'
 import { ApiError, NETWORK_ERROR_STATUS, useCurrentLocale } from '@/shared'
 
@@ -10,6 +10,34 @@ const GOOGLE_ACCOUNTS_ORIGIN = 'https://accounts.google.com'
 // useSessionSync — только в обработчиках: он работает лишь в браузере
 export function useTeacherSettings() {
   const locale = useCurrentLocale()
+  const auth = useAuthStore()
+
+  const isProfileLoading = ref(false)
+  const isProfileSaved = ref(false)
+  const profileError = ref('')
+
+  async function updateProfile(rawName: string): Promise<boolean> {
+    if (isProfileLoading.value) return false
+    const parsed = updateProfileSchema.safeParse({ displayName: rawName.trim() })
+    if (!parsed.success) {
+      profileError.value = 'invalid'
+      return false
+    }
+    isProfileLoading.value = true
+    isProfileSaved.value = false
+    profileError.value = ''
+    try {
+      const updated = await authorizedRequest((accessToken) => authApi.updateProfile(parsed.data, accessToken))
+      auth.setTeacher(updated)
+      isProfileSaved.value = true
+      return true
+    } catch {
+      profileError.value = 'failed'
+      return false
+    } finally {
+      isProfileLoading.value = false
+    }
+  }
 
   const passwordForm = useAuthForm('changePassword')
   const isPasswordChanged = ref(false)
@@ -58,6 +86,10 @@ export function useTeacherSettings() {
   })
 
   return {
+    isProfileLoading,
+    isProfileSaved,
+    profileError,
+    updateProfile,
     isPasswordLoading: passwordForm.isLoading,
     passwordError: passwordForm.formError,
     passwordFieldErrors: passwordForm.fieldErrors,

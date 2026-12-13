@@ -14,6 +14,7 @@ export { PENDING_REGISTRATION_TTL_MS, makeRegister } from './application/registe
 export { PASSWORD_RESET_TTL_MS, makeRequestPasswordReset } from './application/requestPasswordReset'
 export { makeResetPassword } from './application/resetPassword'
 export { makeStartGoogleReauth } from './application/startGoogleReauth'
+export { makeUpdateProfile } from './application/updateProfile'
 export { makeVerifyEmail } from './application/verifyEmail'
 export { makeAuthLimiters } from './infrastructure/authLimiters'
 export { makeDeviceTrust } from './infrastructure/deviceTrust'

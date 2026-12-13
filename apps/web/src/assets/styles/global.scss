@@ -42,6 +42,8 @@
 
   --gutter: 20px;
   --container-max: 1120px;
+  --teacher-sidebar-width: 296px;
+  --teacher-sidebar-gap: 28px;
 
   --header-bar-height: 56px;
   --join-bar-height: 44px;
@@ -72,7 +74,8 @@
   --z-nat-assistant-launcher: calc(var(--z-player-controls) + 1);
   --z-header: calc(var(--z-nat-assistant-launcher) + 1);
   --z-language-menu: calc(var(--z-header) + 1);
-  --z-drag-chip: calc(var(--z-language-menu) + 1);
+  --z-teacher-drawer: calc(var(--z-language-menu) + 1);
+  --z-drag-chip: calc(var(--z-teacher-drawer) + 1);
   --z-nat-assistant-overlay: calc(var(--z-drag-chip) + 1);
 
   --font-display: 'Unbounded', 'Arial Black', system-ui, sans-serif;

@@ -19,9 +19,21 @@ export {
   passwordSchema,
   registerSchema,
   resetPasswordSchema,
+  updateProfileSchema,
   verifyEmailSchema,
 } from './auth'
-export type { ChangePasswordInput, DeleteAccountInput, ForgotPasswordInput, GoogleReauthStartInput, GoogleLinkInput, LoginInput, RegisterInput, ResetPasswordInput, VerifyEmailInput } from './auth'
+export type {
+  ChangePasswordInput,
+  DeleteAccountInput,
+  ForgotPasswordInput,
+  GoogleReauthStartInput,
+  GoogleLinkInput,
+  LoginInput,
+  RegisterInput,
+  ResetPasswordInput,
+  UpdateProfileInput,
+  VerifyEmailInput,
+} from './auth'
 export {
   apiErrorResponseSchema,
   authSessionResponseSchema,
@@ -86,6 +98,8 @@ export {
   quizResponseSchema,
   quizResultSchema,
   quizSummarySchema,
+  trashedQuizListResponseSchema,
+  trashedQuizSummarySchema,
 } from './quizResponses'
 export type {
   ImageUploadResponse,
@@ -95,7 +109,26 @@ export type {
   QuizListResponse,
   QuizResponse,
   QuizSummary,
+  TrashedQuizListResponse,
+  TrashedQuizSummary,
 } from './quizResponses'
+export {
+  MAX_FOLDERS_PER_TEACHER,
+  MAX_FOLDER_NAME_LENGTH,
+  folderIdSchema,
+  folderInputSchema,
+  folderListResponseSchema,
+  folderResponseSchema,
+  folderSummarySchema,
+  moveQuizToFolderSchema,
+} from './folder'
+export type {
+  FolderInput,
+  FolderListResponse,
+  FolderResponse,
+  FolderSummary,
+  MoveQuizToFolderInput,
+} from './folder'
 export {
   DEFAULT_GROUP_SLUG,
   MAX_LIBRARY_NUMBER,

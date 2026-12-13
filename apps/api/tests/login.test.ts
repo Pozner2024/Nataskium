@@ -150,6 +150,7 @@ describe('login: отказ', () => {
       signInWithGoogle: async () => ({ status: 'conflict' }),
       deleteAccount: async () => false,
       changePassword: async () => false,
+      updateDisplayName: async () => null,
     }
     const { login, limiter } = setup({ teachers: failing })
 

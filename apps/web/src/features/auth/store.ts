@@ -22,6 +22,10 @@ export const useAuthStore = defineStore('auth', () => {
     sessionVersion.value++
   }
 
+  function setTeacher(next: TeacherView): void {
+    teacher.value = next
+  }
+
   function clearSession(): void {
     accessToken.value = null
     teacher.value = null
@@ -29,5 +33,5 @@ export const useAuthStore = defineStore('auth', () => {
     sessionVersion.value++
   }
 
-  return { accessToken, teacher, status, sessionVersion, isAuthenticated, setSession, clearSession }
+  return { accessToken, teacher, status, sessionVersion, isAuthenticated, setSession, setTeacher, clearSession }
 })

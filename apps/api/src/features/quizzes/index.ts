@@ -2,7 +2,11 @@ export { makeCreateQuiz } from './application/createQuiz'
 export { makeDeleteQuiz } from './application/deleteQuiz'
 export { makeGetQuiz } from './application/getQuiz'
 export { makeListQuizzes } from './application/listQuizzes'
+export { makeListTrashedQuizzes } from './application/listTrashedQuizzes'
+export { makeMoveQuizToFolder } from './application/moveQuizToFolder'
+export { makePermanentDeleteQuiz } from './application/permanentDeleteQuiz'
 export { DELETED_QUIZ_RETENTION_MS, makePurgeDeletedQuizzes } from './application/purgeDeletedQuizzes'
+export { makeRestoreQuiz } from './application/restoreQuiz'
 export { makeUpdateQuiz } from './application/updateQuiz'
 export { makeQuizRepository } from './infrastructure/quizRepository'
 export { QUIZ_LIMITS } from './limits'
@@ -16,4 +20,5 @@ export type {
   QuizTransactionRepositories,
   QuizWriteDeps,
   StoredQuiz,
+  TrashedQuizListRow,
 } from './types'

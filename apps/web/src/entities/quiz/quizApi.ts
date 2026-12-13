@@ -1,6 +1,6 @@
-import { quizListResponseSchema, quizResponseSchema } from '@nataskium/shared/schemas'
+import { quizListResponseSchema, quizResponseSchema, trashedQuizListResponseSchema } from '@nataskium/shared/schemas'
 import { apiRequest, apiRequestWithoutBody } from '@/shared'
-import type { QuizInput, QuizListResponse, QuizResponse } from './types'
+import type { QuizInput, QuizListResponse, QuizResponse, TrashedQuizListResponse } from './types'
 
 // Маршруты кабинета /api/quizzes/*. Обновление токена при 401 делает вызывающий виджет
 export const quizApi = {
@@ -18,4 +18,20 @@ export const quizApi = {
 
   remove: (id: string, accessToken: string): Promise<void> =>
     apiRequestWithoutBody(`/quizzes/${encodeURIComponent(id)}`, { method: 'DELETE', accessToken }),
+
+  listTrash: (accessToken: string): Promise<TrashedQuizListResponse> =>
+    apiRequest('/quizzes/trash', trashedQuizListResponseSchema, { method: 'GET', accessToken }),
+
+  restore: (id: string, accessToken: string): Promise<void> =>
+    apiRequestWithoutBody(`/quizzes/${encodeURIComponent(id)}/restore`, { method: 'POST', accessToken }),
+
+  removePermanent: (id: string, accessToken: string): Promise<void> =>
+    apiRequestWithoutBody(`/quizzes/${encodeURIComponent(id)}/permanent`, { method: 'DELETE', accessToken }),
+
+  moveToFolder: (id: string, folderId: string | null, accessToken: string): Promise<void> =>
+    apiRequestWithoutBody(`/quizzes/${encodeURIComponent(id)}/folder`, {
+      method: 'PATCH',
+      body: { folderId },
+      accessToken,
+    }),
 }

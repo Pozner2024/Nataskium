@@ -1,10 +1,11 @@
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import type { Activity, ActivityType } from '@/entities/activity'
 import { anagramApi } from '@/entities/anagram'
 import { comboApi } from '@/entities/combo'
 import { crosswordApi } from '@/entities/crossword'
 import { fillBlanksApi } from '@/entities/fill-blanks'
 import { flipPairsApi } from '@/entities/flip-pairs'
+import { folderApi, useFoldersStore } from '@/entities/folder'
 import { groupSortApi } from '@/entities/group-sort'
 import { matchingApi } from '@/entities/matching'
 import { quizApi } from '@/entities/quiz'
@@ -37,6 +38,7 @@ const REMOVE_APIS: Record<ActivityType, { remove: (id: string, accessToken: stri
 export function useMyActivities() {
   const auth = useAuthStore()
   const store = useMyActivitiesStore()
+  const foldersStore = useFoldersStore()
 
   const hasValidCache = () => store.isValidFor(auth.teacher?.id ?? null, auth.sessionVersion)
 
@@ -53,11 +55,20 @@ export function useMyActivities() {
       store.clear()
       status.value = 'loading'
     }
+    if (!foldersStore.isValidFor(requestOwnerId, auth.sessionVersion)) {
+      foldersStore.clear()
+    }
     const loadGeneration = store.startLoad()
 
     try {
-      const { quizzes } = await authorizedRequest((accessToken) => quizApi.list(accessToken))
+      const [{ quizzes }, foldersResult] = await Promise.all([
+        authorizedRequest((accessToken) => quizApi.list(accessToken)),
+        authorizedRequest((accessToken) => folderApi.list(accessToken)).catch(() => null),
+      ])
       if (!auth.isAuthenticated || auth.teacher?.id !== requestOwnerId) return
+      if (requestOwnerId !== null && foldersResult !== null) {
+        foldersStore.setFolders(foldersResult.folders, requestOwnerId, auth.sessionVersion)
+      }
       if (store.setActivities(quizzes, requestOwnerId, auth.sessionVersion, loadGeneration)) {
         status.value = 'ready'
       }
@@ -75,6 +86,7 @@ export function useMyActivities() {
       const api = REMOVE_APIS[activity.type]
       await authorizedRequest((accessToken) => api.remove(activity.id, accessToken))
       store.removeById(activity.id)
+      foldersStore.adjustQuizCount(activity.folderId ?? null, -1)
     } catch {
       isRemoveFailed.value = true
     } finally {
@@ -82,8 +94,48 @@ export function useMyActivities() {
     }
   }
 
+  async function moveToFolder(activity: Activity, folderId: string | null): Promise<boolean> {
+    const previousFolderId = activity.folderId ?? null
+    if (previousFolderId === folderId) return true
+    try {
+      await authorizedRequest((accessToken) => quizApi.moveToFolder(activity.id, folderId, accessToken))
+      store.setFolder(activity.id, folderId)
+      foldersStore.adjustQuizCount(previousFolderId, -1)
+      foldersStore.adjustQuizCount(folderId, 1)
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  async function deleteFolder(folderId: string): Promise<boolean> {
+    try {
+      await authorizedRequest((accessToken) => folderApi.remove(folderId, accessToken))
+      foldersStore.removeFolder(folderId)
+      store.clearFolder(folderId)
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  watch(
+    () => auth.status,
+    (nextStatus) => {
+      if (nextStatus === 'anonymous') foldersStore.clear()
+    },
+  )
+
+  watch(
+    () => foldersStore.lastMoved,
+    (moved) => {
+      if (!moved) return
+      store.setFolder(moved.activityId, moved.folderId)
+    },
+  )
+
   // Токен есть только в браузере: на сервере страница остаётся в состоянии загрузки
   onMounted(load)
 
-  return { activities, status, isRemoveFailed, load, remove }
+  return { activities, status, isRemoveFailed, load, remove, moveToFolder, deleteFolder }
 }

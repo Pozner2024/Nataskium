@@ -1,15 +1,18 @@
-import type { QuizInput, QuizSummary } from '@nataskium/shared/schemas'
+import type { QuizInput, QuizSummary, TrashedQuizSummary } from '@nataskium/shared/schemas'
 import type { ThumbnailSource } from '../../shared/application'
 
 export type StoredQuiz = QuizInput & { id: string; shareToken: string; joinCode: string; updatedAt: Date }
 
 // Строка списка: превью ещё не собрано, вместо него первые элементы содержимого (head)
 export type QuizListRow = Omit<QuizSummary, 'thumbnail'> & ThumbnailSource
+export type TrashedQuizListRow = Omit<TrashedQuizSummary, 'thumbnail'> & ThumbnailSource
 
 // Каждый метод с teacherId сам проверяет владельца и deletedAt: чужая и удалённая викторины неотличимы от отсутствующей
 export type QuizRepository = {
   // Без вопросов: список показывает только их количество, его считает база
   listByTeacher(teacherId: string): Promise<QuizListRow[]>
+  // Удалённые задания всех типов, в корзине (deletedAt IS NOT NULL)
+  listTrashedByTeacher(teacherId: string): Promise<TrashedQuizListRow[]>
   // Только неудалённые
   countByTeacher(teacherId: string): Promise<number>
   findOwned(id: string, teacherId: string): Promise<StoredQuiz | null>
@@ -25,6 +28,11 @@ export type QuizRepository = {
   ): Promise<StoredQuiz | null | 'referenceMissing'>
   updateOwned(id: string, teacherId: string, input: QuizInput): Promise<boolean>
   softDeleteOwned(id: string, teacherId: string): Promise<boolean>
+  // Восстановление, окончательное удаление и перенос в папку работают по всем типам заданий учителя
+  restoreOwned(id: string, teacherId: string): Promise<boolean>
+  hardDeleteOwned(id: string, teacherId: string): Promise<boolean>
+  folderOwnedByTeacher(folderId: string, teacherId: string): Promise<boolean>
+  setFolderOwned(id: string, teacherId: string, folderId: string | null): Promise<boolean>
   // Физически удаляет викторины всех учителей, мягко удалённые раньше olderThan; возвращает их число
   purgeDeletedBefore(olderThan: Date): Promise<number>
   groupExists(slug: string): Promise<boolean>

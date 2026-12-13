@@ -133,6 +133,13 @@ export function makeFakeTeachers(calls: CallLog, accounts: TeacherAccount[] = []
       account.passwordHash = passwordHash
       return true
     },
+    async updateDisplayName(teacherId, displayName) {
+      calls.push('teachers.updateDisplayName')
+      const account = accounts.find((each) => each.id === teacherId)
+      if (account === undefined) return null
+      account.displayName = displayName
+      return account
+    },
     // false — учителя уже нет (параллельное удаление)
     async deleteAccount(teacherId, email, verifiedPasswordHash) {
       calls.push(`teachers.deleteAccount:${email}`)

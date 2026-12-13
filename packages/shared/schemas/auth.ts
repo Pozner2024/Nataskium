@@ -183,6 +183,10 @@ export const changePasswordSchema = z.object({
   locale: localeSchema.optional(),
 })
 
+export const updateProfileSchema = z.object({
+  displayName: z.union([z.literal('').transform(() => null), displayNameSchema, z.null()]),
+})
+
 export type RegisterInput = z.infer<typeof registerSchema>
 export type LoginInput = z.infer<typeof loginSchema>
 export type VerifyEmailInput = z.infer<typeof verifyEmailSchema>
@@ -192,3 +196,4 @@ export type GoogleLinkInput = z.infer<typeof googleLinkSchema>
 export type DeleteAccountInput = z.infer<typeof deleteAccountSchema>
 export type GoogleReauthStartInput = z.infer<typeof googleReauthStartSchema>
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>
+export type UpdateProfileInput = z.infer<typeof updateProfileSchema>
