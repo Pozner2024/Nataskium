@@ -1,6 +1,7 @@
 import { QUESTION_POINTS, scoreQuestion, summarizeQuiz } from '@nataskium/shared/grading'
 import {
   anagramKey,
+  COMBO_ACTIVITY,
   type ComboBlock,
   type PlayComboAnswer,
   type PlayComboFinishInput,
@@ -9,7 +10,7 @@ import {
 } from '@nataskium/shared/schemas'
 import { isShortAnswerMatch } from '@nataskium/shared/short-answer'
 import { assertNever } from '../../../shared/utils'
-import type { PlayComboSource } from '../types'
+import type { PlayComboSource, PlayStatsRecorder } from '../types'
 import { assertSelectionFits, correctIndexes } from './answerValidation'
 import { loadPlayableQuiz } from './loadPlayableQuiz'
 import { playInvalid, playVersionConflict } from './playErrors'
@@ -67,7 +68,7 @@ function evaluateBlock(
   }
 }
 
-export function makeFinishCombo(deps: { combo: PlayComboSource }) {
+export function makeFinishCombo(deps: { combo: PlayComboSource; recordStats?: PlayStatsRecorder }) {
   return async function finishCombo(shareToken: string, input: PlayComboFinishInput): Promise<PlayComboFinishResponse> {
     const activity = await loadPlayableQuiz(deps.combo, shareToken)
     if (input.version !== quizVersion(activity)) throw playVersionConflict()
@@ -79,6 +80,15 @@ export function makeFinishCombo(deps: { combo: PlayComboSource }) {
       activity.gradingScale,
       activity.customGradingScale,
     )
+    if (deps.recordStats && activity.id) {
+      await deps.recordStats({
+        quizId: activity.id,
+        type: COMBO_ACTIVITY,
+        content: activity.blocks,
+        percent: result.percent,
+        itemCorrect: evaluated.map((item) => item.points === QUESTION_POINTS),
+      })
+    }
     if (!activity.showAnswers) return { result }
     return { result, review: evaluated.map((item) => item.review) }
   }

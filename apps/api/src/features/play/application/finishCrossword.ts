@@ -1,14 +1,18 @@
 import { crosswordKey } from '@nataskium/shared/crossword'
 import { QUESTION_POINTS, summarizeQuiz } from '@nataskium/shared/grading'
-import type { PlayCrosswordFinishInput, PlayCrosswordFinishResponse } from '@nataskium/shared/schemas'
-import type { PlayCrosswordSource } from '../types'
+import {
+  CROSSWORD_ACTIVITY,
+  type PlayCrosswordFinishInput,
+  type PlayCrosswordFinishResponse,
+} from '@nataskium/shared/schemas'
+import type { PlayCrosswordSource, PlayStatsRecorder } from '../types'
 import { loadPlayableQuiz } from './loadPlayableQuiz'
 import { playInvalid, playVersionConflict } from './playErrors'
 import { quizVersion } from './quizVersion'
 
 const NO_POINTS = 0
 
-export function makeFinishCrossword(deps: { crossword: PlayCrosswordSource }) {
+export function makeFinishCrossword(deps: { crossword: PlayCrosswordSource; recordStats?: PlayStatsRecorder }) {
   return async function finishCrossword(
     shareToken: string,
     input: PlayCrosswordFinishInput,
@@ -30,6 +34,15 @@ export function makeFinishCrossword(deps: { crossword: PlayCrosswordSource }) {
       crossword.gradingScale,
       crossword.customGradingScale,
     )
+    if (deps.recordStats && crossword.id) {
+      await deps.recordStats({
+        quizId: crossword.id,
+        type: CROSSWORD_ACTIVITY,
+        content: crossword.content,
+        percent: result.percent,
+        itemCorrect: review.map((entry) => entry.correct),
+      })
+    }
     if (!crossword.showAnswers) return { result }
     return { result, review }
   }

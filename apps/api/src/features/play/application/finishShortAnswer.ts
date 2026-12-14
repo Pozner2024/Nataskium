@@ -1,6 +1,10 @@
 import { QUESTION_POINTS, summarizeQuiz } from '@nataskium/shared/grading'
-import type { PlayShortAnswerFinishInput, PlayShortAnswerFinishResponse } from '@nataskium/shared/schemas'
-import type { PlayShortAnswerSource } from '../types'
+import {
+  SHORT_ANSWER_ACTIVITY,
+  type PlayShortAnswerFinishInput,
+  type PlayShortAnswerFinishResponse,
+} from '@nataskium/shared/schemas'
+import type { PlayShortAnswerSource, PlayStatsRecorder } from '../types'
 import { gradeShortAnswer } from './gradeShortAnswer'
 import { loadPlayableQuiz } from './loadPlayableQuiz'
 import { playInvalid, playVersionConflict } from './playErrors'
@@ -9,7 +13,7 @@ import { quizVersion } from './quizVersion'
 const NO_POINTS = 0
 
 // answers[i] — строка ответа на вопрос i, null — «не отвечено» (0 баллов, ADR-0012)
-export function makeFinishShortAnswer(deps: { shortAnswer: PlayShortAnswerSource }) {
+export function makeFinishShortAnswer(deps: { shortAnswer: PlayShortAnswerSource; recordStats?: PlayStatsRecorder }) {
   return async function finishShortAnswer(
     shareToken: string,
     input: PlayShortAnswerFinishInput,
@@ -24,6 +28,15 @@ export function makeFinishShortAnswer(deps: { shortAnswer: PlayShortAnswerSource
       activity.gradingScale,
       activity.customGradingScale,
     )
+    if (deps.recordStats && activity.id) {
+      await deps.recordStats({
+        quizId: activity.id,
+        type: SHORT_ANSWER_ACTIVITY,
+        content: activity.questions,
+        percent: result.percent,
+        itemCorrect: hits,
+      })
+    }
     if (!activity.showAnswers) return { result }
     return {
       result,

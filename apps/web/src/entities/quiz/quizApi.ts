@@ -1,6 +1,17 @@
-import { quizListResponseSchema, quizResponseSchema, trashedQuizListResponseSchema } from '@nataskium/shared/schemas'
+import {
+  activityStatsResponseSchema,
+  quizListResponseSchema,
+  quizResponseSchema,
+  trashedQuizListResponseSchema,
+} from '@nataskium/shared/schemas'
 import { apiRequest, apiRequestWithoutBody } from '@/shared'
-import type { QuizInput, QuizListResponse, QuizResponse, TrashedQuizListResponse } from './types'
+import type {
+  ActivityStatsResponse,
+  QuizInput,
+  QuizListResponse,
+  QuizResponse,
+  TrashedQuizListResponse,
+} from './types'
 
 // Маршруты кабинета /api/quizzes/*. Обновление токена при 401 делает вызывающий виджет
 export const quizApi = {
@@ -34,4 +45,10 @@ export const quizApi = {
       body: { folderId },
       accessToken,
     }),
+
+  getStats: (id: string, accessToken: string): Promise<ActivityStatsResponse> =>
+    apiRequest(`/quizzes/${encodeURIComponent(id)}/stats`, activityStatsResponseSchema, { method: 'GET', accessToken }),
+
+  resetStats: (id: string, accessToken: string): Promise<void> =>
+    apiRequestWithoutBody(`/quizzes/${encodeURIComponent(id)}/stats`, { method: 'DELETE', accessToken }),
 }

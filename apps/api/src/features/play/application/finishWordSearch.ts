@@ -1,6 +1,10 @@
 import { QUESTION_POINTS, summarizeQuiz } from '@nataskium/shared/grading'
-import type { PlayWordSearchFinishInput, PlayWordSearchFinishResponse } from '@nataskium/shared/schemas'
-import type { PlayWordSearchSource } from '../types'
+import {
+  WORD_SEARCH_ACTIVITY,
+  type PlayWordSearchFinishInput,
+  type PlayWordSearchFinishResponse,
+} from '@nataskium/shared/schemas'
+import type { PlayStatsRecorder, PlayWordSearchSource } from '../types'
 import { isSegmentInBounds, matchWordSearchSegment } from './checkWordSearch'
 import { loadPlayableQuiz } from './loadPlayableQuiz'
 import { playInvalid, playVersionConflict } from './playErrors'
@@ -8,7 +12,7 @@ import { quizVersion } from './quizVersion'
 
 const NO_POINTS = 0
 
-export function makeFinishWordSearch(deps: { wordSearch: PlayWordSearchSource }) {
+export function makeFinishWordSearch(deps: { wordSearch: PlayWordSearchSource; recordStats?: PlayStatsRecorder }) {
   return async function finishWordSearch(
     shareToken: string,
     input: PlayWordSearchFinishInput,
@@ -38,6 +42,15 @@ export function makeFinishWordSearch(deps: { wordSearch: PlayWordSearchSource })
       wordSearch.gradingScale,
       wordSearch.customGradingScale,
     )
+    if (deps.recordStats && wordSearch.id) {
+      await deps.recordStats({
+        quizId: wordSearch.id,
+        type: WORD_SEARCH_ACTIVITY,
+        content: wordSearch.content,
+        percent: result.percent,
+        itemCorrect: review.map((entry) => entry.found),
+      })
+    }
     if (!wordSearch.showAnswers) return { result }
     return { result, review }
   }

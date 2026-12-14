@@ -186,6 +186,7 @@ model Quiz {
   group   LibraryGroup @relation(fields: [groupSlug], references: [slug], onDelete: Restrict)
   folder  Folder?      @relation(fields: [folderId], references: [id], onDelete: SetNull)
   images  QuizImage[]
+  stats   QuizStats?
 
   @@index([teacherId, deletedAt])
   @@index([teacherId, folderId])
@@ -238,4 +239,31 @@ model QuizImage {
   // Очистка ищет quiz_id IS NULL AND created_at < порог
   @@index([quizId, createdAt])
   @@map("quiz_images")
+}
+
+// Анонимная агрегированная статистика задания (ADR-0022): только счётчики, без имён/IP/попыток и без updated_at.
+// Привязана к SHA-256 хешу содержимого (type + questions), чтобы смена названия/папки/темы не сбрасывала отчёт
+model QuizStats {
+  quizId      String @id @map("quiz_id") @db.Uuid
+  contentHash String @map("content_hash")
+  completions Int    @default(0)
+  percentSum  BigInt @default(0) @map("percent_sum")
+
+  quiz  Quiz           @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  items QuizItemStat[]
+
+  @@map("quiz_stats")
+}
+
+// Анонимные счётчики по каждому вопросу/элементу задания (ADR-0022). Каскад от quiz_stats чистит всё при сбросе
+model QuizItemStat {
+  quizId    String @map("quiz_id") @db.Uuid
+  itemIndex Int    @map("item_index") @db.SmallInt
+  attempts  Int    @default(0)
+  correct   Int    @default(0)
+
+  stats QuizStats @relation(fields: [quizId], references: [quizId], onDelete: Cascade)
+
+  @@id([quizId, itemIndex])
+  @@map("quiz_item_stats")
 }

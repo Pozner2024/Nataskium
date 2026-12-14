@@ -144,9 +144,28 @@
               </IntroThemePreview>
             </template>
             <template #actions>
-              <ShareLinkButton :title="activity.title" :compact="view === 'tiles'" @share="openShare(activity)" />
+              <ShareLinkButton
+                :title="activity.title"
+                :compact="view === 'tiles'"
+                :short-label="view === 'list' && isStatsSupportedActivity(activity.type)"
+                @share="openShare(activity)"
+              />
+              <button
+                v-if="view === 'list' && isStatsSupportedActivity(activity.type)"
+                class="my-activities__stats-btn"
+                type="button"
+                :aria-label="t('teacher.activities.statsLabel', { title: activity.title })"
+                @click="emit('stats', activity)"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M5 19V11M12 19V5M19 19V14" />
+                </svg>
+                <span>{{ t('teacher.activities.stats') }}</span>
+              </button>
               <ActivityMenu
                 :title="activity.title"
+                :show-stats="isStatsSupportedActivity(activity.type)"
+                @stats="emit('stats', activity)"
                 @edit="emit('edit', activity)"
                 @move="emit('move', activity)"
                 @delete="emit('delete', activity)"
@@ -185,6 +204,7 @@
 </template>
 
 <script setup lang="ts">
+import { isStatsSupportedActivity } from '@nataskium/shared/schemas'
 import { computed, ref, useId } from 'vue'
 import { NuxtLink } from '#components'
 import { useI18n, useLocalePath } from '#imports'
@@ -205,6 +225,7 @@ const props = withDefaults(defineProps<{
 }>(), { status: 'ready' })
 
 const emit = defineEmits<{
+  stats: [activity: Activity]
   edit: [activity: Activity]
   move: [activity: Activity]
   delete: [activity: Activity]
@@ -761,10 +782,53 @@ function onTargetDrop(event: DragEvent, folderId: string | null) {
   opacity: 0.55;
 }
 
+.my-activities__stats-btn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 14px;
+  background: rgb(var(--rgb-blue) / 0.1);
+  color: var(--color-blue-dark);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.2s ease;
+
+  svg {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      background: rgb(var(--rgb-blue) / 0.16);
+    }
+  }
+
+  &:active {
+    background: rgb(var(--rgb-blue) / 0.24);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .my-activities__create,
   .my-activities__back-btn,
-  .my-activities__retry {
+  .my-activities__retry,
+  .my-activities__stats-btn {
     transition: none;
   }
 

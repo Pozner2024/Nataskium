@@ -12,7 +12,7 @@
       <circle cx="18" cy="19" r="2.75" />
       <path d="M8.5 10.7l7-4.4M8.5 13.3l7 4.4" />
     </svg>
-    <span class="share-link-button__text">{{ compact ? t('teacher.activities.share') : t('teacher.activities.shareFull') }}</span>
+    <span class="share-link-button__text">{{ compact || shortLabel ? t('teacher.activities.share') : t('teacher.activities.shareFull') }}</span>
   </button>
 </template>
 
@@ -23,6 +23,8 @@ defineProps<{
   title: string
   // Короткая подпись без иконки: в узкой плитке полная фраза не помещается
   compact?: boolean
+  // Короткая подпись с иконкой: в списке рядом с кнопкой «Отчёт» на узком экране
+  shortLabel?: boolean
 }>()
 
 const emit = defineEmits<{

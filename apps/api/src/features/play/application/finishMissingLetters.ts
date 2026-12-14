@@ -2,10 +2,11 @@ import { QUESTION_POINTS, summarizeQuiz } from '@nataskium/shared/grading'
 import { isMissingLettersMatch } from '@nataskium/shared/missing-letters'
 import {
   extractAllMissingLettersAnswers,
+  MISSING_LETTERS_ACTIVITY,
   type PlayMissingLettersFinishInput,
   type PlayMissingLettersFinishResponse,
 } from '@nataskium/shared/schemas'
-import type { PlayMissingLettersSource } from '../types'
+import type { PlayMissingLettersSource, PlayStatsRecorder } from '../types'
 import { loadPlayableQuiz } from './loadPlayableQuiz'
 import { playInvalid, playVersionConflict } from './playErrors'
 import { quizVersion } from './quizVersion'
@@ -13,7 +14,10 @@ import { quizVersion } from './quizVersion'
 const NO_POINTS = 0
 
 // answers[i] — ответ учащегося на i-й пропуск (плоский порядок по словам/тексту), null — не отвечено
-export function makeFinishMissingLetters(deps: { missingLetters: PlayMissingLettersSource }) {
+export function makeFinishMissingLetters(deps: {
+  missingLetters: PlayMissingLettersSource
+  recordStats?: PlayStatsRecorder
+}) {
   return async function finishMissingLetters(
     shareToken: string,
     input: PlayMissingLettersFinishInput,
@@ -35,6 +39,15 @@ export function makeFinishMissingLetters(deps: { missingLetters: PlayMissingLett
       activity.gradingScale,
       activity.customGradingScale,
     )
+    if (deps.recordStats && activity.id) {
+      await deps.recordStats({
+        quizId: activity.id,
+        type: MISSING_LETTERS_ACTIVITY,
+        content: activity.content,
+        percent: result.percent,
+        itemCorrect: results,
+      })
+    }
     if (!activity.showAnswers) return { result }
     return {
       result,

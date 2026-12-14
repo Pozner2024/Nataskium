@@ -140,6 +140,12 @@ const MANUAL_CHECKS = [
     'library_groups_names_check',
     `CHECK ( jsonb_typeof("names") = 'object' AND "names" ?& ARRAY['ru', 'en', 'de', 'fr'] AND btrim("names" ->> 'ru') <> '' AND btrim("names" ->> 'en') <> '' AND btrim("names" ->> 'de') <> '' AND btrim("names" ->> 'fr') <> '' )`,
   ],
+  ['quiz_stats', 'quiz_stats_content_hash_check', `CHECK (char_length("content_hash") = 64 AND "content_hash" ~ '^[0-9a-f]{64}$')`],
+  ['quiz_stats', 'quiz_stats_completions_check', 'CHECK ("completions" >= 0)'],
+  ['quiz_stats', 'quiz_stats_percent_sum_check', 'CHECK ("percent_sum" >= 0 AND "percent_sum" <= "completions"::bigint * 100)'],
+  ['quiz_item_stats', 'quiz_item_stats_index_check', 'CHECK ("item_index" >= 0 AND "item_index" < 100)'],
+  ['quiz_item_stats', 'quiz_item_stats_attempts_check', 'CHECK ("attempts" >= 0)'],
+  ['quiz_item_stats', 'quiz_item_stats_correct_check', 'CHECK ("correct" >= 0 AND "correct" <= "attempts")'],
 ]
 // Без каскада удаление учителя оставило бы его сессии в базе (GDPR)
 const PASSWORD_RESETS_CASCADE =
@@ -230,5 +236,15 @@ describe('миграции', () => {
     expect(entry).toBeDefined()
     const inCheck = [...(entry?.[2].matchAll(/'([^']+)'/g) ?? [])].map((match) => match[1])
     expect(inCheck).toEqual([...ACTIVITY_KINDS])
+  })
+
+  it('анонимная статистика удаляется каскадно вместе с заданием (ADR-0022)', () => {
+    const migrations = readAllMigrations()
+    expect(migrations).toContain(
+      'ALTER TABLE "quiz_stats" ADD CONSTRAINT "quiz_stats_quiz_id_fkey" FOREIGN KEY ("quiz_id") REFERENCES "quizzes"("id") ON DELETE CASCADE',
+    )
+    expect(migrations).toContain(
+      'ALTER TABLE "quiz_item_stats" ADD CONSTRAINT "quiz_item_stats_quiz_id_fkey" FOREIGN KEY ("quiz_id") REFERENCES "quiz_stats"("quiz_id") ON DELETE CASCADE',
+    )
   })
 })

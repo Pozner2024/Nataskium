@@ -99,3 +99,7 @@ export function newActivityPath(kind: ActivityKind): string {
 export function editActivityPath(kind: ActivityKind, id: string): string {
   return EDIT_ACTIVITY_PATHS[kind](id)
 }
+
+export function activityStatsPath(id: string): string {
+  return `/teacher/activities/${id}/stats`
+}

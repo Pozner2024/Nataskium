@@ -2,6 +2,8 @@ import type { ImageUploadResponse } from '@nataskium/shared/schemas'
 
 export type { GradingScaleType, QuizResult } from '@nataskium/shared/grading'
 export type {
+  ActivityStatItem,
+  ActivityStatsResponse,
   ImageUploadResponse,
   PlayActivityResponse,
   PlayCheckInput,

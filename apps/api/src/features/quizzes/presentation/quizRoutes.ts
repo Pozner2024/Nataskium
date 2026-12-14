@@ -1,5 +1,6 @@
 // Кабинет учителя: все маршруты под requireAuth и лимитами на учителя, владелец проверяется в каждом use-case
 import {
+  type ActivityStatsResponse,
   type MoveQuizToFolderInput,
   type QuizInput,
   type QuizListResponse,
@@ -32,6 +33,8 @@ export type QuizRouterDeps = {
   restoreQuiz: (teacherId: string, id: string) => Promise<void>
   permanentDeleteQuiz: (teacherId: string, id: string) => Promise<void>
   moveQuizToFolder: (teacherId: string, id: string, input: MoveQuizToFolderInput) => Promise<void>
+  getQuizStats?: (teacherId: string, id: string) => Promise<ActivityStatsResponse>
+  resetQuizStats?: (teacherId: string, id: string) => Promise<void>
   // null — хранилище не настроено
   imageUrl: (imageId: string) => string | null
   requireAuth: MiddlewareHandler
@@ -114,6 +117,18 @@ export function makeQuizRouter(deps: QuizRouterDeps) {
     const id = parseId(c.req.param('id'))
     const input = await readJsonBody(c, moveQuizToFolderSchema)
     await deps.moveQuizToFolder(c.get('teacherId'), id, input)
+    return c.body(null, NO_CONTENT_STATUS)
+  })
+
+  router.get('/:id/stats', readLimit, async (c) => {
+    if (!deps.getQuizStats) throw quizNotFound()
+    const stats = await deps.getQuizStats(c.get('teacherId'), parseId(c.req.param('id')))
+    return c.json(stats)
+  })
+
+  router.delete('/:id/stats', writeLimit, async (c) => {
+    if (!deps.resetQuizStats) throw quizNotFound()
+    await deps.resetQuizStats(c.get('teacherId'), parseId(c.req.param('id')))
     return c.body(null, NO_CONTENT_STATUS)
   })
 

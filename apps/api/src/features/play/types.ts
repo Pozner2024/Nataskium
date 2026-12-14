@@ -1,5 +1,6 @@
 import type { GradeThreshold, GradingScaleValue } from '@nataskium/shared/grading'
 import type {
+  ActivityKind,
   AnagramInput,
   ComboInput,
   CrosswordInput,
@@ -17,6 +18,7 @@ import type {
 
 // Только то, что нужно игре ученика. Фича не знает о репозитории викторин: связывание в app.ts
 export type PlayableQuiz = Pick<QuizInput, 'title' | 'showAnswers' | 'timer' | 'introTheme' | 'questions'> & {
+  id?: string
   shuffleQuestions?: boolean
   gradingScale: GradingScaleValue | null
   customGradingScale?: readonly GradeThreshold[] | null
@@ -29,6 +31,7 @@ export type PlayQuizSource = {
 }
 
 export type PlayableMatching = Pick<MatchingInput, 'title' | 'showAnswers' | 'timer' | 'introTheme' | 'pairs'> & {
+  id?: string
   gradingScale: GradingScaleValue | null
   customGradingScale?: readonly GradeThreshold[] | null
   updatedAt: Date
@@ -40,6 +43,7 @@ export type PlayMatchingSource = {
 }
 
 export type PlayableTrueFalse = Pick<TrueFalseInput, 'title' | 'showAnswers' | 'timer' | 'introTheme' | 'items'> & {
+  id?: string
   shuffleQuestions?: boolean
   gradingScale: GradingScaleValue | null
   customGradingScale?: readonly GradeThreshold[] | null
@@ -52,6 +56,7 @@ export type PlayTrueFalseSource = {
 }
 
 export type PlayableFillBlanks = Pick<FillBlanksInput, 'title' | 'showAnswers' | 'timer' | 'introTheme' | 'segments' | 'blanks'> & {
+  id?: string
   gradingScale: GradingScaleValue | null
   customGradingScale?: readonly GradeThreshold[] | null
   updatedAt: Date
@@ -63,6 +68,7 @@ export type PlayFillBlanksSource = {
 }
 
 export type PlayableGroupSort = Pick<GroupSortInput, 'title' | 'showAnswers' | 'timer' | 'introTheme' | 'groups'> & {
+  id?: string
   gradingScale: GradingScaleValue | null
   customGradingScale?: readonly GradeThreshold[] | null
   updatedAt: Date
@@ -74,6 +80,7 @@ export type PlayGroupSortSource = {
 }
 
 export type PlayableAnagram = Pick<AnagramInput, 'title' | 'showAnswers' | 'timer' | 'introTheme' | 'items'> & {
+  id?: string
   shuffleQuestions?: boolean
   gradingScale: GradingScaleValue | null
   customGradingScale?: readonly GradeThreshold[] | null
@@ -95,6 +102,7 @@ export type PlayFlipPairsSource = {
 }
 
 export type PlayableCrossword = Pick<CrosswordInput, 'title' | 'showAnswers' | 'timer' | 'introTheme' | 'content'> & {
+  id?: string
   gradingScale: GradingScaleValue | null
   customGradingScale?: readonly GradeThreshold[] | null
   updatedAt: Date
@@ -106,6 +114,7 @@ export type PlayCrosswordSource = {
 }
 
 export type PlayableWordSearch = Pick<WordSearchInput, 'title' | 'showAnswers' | 'timer' | 'introTheme' | 'content'> & {
+  id?: string
   gradingScale: GradingScaleValue | null
   customGradingScale?: readonly GradeThreshold[] | null
   updatedAt: Date
@@ -132,6 +141,7 @@ export type PlayableShortAnswer = Pick<
   ShortAnswerInput,
   'title' | 'showAnswers' | 'timer' | 'introTheme' | 'questions'
 > & {
+  id?: string
   shuffleQuestions?: boolean
   gradingScale: GradingScaleValue | null
   customGradingScale?: readonly GradeThreshold[] | null
@@ -147,6 +157,7 @@ export type PlayableMissingLetters = Pick<
   MissingLettersInput,
   'title' | 'showAnswers' | 'timer' | 'introTheme' | 'content'
 > & {
+  id?: string
   shuffleQuestions?: boolean
   gradingScale: GradingScaleValue | null
   customGradingScale?: readonly GradeThreshold[] | null
@@ -162,6 +173,7 @@ export type PlayableCombo = Pick<
   ComboInput,
   'title' | 'showAnswers' | 'timer' | 'introTheme' | 'blocks'
 > & {
+  id?: string
   shuffleQuestions?: boolean
   gradingScale: GradingScaleValue | null
   customGradingScale?: readonly GradeThreshold[] | null
@@ -172,6 +184,14 @@ export type PlayComboSource = {
   // Только type = combo; удалённые не находятся
   findByShareToken(token: string): Promise<PlayableCombo | null>
 }
+
+export type PlayStatsRecorder = (input: {
+  quizId: string
+  type: ActivityKind
+  content: unknown
+  percent: number
+  itemCorrect: readonly boolean[]
+}) => Promise<void>
 
 // Порядок слов для ученика; в app.ts — secureShuffle, в тестах — детерминированный
 export type PlayShuffle = <T>(items: readonly T[]) => T[]

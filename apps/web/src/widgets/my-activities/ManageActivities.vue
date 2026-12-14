@@ -2,6 +2,7 @@
   <MyActivities
     :activities="activities"
     :status="status"
+    @stats="openStats"
     @edit="edit"
     @move="askMove"
     @delete="askDelete"
@@ -110,7 +111,7 @@
 </template>
 
 <script setup lang="ts">
-import { editActivityPath } from '@nataskium/shared/routes'
+import { activityStatsPath, editActivityPath } from '@nataskium/shared/routes'
 import { MAX_FOLDER_NAME_LENGTH } from '@nataskium/shared/schemas'
 import { ref, useId } from 'vue'
 import { navigateTo, useI18n, useLocalePath } from '#imports'
@@ -148,6 +149,10 @@ const moveAfterCreate = ref(false)
 
 const isDeleteFolderOpen = ref(false)
 const pendingDeleteFolder = ref<FolderSummary | null>(null)
+
+async function openStats(activity: Activity) {
+  await navigateTo(localePath(activityStatsPath(activity.id)))
+}
 
 async function edit(activity: Activity) {
   await navigateTo(localePath(editActivityPath(activity.type, activity.id)))

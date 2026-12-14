@@ -1,12 +1,12 @@
-import { scoreQuestion, summarizeQuiz } from '@nataskium/shared/grading'
-import type { PlayFinishInput, PlayFinishResponse } from '@nataskium/shared/schemas'
-import type { PlayQuizSource } from '../types'
+import { QUESTION_POINTS, scoreQuestion, summarizeQuiz } from '@nataskium/shared/grading'
+import { QUIZ_ACTIVITY, type PlayFinishInput, type PlayFinishResponse } from '@nataskium/shared/schemas'
+import type { PlayQuizSource, PlayStatsRecorder } from '../types'
 import { assertSelectionFits, correctIndexes } from './answerValidation'
 import { loadPlayableQuiz } from './loadPlayableQuiz'
 import { playInvalid, playVersionConflict } from './playErrors'
 import { quizVersion } from './quizVersion'
 
-export function makeFinishQuiz(deps: { quizzes: PlayQuizSource }) {
+export function makeFinishQuiz(deps: { quizzes: PlayQuizSource; recordStats?: PlayStatsRecorder }) {
   return async function finishQuiz(shareToken: string, input: PlayFinishInput): Promise<PlayFinishResponse> {
     const quiz = await loadPlayableQuiz(deps.quizzes, shareToken)
     if (input.version !== quizVersion(quiz)) throw playVersionConflict()
@@ -18,6 +18,16 @@ export function makeFinishQuiz(deps: { quizzes: PlayQuizSource }) {
       if (selected.length > 0) assertSelectionFits(question, selected)
       return scoreQuestion(selected, correctIndexes(question))
     })
-    return { result: summarizeQuiz(points, quiz.gradingScale, quiz.customGradingScale) }
+    const result = summarizeQuiz(points, quiz.gradingScale, quiz.customGradingScale)
+    if (deps.recordStats && quiz.id) {
+      await deps.recordStats({
+        quizId: quiz.id,
+        type: QUIZ_ACTIVITY,
+        content: quiz.questions,
+        percent: result.percent,
+        itemCorrect: points.map((score) => score === QUESTION_POINTS),
+      })
+    }
+    return { result }
   }
 }

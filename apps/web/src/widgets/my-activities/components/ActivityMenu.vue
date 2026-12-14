@@ -4,6 +4,9 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h.01M12 12h.01M18 12h.01" /></svg>
     </summary>
     <ul class="activity-menu__list">
+      <li v-if="showStats">
+        <button class="activity-menu__item" type="button" @click="choose('stats')">{{ t('teacher.activities.stats') }}</button>
+      </li>
       <li>
         <button class="activity-menu__item" type="button" @click="choose('edit')">{{ t('teacher.activities.edit') }}</button>
       </li>
@@ -23,9 +26,11 @@ import { useI18n } from '#imports'
 
 defineProps<{
   title: string
+  showStats?: boolean
 }>()
 
 const emit = defineEmits<{
+  stats: []
   edit: []
   move: []
   delete: []
@@ -41,9 +46,10 @@ function close() {
   trigger.value?.focus()
 }
 
-function choose(action: 'edit' | 'move' | 'delete') {
+function choose(action: 'stats' | 'edit' | 'move' | 'delete') {
   close()
-  if (action === 'edit') emit('edit')
+  if (action === 'stats') emit('stats')
+  else if (action === 'edit') emit('edit')
   else if (action === 'move') emit('move')
   else emit('delete')
 }

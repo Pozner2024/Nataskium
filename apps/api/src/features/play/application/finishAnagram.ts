@@ -1,13 +1,18 @@
 import { QUESTION_POINTS, summarizeQuiz } from '@nataskium/shared/grading'
-import { anagramKey, type PlayAnagramFinishInput, type PlayAnagramFinishResponse } from '@nataskium/shared/schemas'
-import type { PlayAnagramSource } from '../types'
+import {
+  ANAGRAM_ACTIVITY,
+  anagramKey,
+  type PlayAnagramFinishInput,
+  type PlayAnagramFinishResponse,
+} from '@nataskium/shared/schemas'
+import type { PlayAnagramSource, PlayStatsRecorder } from '../types'
 import { loadPlayableQuiz } from './loadPlayableQuiz'
 import { playInvalid, playVersionConflict } from './playErrors'
 import { quizVersion } from './quizVersion'
 
 const NO_POINTS = 0
 
-export function makeFinishAnagram(deps: { anagram: PlayAnagramSource }) {
+export function makeFinishAnagram(deps: { anagram: PlayAnagramSource; recordStats?: PlayStatsRecorder }) {
   return async function finishAnagram(shareToken: string, input: PlayAnagramFinishInput): Promise<PlayAnagramFinishResponse> {
     const anagram = await loadPlayableQuiz(deps.anagram, shareToken)
     if (input.version !== quizVersion(anagram)) throw playVersionConflict()
@@ -26,6 +31,15 @@ export function makeFinishAnagram(deps: { anagram: PlayAnagramSource }) {
       anagram.gradingScale,
       anagram.customGradingScale,
     )
+    if (deps.recordStats && anagram.id) {
+      await deps.recordStats({
+        quizId: anagram.id,
+        type: ANAGRAM_ACTIVITY,
+        content: anagram.items,
+        percent: result.percent,
+        itemCorrect: review.map((entry) => entry.correct),
+      })
+    }
     if (!anagram.showAnswers) return { result }
     return { result, review }
   }

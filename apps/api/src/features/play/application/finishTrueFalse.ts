@@ -1,6 +1,6 @@
 import { QUESTION_POINTS, summarizeQuiz } from '@nataskium/shared/grading'
-import type { PlayTrueFalseFinishInput, PlayTrueFalseFinishResponse } from '@nataskium/shared/schemas'
-import type { PlayTrueFalseSource } from '../types'
+import { TRUE_FALSE_ACTIVITY, type PlayTrueFalseFinishInput, type PlayTrueFalseFinishResponse } from '@nataskium/shared/schemas'
+import type { PlayStatsRecorder, PlayTrueFalseSource } from '../types'
 import { gradeTrueFalse } from './gradeTrueFalse'
 import { loadPlayableQuiz } from './loadPlayableQuiz'
 import { playInvalid, playVersionConflict } from './playErrors'
@@ -9,7 +9,7 @@ import { quizVersion } from './quizVersion'
 const NO_POINTS = 0
 
 // answers[i] — ответ на утверждение i, null — «не отвечено» (0 баллов, ADR-0012)
-export function makeFinishTrueFalse(deps: { trueFalses: PlayTrueFalseSource }) {
+export function makeFinishTrueFalse(deps: { trueFalses: PlayTrueFalseSource; recordStats?: PlayStatsRecorder }) {
   return async function finishTrueFalse(shareToken: string, input: PlayTrueFalseFinishInput): Promise<PlayTrueFalseFinishResponse> {
     const trueFalse = await loadPlayableQuiz(deps.trueFalses, shareToken)
     if (input.version !== quizVersion(trueFalse)) throw playVersionConflict()
@@ -21,6 +21,15 @@ export function makeFinishTrueFalse(deps: { trueFalses: PlayTrueFalseSource }) {
       trueFalse.gradingScale,
       trueFalse.customGradingScale,
     )
+    if (deps.recordStats && trueFalse.id) {
+      await deps.recordStats({
+        quizId: trueFalse.id,
+        type: TRUE_FALSE_ACTIVITY,
+        content: trueFalse.items,
+        percent: result.percent,
+        itemCorrect: hits,
+      })
+    }
     if (!trueFalse.showAnswers) return { result }
     // Правильные ответы раскрываются только после проверки и только при showAnswers
     return { result, review: trueFalse.items.map(({ answer }, index) => ({ correct: hits[index] ?? false, answer })) }

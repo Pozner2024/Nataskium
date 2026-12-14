@@ -589,3 +589,10 @@ export {
   assistantContextSchema,
 } from './assistant'
 export type { AssistantAskInput, AssistantAskResponse, AssistantContext } from './assistant'
+export {
+  STATS_UNSUPPORTED_ACTIVITIES,
+  activityStatItemSchema,
+  activityStatsResponseSchema,
+  isStatsSupportedActivity,
+} from './stats'
+export type { ActivityStatItem, ActivityStatsResponse } from './stats'

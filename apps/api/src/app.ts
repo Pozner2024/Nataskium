@@ -243,6 +243,12 @@ import {
   makeGetCombo,
   makeUpdateCombo,
 } from './features/combo'
+import {
+  makeGetActivityStats,
+  makeRecordCompletionStats,
+  makeResetActivityStats,
+  makeStatsRepository,
+} from './features/stats'
 import type { Env } from './shared/config'
 import { AppError } from './shared/errors'
 import type { AiProvider, ImageStorage } from './shared/infrastructure'
@@ -488,6 +494,10 @@ export function createApp({ env, prisma, limits, passwordHasher, emailSender, go
     write: quizLimiter(QUIZ_LIMITS.write),
     create: quizLimiter(QUIZ_LIMITS.create),
   }
+  // Анонимная статистика по заданиям (ADR-0022): только по личной ссылке/коду учителя, никогда не для библиотеки
+  const stats = makeStatsRepository(prisma)
+  const recordCompletionStats = makeRecordCompletionStats({ stats })
+
   app.route(
     QUIZ_ROUTES_BASE_PATH,
     makeQuizRouter({
@@ -500,6 +510,8 @@ export function createApp({ env, prisma, limits, passwordHasher, emailSender, go
       restoreQuiz: makeRestoreQuiz({ quizzes }),
       permanentDeleteQuiz: makePermanentDeleteQuiz({ quizzes }),
       moveQuizToFolder: makeMoveQuizToFolder({ quizzes }),
+      getQuizStats: makeGetActivityStats({ stats }),
+      resetQuizStats: makeResetActivityStats({ stats }),
       imageUrl,
       requireAuth: makeRequireAuth(tokens.verifyAccessToken),
       limiters: teacherActivityLimiters,
@@ -744,33 +756,36 @@ export function createApp({ env, prisma, limits, passwordHasher, emailSender, go
     resolve: playLimiter(PLAY_LIMITS.resolve),
   }
   const resolveFailureLimiter = playLimiter(PLAY_LIMITS.resolveFailure)
-  const play = {
+  const playBase = {
     getPlayActivity: makeGetPlayActivity({ quizzes, matchings, trueFalses: trueFalse, fillBlanks, groupSort, anagram, flipPairs, crossword, wordSearch, rankOrder, shortAnswer, missingLetters, combo, imageUrl, shuffle: secureShuffle }),
     checkAnswer: makeCheckAnswer({ quizzes }),
-    finishQuiz: makeFinishQuiz({ quizzes }),
-    finishMatching: makeFinishMatching({ matchings }),
     checkTrueFalse: makeCheckTrueFalse({ trueFalses: trueFalse }),
-    finishTrueFalse: makeFinishTrueFalse({ trueFalses: trueFalse }),
-    finishFillBlanks: makeFinishFillBlanks({ fillBlanks }),
-    finishGroupSort: makeFinishGroupSort({ groupSort }),
     checkAnagram: makeCheckAnagram({ anagram }),
-    finishAnagram: makeFinishAnagram({ anagram }),
     checkCrossword: makeCheckCrossword({ crossword }),
-    finishCrossword: makeFinishCrossword({ crossword }),
     checkWordSearch: makeCheckWordSearch({ wordSearch }),
-    finishWordSearch: makeFinishWordSearch({ wordSearch }),
     checkRankOrder: makeCheckRankOrder({ rankOrder }),
     checkShortAnswer: makeCheckShortAnswer({ shortAnswer }),
-    finishShortAnswer: makeFinishShortAnswer({ shortAnswer }),
     checkMissingLetters: makeCheckMissingLetters({ missingLetters }),
-    finishMissingLetters: makeFinishMissingLetters({ missingLetters }),
     checkCombo: makeCheckCombo({ combo }),
-    finishCombo: makeFinishCombo({ combo }),
   }
+  const makeFinishHandlers = (recordStats?: typeof recordCompletionStats) => ({
+    finishQuiz: makeFinishQuiz({ quizzes, recordStats }),
+    finishMatching: makeFinishMatching({ matchings, recordStats }),
+    finishTrueFalse: makeFinishTrueFalse({ trueFalses: trueFalse, recordStats }),
+    finishFillBlanks: makeFinishFillBlanks({ fillBlanks, recordStats }),
+    finishGroupSort: makeFinishGroupSort({ groupSort, recordStats }),
+    finishAnagram: makeFinishAnagram({ anagram, recordStats }),
+    finishCrossword: makeFinishCrossword({ crossword, recordStats }),
+    finishWordSearch: makeFinishWordSearch({ wordSearch, recordStats }),
+    finishShortAnswer: makeFinishShortAnswer({ shortAnswer, recordStats }),
+    finishMissingLetters: makeFinishMissingLetters({ missingLetters, recordStats }),
+    finishCombo: makeFinishCombo({ combo, recordStats }),
+  })
   app.route(
     PLAY_ROUTES_BASE_PATH,
     makePlayRouter({
-      ...play,
+      ...playBase,
+      ...makeFinishHandlers(recordCompletionStats),
       resolveJoinCode: makeResolveJoinCode({ quizzes, failureLimiter: resolveFailureLimiter }),
       clientIp: makeClientIpResolver(env.TRUSTED_PROXY_IPS),
       limiters: playLimiters,
@@ -778,12 +793,14 @@ export function createApp({ env, prisma, limits, passwordHasher, emailSender, go
   )
 
   // Игра из библиотеки по публичному номеру: shareToken находится на сервере и клиенту не отдаётся.
-  // До роутера библиотеки, чтобы /api/library/play/* не уходил в его маршруты
+  // До роутера библиотеки, чтобы /api/library/play/* не уходил в его маршруты.
+  // Без recordStats: прохождения из публичной библиотеки не влияют на статистику учителя (ADR-0022)
   const library = makeLibraryRepository(prisma)
   app.route(
     LIBRARY_PLAY_ROUTES_BASE_PATH,
     makeLibraryPlayRouter({
-      ...play,
+      ...playBase,
+      ...makeFinishHandlers(),
       findShareToken: makeFindLibraryShareToken({ library }),
       clientIp: makeClientIpResolver(env.TRUSTED_PROXY_IPS),
       limiters: playLimiters,
