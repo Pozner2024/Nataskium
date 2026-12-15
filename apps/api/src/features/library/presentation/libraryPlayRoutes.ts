@@ -2,6 +2,7 @@
 // shareToken находится на сервере на каждом запросе и клиенту не отдаётся. Фича play сюда не импортируется:
 // её use-cases приходят через deps из app.ts. Тела запросов и номера не логируются
 import {
+  type ActivityKind,
   type PlayActivityResponse,
   type PlayAnagramCheckInput,
   type PlayAnagramCheckResponse,
@@ -43,6 +44,7 @@ import {
   type PlayWordSearchCheckResponse,
   type PlayWordSearchFinishInput,
   type PlayWordSearchFinishResponse,
+  activityKindSchema,
   playAnagramCheckInputSchema,
   playAnagramFinishInputSchema,
   playCheckInputSchema,
@@ -65,6 +67,7 @@ import {
   playWordSearchFinishInputSchema,
 } from '@nataskium/shared/schemas'
 import { type Context, Hono } from 'hono'
+import { ValidationError } from '../../../shared/errors'
 import type { RateLimiter } from '../../../shared/middleware'
 import { readJsonBody } from '../../../shared/utils'
 import { libraryPlayNotFound } from '../application/libraryErrors'
@@ -72,30 +75,40 @@ import { parseLibraryNumber } from './parseLibraryNumber'
 
 export const LIBRARY_PLAY_ROUTES_BASE_PATH = '/api/library/play'
 
+type LibraryPlayContext = { template?: ActivityKind }
+
+function readLibraryPlayContext(c: Context): LibraryPlayContext | undefined {
+  const raw = c.req.query('template')
+  if (raw === undefined || raw === '') return undefined
+  const parsed = activityKindSchema.safeParse(raw)
+  if (!parsed.success) throw new ValidationError([{ path: ['template'], message: 'Invalid template' }])
+  return { template: parsed.data }
+}
+
 // Функции игры — с той же сигнатурой, что в PlayRouterDeps: первым аргументом shareToken
 export type LibraryPlayRouterDeps = {
   findShareToken: (number: number) => Promise<string>
-  getPlayActivity: (shareToken: string) => Promise<PlayActivityResponse>
-  checkAnswer: (shareToken: string, input: PlayCheckInput) => Promise<PlayCheckResponse>
-  finishQuiz: (shareToken: string, input: PlayFinishInput) => Promise<PlayFinishResponse>
-  finishMatching: (shareToken: string, input: PlayMatchingFinishInput) => Promise<PlayMatchingFinishResponse>
-  checkTrueFalse: (shareToken: string, input: PlayTrueFalseCheckInput) => Promise<PlayTrueFalseCheckResponse>
-  finishTrueFalse: (shareToken: string, input: PlayTrueFalseFinishInput) => Promise<PlayTrueFalseFinishResponse>
-  finishFillBlanks: (shareToken: string, input: PlayFillBlanksFinishInput) => Promise<PlayFillBlanksFinishResponse>
-  finishGroupSort: (shareToken: string, input: PlayGroupSortFinishInput) => Promise<PlayGroupSortFinishResponse>
-  checkAnagram: (shareToken: string, input: PlayAnagramCheckInput) => Promise<PlayAnagramCheckResponse>
-  finishAnagram: (shareToken: string, input: PlayAnagramFinishInput) => Promise<PlayAnagramFinishResponse>
-  checkCrossword: (shareToken: string, input: PlayCrosswordCheckInput) => Promise<PlayCrosswordCheckResponse>
-  finishCrossword: (shareToken: string, input: PlayCrosswordFinishInput) => Promise<PlayCrosswordFinishResponse>
-  checkWordSearch: (shareToken: string, input: PlayWordSearchCheckInput) => Promise<PlayWordSearchCheckResponse>
-  finishWordSearch: (shareToken: string, input: PlayWordSearchFinishInput) => Promise<PlayWordSearchFinishResponse>
-  checkRankOrder: (shareToken: string, input: PlayRankOrderCheckInput) => Promise<PlayRankOrderCheckResponse>
-  checkShortAnswer: (shareToken: string, input: PlayShortAnswerCheckInput) => Promise<PlayShortAnswerCheckResponse>
-  finishShortAnswer: (shareToken: string, input: PlayShortAnswerFinishInput) => Promise<PlayShortAnswerFinishResponse>
-  checkMissingLetters: (shareToken: string, input: PlayMissingLettersCheckInput) => Promise<PlayMissingLettersCheckResponse>
-  finishMissingLetters: (shareToken: string, input: PlayMissingLettersFinishInput) => Promise<PlayMissingLettersFinishResponse>
-  checkCombo: (shareToken: string, input: PlayComboCheckInput) => Promise<PlayComboCheckResponse>
-  finishCombo: (shareToken: string, input: PlayComboFinishInput) => Promise<PlayComboFinishResponse>
+  getPlayActivity: (shareToken: string, context?: LibraryPlayContext) => Promise<PlayActivityResponse>
+  checkAnswer: (shareToken: string, input: PlayCheckInput, context?: LibraryPlayContext) => Promise<PlayCheckResponse>
+  finishQuiz: (shareToken: string, input: PlayFinishInput, context?: LibraryPlayContext) => Promise<PlayFinishResponse>
+  finishMatching: (shareToken: string, input: PlayMatchingFinishInput, context?: LibraryPlayContext) => Promise<PlayMatchingFinishResponse>
+  checkTrueFalse: (shareToken: string, input: PlayTrueFalseCheckInput, context?: LibraryPlayContext) => Promise<PlayTrueFalseCheckResponse>
+  finishTrueFalse: (shareToken: string, input: PlayTrueFalseFinishInput, context?: LibraryPlayContext) => Promise<PlayTrueFalseFinishResponse>
+  finishFillBlanks: (shareToken: string, input: PlayFillBlanksFinishInput, context?: LibraryPlayContext) => Promise<PlayFillBlanksFinishResponse>
+  finishGroupSort: (shareToken: string, input: PlayGroupSortFinishInput, context?: LibraryPlayContext) => Promise<PlayGroupSortFinishResponse>
+  checkAnagram: (shareToken: string, input: PlayAnagramCheckInput, context?: LibraryPlayContext) => Promise<PlayAnagramCheckResponse>
+  finishAnagram: (shareToken: string, input: PlayAnagramFinishInput, context?: LibraryPlayContext) => Promise<PlayAnagramFinishResponse>
+  checkCrossword: (shareToken: string, input: PlayCrosswordCheckInput, context?: LibraryPlayContext) => Promise<PlayCrosswordCheckResponse>
+  finishCrossword: (shareToken: string, input: PlayCrosswordFinishInput, context?: LibraryPlayContext) => Promise<PlayCrosswordFinishResponse>
+  checkWordSearch: (shareToken: string, input: PlayWordSearchCheckInput, context?: LibraryPlayContext) => Promise<PlayWordSearchCheckResponse>
+  finishWordSearch: (shareToken: string, input: PlayWordSearchFinishInput, context?: LibraryPlayContext) => Promise<PlayWordSearchFinishResponse>
+  checkRankOrder: (shareToken: string, input: PlayRankOrderCheckInput, context?: LibraryPlayContext) => Promise<PlayRankOrderCheckResponse>
+  checkShortAnswer: (shareToken: string, input: PlayShortAnswerCheckInput, context?: LibraryPlayContext) => Promise<PlayShortAnswerCheckResponse>
+  finishShortAnswer: (shareToken: string, input: PlayShortAnswerFinishInput, context?: LibraryPlayContext) => Promise<PlayShortAnswerFinishResponse>
+  checkMissingLetters: (shareToken: string, input: PlayMissingLettersCheckInput, context?: LibraryPlayContext) => Promise<PlayMissingLettersCheckResponse>
+  finishMissingLetters: (shareToken: string, input: PlayMissingLettersFinishInput, context?: LibraryPlayContext) => Promise<PlayMissingLettersFinishResponse>
+  checkCombo: (shareToken: string, input: PlayComboCheckInput, context?: LibraryPlayContext) => Promise<PlayComboCheckResponse>
+  finishCombo: (shareToken: string, input: PlayComboFinishInput, context?: LibraryPlayContext) => Promise<PlayComboFinishResponse>
   clientIp: (c: Context) => string
   // Те же экземпляры, что у /api/play: бюджет на IP общий
   limiters: { get: RateLimiter; check: RateLimiter; finish: RateLimiter }
@@ -106,107 +119,117 @@ export function makeLibraryPlayRouter(deps: LibraryPlayRouterDeps) {
   const byIp = deps.clientIp
   // Номер разбирается после тела: невалидное тело — 400, как у /api/play
   const shareTokenOf = (c: Context) => deps.findShareToken(parseLibraryNumber(c.req.param('number') ?? '', libraryPlayNotFound))
+  const withContext = <TInput, TResult>(
+    fn: (shareToken: string, input: TInput, context?: LibraryPlayContext) => Promise<TResult>,
+    token: string,
+    input: TInput,
+    context: LibraryPlayContext | undefined,
+  ) => (context ? fn(token, input, context) : fn(token, input))
 
-  router.get('/:number', deps.limiters.get.middleware(byIp), async (c) => c.json(await deps.getPlayActivity(await shareTokenOf(c))))
+  router.get('/:number', deps.limiters.get.middleware(byIp), async (c) => {
+    const context = readLibraryPlayContext(c)
+    const token = await shareTokenOf(c)
+    return c.json(await (context ? deps.getPlayActivity(token, context) : deps.getPlayActivity(token)))
+  })
 
   router.post('/:number/check', deps.limiters.check.middleware(byIp), async (c) => {
     const input = await readJsonBody(c, playCheckInputSchema)
-    return c.json(await deps.checkAnswer(await shareTokenOf(c), input))
+    return c.json(await withContext(deps.checkAnswer, await shareTokenOf(c), input, readLibraryPlayContext(c)))
   })
 
   router.post('/:number/finish', deps.limiters.finish.middleware(byIp), async (c) => {
     const input = await readJsonBody(c, playFinishInputSchema)
-    return c.json(await deps.finishQuiz(await shareTokenOf(c), input))
+    return c.json(await withContext(deps.finishQuiz, await shareTokenOf(c), input, readLibraryPlayContext(c)))
   })
 
   router.post('/:number/matching/finish', deps.limiters.finish.middleware(byIp), async (c) => {
     const input = await readJsonBody(c, playMatchingFinishInputSchema)
-    return c.json(await deps.finishMatching(await shareTokenOf(c), input))
+    return c.json(await withContext(deps.finishMatching, await shareTokenOf(c), input, readLibraryPlayContext(c)))
   })
 
   router.post('/:number/true-false/check', deps.limiters.check.middleware(byIp), async (c) => {
     const input = await readJsonBody(c, playTrueFalseCheckInputSchema)
-    return c.json(await deps.checkTrueFalse(await shareTokenOf(c), input))
+    return c.json(await withContext(deps.checkTrueFalse, await shareTokenOf(c), input, readLibraryPlayContext(c)))
   })
 
   router.post('/:number/true-false/finish', deps.limiters.finish.middleware(byIp), async (c) => {
     const input = await readJsonBody(c, playTrueFalseFinishInputSchema)
-    return c.json(await deps.finishTrueFalse(await shareTokenOf(c), input))
+    return c.json(await withContext(deps.finishTrueFalse, await shareTokenOf(c), input, readLibraryPlayContext(c)))
   })
 
   router.post('/:number/fill-blanks/finish', deps.limiters.finish.middleware(byIp), async (c) => {
     const input = await readJsonBody(c, playFillBlanksFinishInputSchema)
-    return c.json(await deps.finishFillBlanks(await shareTokenOf(c), input))
+    return c.json(await withContext(deps.finishFillBlanks, await shareTokenOf(c), input, readLibraryPlayContext(c)))
   })
 
   router.post('/:number/group-sort/finish', deps.limiters.finish.middleware(byIp), async (c) => {
     const input = await readJsonBody(c, playGroupSortFinishInputSchema)
-    return c.json(await deps.finishGroupSort(await shareTokenOf(c), input))
+    return c.json(await withContext(deps.finishGroupSort, await shareTokenOf(c), input, readLibraryPlayContext(c)))
   })
 
   router.post('/:number/anagram/check', deps.limiters.check.middleware(byIp), async (c) => {
     const input = await readJsonBody(c, playAnagramCheckInputSchema)
-    return c.json(await deps.checkAnagram(await shareTokenOf(c), input))
+    return c.json(await withContext(deps.checkAnagram, await shareTokenOf(c), input, readLibraryPlayContext(c)))
   })
 
   router.post('/:number/anagram/finish', deps.limiters.finish.middleware(byIp), async (c) => {
     const input = await readJsonBody(c, playAnagramFinishInputSchema)
-    return c.json(await deps.finishAnagram(await shareTokenOf(c), input))
+    return c.json(await withContext(deps.finishAnagram, await shareTokenOf(c), input, readLibraryPlayContext(c)))
   })
 
   router.post('/:number/crossword/check', deps.limiters.check.middleware(byIp), async (c) => {
     const input = await readJsonBody(c, playCrosswordCheckInputSchema)
-    return c.json(await deps.checkCrossword(await shareTokenOf(c), input))
+    return c.json(await withContext(deps.checkCrossword, await shareTokenOf(c), input, readLibraryPlayContext(c)))
   })
 
   router.post('/:number/crossword/finish', deps.limiters.finish.middleware(byIp), async (c) => {
     const input = await readJsonBody(c, playCrosswordFinishInputSchema)
-    return c.json(await deps.finishCrossword(await shareTokenOf(c), input))
+    return c.json(await withContext(deps.finishCrossword, await shareTokenOf(c), input, readLibraryPlayContext(c)))
   })
 
   router.post('/:number/word-search/check', deps.limiters.check.middleware(byIp), async (c) => {
     const input = await readJsonBody(c, playWordSearchCheckInputSchema)
-    return c.json(await deps.checkWordSearch(await shareTokenOf(c), input))
+    return c.json(await withContext(deps.checkWordSearch, await shareTokenOf(c), input, readLibraryPlayContext(c)))
   })
 
   router.post('/:number/word-search/finish', deps.limiters.finish.middleware(byIp), async (c) => {
     const input = await readJsonBody(c, playWordSearchFinishInputSchema)
-    return c.json(await deps.finishWordSearch(await shareTokenOf(c), input))
+    return c.json(await withContext(deps.finishWordSearch, await shareTokenOf(c), input, readLibraryPlayContext(c)))
   })
 
   router.post('/:number/rank-order/check', deps.limiters.check.middleware(byIp), async (c) => {
     const input = await readJsonBody(c, playRankOrderCheckInputSchema)
-    return c.json(await deps.checkRankOrder(await shareTokenOf(c), input))
+    return c.json(await withContext(deps.checkRankOrder, await shareTokenOf(c), input, readLibraryPlayContext(c)))
   })
 
   router.post('/:number/short-answer/check', deps.limiters.check.middleware(byIp), async (c) => {
     const input = await readJsonBody(c, playShortAnswerCheckInputSchema)
-    return c.json(await deps.checkShortAnswer(await shareTokenOf(c), input))
+    return c.json(await withContext(deps.checkShortAnswer, await shareTokenOf(c), input, readLibraryPlayContext(c)))
   })
 
   router.post('/:number/short-answer/finish', deps.limiters.finish.middleware(byIp), async (c) => {
     const input = await readJsonBody(c, playShortAnswerFinishInputSchema)
-    return c.json(await deps.finishShortAnswer(await shareTokenOf(c), input))
+    return c.json(await withContext(deps.finishShortAnswer, await shareTokenOf(c), input, readLibraryPlayContext(c)))
   })
 
   router.post('/:number/missing-letters/check', deps.limiters.check.middleware(byIp), async (c) => {
     const input = await readJsonBody(c, playMissingLettersCheckInputSchema)
-    return c.json(await deps.checkMissingLetters(await shareTokenOf(c), input))
+    return c.json(await withContext(deps.checkMissingLetters, await shareTokenOf(c), input, readLibraryPlayContext(c)))
   })
 
   router.post('/:number/missing-letters/finish', deps.limiters.finish.middleware(byIp), async (c) => {
     const input = await readJsonBody(c, playMissingLettersFinishInputSchema)
-    return c.json(await deps.finishMissingLetters(await shareTokenOf(c), input))
+    return c.json(await withContext(deps.finishMissingLetters, await shareTokenOf(c), input, readLibraryPlayContext(c)))
   })
 
   router.post('/:number/combo/check', deps.limiters.check.middleware(byIp), async (c) => {
     const input = await readJsonBody(c, playComboCheckInputSchema)
-    return c.json(await deps.checkCombo(await shareTokenOf(c), input))
+    return c.json(await withContext(deps.checkCombo, await shareTokenOf(c), input, readLibraryPlayContext(c)))
   })
 
   router.post('/:number/combo/finish', deps.limiters.finish.middleware(byIp), async (c) => {
     const input = await readJsonBody(c, playComboFinishInputSchema)
-    return c.json(await deps.finishCombo(await shareTokenOf(c), input))
+    return c.json(await withContext(deps.finishCombo, await shareTokenOf(c), input, readLibraryPlayContext(c)))
   })
 
   return router

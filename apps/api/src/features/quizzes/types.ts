@@ -1,5 +1,5 @@
 import type { QuizInput, QuizSummary, TrashedQuizSummary } from '@nataskium/shared/schemas'
-import type { ThumbnailSource } from '../../shared/application'
+import type { RawActivityRow, ThumbnailSource } from '../../shared/application'
 
 export type StoredQuiz = QuizInput & { id: string; shareToken: string; joinCode: string; updatedAt: Date }
 
@@ -16,6 +16,7 @@ export type QuizRepository = {
   // Только неудалённые
   countByTeacher(teacherId: string): Promise<number>
   findOwned(id: string, teacherId: string): Promise<StoredQuiz | null>
+  findOwnedAny?(id: string, teacherId: string): Promise<RawActivityRow | null>
   // null — shareToken или joinCode уже занят (повторные попытки делаются в use-case);
   // 'referenceMissing' — нет учителя или группы (внешний ключ): транзакция прервана, причину выясняет use-case.
   // isPublic по умолчанию true: задание автоматически публикуется в библиотеку; копия из библиотеки — false

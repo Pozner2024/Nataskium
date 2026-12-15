@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { playSwitchMetaShape } from './playSwitchMeta'
 import { introThemeKeySchema } from './introTheme'
 import { customGradingScaleResponseSchema, refineCustomGradingScale } from './customGradingScale'
 import { joinCodeSchema, quizBaseSettingsSchema, quizIdSchema, quizTimerSchema, requiredText, shareTokenSchema, versionSchema } from './quiz'
@@ -98,6 +99,7 @@ export const groupSortResponseSchema = groupSortSettingsSchema.extend({
 export const playGroupSortResponseSchema = z
   .object({
     type: z.literal('groupsort'),
+    ...playSwitchMetaShape,
     title: z.string(),
     showAnswers: z.boolean(),
     version: z.string().min(1),

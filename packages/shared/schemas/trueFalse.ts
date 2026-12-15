@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { playSwitchMetaShape } from './playSwitchMeta'
 import { introThemeKeySchema } from './introTheme'
 import { matchingKey } from './matching'
 import { customGradingScaleResponseSchema, refineCustomGradingScale } from './customGradingScale'
@@ -53,6 +54,7 @@ export const trueFalseResponseSchema = z.object({
 // Для ученика: только утверждения, правильных ответов нет (strict не пропустит случайно добавленное поле)
 export const playTrueFalseResponseSchema = z.object({
   type: z.literal('truefalse'),
+  ...playSwitchMetaShape,
   trueFalse: z
     .object({
       title: z.string(),

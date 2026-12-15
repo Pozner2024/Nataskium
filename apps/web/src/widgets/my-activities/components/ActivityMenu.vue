@@ -11,6 +11,9 @@
         <button class="activity-menu__item" type="button" @click="choose('edit')">{{ t('teacher.activities.edit') }}</button>
       </li>
       <li>
+        <button class="activity-menu__item" type="button" @click="choose('switchTemplate')">{{ t('teacher.activities.switchTemplate') }}</button>
+      </li>
+      <li>
         <button class="activity-menu__item" type="button" @click="choose('move')">{{ t('teacher.folders.moveToFolder') }}</button>
       </li>
       <li>
@@ -32,6 +35,7 @@ defineProps<{
 const emit = defineEmits<{
   stats: []
   edit: []
+  switchTemplate: []
   move: []
   delete: []
 }>()
@@ -46,10 +50,11 @@ function close() {
   trigger.value?.focus()
 }
 
-function choose(action: 'stats' | 'edit' | 'move' | 'delete') {
+function choose(action: 'stats' | 'edit' | 'switchTemplate' | 'move' | 'delete') {
   close()
   if (action === 'stats') emit('stats')
   else if (action === 'edit') emit('edit')
+  else if (action === 'switchTemplate') emit('switchTemplate')
   else if (action === 'move') emit('move')
   else emit('delete')
 }

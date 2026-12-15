@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { playSwitchMetaShape } from './playSwitchMeta'
 import { shortAnswerKey, tokenizeShortAnswer } from '../short-answer'
 import { customGradingScaleResponseSchema, refineCustomGradingScale } from './customGradingScale'
 import { introThemeKeySchema } from './introTheme'
@@ -112,6 +113,7 @@ export const playShortAnswerQuestionSchema = z.strictObject({
 export const playShortAnswerResponseSchema = z
   .object({
     type: z.literal('shortanswer'),
+    ...playSwitchMetaShape,
     title: z.string(),
     showAnswers: z.boolean(),
     shuffleQuestions: z.boolean().optional(),

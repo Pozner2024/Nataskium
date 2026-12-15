@@ -298,3 +298,168 @@ describe('PlayPanel: редактирование и копирование из
     expect((wrapper.findAll('dialog')[1]!.element as HTMLDialogElement).open).toBe(true)
   })
 })
+
+describe('PlayPanel: смена шаблона', () => {
+  it('при пустом compatibleTemplates блок переключения отсутствует в DOM', async () => {
+    const wrapper = await mountPanel()
+    expect(wrapper.find('.play-panel__templates').exists()).toBe(false)
+  })
+
+  it('показывает оригинал и совместимые шаблоны, выбор другого эмитит switchTemplate', async () => {
+    const wrapper = await mountSuspended(PlayPanel, {
+      props: {
+        title: 'Столицы',
+        source: { kind: 'library', number: 12 },
+        introTheme: 'nataskium-night',
+        originalType: 'quiz',
+        activeTemplate: 'quiz',
+        compatibleTemplates: ['matching', 'shortanswer'],
+      },
+      attachTo: document.body,
+      route: '/library/quiz/12-столицы',
+    })
+    mounted.push(wrapper)
+    await flushPromises()
+
+    const radios = wrapper.findAll<HTMLInputElement>('.play-panel__template-input')
+    expect(radios.map((r) => r.element.value)).toEqual(['quiz', 'matching', 'shortanswer'])
+    expect(radios[0]!.element.checked).toBe(true)
+    expect(wrapper.findAll('.play-panel__original-badge')).toHaveLength(1)
+
+    await radios[1]!.setValue(true)
+    expect(wrapper.emitted('switchTemplate')?.[0]).toEqual(['matching'])
+    // Если родитель не обновил activeTemplate (например, при ошибке), radio не залипает
+    expect(radios[1]!.element.checked).toBe(false)
+    expect(radios[0]!.element.checked).toBe(true)
+  })
+
+  it('при переключённом шаблоне: плашка, возврат к оригиналу, «Сохранить как копию» и каноническая ссылка без ?template=', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    vi.spyOn(navigator, 'clipboard', 'get').mockReturnValue({ writeText } as unknown as Clipboard)
+
+    const wrapper = await mountSuspended(PlayPanel, {
+      props: {
+        title: 'Столицы',
+        source: SOURCE,
+        introTheme: 'nataskium-night',
+        originalType: 'quiz',
+        activeTemplate: 'shortanswer',
+        compatibleTemplates: ['matching', 'shortanswer'],
+      },
+      attachTo: document.body,
+    })
+    mounted.push(wrapper)
+    await flushPromises()
+
+    expect(wrapper.find('.play-panel__switched-bar').exists()).toBe(true)
+    expect(wrapper.get('.play-panel__actions').text()).toContain('Сохранить как копию')
+    expect(wrapper.get('.play-panel__actions').text()).not.toContain('Создать задание')
+
+    await wrapper.get('.play-panel__back-original').trigger('click')
+    expect(wrapper.emitted('switchTemplate')?.[0]).toEqual(['quiz'])
+
+    await wrapper.findAll('.play-panel__actions button').at(-1)!.trigger('click')
+    await flushPromises()
+    await wrapper.get('.share-dialog__action').trigger('click')
+    await flushPromises()
+    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/play/${TOKEN}`)
+  })
+
+  it('«Сохранить как копию»: гость → вход; владелец → quizApi.convert; не-владелец в библиотеке → libraryApi.take + ошибки 409/503', async () => {
+    // 1. Гость → диалог входа
+    const guestWrapper = await mountSuspended(PlayPanel, {
+      props: {
+        title: 'Столицы',
+        source: { kind: 'library', number: 12 },
+        introTheme: 'nataskium-night',
+        originalType: 'quiz',
+        activeTemplate: 'matching',
+        compatibleTemplates: ['matching'],
+      },
+      attachTo: document.body,
+      route: '/library/quiz/12-столицы',
+    })
+    mounted.push(guestWrapper)
+    await flushPromises()
+
+    await guestWrapper.get('.play-panel__button--create').trigger('click')
+    await flushPromises()
+    expect((guestWrapper.findAll('dialog')[1]!.element as HTMLDialogElement).open).toBe(true)
+
+    // 2. Владелец → quizApi.convert
+    useAuthStore().setSession({ accessToken: 'access-1', teacher: TEACHER })
+    vi.spyOn(quizApi, 'list').mockResolvedValueOnce({
+      quizzes: [
+        {
+          id: '11111111-1111-4111-8111-111111111111',
+          type: 'quiz',
+          title: 'Столицы',
+          shareToken: TOKEN,
+          joinCode: '4821',
+          questionCount: 4,
+          gradingScale: null,
+          introTheme: 'nataskium-night',
+          thumbnail: null,
+        },
+      ],
+    })
+    const convertSpy = vi
+      .spyOn(quizApi, 'convert')
+      .mockResolvedValueOnce({ quizId: '99999999-9999-4999-8999-999999999999', type: 'matching' })
+
+    const ownerWrapper = await mountSuspended(PlayPanel, {
+      props: {
+        title: 'Столицы',
+        source: SOURCE,
+        introTheme: 'nataskium-night',
+        originalType: 'quiz',
+        activeTemplate: 'matching',
+        compatibleTemplates: ['matching'],
+      },
+      attachTo: document.body,
+    })
+    mounted.push(ownerWrapper)
+    await flushPromises()
+
+    await ownerWrapper.get('.play-panel__button--create').trigger('click')
+    await flushPromises()
+    expect(convertSpy).toHaveBeenCalledWith('11111111-1111-4111-8111-111111111111', 'matching', 'access-1')
+    expect(navigateToMock).toHaveBeenCalledWith('/teacher/matching/99999999-9999-4999-8999-999999999999')
+
+    // 3. Не-владелец в библиотеке → libraryApi.take(number, token, targetType) + обработка 409 и 503
+    vi.spyOn(quizApi, 'list').mockResolvedValueOnce({ quizzes: [] })
+    const takeSpy = vi
+      .spyOn(libraryApi, 'take')
+      .mockRejectedValueOnce(new ApiError(409))
+      .mockRejectedValueOnce(new ApiError(503))
+      .mockResolvedValueOnce({ quizId: '88888888-8888-4888-8888-888888888888', type: 'shortanswer' })
+
+    const libWrapper = await mountSuspended(PlayPanel, {
+      props: {
+        title: 'Столицы',
+        source: { kind: 'library', number: 12 },
+        introTheme: 'nataskium-night',
+        originalType: 'quiz',
+        activeTemplate: 'shortanswer',
+        compatibleTemplates: ['shortanswer'],
+      },
+      attachTo: document.body,
+      route: '/library/quiz/12-столицы',
+    })
+    mounted.push(libWrapper)
+    await flushPromises()
+
+    await libWrapper.get('.play-panel__button--create').trigger('click')
+    await flushPromises()
+    expect(takeSpy).toHaveBeenCalledWith(12, 'access-1', 'shortanswer')
+    expect(libWrapper.get('.play-panel__status').text()).toContain('100')
+
+    await libWrapper.get('.play-panel__button--create').trigger('click')
+    await flushPromises()
+    expect(libWrapper.get('.play-panel__status').text().length).toBeGreaterThan(0)
+
+    await libWrapper.get('.play-panel__button--create').trigger('click')
+    await flushPromises()
+    expect(navigateToMock).toHaveBeenCalledWith('/teacher/short-answer/88888888-8888-4888-8888-888888888888')
+  })
+})

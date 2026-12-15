@@ -4,7 +4,7 @@ import {
   type PlayShortAnswerFinishInput,
   type PlayShortAnswerFinishResponse,
 } from '@nataskium/shared/schemas'
-import type { PlayShortAnswerSource, PlayStatsRecorder } from '../types'
+import type { PlayShortAnswerSource, PlayStatsRecorder, PlaySwitchContext } from '../types'
 import { gradeShortAnswer } from './gradeShortAnswer'
 import { loadPlayableQuiz } from './loadPlayableQuiz'
 import { playInvalid, playVersionConflict } from './playErrors'
@@ -17,8 +17,9 @@ export function makeFinishShortAnswer(deps: { shortAnswer: PlayShortAnswerSource
   return async function finishShortAnswer(
     shareToken: string,
     input: PlayShortAnswerFinishInput,
+    context?: PlaySwitchContext,
   ): Promise<PlayShortAnswerFinishResponse> {
-    const activity = await loadPlayableQuiz(deps.shortAnswer, shareToken)
+    const activity = await loadPlayableQuiz(deps.shortAnswer, shareToken, context)
     if (input.version !== quizVersion(activity)) throw playVersionConflict()
     if (input.answers.length !== activity.questions.length) throw playInvalid('Wrong number of answers')
 
@@ -28,7 +29,7 @@ export function makeFinishShortAnswer(deps: { shortAnswer: PlayShortAnswerSource
       activity.gradingScale,
       activity.customGradingScale,
     )
-    if (deps.recordStats && activity.id) {
+    if (deps.recordStats && !activity.isSwitched && activity.id) {
       await deps.recordStats({
         quizId: activity.id,
         type: SHORT_ANSWER_ACTIVITY,

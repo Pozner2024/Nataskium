@@ -1,6 +1,6 @@
 import { QUESTION_POINTS, summarizeQuiz } from '@nataskium/shared/grading'
 import { TRUE_FALSE_ACTIVITY, type PlayTrueFalseFinishInput, type PlayTrueFalseFinishResponse } from '@nataskium/shared/schemas'
-import type { PlayStatsRecorder, PlayTrueFalseSource } from '../types'
+import type { PlayStatsRecorder, PlaySwitchContext, PlayTrueFalseSource } from '../types'
 import { gradeTrueFalse } from './gradeTrueFalse'
 import { loadPlayableQuiz } from './loadPlayableQuiz'
 import { playInvalid, playVersionConflict } from './playErrors'
@@ -10,8 +10,8 @@ const NO_POINTS = 0
 
 // answers[i] — ответ на утверждение i, null — «не отвечено» (0 баллов, ADR-0012)
 export function makeFinishTrueFalse(deps: { trueFalses: PlayTrueFalseSource; recordStats?: PlayStatsRecorder }) {
-  return async function finishTrueFalse(shareToken: string, input: PlayTrueFalseFinishInput): Promise<PlayTrueFalseFinishResponse> {
-    const trueFalse = await loadPlayableQuiz(deps.trueFalses, shareToken)
+  return async function finishTrueFalse(shareToken: string, input: PlayTrueFalseFinishInput, context?: PlaySwitchContext): Promise<PlayTrueFalseFinishResponse> {
+    const trueFalse = await loadPlayableQuiz(deps.trueFalses, shareToken, context)
     if (input.version !== quizVersion(trueFalse)) throw playVersionConflict()
     if (input.answers.length !== trueFalse.items.length) throw playInvalid('Wrong number of answers')
 
@@ -21,7 +21,7 @@ export function makeFinishTrueFalse(deps: { trueFalses: PlayTrueFalseSource; rec
       trueFalse.gradingScale,
       trueFalse.customGradingScale,
     )
-    if (deps.recordStats && trueFalse.id) {
+    if (deps.recordStats && !trueFalse.isSwitched && trueFalse.id) {
       await deps.recordStats({
         quizId: trueFalse.id,
         type: TRUE_FALSE_ACTIVITY,

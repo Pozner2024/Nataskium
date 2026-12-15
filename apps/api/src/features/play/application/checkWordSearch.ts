@@ -5,7 +5,7 @@ import type {
   WordSearchContent,
 } from '@nataskium/shared/schemas'
 import { wordSearchEndCell } from '@nataskium/shared/word-search'
-import type { PlayWordSearchSource } from '../types'
+import type { PlaySwitchContext, PlayWordSearchSource } from '../types'
 import { loadPlayableQuiz } from './loadPlayableQuiz'
 import { playInvalid, playVersionConflict } from './playErrors'
 import { quizVersion } from './quizVersion'
@@ -47,8 +47,9 @@ export function makeCheckWordSearch(deps: { wordSearch: PlayWordSearchSource }) 
   return async function checkWordSearch(
     shareToken: string,
     input: PlayWordSearchCheckInput,
+    context?: PlaySwitchContext,
   ): Promise<PlayWordSearchCheckResponse> {
-    const wordSearch = await loadPlayableQuiz(deps.wordSearch, shareToken)
+    const wordSearch = await loadPlayableQuiz(deps.wordSearch, shareToken, context)
     if (input.version !== quizVersion(wordSearch)) throw playVersionConflict()
     if (!isSegmentInBounds(wordSearch.content, input)) throw playInvalid('Segment is out of grid bounds')
 

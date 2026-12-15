@@ -1,7 +1,7 @@
 <template>
   <div>
     <IntroPlayer
-      :key="view.kind"
+      :key="`${view.kind}:${switchGeneration}`"
       :intro="intro !== null"
       skippable
       :intro-theme="intro ? introTheme : null"
@@ -20,19 +20,19 @@
       :rules-label="t('play.rules.open')"
       :rules-close-label="t('play.rules.close')"
     >
-      <QuizPlay v-if="view.kind === 'quiz'" :source="source" :initial="view.initial" />
-      <MatchingPlay v-else-if="view.kind === 'matching' && source" :source="source" :initial="view.initial" />
-      <TrueFalsePlay v-else-if="view.kind === 'truefalse' && source" :source="source" :initial="view.initial" />
-      <FillBlanksPlay v-else-if="view.kind === 'fillblanks' && source" :source="source" :initial="view.initial" />
-      <GroupSortPlay v-else-if="view.kind === 'groupsort' && source" :source="source" :initial="view.initial" />
-      <AnagramPlay v-else-if="view.kind === 'anagram' && source" :source="source" :initial="view.initial" />
-      <FlipPairsPlay v-else-if="view.kind === 'flippairs' && source" :source="source" :initial="view.initial" />
-      <CrosswordPlay v-else-if="view.kind === 'crossword' && source" :source="source" :initial="view.initial" />
-      <WordSearchPlay v-else-if="view.kind === 'wordsearch' && source" :source="source" :initial="view.initial" />
-      <RankOrderPlay v-else-if="view.kind === 'rankorder' && source" :source="source" :initial="view.initial" />
-      <ShortAnswerPlay v-else-if="view.kind === 'shortanswer' && source" :source="source" :initial="view.initial" />
-      <MissingLettersPlay v-else-if="view.kind === 'missingletters' && source" :source="source" :initial="view.initial" />
-      <ComboPlay v-else-if="view.kind === 'combo' && source" :source="source" :initial="view.initial" />
+      <QuizPlay v-if="view.kind === 'quiz' && activeSource" :source="activeSource" :initial="view.initial" />
+      <MatchingPlay v-else-if="view.kind === 'matching' && activeSource" :source="activeSource" :initial="view.initial" />
+      <TrueFalsePlay v-else-if="view.kind === 'truefalse' && activeSource" :source="activeSource" :initial="view.initial" />
+      <FillBlanksPlay v-else-if="view.kind === 'fillblanks' && activeSource" :source="activeSource" :initial="view.initial" />
+      <GroupSortPlay v-else-if="view.kind === 'groupsort' && activeSource" :source="activeSource" :initial="view.initial" />
+      <AnagramPlay v-else-if="view.kind === 'anagram' && activeSource" :source="activeSource" :initial="view.initial" />
+      <FlipPairsPlay v-else-if="view.kind === 'flippairs' && activeSource" :source="activeSource" :initial="view.initial" />
+      <CrosswordPlay v-else-if="view.kind === 'crossword' && activeSource" :source="activeSource" :initial="view.initial" />
+      <WordSearchPlay v-else-if="view.kind === 'wordsearch' && activeSource" :source="activeSource" :initial="view.initial" />
+      <RankOrderPlay v-else-if="view.kind === 'rankorder' && activeSource" :source="activeSource" :initial="view.initial" />
+      <ShortAnswerPlay v-else-if="view.kind === 'shortanswer' && activeSource" :source="activeSource" :initial="view.initial" />
+      <MissingLettersPlay v-else-if="view.kind === 'missingletters' && activeSource" :source="activeSource" :initial="view.initial" />
+      <ComboPlay v-else-if="view.kind === 'combo' && activeSource" :source="activeSource" :initial="view.initial" />
       <section v-else-if="view.kind === 'notFound'" class="play-page">
         <div class="play-page__status">
           <p class="play-page__alert" role="alert">{{ t('play.notFound') }}</p>
@@ -48,7 +48,18 @@
         <p class="play-page__message" role="status">{{ t('play.loading') }}</p>
       </section>
     </IntroPlayer>
-    <PlayPanel v-if="intro && source" v-model:intro-theme="introTheme" :title="intro.title" :source="source" />
+    <PlayPanel
+      v-if="intro && source"
+      v-model:intro-theme="introTheme"
+      :title="intro.title"
+      :source="source"
+      :original-type="originalType"
+      :active-template="activeTemplate"
+      :compatible-templates="compatibleTemplates"
+      :is-switching-template="isSwitchingTemplate"
+      :switch-error="switchError"
+      @switch-template="onSwitchTemplate"
+    />
   </div>
 </template>
 
@@ -58,6 +69,7 @@ import { libraryQuizPath } from '@nataskium/shared/routes'
 import { DEFAULT_INTRO_THEME_KEY, type ActivityKind, type IntroThemeKey } from '@nataskium/shared/schemas'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { navigateTo, useI18n, useLocalePath, useRoute, useSeoMeta } from '#imports'
+import { authorizedRequest, restoreSession, useAuthStore } from '@/features/auth'
 import type { PlayAnagramResponse } from '@/entities/anagram'
 import type { PlayComboResponse } from '@/entities/combo'
 import type { PlayCrosswordResponse } from '@/entities/crossword'
@@ -70,7 +82,7 @@ import type { PlayRankOrderResponse } from '@/entities/rank-order'
 import type { PlayShortAnswerResponse } from '@/entities/short-answer'
 import type { PlayTrueFalseResponse } from '@/entities/true-false'
 import type { PlayWordSearchResponse } from '@/entities/word-search'
-import { type PlayQuizResponse, playApi, usePlayLocaleRedirect } from '@/entities/quiz'
+import { type PlayActivityResponse, type PlayQuizResponse, playApi, usePlayLocaleRedirect } from '@/entities/quiz'
 import { ApiError, assertNever, isPlaySourceValid, type PlaySource } from '@/shared'
 import { IntroPlayer } from '@/widgets/intro-player'
 import { PlayPanel } from '@/widgets/play-panel'
@@ -89,6 +101,7 @@ import { TrueFalsePlay } from '@/widgets/true-false-play'
 import { WordSearchPlay } from '@/widgets/word-search-play'
 
 const NOT_FOUND_STATUS = 404
+const UNAUTHORIZED_STATUS = 401
 
 type PlayView =
   | { kind: 'loading' }
@@ -117,6 +130,7 @@ const { t } = useI18n()
 const { redirect } = usePlayLocaleRedirect()
 const route = useRoute()
 const localePath = useLocalePath()
+const auth = useAuthStore()
 
 function toSource(address: PlayAddress): PlaySource | null {
   if (address.kind === 'share') return { kind: 'share', token: address.token }
@@ -129,6 +143,25 @@ const source = toSource(props.address)
 const view = ref<PlayView>({ kind: 'loading' })
 // Стиль выбрал учитель; ученик может сменить его, но только пока открыта страница — выбор нигде не хранится
 const introTheme = ref<IntroThemeKey>(DEFAULT_INTRO_THEME_KEY)
+
+// Состояние переключения шаблона «на лету» (только для библиотеки и учителя-владельца)
+const originalType = ref<ActivityKind | null>(null)
+const activeTemplate = ref<ActivityKind | null>(null)
+const compatibleTemplates = ref<ActivityKind[]>([])
+const switchGeneration = ref(0)
+const isSwitchingTemplate = ref(false)
+const switchError = ref('')
+
+const activeSource = computed<PlaySource | null>(() => {
+  if (source === null) return null
+  const isSwitched =
+    originalType.value !== null && activeTemplate.value !== null && activeTemplate.value !== originalType.value
+  if (!isSwitched || activeTemplate.value === null) return source
+  if (source.kind === 'library') {
+    return { kind: 'library', number: source.number, template: activeTemplate.value }
+  }
+  return { kind: 'share', token: source.token, template: activeTemplate.value, authorize: authorizedRequest }
+})
 
 // Интро только у загруженного задания: у загрузки и ошибок нет названия, они показываются без интро
 const intro = computed(() => {
@@ -197,65 +230,125 @@ useSeoMeta({ robots: 'noindex, nofollow' })
 
 let unmounted = false
 let isLoading = false
+let switchSeq = 0
 
 onBeforeUnmount(() => {
   unmounted = true
 })
 
-// Один адрес для задания любого типа: тип известен только из ответа GET.
-// Ошибки первой загрузки обрабатываются здесь, чтобы повтор снова прошёл через диспетчер всех типов
-async function loadView(from: PlaySource | null): Promise<PlayView> {
-  if (!isPlaySourceValid(from)) return { kind: 'notFound' }
-  try {
-    const response = await playApi.get(from)
-    switch (response.type) {
-      case 'quiz':
-        return { kind: 'quiz', initial: response }
-      case 'matching':
-        return { kind: 'matching', initial: response }
-      case 'truefalse':
-        return { kind: 'truefalse', initial: response }
-      case 'fillblanks':
-        return { kind: 'fillblanks', initial: response }
-      case 'groupsort':
-        return { kind: 'groupsort', initial: response }
-      case 'anagram':
-        return { kind: 'anagram', initial: response }
-      case 'flippairs':
-        return { kind: 'flippairs', initial: response }
-      case 'crossword':
-        return { kind: 'crossword', initial: response }
-      case 'wordsearch':
-        return { kind: 'wordsearch', initial: response }
-      case 'rankorder':
-        return { kind: 'rankorder', initial: response }
-      case 'shortanswer':
-        return { kind: 'shortanswer', initial: response }
-      case 'missingletters':
-        return { kind: 'missingletters', initial: response }
-      case 'combo':
-        return { kind: 'combo', initial: response }
-      default:
-        return assertNever(response)
-    }
-  } catch (error) {
-    if (error instanceof ApiError && error.status === NOT_FOUND_STATUS) return { kind: 'notFound' }
-    return { kind: 'failed' }
+function responseToView(response: PlayActivityResponse): PlayView {
+  switch (response.type) {
+    case 'quiz':
+      return { kind: 'quiz', initial: response }
+    case 'matching':
+      return { kind: 'matching', initial: response }
+    case 'truefalse':
+      return { kind: 'truefalse', initial: response }
+    case 'fillblanks':
+      return { kind: 'fillblanks', initial: response }
+    case 'groupsort':
+      return { kind: 'groupsort', initial: response }
+    case 'anagram':
+      return { kind: 'anagram', initial: response }
+    case 'flippairs':
+      return { kind: 'flippairs', initial: response }
+    case 'crossword':
+      return { kind: 'crossword', initial: response }
+    case 'wordsearch':
+      return { kind: 'wordsearch', initial: response }
+    case 'rankorder':
+      return { kind: 'rankorder', initial: response }
+    case 'shortanswer':
+      return { kind: 'shortanswer', initial: response }
+    case 'missingletters':
+      return { kind: 'missingletters', initial: response }
+    case 'combo':
+      return { kind: 'combo', initial: response }
+    default:
+      return assertNever(response)
   }
 }
 
+async function fetchInitialResponse(from: PlaySource): Promise<PlayActivityResponse> {
+  if (from.kind === 'share' && auth.isAuthenticated) {
+    try {
+      return await playApi.get({ ...from, authorize: authorizedRequest })
+    } catch (error) {
+      // Если сессия истекла во время открытия ссылки, загружаем страницу анонимно как обычный учащийся
+      if (error instanceof ApiError && error.status === UNAUTHORIZED_STATUS) {
+        return playApi.get(from)
+      }
+      throw error
+    }
+  }
+  return playApi.get(from)
+}
+
+// Один адрес для задания любого типа: тип известен только из ответа GET.
+// Ошибки первой загрузки обрабатываются здесь, чтобы повтор снова прошёл через диспетчер всех типов
 async function reload(): Promise<void> {
   if (isLoading || unmounted) return
   isLoading = true
   view.value = { kind: 'loading' }
+  switchError.value = ''
   try {
-    const loaded = await loadView(source)
+    if (!isPlaySourceValid(source)) {
+      view.value = { kind: 'notFound' }
+      return
+    }
+    if (source.kind === 'share') {
+      // Для учащихся без флага входа restoreSession завершается мгновенно без сетевых запросов
+      await restoreSession()
+      if (unmounted) return
+    }
+    const response = await fetchInitialResponse(source)
     if (unmounted) return
+
+    const loaded = responseToView(response)
     view.value = loaded
     introTheme.value = teacherTheme(loaded)
-    if (source?.kind === 'library' && intro.value) await fixLibrarySlug(source.number, intro.value.title)
+    originalType.value = response.originalType ?? response.type
+    activeTemplate.value = response.type
+    compatibleTemplates.value = response.compatibleTemplates ?? []
+
+    if (source.kind === 'library' && intro.value) await fixLibrarySlug(source.number, intro.value.title)
+  } catch (error) {
+    if (unmounted) return
+    view.value = error instanceof ApiError && error.status === NOT_FOUND_STATUS ? { kind: 'notFound' } : { kind: 'failed' }
   } finally {
     isLoading = false
+  }
+}
+
+async function onSwitchTemplate(target: ActivityKind): Promise<void> {
+  if (source === null || originalType.value === null || target === activeTemplate.value) return
+  const seq = ++switchSeq
+  isSwitchingTemplate.value = true
+  switchError.value = ''
+
+  const isReturningToOriginal = target === originalType.value
+  const requestSource: PlaySource =
+    source.kind === 'library'
+      ? { kind: 'library', number: source.number, ...(isReturningToOriginal ? {} : { template: target }) }
+      : {
+          kind: 'share',
+          token: source.token,
+          ...(isReturningToOriginal ? {} : { template: target }),
+          ...(auth.isAuthenticated ? { authorize: authorizedRequest } : {}),
+        }
+
+  try {
+    const response = await playApi.get(requestSource)
+    if (unmounted || seq !== switchSeq) return
+    view.value = responseToView(response)
+    activeTemplate.value = response.type
+    if (response.compatibleTemplates) compatibleTemplates.value = response.compatibleTemplates
+    switchGeneration.value += 1
+  } catch {
+    if (unmounted || seq !== switchSeq) return
+    switchError.value = t('playPanel.switchError')
+  } finally {
+    if (!unmounted && seq === switchSeq) isSwitchingTemplate.value = false
   }
 }
 

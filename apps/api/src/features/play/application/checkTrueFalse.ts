@@ -1,12 +1,12 @@
 import type { PlayTrueFalseCheckInput, PlayTrueFalseCheckResponse } from '@nataskium/shared/schemas'
-import type { PlayTrueFalseSource } from '../types'
+import type { PlaySwitchContext, PlayTrueFalseSource } from '../types'
 import { loadPlayableQuiz } from './loadPlayableQuiz'
 import { playInvalid, playQuizNotFound, playVersionConflict } from './playErrors'
 import { quizVersion } from './quizVersion'
 
 export function makeCheckTrueFalse(deps: { trueFalses: PlayTrueFalseSource }) {
-  return async function checkTrueFalse(shareToken: string, input: PlayTrueFalseCheckInput): Promise<PlayTrueFalseCheckResponse> {
-    const trueFalse = await loadPlayableQuiz(deps.trueFalses, shareToken)
+  return async function checkTrueFalse(shareToken: string, input: PlayTrueFalseCheckInput, context?: PlaySwitchContext): Promise<PlayTrueFalseCheckResponse> {
+    const trueFalse = await loadPlayableQuiz(deps.trueFalses, shareToken, context)
     // Ответы скрыты учителем: маршрут для ученика не существует
     if (!trueFalse.showAnswers) throw playQuizNotFound()
     if (input.version !== quizVersion(trueFalse)) throw playVersionConflict()

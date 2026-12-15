@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { playSwitchMetaShape } from './playSwitchMeta'
 import {
   extractGapAnswers,
   isLetterChar,
@@ -359,6 +360,7 @@ export const playMissingLettersContentSchema = z.discriminatedUnion('format', [
 export const playMissingLettersResponseSchema = z
   .object({
     type: z.literal('missingletters'),
+    ...playSwitchMetaShape,
     title: z.string(),
     showAnswers: z.boolean(),
     shuffleQuestions: z.boolean().optional(),

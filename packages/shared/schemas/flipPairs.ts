@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { playSwitchMetaShape } from './playSwitchMeta'
 import { introThemeKeySchema } from './introTheme'
 import { imageIdSchema, joinCodeSchema, quizBaseSettingsSchema, quizIdSchema, quizTimerSchema, shareTokenSchema } from './quiz'
 import { hasNoUnsafeChars } from './textChars'
@@ -103,6 +104,7 @@ export const playFlipPairsCardSchema = z.strictObject({
 export const playFlipPairsResponseSchema = z
   .object({
     type: z.literal('flippairs'),
+    ...playSwitchMetaShape,
     title: z.string(),
     version: z.string().min(1),
     timer: quizTimerSchema,

@@ -3,7 +3,7 @@ import {
   type PlayRankOrderCheckResponse,
   rankOrderKey,
 } from '@nataskium/shared/schemas'
-import type { PlayRankOrderSource } from '../types'
+import type { PlayRankOrderSource, PlaySwitchContext } from '../types'
 import { loadPlayableQuiz } from './loadPlayableQuiz'
 import { playInvalid, playVersionConflict } from './playErrors'
 import { quizVersion } from './quizVersion'
@@ -12,8 +12,9 @@ export function makeCheckRankOrder(deps: { rankOrder: PlayRankOrderSource }) {
   return async function checkRankOrder(
     shareToken: string,
     input: PlayRankOrderCheckInput,
+    context?: PlaySwitchContext,
   ): Promise<PlayRankOrderCheckResponse> {
-    const rankOrder = await loadPlayableQuiz(deps.rankOrder, shareToken)
+    const rankOrder = await loadPlayableQuiz(deps.rankOrder, shareToken, context)
     if (input.version !== quizVersion(rankOrder)) throw playVersionConflict()
     if (input.order.length !== rankOrder.items.length) throw playInvalid('Wrong number of items')
 

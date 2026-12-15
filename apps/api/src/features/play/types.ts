@@ -15,6 +15,16 @@ import type {
   TrueFalseInput,
   WordSearchInput,
 } from '@nataskium/shared/schemas'
+import type { RawActivityRow } from '../../shared/application'
+
+export type PlaySwitchContext = {
+  template?: ActivityKind
+  requesterTeacherId?: string
+}
+
+export type PlayActivityRepository = {
+  findAnyByShareToken(token: string): Promise<RawActivityRow | null>
+}
 
 // Только то, что нужно игре ученика. Фича не знает о репозитории викторин: связывание в app.ts
 export type PlayableQuiz = Pick<QuizInput, 'title' | 'showAnswers' | 'timer' | 'introTheme' | 'questions'> & {
@@ -23,11 +33,12 @@ export type PlayableQuiz = Pick<QuizInput, 'title' | 'showAnswers' | 'timer' | '
   gradingScale: GradingScaleValue | null
   customGradingScale?: readonly GradeThreshold[] | null
   updatedAt: Date
+  isSwitched?: boolean
 }
 
 export type PlayQuizSource = {
   // Удалённые викторины не находятся
-  findByShareToken(token: string): Promise<PlayableQuiz | null>
+  findByShareToken(token: string, context?: PlaySwitchContext): Promise<PlayableQuiz | null>
 }
 
 export type PlayableMatching = Pick<MatchingInput, 'title' | 'showAnswers' | 'timer' | 'introTheme' | 'pairs'> & {
@@ -35,11 +46,12 @@ export type PlayableMatching = Pick<MatchingInput, 'title' | 'showAnswers' | 'ti
   gradingScale: GradingScaleValue | null
   customGradingScale?: readonly GradeThreshold[] | null
   updatedAt: Date
+  isSwitched?: boolean
 }
 
 export type PlayMatchingSource = {
   // Только type = matching; удалённые не находятся
-  findByShareToken(token: string): Promise<PlayableMatching | null>
+  findByShareToken(token: string, context?: PlaySwitchContext): Promise<PlayableMatching | null>
 }
 
 export type PlayableTrueFalse = Pick<TrueFalseInput, 'title' | 'showAnswers' | 'timer' | 'introTheme' | 'items'> & {
@@ -48,11 +60,12 @@ export type PlayableTrueFalse = Pick<TrueFalseInput, 'title' | 'showAnswers' | '
   gradingScale: GradingScaleValue | null
   customGradingScale?: readonly GradeThreshold[] | null
   updatedAt: Date
+  isSwitched?: boolean
 }
 
 export type PlayTrueFalseSource = {
   // Только type = truefalse; удалённые не находятся
-  findByShareToken(token: string): Promise<PlayableTrueFalse | null>
+  findByShareToken(token: string, context?: PlaySwitchContext): Promise<PlayableTrueFalse | null>
 }
 
 export type PlayableFillBlanks = Pick<FillBlanksInput, 'title' | 'showAnswers' | 'timer' | 'introTheme' | 'segments' | 'blanks'> & {
@@ -60,11 +73,12 @@ export type PlayableFillBlanks = Pick<FillBlanksInput, 'title' | 'showAnswers' |
   gradingScale: GradingScaleValue | null
   customGradingScale?: readonly GradeThreshold[] | null
   updatedAt: Date
+  isSwitched?: boolean
 }
 
 export type PlayFillBlanksSource = {
   // Только type = fillblanks; удалённые не находятся
-  findByShareToken(token: string): Promise<PlayableFillBlanks | null>
+  findByShareToken(token: string, context?: PlaySwitchContext): Promise<PlayableFillBlanks | null>
 }
 
 export type PlayableGroupSort = Pick<GroupSortInput, 'title' | 'showAnswers' | 'timer' | 'introTheme' | 'groups'> & {
@@ -72,11 +86,12 @@ export type PlayableGroupSort = Pick<GroupSortInput, 'title' | 'showAnswers' | '
   gradingScale: GradingScaleValue | null
   customGradingScale?: readonly GradeThreshold[] | null
   updatedAt: Date
+  isSwitched?: boolean
 }
 
 export type PlayGroupSortSource = {
   // Только type = groupsort; удалённые не находятся
-  findByShareToken(token: string): Promise<PlayableGroupSort | null>
+  findByShareToken(token: string, context?: PlaySwitchContext): Promise<PlayableGroupSort | null>
 }
 
 export type PlayableAnagram = Pick<AnagramInput, 'title' | 'showAnswers' | 'timer' | 'introTheme' | 'items'> & {
@@ -85,20 +100,22 @@ export type PlayableAnagram = Pick<AnagramInput, 'title' | 'showAnswers' | 'time
   gradingScale: GradingScaleValue | null
   customGradingScale?: readonly GradeThreshold[] | null
   updatedAt: Date
+  isSwitched?: boolean
 }
 
 export type PlayAnagramSource = {
   // Только type = anagram; удалённые не находятся
-  findByShareToken(token: string): Promise<PlayableAnagram | null>
+  findByShareToken(token: string, context?: PlaySwitchContext): Promise<PlayableAnagram | null>
 }
 
 export type PlayableFlipPairs = Pick<FlipPairsInput, 'title' | 'timer' | 'introTheme' | 'cards'> & {
   updatedAt: Date
+  isSwitched?: boolean
 }
 
 export type PlayFlipPairsSource = {
   // Только type = flippairs; удалённые не находятся
-  findByShareToken(token: string): Promise<PlayableFlipPairs | null>
+  findByShareToken(token: string, context?: PlaySwitchContext): Promise<PlayableFlipPairs | null>
 }
 
 export type PlayableCrossword = Pick<CrosswordInput, 'title' | 'showAnswers' | 'timer' | 'introTheme' | 'content'> & {
@@ -106,11 +123,12 @@ export type PlayableCrossword = Pick<CrosswordInput, 'title' | 'showAnswers' | '
   gradingScale: GradingScaleValue | null
   customGradingScale?: readonly GradeThreshold[] | null
   updatedAt: Date
+  isSwitched?: boolean
 }
 
 export type PlayCrosswordSource = {
   // Только type = crossword; удалённые не находятся
-  findByShareToken(token: string): Promise<PlayableCrossword | null>
+  findByShareToken(token: string, context?: PlaySwitchContext): Promise<PlayableCrossword | null>
 }
 
 export type PlayableWordSearch = Pick<WordSearchInput, 'title' | 'showAnswers' | 'timer' | 'introTheme' | 'content'> & {
@@ -118,11 +136,12 @@ export type PlayableWordSearch = Pick<WordSearchInput, 'title' | 'showAnswers' |
   gradingScale: GradingScaleValue | null
   customGradingScale?: readonly GradeThreshold[] | null
   updatedAt: Date
+  isSwitched?: boolean
 }
 
 export type PlayWordSearchSource = {
   // Только type = wordsearch; удалённые не находятся
-  findByShareToken(token: string): Promise<PlayableWordSearch | null>
+  findByShareToken(token: string, context?: PlaySwitchContext): Promise<PlayableWordSearch | null>
 }
 
 export type PlayableRankOrder = Pick<
@@ -130,11 +149,12 @@ export type PlayableRankOrder = Pick<
   'title' | 'timer' | 'introTheme' | 'prompt' | 'startLabel' | 'endLabel' | 'items'
 > & {
   updatedAt: Date
+  isSwitched?: boolean
 }
 
 export type PlayRankOrderSource = {
   // Только type = rankorder; удалённые не находятся
-  findByShareToken(token: string): Promise<PlayableRankOrder | null>
+  findByShareToken(token: string, context?: PlaySwitchContext): Promise<PlayableRankOrder | null>
 }
 
 export type PlayableShortAnswer = Pick<
@@ -146,11 +166,12 @@ export type PlayableShortAnswer = Pick<
   gradingScale: GradingScaleValue | null
   customGradingScale?: readonly GradeThreshold[] | null
   updatedAt: Date
+  isSwitched?: boolean
 }
 
 export type PlayShortAnswerSource = {
   // Только type = shortanswer; удалённые не находятся
-  findByShareToken(token: string): Promise<PlayableShortAnswer | null>
+  findByShareToken(token: string, context?: PlaySwitchContext): Promise<PlayableShortAnswer | null>
 }
 
 export type PlayableMissingLetters = Pick<
@@ -162,11 +183,12 @@ export type PlayableMissingLetters = Pick<
   gradingScale: GradingScaleValue | null
   customGradingScale?: readonly GradeThreshold[] | null
   updatedAt: Date
+  isSwitched?: boolean
 }
 
 export type PlayMissingLettersSource = {
   // Только type = missingletters; удалённые не находятся
-  findByShareToken(token: string): Promise<PlayableMissingLetters | null>
+  findByShareToken(token: string, context?: PlaySwitchContext): Promise<PlayableMissingLetters | null>
 }
 
 export type PlayableCombo = Pick<
@@ -178,11 +200,12 @@ export type PlayableCombo = Pick<
   gradingScale: GradingScaleValue | null
   customGradingScale?: readonly GradeThreshold[] | null
   updatedAt: Date
+  isSwitched?: boolean
 }
 
 export type PlayComboSource = {
   // Только type = combo; удалённые не находятся
-  findByShareToken(token: string): Promise<PlayableCombo | null>
+  findByShareToken(token: string, context?: PlaySwitchContext): Promise<PlayableCombo | null>
 }
 
 export type PlayStatsRecorder = (input: {

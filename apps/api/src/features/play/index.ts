@@ -33,6 +33,9 @@ export {
   toPlayTrueFalseResponse,
   toPlayWordSearchResponse,
 } from './application/getPlayActivity'
+export { makePlayActivityResolver, type PlayActivityResolver } from './application/resolvePlayableActivity'
+export { createSwitchCache, type SwitchCache } from './application/switchCache'
+export { makePlayActivityRepository } from './infrastructure/playActivityRepository'
 export { makeResolveJoinCode } from './application/resolveJoinCode'
 export { PLAY_LIMITS } from './limits'
 export { PLAY_ROUTES_BASE_PATH, makePlayRouter } from './presentation/playRoutes'
@@ -50,6 +53,7 @@ export type {
   PlayRankOrderSource,
   PlayShortAnswerSource,
   PlayShuffle,
+  PlaySwitchContext,
   PlayTrueFalseSource,
   PlayWordSearchSource,
   PlayableAnagram,

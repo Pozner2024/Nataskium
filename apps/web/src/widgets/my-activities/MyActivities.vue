@@ -167,6 +167,7 @@
                 :show-stats="isStatsSupportedActivity(activity.type)"
                 @stats="emit('stats', activity)"
                 @edit="emit('edit', activity)"
+                @switch-template="emit('switchTemplate', activity)"
                 @move="emit('move', activity)"
                 @delete="emit('delete', activity)"
               />
@@ -227,6 +228,7 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{
   stats: [activity: Activity]
   edit: [activity: Activity]
+  switchTemplate: [activity: Activity]
   move: [activity: Activity]
   delete: [activity: Activity]
   createFolder: []

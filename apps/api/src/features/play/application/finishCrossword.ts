@@ -5,7 +5,7 @@ import {
   type PlayCrosswordFinishInput,
   type PlayCrosswordFinishResponse,
 } from '@nataskium/shared/schemas'
-import type { PlayCrosswordSource, PlayStatsRecorder } from '../types'
+import type { PlayCrosswordSource, PlayStatsRecorder, PlaySwitchContext } from '../types'
 import { loadPlayableQuiz } from './loadPlayableQuiz'
 import { playInvalid, playVersionConflict } from './playErrors'
 import { quizVersion } from './quizVersion'
@@ -16,8 +16,9 @@ export function makeFinishCrossword(deps: { crossword: PlayCrosswordSource; reco
   return async function finishCrossword(
     shareToken: string,
     input: PlayCrosswordFinishInput,
+    context?: PlaySwitchContext,
   ): Promise<PlayCrosswordFinishResponse> {
-    const crossword = await loadPlayableQuiz(deps.crossword, shareToken)
+    const crossword = await loadPlayableQuiz(deps.crossword, shareToken, context)
     if (input.version !== quizVersion(crossword)) throw playVersionConflict()
     if (input.answers.length !== crossword.content.words.length) throw playInvalid('Wrong number of answers')
 
@@ -34,7 +35,7 @@ export function makeFinishCrossword(deps: { crossword: PlayCrosswordSource; reco
       crossword.gradingScale,
       crossword.customGradingScale,
     )
-    if (deps.recordStats && crossword.id) {
+    if (deps.recordStats && !crossword.isSwitched && crossword.id) {
       await deps.recordStats({
         quizId: crossword.id,
         type: CROSSWORD_ACTIVITY,

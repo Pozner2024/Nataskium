@@ -5,7 +5,7 @@ import {
   type PlayAnagramFinishInput,
   type PlayAnagramFinishResponse,
 } from '@nataskium/shared/schemas'
-import type { PlayAnagramSource, PlayStatsRecorder } from '../types'
+import type { PlayAnagramSource, PlayStatsRecorder, PlaySwitchContext } from '../types'
 import { loadPlayableQuiz } from './loadPlayableQuiz'
 import { playInvalid, playVersionConflict } from './playErrors'
 import { quizVersion } from './quizVersion'
@@ -13,8 +13,8 @@ import { quizVersion } from './quizVersion'
 const NO_POINTS = 0
 
 export function makeFinishAnagram(deps: { anagram: PlayAnagramSource; recordStats?: PlayStatsRecorder }) {
-  return async function finishAnagram(shareToken: string, input: PlayAnagramFinishInput): Promise<PlayAnagramFinishResponse> {
-    const anagram = await loadPlayableQuiz(deps.anagram, shareToken)
+  return async function finishAnagram(shareToken: string, input: PlayAnagramFinishInput, context?: PlaySwitchContext): Promise<PlayAnagramFinishResponse> {
+    const anagram = await loadPlayableQuiz(deps.anagram, shareToken, context)
     if (input.version !== quizVersion(anagram)) throw playVersionConflict()
     if (input.answers.length !== anagram.items.length) throw playInvalid('Wrong number of answers')
 
@@ -31,7 +31,7 @@ export function makeFinishAnagram(deps: { anagram: PlayAnagramSource; recordStat
       anagram.gradingScale,
       anagram.customGradingScale,
     )
-    if (deps.recordStats && anagram.id) {
+    if (deps.recordStats && !anagram.isSwitched && anagram.id) {
       await deps.recordStats({
         quizId: anagram.id,
         type: ANAGRAM_ACTIVITY,

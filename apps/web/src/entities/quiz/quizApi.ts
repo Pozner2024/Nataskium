@@ -1,5 +1,10 @@
 import {
+  type ActivityKind,
+  type CompatibleTemplatesResponse,
+  type ConvertActivityResponse,
   activityStatsResponseSchema,
+  compatibleTemplatesResponseSchema,
+  convertActivityResponseSchema,
   quizListResponseSchema,
   quizResponseSchema,
   trashedQuizListResponseSchema,
@@ -12,6 +17,9 @@ import type {
   QuizResponse,
   TrashedQuizListResponse,
 } from './types'
+
+// Копирование в другой шаблон может копировать картинки в S3 (как libraryApi.take)
+const CONVERT_TIMEOUT_MS = 60_000
 
 // Маршруты кабинета /api/quizzes/*. Обновление токена при 401 делает вызывающий виджет
 export const quizApi = {
@@ -51,4 +59,18 @@ export const quizApi = {
 
   resetStats: (id: string, accessToken: string): Promise<void> =>
     apiRequestWithoutBody(`/quizzes/${encodeURIComponent(id)}/stats`, { method: 'DELETE', accessToken }),
+
+  getCompatibleTemplates: (id: string, accessToken: string): Promise<CompatibleTemplatesResponse> =>
+    apiRequest(`/quizzes/${encodeURIComponent(id)}/compatible-templates`, compatibleTemplatesResponseSchema, {
+      method: 'GET',
+      accessToken,
+    }),
+
+  convert: (id: string, targetType: ActivityKind, accessToken: string): Promise<ConvertActivityResponse> =>
+    apiRequest(`/quizzes/${encodeURIComponent(id)}/convert`, convertActivityResponseSchema, {
+      method: 'POST',
+      body: { targetType },
+      accessToken,
+      timeoutMs: CONVERT_TIMEOUT_MS,
+    }),
 }

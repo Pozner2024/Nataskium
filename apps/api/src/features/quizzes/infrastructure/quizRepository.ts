@@ -22,6 +22,24 @@ import { isForeignKeyViolation, isUniqueViolation } from '../../../shared/infras
 import { z } from 'zod'
 import type { QuizListRow, QuizRepository, StoredQuiz, TrashedQuizListRow } from '../types'
 
+const ANY_ACTIVITY_SELECT = {
+  id: true,
+  teacherId: true,
+  type: true,
+  title: true,
+  showAnswers: true,
+  shuffleQuestions: true,
+  gradingScale: true,
+  customGradingScale: true,
+  groupSlug: true,
+  timerMode: true,
+  timeLimitSeconds: true,
+  introTheme: true,
+  questions: true,
+  folderId: true,
+  updatedAt: true,
+} satisfies Prisma.QuizSelect
+
 const QUIZ_SELECT = {
   id: true,
   title: true,
@@ -286,6 +304,10 @@ export function makeQuizRepository(prisma: Prisma.TransactionClient): QuizReposi
     async findOwned(id, teacherId) {
       const row = await prisma.quiz.findFirst({ where: { id, teacherId, type: QUIZ_ACTIVITY, deletedAt: null }, select: QUIZ_SELECT })
       return row === null ? null : toStoredQuiz(row)
+    },
+
+    async findOwnedAny(id, teacherId) {
+      return prisma.quiz.findFirst({ where: { id, teacherId, deletedAt: null }, select: ANY_ACTIVITY_SELECT })
     },
 
     async create(teacherId, input, shareToken, joinCode, isPublic = true) {

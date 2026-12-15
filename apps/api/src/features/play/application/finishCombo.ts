@@ -10,7 +10,7 @@ import {
 } from '@nataskium/shared/schemas'
 import { isShortAnswerMatch } from '@nataskium/shared/short-answer'
 import { assertNever } from '../../../shared/utils'
-import type { PlayComboSource, PlayStatsRecorder } from '../types'
+import type { PlayComboSource, PlayStatsRecorder, PlaySwitchContext } from '../types'
 import { assertSelectionFits, correctIndexes } from './answerValidation'
 import { loadPlayableQuiz } from './loadPlayableQuiz'
 import { playInvalid, playVersionConflict } from './playErrors'
@@ -69,8 +69,8 @@ function evaluateBlock(
 }
 
 export function makeFinishCombo(deps: { combo: PlayComboSource; recordStats?: PlayStatsRecorder }) {
-  return async function finishCombo(shareToken: string, input: PlayComboFinishInput): Promise<PlayComboFinishResponse> {
-    const activity = await loadPlayableQuiz(deps.combo, shareToken)
+  return async function finishCombo(shareToken: string, input: PlayComboFinishInput, context?: PlaySwitchContext): Promise<PlayComboFinishResponse> {
+    const activity = await loadPlayableQuiz(deps.combo, shareToken, context)
     if (input.version !== quizVersion(activity)) throw playVersionConflict()
     if (input.answers.length !== activity.blocks.length) throw playInvalid('Wrong number of answers')
 
@@ -80,7 +80,7 @@ export function makeFinishCombo(deps: { combo: PlayComboSource; recordStats?: Pl
       activity.gradingScale,
       activity.customGradingScale,
     )
-    if (deps.recordStats && activity.id) {
+    if (deps.recordStats && !activity.isSwitched && activity.id) {
       await deps.recordStats({
         quizId: activity.id,
         type: COMBO_ACTIVITY,

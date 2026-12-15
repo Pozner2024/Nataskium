@@ -8,6 +8,7 @@
     "./word-search": "./word-search/index.ts",
     "./short-answer": "./short-answer/index.ts",
     "./missing-letters": "./missing-letters/index.ts",
+    "./template-switch": "./template-switch/index.ts",
     "./grading": "./grading/index.ts",
     "./library": "./library/index.ts",
     "./schemas": "./schemas/index.ts",

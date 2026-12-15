@@ -18,6 +18,8 @@ export type LibraryQuizListRow = LibraryQuizMeta & { questionCount: number; intr
 
 // Публичное задание целиком, с правильными ответами: только для «Взять себе», в публичные ответы не попадает
 export type LibraryQuizCopyRow = {
+  id?: string
+  teacherId?: string
   type: ActivityKind
   title: string
   showAnswers: boolean
@@ -29,6 +31,7 @@ export type LibraryQuizCopyRow = {
   timeLimitSeconds: number | null
   introTheme: string
   questions: unknown
+  updatedAt?: Date
 }
 
 export type LibraryListFilter = { group?: string; q?: string; type?: ActivityKind; offset: number; limit: number }

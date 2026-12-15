@@ -1,15 +1,15 @@
 import { anagramKey, type PlayComboCheckInput, type PlayComboCheckResponse } from '@nataskium/shared/schemas'
 import { isShortAnswerMatch } from '@nataskium/shared/short-answer'
 import { assertNever } from '../../../shared/utils'
-import type { PlayComboSource } from '../types'
+import type { PlayComboSource, PlaySwitchContext } from '../types'
 import { assertSelectionFits, correctIndexes } from './answerValidation'
 import { loadPlayableQuiz } from './loadPlayableQuiz'
 import { playInvalid, playQuizNotFound, playVersionConflict } from './playErrors'
 import { quizVersion } from './quizVersion'
 
 export function makeCheckCombo(deps: { combo: PlayComboSource }) {
-  return async function checkCombo(shareToken: string, input: PlayComboCheckInput): Promise<PlayComboCheckResponse> {
-    const activity = await loadPlayableQuiz(deps.combo, shareToken)
+  return async function checkCombo(shareToken: string, input: PlayComboCheckInput, context?: PlaySwitchContext): Promise<PlayComboCheckResponse> {
+    const activity = await loadPlayableQuiz(deps.combo, shareToken, context)
     if (!activity.showAnswers) throw playQuizNotFound()
     if (input.version !== quizVersion(activity)) throw playVersionConflict()
 

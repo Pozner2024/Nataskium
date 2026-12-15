@@ -2,7 +2,7 @@ import {
   playMissingLettersCheckResponseSchema,
   playMissingLettersFinishResponseSchema,
 } from '@nataskium/shared/schemas'
-import { apiRequest, type PlaySource, playApiPath } from '@/shared'
+import { type PlaySource, playRequest } from '@/shared'
 import type {
   PlayMissingLettersCheckInput,
   PlayMissingLettersCheckResponse,
@@ -12,13 +12,13 @@ import type {
 
 export const missingLettersPlayApi = {
   check: (source: PlaySource, input: PlayMissingLettersCheckInput): Promise<PlayMissingLettersCheckResponse> =>
-    apiRequest(`${playApiPath(source)}/missing-letters/check`, playMissingLettersCheckResponseSchema, {
+    playRequest(source, '/missing-letters/check', playMissingLettersCheckResponseSchema, {
       method: 'POST',
       body: input,
     }),
 
   finish: (source: PlaySource, input: PlayMissingLettersFinishInput): Promise<PlayMissingLettersFinishResponse> =>
-    apiRequest(`${playApiPath(source)}/missing-letters/finish`, playMissingLettersFinishResponseSchema, {
+    playRequest(source, '/missing-letters/finish', playMissingLettersFinishResponseSchema, {
       method: 'POST',
       body: input,
     }),

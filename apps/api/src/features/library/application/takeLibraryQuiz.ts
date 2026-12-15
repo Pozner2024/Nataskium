@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import {
+  type ActivityKind,
   ANAGRAM_ACTIVITY,
   type AnagramInput,
   COMBO_ACTIVITY,
@@ -43,7 +44,9 @@ import {
   trueFalseInputSchema,
   wordSearchInputSchema,
 } from '@nataskium/shared/schemas'
-import { ExternalServiceError, UnauthorizedError } from '../../../shared/errors'
+import { convertActivity } from '@nataskium/shared/template-switch'
+import { createConvertedActivityCopy, parseStoredActivityRow, type RawActivityRow } from '../../../shared/application'
+import { AppError, ExternalServiceError, UnauthorizedError } from '../../../shared/errors'
 import { assertNever } from '../../../shared/utils'
 import type {
   LibraryCreateAnagramCopy,
@@ -67,6 +70,7 @@ import { imageStorageUnavailable, libraryNotFound, quizLimitReached } from './li
 
 // Не открываем сотни запросов к хранилищу разом: у задания бывает до ~350 картинок
 const COPY_CONCURRENCY = 4
+const BAD_REQUEST_STATUS = 400
 
 export type TakeLibraryQuizDeps = {
   library: LibraryRepository
@@ -632,9 +636,48 @@ export function makeTakeLibraryQuiz(deps: TakeLibraryQuizDeps) {
     }
   }
 
-  return async function takeLibraryQuiz(teacherId: string, number: number): Promise<LibraryTakeResponse> {
+  async function takeConverted(
+    teacherId: string,
+    number: number,
+    row: LibraryQuizCopyRow,
+    targetType: ActivityKind,
+  ): Promise<LibraryTakeResponse> {
+    const raw: RawActivityRow = {
+      id: row.id ?? `library-${number}`,
+      teacherId: row.teacherId ?? '',
+      type: row.type,
+      title: row.title,
+      showAnswers: row.showAnswers,
+      shuffleQuestions: Boolean(row.shuffleQuestions),
+      gradingScale: typeof row.gradingScale === 'string' ? row.gradingScale : null,
+      customGradingScale: row.customGradingScale ?? null,
+      groupSlug: row.groupSlug,
+      timerMode: row.timerMode,
+      timeLimitSeconds: row.timeLimitSeconds,
+      introTheme: row.introTheme,
+      questions: row.questions,
+      updatedAt: row.updatedAt ?? new Date(0),
+    }
+    const parsed = parseStoredActivityRow(raw)
+    const seedKey = `${raw.id}:${raw.updatedAt.toISOString()}`
+    const converted = convertActivity(parsed, targetType, seedKey)
+    if (converted === null) {
+      throw new AppError(BAD_REQUEST_STATUS, 'Cannot convert activity to this template')
+    }
+    if ((await deps.countQuizzes(teacherId)) >= MAX_QUIZZES_PER_TEACHER) throw quizLimitReached()
+    return createConvertedActivityCopy(deps, teacherId, converted)
+  }
+
+  return async function takeLibraryQuiz(
+    teacherId: string,
+    number: number,
+    targetType?: ActivityKind,
+  ): Promise<LibraryTakeResponse> {
     const row = await deps.library.findForCopy(number)
     if (row === null) throw libraryNotFound()
+    if (targetType !== undefined && targetType !== row.type) {
+      return takeConverted(teacherId, number, row, targetType)
+    }
     switch (row.type) {
       case MATCHING_ACTIVITY:
         return takeMatching(teacherId, number, row)

@@ -77,6 +77,7 @@ import {
 import {
   PLAY_LIMITS,
   PLAY_ROUTES_BASE_PATH,
+  createSwitchCache,
   makeCheckAnagram,
   makeCheckAnswer,
   makeCheckCombo,
@@ -98,8 +99,11 @@ import {
   makeFinishQuiz,
   makeFinishWordSearch,
   makeGetPlayActivity,
+  makePlayActivityRepository,
+  makePlayActivityResolver,
   makePlayRouter,
   makeResolveJoinCode,
+  type PlayActivityResolver,
 } from './features/play'
 import {
   IMAGE_UPLOAD_LIMITS,
@@ -115,8 +119,10 @@ import {
 import {
   QUIZ_LIMITS,
   QUIZ_ROUTES_BASE_PATH,
+  makeConvertQuiz,
   makeCreateQuiz,
   makeDeleteQuiz,
+  makeGetCompatibleTemplates,
   makeGetQuiz,
   makeListQuizzes,
   makeListTrashedQuizzes,
@@ -498,26 +504,6 @@ export function createApp({ env, prisma, limits, passwordHasher, emailSender, go
   const stats = makeStatsRepository(prisma)
   const recordCompletionStats = makeRecordCompletionStats({ stats })
 
-  app.route(
-    QUIZ_ROUTES_BASE_PATH,
-    makeQuizRouter({
-      listQuizzes: makeListQuizzes({ quizzes, imageUrl }),
-      listTrashedQuizzes: makeListTrashedQuizzes({ quizzes, imageUrl }),
-      getQuiz: makeGetQuiz({ quizzes }),
-      createQuiz: makeCreateQuiz(quizWriteDeps),
-      updateQuiz: makeUpdateQuiz(quizWriteDeps),
-      deleteQuiz: makeDeleteQuiz(quizWriteDeps),
-      restoreQuiz: makeRestoreQuiz({ quizzes }),
-      permanentDeleteQuiz: makePermanentDeleteQuiz({ quizzes }),
-      moveQuizToFolder: makeMoveQuizToFolder({ quizzes }),
-      getQuizStats: makeGetActivityStats({ stats }),
-      resetQuizStats: makeResetActivityStats({ stats }),
-      imageUrl,
-      requireAuth: makeRequireAuth(tokens.verifyAccessToken),
-      limiters: teacherActivityLimiters,
-    }),
-  )
-
   // Папки кабинета учителя: те же лимитеры read/write, что и у заданий
   const folders = makeFolderRepository(prisma)
   app.route(
@@ -756,37 +742,47 @@ export function createApp({ env, prisma, limits, passwordHasher, emailSender, go
     resolve: playLimiter(PLAY_LIMITS.resolve),
   }
   const resolveFailureLimiter = playLimiter(PLAY_LIMITS.resolveFailure)
-  const playBase = {
-    getPlayActivity: makeGetPlayActivity({ quizzes, matchings, trueFalses: trueFalse, fillBlanks, groupSort, anagram, flipPairs, crossword, wordSearch, rankOrder, shortAnswer, missingLetters, combo, imageUrl, shuffle: secureShuffle }),
-    checkAnswer: makeCheckAnswer({ quizzes }),
-    checkTrueFalse: makeCheckTrueFalse({ trueFalses: trueFalse }),
-    checkAnagram: makeCheckAnagram({ anagram }),
-    checkCrossword: makeCheckCrossword({ crossword }),
-    checkWordSearch: makeCheckWordSearch({ wordSearch }),
-    checkRankOrder: makeCheckRankOrder({ rankOrder }),
-    checkShortAnswer: makeCheckShortAnswer({ shortAnswer }),
-    checkMissingLetters: makeCheckMissingLetters({ missingLetters }),
-    checkCombo: makeCheckCombo({ combo }),
-  }
-  const makeFinishHandlers = (recordStats?: typeof recordCompletionStats) => ({
-    finishQuiz: makeFinishQuiz({ quizzes, recordStats }),
-    finishMatching: makeFinishMatching({ matchings, recordStats }),
-    finishTrueFalse: makeFinishTrueFalse({ trueFalses: trueFalse, recordStats }),
-    finishFillBlanks: makeFinishFillBlanks({ fillBlanks, recordStats }),
-    finishGroupSort: makeFinishGroupSort({ groupSort, recordStats }),
-    finishAnagram: makeFinishAnagram({ anagram, recordStats }),
-    finishCrossword: makeFinishCrossword({ crossword, recordStats }),
-    finishWordSearch: makeFinishWordSearch({ wordSearch, recordStats }),
-    finishShortAnswer: makeFinishShortAnswer({ shortAnswer, recordStats }),
-    finishMissingLetters: makeFinishMissingLetters({ missingLetters, recordStats }),
-    finishCombo: makeFinishCombo({ combo, recordStats }),
+  const playActivityRepo = makePlayActivityRepository(prisma)
+  const switchCache = createSwitchCache()
+  const makePlayHandlers = (resolver: PlayActivityResolver, recordStats?: typeof recordCompletionStats) => ({
+    getPlayActivity: makeGetPlayActivity({ resolver, imageUrl, shuffle: secureShuffle }),
+    checkAnswer: makeCheckAnswer({ quizzes: resolver.sources.quizzes }),
+    checkTrueFalse: makeCheckTrueFalse({ trueFalses: resolver.sources.trueFalses }),
+    checkAnagram: makeCheckAnagram({ anagram: resolver.sources.anagram }),
+    checkCrossword: makeCheckCrossword({ crossword: resolver.sources.crossword }),
+    checkWordSearch: makeCheckWordSearch({ wordSearch: resolver.sources.wordSearch }),
+    checkRankOrder: makeCheckRankOrder({ rankOrder: resolver.sources.rankOrder }),
+    checkShortAnswer: makeCheckShortAnswer({ shortAnswer: resolver.sources.shortAnswer }),
+    checkMissingLetters: makeCheckMissingLetters({ missingLetters: resolver.sources.missingLetters }),
+    checkCombo: makeCheckCombo({ combo: resolver.sources.combo }),
+    finishQuiz: makeFinishQuiz({ quizzes: resolver.sources.quizzes, recordStats }),
+    finishMatching: makeFinishMatching({ matchings: resolver.sources.matchings, recordStats }),
+    finishTrueFalse: makeFinishTrueFalse({ trueFalses: resolver.sources.trueFalses, recordStats }),
+    finishFillBlanks: makeFinishFillBlanks({ fillBlanks: resolver.sources.fillBlanks, recordStats }),
+    finishGroupSort: makeFinishGroupSort({ groupSort: resolver.sources.groupSort, recordStats }),
+    finishAnagram: makeFinishAnagram({ anagram: resolver.sources.anagram, recordStats }),
+    finishCrossword: makeFinishCrossword({ crossword: resolver.sources.crossword, recordStats }),
+    finishWordSearch: makeFinishWordSearch({ wordSearch: resolver.sources.wordSearch, recordStats }),
+    finishShortAnswer: makeFinishShortAnswer({ shortAnswer: resolver.sources.shortAnswer, recordStats }),
+    finishMissingLetters: makeFinishMissingLetters({ missingLetters: resolver.sources.missingLetters, recordStats }),
+    finishCombo: makeFinishCombo({ combo: resolver.sources.combo, recordStats }),
+  })
+  const sharePlayResolver = makePlayActivityResolver({
+    repository: playActivityRepo,
+    allowSwitch: false,
+    cache: switchCache,
+  })
+  const libraryPlayResolver = makePlayActivityResolver({
+    repository: playActivityRepo,
+    allowSwitch: true,
+    cache: switchCache,
   })
   app.route(
     PLAY_ROUTES_BASE_PATH,
     makePlayRouter({
-      ...playBase,
-      ...makeFinishHandlers(recordCompletionStats),
+      ...makePlayHandlers(sharePlayResolver, recordCompletionStats),
       resolveJoinCode: makeResolveJoinCode({ quizzes, failureLimiter: resolveFailureLimiter }),
+      optionalAuth: makeOptionalAuth(tokens.verifyAccessToken),
       clientIp: makeClientIpResolver(env.TRUSTED_PROXY_IPS),
       limiters: playLimiters,
     }),
@@ -799,8 +795,7 @@ export function createApp({ env, prisma, limits, passwordHasher, emailSender, go
   app.route(
     LIBRARY_PLAY_ROUTES_BASE_PATH,
     makeLibraryPlayRouter({
-      ...playBase,
-      ...makeFinishHandlers(),
+      ...makePlayHandlers(libraryPlayResolver),
       findShareToken: makeFindLibraryShareToken({ library }),
       clientIp: makeClientIpResolver(env.TRUSTED_PROXY_IPS),
       limiters: playLimiters,
@@ -817,6 +812,53 @@ export function createApp({ env, prisma, limits, passwordHasher, emailSender, go
           deleteRows: (imageIds) => quizImages.deleteRows(imageIds),
           removeFiles: (imageIds) => imageStorage.remove(imageIds.map(quizImageKey)),
         }
+  const activityCopyCreators = {
+    createQuiz: makeCreateQuiz(quizWriteDeps),
+    createMatching: makeCreateMatching({ matchings }),
+    createTrueFalse: makeCreateTrueFalse({ trueFalse }),
+    createFillBlanks: makeCreateFillBlanks({ fillBlanks }),
+    createGroupSort: makeCreateGroupSort({ groupSort }),
+    createAnagram: makeCreateAnagram({ anagram }),
+    createFlipPairs: makeCreateFlipPairs(flipPairsWriteDeps),
+    createCrossword: makeCreateCrossword({ crossword }),
+    createWordSearch: makeCreateWordSearch({ wordSearch }),
+    createShortAnswer: makeCreateShortAnswer(shortAnswerWriteDeps),
+    createMissingLetters: makeCreateMissingLetters(missingLettersWriteDeps),
+  }
+
+  // Маршруты кабинета учителя (/api/quizzes): монтируются после всех типов, т.к. /convert создаёт копию любого шаблона
+  const quizAnyActivities = {
+    findOwnedAny: (id: string, teacherId: string) => quizzes.findOwnedAny!(id, teacherId),
+    countByTeacher: (teacherId: string) => quizzes.countByTeacher(teacherId),
+    setFolderOwned: (id: string, teacherId: string, folderId: string | null) =>
+      quizzes.setFolderOwned(id, teacherId, folderId),
+  }
+  app.route(
+    QUIZ_ROUTES_BASE_PATH,
+    makeQuizRouter({
+      listQuizzes: makeListQuizzes({ quizzes, imageUrl }),
+      listTrashedQuizzes: makeListTrashedQuizzes({ quizzes, imageUrl }),
+      getQuiz: makeGetQuiz({ quizzes }),
+      createQuiz: activityCopyCreators.createQuiz,
+      updateQuiz: makeUpdateQuiz(quizWriteDeps),
+      deleteQuiz: makeDeleteQuiz(quizWriteDeps),
+      restoreQuiz: makeRestoreQuiz({ quizzes }),
+      permanentDeleteQuiz: makePermanentDeleteQuiz({ quizzes }),
+      moveQuizToFolder: makeMoveQuizToFolder({ quizzes }),
+      getQuizStats: makeGetActivityStats({ stats }),
+      resetQuizStats: makeResetActivityStats({ stats }),
+      getCompatibleTemplates: makeGetCompatibleTemplates({ activities: quizAnyActivities }),
+      convertQuiz: makeConvertQuiz({
+        activities: quizAnyActivities,
+        imageCopier: libraryImageCopier,
+        ...activityCopyCreators,
+      }),
+      imageUrl,
+      requireAuth: makeRequireAuth(tokens.verifyAccessToken),
+      limiters: teacherActivityLimiters,
+    }),
+  )
+
   const libraryLimiter = (limit: { max: number; windowMs: number }) =>
     createRateLimiter({ ...limit, maxTrackedKeys: LIBRARY_LIMITS.maxTrackedKeys })
   app.route(
@@ -828,18 +870,8 @@ export function createApp({ env, prisma, limits, passwordHasher, emailSender, go
         library,
         countQuizzes: (teacherId) => quizzes.countByTeacher(teacherId),
         imageCopier: libraryImageCopier,
-        createQuiz: makeCreateQuiz(quizWriteDeps),
-        createMatching: makeCreateMatching({ matchings }),
-        createTrueFalse: makeCreateTrueFalse({ trueFalse }),
-        createFillBlanks: makeCreateFillBlanks({ fillBlanks }),
-        createGroupSort: makeCreateGroupSort({ groupSort }),
-        createAnagram: makeCreateAnagram({ anagram }),
-        createFlipPairs: makeCreateFlipPairs(flipPairsWriteDeps),
-        createCrossword: makeCreateCrossword({ crossword }),
-        createWordSearch: makeCreateWordSearch({ wordSearch }),
+        ...activityCopyCreators,
         createRankOrder: makeCreateRankOrder(rankOrderWriteDeps),
-        createShortAnswer: makeCreateShortAnswer(shortAnswerWriteDeps),
-        createMissingLetters: makeCreateMissingLetters(missingLettersWriteDeps),
         createCombo: makeCreateCombo(comboWriteDeps),
       }),
       requireAuth: makeRequireAuth(tokens.verifyAccessToken),

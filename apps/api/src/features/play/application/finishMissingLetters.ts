@@ -6,7 +6,7 @@ import {
   type PlayMissingLettersFinishInput,
   type PlayMissingLettersFinishResponse,
 } from '@nataskium/shared/schemas'
-import type { PlayMissingLettersSource, PlayStatsRecorder } from '../types'
+import type { PlayMissingLettersSource, PlayStatsRecorder, PlaySwitchContext } from '../types'
 import { loadPlayableQuiz } from './loadPlayableQuiz'
 import { playInvalid, playVersionConflict } from './playErrors'
 import { quizVersion } from './quizVersion'
@@ -21,8 +21,9 @@ export function makeFinishMissingLetters(deps: {
   return async function finishMissingLetters(
     shareToken: string,
     input: PlayMissingLettersFinishInput,
+    context?: PlaySwitchContext,
   ): Promise<PlayMissingLettersFinishResponse> {
-    const activity = await loadPlayableQuiz(deps.missingLetters, shareToken)
+    const activity = await loadPlayableQuiz(deps.missingLetters, shareToken, context)
     if (input.version !== quizVersion(activity)) throw playVersionConflict()
 
     const correctAnswers = extractAllMissingLettersAnswers(activity.content)
@@ -39,7 +40,7 @@ export function makeFinishMissingLetters(deps: {
       activity.gradingScale,
       activity.customGradingScale,
     )
-    if (deps.recordStats && activity.id) {
+    if (deps.recordStats && !activity.isSwitched && activity.id) {
       await deps.recordStats({
         quizId: activity.id,
         type: MISSING_LETTERS_ACTIVITY,

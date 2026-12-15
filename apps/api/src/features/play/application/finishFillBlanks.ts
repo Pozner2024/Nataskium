@@ -5,7 +5,7 @@ import {
   type PlayFillBlanksFinishInput,
   type PlayFillBlanksFinishResponse,
 } from '@nataskium/shared/schemas'
-import type { PlayFillBlanksSource, PlayStatsRecorder } from '../types'
+import type { PlayFillBlanksSource, PlayStatsRecorder, PlaySwitchContext } from '../types'
 import { loadPlayableQuiz } from './loadPlayableQuiz'
 import { playInvalid, playVersionConflict } from './playErrors'
 import { quizVersion } from './quizVersion'
@@ -16,8 +16,9 @@ export function makeFinishFillBlanks(deps: { fillBlanks: PlayFillBlanksSource; r
   return async function finishFillBlanks(
     shareToken: string,
     input: PlayFillBlanksFinishInput,
+    context?: PlaySwitchContext,
   ): Promise<PlayFillBlanksFinishResponse> {
-    const fillBlanks = await loadPlayableQuiz(deps.fillBlanks, shareToken)
+    const fillBlanks = await loadPlayableQuiz(deps.fillBlanks, shareToken, context)
     if (input.version !== quizVersion(fillBlanks)) throw playVersionConflict()
     if (input.answers.length !== fillBlanks.blanks.length) throw playInvalid('Wrong number of answers')
 
@@ -37,7 +38,7 @@ export function makeFinishFillBlanks(deps: { fillBlanks: PlayFillBlanksSource; r
       fillBlanks.gradingScale,
       fillBlanks.customGradingScale,
     )
-    if (deps.recordStats && fillBlanks.id) {
+    if (deps.recordStats && !fillBlanks.isSwitched && fillBlanks.id) {
       await deps.recordStats({
         quizId: fillBlanks.id,
         type: FILL_BLANKS_ACTIVITY,

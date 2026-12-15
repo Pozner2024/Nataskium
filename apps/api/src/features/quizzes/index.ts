@@ -1,5 +1,7 @@
+export { makeConvertQuiz } from './application/convertQuiz'
 export { makeCreateQuiz } from './application/createQuiz'
 export { makeDeleteQuiz } from './application/deleteQuiz'
+export { makeGetCompatibleTemplates } from './application/getCompatibleTemplates'
 export { makeGetQuiz } from './application/getQuiz'
 export { makeListQuizzes } from './application/listQuizzes'
 export { makeListTrashedQuizzes } from './application/listTrashedQuizzes'

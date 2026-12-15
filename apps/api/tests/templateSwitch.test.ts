@@ -1,0 +1,607 @@
+import { randomUUID } from 'node:crypto'
+import {
+  MAX_QUIZZES_PER_TEACHER,
+  type QuizQuestion,
+} from '@nataskium/shared/schemas'
+import { describe, expect, it, vi } from 'vitest'
+import {
+  makeTakeLibraryQuiz,
+  type LibraryQuizCopyRow,
+  type LibraryRepository,
+} from '../src/features/library'
+import {
+  makeFinishQuiz,
+  makeFinishShortAnswer,
+  makeGetPlayActivity,
+  makePlayActivityResolver,
+} from '../src/features/play'
+import { quizVersion } from '../src/features/play/application/quizVersion'
+import { makeConvertQuiz, makeGetCompatibleTemplates } from '../src/features/quizzes'
+import type { ActivityCopyCreators, ActivityImageCopier, RawActivityRow } from '../src/shared/application'
+import { AppError, ExternalServiceError } from '../src/shared/errors'
+
+const OWNER_ID = '00000000-0000-4000-8000-000000000001'
+const OTHER_ID = '00000000-0000-4000-8000-000000000002'
+const QUIZ_ID = '00000000-0000-4000-8000-000000000010'
+const FOLDER_ID = '00000000-0000-4000-8000-000000000099'
+const SHARE_TOKEN = 'abcdefghijklmnopqrstuv'
+const UPDATED_AT = new Date('2026-12-14T12:00:00.000Z')
+const IMG_1 = '11111111-1111-4111-8111-111111111111'
+const IMG_2 = '22222222-2222-4222-8222-222222222222'
+
+const SAMPLE_QUESTIONS: QuizQuestion[] = [
+  {
+    text: 'Белый напиток',
+    imageId: null,
+    options: [
+      { text: 'молоко', isCorrect: true, imageId: null },
+      { text: 'вода', isCorrect: false, imageId: null },
+    ],
+  },
+  {
+    text: 'Даёт молоко',
+    imageId: null,
+    options: [
+      { text: 'корова', isCorrect: true, imageId: null },
+      { text: 'лошадь', isCorrect: false, imageId: null },
+    ],
+  },
+  {
+    text: 'Серая птица',
+    imageId: null,
+    options: [
+      { text: 'ворона', isCorrect: true, imageId: null },
+      { text: 'синица', isCorrect: false, imageId: null },
+    ],
+  },
+]
+
+const QUESTIONS_WITH_IMAGES: QuizQuestion[] = [
+  {
+    text: 'Белый напиток',
+    imageId: IMG_1,
+    options: [
+      { text: 'молоко', isCorrect: true, imageId: null },
+      { text: 'вода', isCorrect: false, imageId: null },
+    ],
+  },
+  {
+    text: 'Даёт молоко',
+    imageId: IMG_2,
+    options: [
+      { text: 'корова', isCorrect: true, imageId: null },
+      { text: 'лошадь', isCorrect: false, imageId: null },
+    ],
+  },
+  {
+    text: 'Серая птица',
+    imageId: null,
+    options: [
+      { text: 'ворона', isCorrect: true, imageId: null },
+      { text: 'синица', isCorrect: false, imageId: null },
+    ],
+  },
+]
+
+function makeRawRow(overrides: Partial<RawActivityRow> = {}): RawActivityRow {
+  return {
+    id: QUIZ_ID,
+    teacherId: OWNER_ID,
+    type: 'quiz',
+    title: 'Слова',
+    showAnswers: true,
+    shuffleQuestions: true,
+    gradingScale: 'five',
+    customGradingScale: null,
+    groupSlug: 'other',
+    timerMode: 'none',
+    timeLimitSeconds: null,
+    introTheme: 'nataskium-night',
+    questions: SAMPLE_QUESTIONS,
+    folderId: null,
+    updatedAt: UPDATED_AT,
+    ...overrides,
+  }
+}
+
+function makeCopyCreators() {
+  return {
+    createQuiz: vi.fn<ActivityCopyCreators['createQuiz']>(async () => ({ id: 'copy-quiz' })),
+    createMatching: vi.fn<ActivityCopyCreators['createMatching']>(async () => ({ id: 'copy-matching' })),
+    createTrueFalse: vi.fn<ActivityCopyCreators['createTrueFalse']>(async () => ({ id: 'copy-truefalse' })),
+    createFillBlanks: vi.fn<ActivityCopyCreators['createFillBlanks']>(async () => ({ id: 'copy-fillblanks' })),
+    createGroupSort: vi.fn<ActivityCopyCreators['createGroupSort']>(async () => ({ id: 'copy-groupsort' })),
+    createAnagram: vi.fn<ActivityCopyCreators['createAnagram']>(async () => ({ id: 'copy-anagram' })),
+    createFlipPairs: vi.fn<ActivityCopyCreators['createFlipPairs']>(async () => ({ id: 'copy-flippairs' })),
+    createCrossword: vi.fn<ActivityCopyCreators['createCrossword']>(async () => ({ id: 'copy-crossword' })),
+    createWordSearch: vi.fn<ActivityCopyCreators['createWordSearch']>(async () => ({ id: 'copy-wordsearch' })),
+    createShortAnswer: vi.fn<ActivityCopyCreators['createShortAnswer']>(async () => ({ id: 'copy-shortanswer' })),
+    createMissingLetters: vi.fn<ActivityCopyCreators['createMissingLetters']>(async () => ({ id: 'copy-missingletters' })),
+  }
+}
+
+function makeFakeCopier(options: { failCopyOn?: (from: string) => boolean } = {}) {
+  const copies: Array<{ from: string; to: string }> = []
+  const rows: Array<{ id: string; teacherId: string }> = []
+  const deletedRows: string[] = []
+  const removedFiles: string[] = []
+  const log: string[] = []
+
+  const copier: ActivityImageCopier = {
+    async copyFile(from, to) {
+      log.push('copyFile')
+      if (options.failCopyOn?.(from)) {
+        throw new ExternalServiceError('s3', 502)
+      }
+      copies.push({ from, to })
+    },
+    async createRow(imageId, teacherId) {
+      log.push('createRow')
+      rows.push({ id: imageId, teacherId })
+      return true
+    },
+    async deleteRows(imageIds) {
+      log.push('deleteRows')
+      deletedRows.push(...imageIds)
+    },
+    async removeFiles(imageIds) {
+      log.push('removeFiles')
+      removedFiles.push(...imageIds)
+    },
+  }
+
+  return { copier, copies, rows, deletedRows, removedFiles, log }
+}
+
+async function rejection(promise: Promise<unknown>): Promise<unknown> {
+  try {
+    await promise
+    throw new Error('Expected promise to reject')
+  } catch (error) {
+    return error
+  }
+}
+
+describe('makePlayActivityResolver и отключение статистики ADR-0022 при переключении', () => {
+  it('allowSwitch=false: гость и чужой учитель не получают compatibleTemplates и получают null на ?template=', async () => {
+    const resolver = makePlayActivityResolver({
+      repository: { findAnyByShareToken: async () => makeRawRow() },
+      allowSwitch: false,
+    })
+
+    const guest = await resolver.resolveForGet(SHARE_TOKEN)
+    expect(guest?.entry.type).toBe('quiz')
+    expect(guest?.compatibleTemplates).toBeUndefined()
+
+    const foreign = await resolver.resolveForGet(SHARE_TOKEN, { requesterTeacherId: OTHER_ID })
+    expect(foreign?.entry.type).toBe('quiz')
+    expect(foreign?.compatibleTemplates).toBeUndefined()
+
+    expect(await resolver.resolveForGet(SHARE_TOKEN, { template: 'shortanswer' })).toBeNull()
+    expect(await resolver.resolveForGet(SHARE_TOKEN, { requesterTeacherId: OTHER_ID, template: 'shortanswer' })).toBeNull()
+    expect(await resolver.sources.shortAnswer.findByShareToken(SHARE_TOKEN, { template: 'shortanswer' })).toBeNull()
+  })
+
+  it('allowSwitch=false: владелец получает originalType, compatibleTemplates и может переключить шаблон; несовместимый и mismatch → null', async () => {
+    const resolver = makePlayActivityResolver({
+      repository: { findAnyByShareToken: async () => makeRawRow() },
+      allowSwitch: false,
+    })
+    const getPlay = makeGetPlayActivity({
+      resolver,
+      imageUrl: () => null,
+      shuffle: (items) => [...items],
+    })
+
+    const orig = await getPlay(SHARE_TOKEN, { requesterTeacherId: OWNER_ID })
+    expect(orig.type).toBe('quiz')
+    expect(orig.originalType).toBe('quiz')
+    expect(orig.compatibleTemplates).toContain('shortanswer')
+    expect(orig.compatibleTemplates).toContain('matching')
+
+    const switched = await getPlay(SHARE_TOKEN, { requesterTeacherId: OWNER_ID, template: 'shortanswer' })
+    expect(switched.type).toBe('shortanswer')
+    expect(switched.originalType).toBe('quiz')
+    expect(switched.compatibleTemplates).toContain('shortanswer')
+
+    // Несовместимый шаблон
+    expect(await resolver.resolveForGet(SHARE_TOKEN, { requesterTeacherId: OWNER_ID, template: 'rankorder' })).toBeNull()
+    expect(await resolver.resolveForGet(SHARE_TOKEN, { requesterTeacherId: OWNER_ID, template: 'combo' })).toBeNull()
+
+    // Несоответствие эндпоинта check/finish
+    expect(
+      await resolver.sources.anagram.findByShareToken(SHARE_TOKEN, {
+        requesterTeacherId: OWNER_ID,
+        template: 'shortanswer',
+      }),
+    ).toBeNull()
+    expect(
+      await resolver.sources.shortAnswer.findByShareToken(SHARE_TOKEN, {
+        requesterTeacherId: OWNER_ID,
+      }),
+    ).toBeNull()
+  })
+
+  it('allowSwitch=true (библиотека): работает без авторизации и отдаёт originalType + compatibleTemplates', async () => {
+    const resolver = makePlayActivityResolver({
+      repository: { findAnyByShareToken: async () => makeRawRow() },
+      allowSwitch: true,
+    })
+    const getPlay = makeGetPlayActivity({
+      resolver,
+      imageUrl: () => null,
+      shuffle: (items) => [...items],
+    })
+
+    const orig = await getPlay(SHARE_TOKEN)
+    expect(orig.originalType).toBe('quiz')
+    expect(orig.compatibleTemplates).toContain('matching')
+
+    const switched = await getPlay(SHARE_TOKEN, { template: 'matching' })
+    expect(switched.type).toBe('matching')
+    expect(switched.originalType).toBe('quiz')
+  })
+
+  it('finish* не вызывает recordStats при isSwitched=true, но вызывает при isSwitched=false', async () => {
+    const resolver = makePlayActivityResolver({
+      repository: { findAnyByShareToken: async () => makeRawRow() },
+      allowSwitch: false,
+    })
+    const recordStats = vi.fn(async () => {})
+    const finishQuiz = makeFinishQuiz({ quizzes: resolver.sources.quizzes, recordStats })
+    const finishShortAnswer = makeFinishShortAnswer({ shortAnswer: resolver.sources.shortAnswer, recordStats })
+
+    const version = quizVersion({ updatedAt: UPDATED_AT })
+
+    // Переключённый шаблон → статистика НЕ пишется
+    const switchedRes = await finishShortAnswer(
+      SHARE_TOKEN,
+      { version, answers: ['молоко', 'корова', 'ворона'] },
+      { requesterTeacherId: OWNER_ID, template: 'shortanswer' },
+    )
+    expect(switchedRes.result.percent).toBe(100)
+    expect(recordStats).not.toHaveBeenCalled()
+
+    // Оригинальный шаблон → статистика пишется
+    const origRes = await finishQuiz(SHARE_TOKEN, { version, answers: [[0], [0], [0]] })
+    expect(origRes.result.percent).toBe(100)
+    expect(recordStats).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('makeGetCompatibleTemplates и makeConvertQuiz', () => {
+  it('getCompatibleTemplates: 404 для чужого/несуществующего задания и корректный список для владельца', async () => {
+    const getCompat = makeGetCompatibleTemplates({
+      activities: {
+        findOwnedAny: async (id, teacherId) => (id === QUIZ_ID && teacherId === OWNER_ID ? makeRawRow() : null),
+      },
+    })
+
+    const foreignErr = await rejection(getCompat(OTHER_ID, QUIZ_ID))
+    expect(foreignErr).toBeInstanceOf(AppError)
+    expect((foreignErr as AppError).status).toBe(404)
+
+    const result = await getCompat(OWNER_ID, QUIZ_ID)
+    expect(result.compatibleTemplates).toContain('shortanswer')
+    expect(result.details.some((d) => d.type === 'shortanswer' && d.keptCount === 3 && d.totalCount === 3)).toBe(true)
+  })
+
+  it('convertQuiz: 404 на чужое, 400 на тот же или несовместимый тип, 409 при лимите 100', async () => {
+    const creators = makeCopyCreators()
+    const setFolderOwned = vi.fn(async () => true)
+    let count = 0
+
+    const convert = makeConvertQuiz({
+      ...creators,
+      imageCopier: null,
+      activities: {
+        findOwnedAny: async (id, teacherId) => (id === QUIZ_ID && teacherId === OWNER_ID ? makeRawRow() : null),
+        countByTeacher: async () => count,
+        setFolderOwned,
+      },
+    })
+
+    expect(((await rejection(convert(OTHER_ID, QUIZ_ID, { targetType: 'matching' }))) as AppError).status).toBe(404)
+    expect(((await rejection(convert(OWNER_ID, QUIZ_ID, { targetType: 'quiz' }))) as AppError).status).toBe(400)
+    expect(((await rejection(convert(OWNER_ID, QUIZ_ID, { targetType: 'rankorder' }))) as AppError).status).toBe(400)
+    expect(((await rejection(convert(OWNER_ID, QUIZ_ID, { targetType: 'combo' }))) as AppError).status).toBe(400)
+
+    count = MAX_QUIZZES_PER_TEACHER
+    expect(((await rejection(convert(OWNER_ID, QUIZ_ID, { targetType: 'matching' }))) as AppError).status).toBe(409)
+    expect(creators.createMatching).not.toHaveBeenCalled()
+  })
+
+  it('convertQuiz: создаёт скрытую копию (isPublic=false), переносит folderId и сбрасывает настройки для flippairs', async () => {
+    const creators = makeCopyCreators()
+    const setFolderOwned = vi.fn(async () => true)
+    const convert = makeConvertQuiz({
+      ...creators,
+      imageCopier: null,
+      activities: {
+        findOwnedAny: async () => makeRawRow({ folderId: FOLDER_ID }),
+        countByTeacher: async () => 5,
+        setFolderOwned,
+      },
+    })
+
+    const res = await convert(OWNER_ID, QUIZ_ID, { targetType: 'flippairs' })
+    expect(res).toEqual({ quizId: 'copy-flippairs', type: 'flippairs' })
+    expect(creators.createFlipPairs).toHaveBeenCalledTimes(1)
+    const [, input, options] = creators.createFlipPairs.mock.calls[0]!
+    expect(options).toEqual({ isPublic: false })
+    expect(input.showAnswers).toBe(false)
+    expect(input.gradingScale).toBeNull()
+    expect(setFolderOwned).toHaveBeenCalledWith('copy-flippairs', OWNER_ID, FOLDER_ID)
+  })
+
+  it('convertQuiz с картинками: 503 при imageCopier=null, глубокое копирование при наличии imageCopier', async () => {
+    const creators = makeCopyCreators()
+    const convertWithoutStorage = makeConvertQuiz({
+      ...creators,
+      imageCopier: null,
+      activities: {
+        findOwnedAny: async () => makeRawRow({ questions: QUESTIONS_WITH_IMAGES }),
+        countByTeacher: async () => 0,
+        setFolderOwned: vi.fn(async () => true),
+      },
+    })
+
+    const err = await rejection(convertWithoutStorage(OWNER_ID, QUIZ_ID, { targetType: 'shortanswer' }))
+    expect(err).toBeInstanceOf(AppError)
+    expect((err as AppError).status).toBe(503)
+    expect(creators.createShortAnswer).not.toHaveBeenCalled()
+
+    // С работающим imageCopier: новые UUID, copyFile → createRow, isPublic: false
+    const fake = makeFakeCopier()
+    const generated = [randomUUID(), randomUUID()]
+    let idx = 0
+    const convertWithStorage = makeConvertQuiz({
+      ...creators,
+      imageCopier: fake.copier,
+      generateId: () => generated[idx++]!,
+      activities: {
+        findOwnedAny: async () => makeRawRow({ questions: QUESTIONS_WITH_IMAGES }),
+        countByTeacher: async () => 0,
+        setFolderOwned: vi.fn(async () => true),
+      },
+    })
+
+    const created = await convertWithStorage(OWNER_ID, QUIZ_ID, { targetType: 'shortanswer' })
+    expect(created).toEqual({ quizId: 'copy-shortanswer', type: 'shortanswer' })
+    expect(fake.copies).toEqual([
+      { from: IMG_1, to: generated[0] },
+      { from: IMG_2, to: generated[1] },
+    ])
+    expect(fake.rows).toEqual([
+      { id: generated[0], teacherId: OWNER_ID },
+      { id: generated[1], teacherId: OWNER_ID },
+    ])
+    const [, shortInput] = creators.createShortAnswer.mock.calls[0]!
+    expect(shortInput.questions.map((q) => q.imageId)).toEqual([generated[0], generated[1], null])
+  })
+
+  it('convertQuiz: откат (deleteRows раньше removeFiles) при ошибке создания задания', async () => {
+    const creators = makeCopyCreators()
+    const failure = new AppError(409, 'Quiz limit reached')
+    creators.createShortAnswer.mockRejectedValueOnce(failure)
+    const fake = makeFakeCopier()
+    const generated = [randomUUID(), randomUUID()]
+    let idx = 0
+
+    const convert = makeConvertQuiz({
+      ...creators,
+      imageCopier: fake.copier,
+      generateId: () => generated[idx++]!,
+      activities: {
+        findOwnedAny: async () => makeRawRow({ questions: QUESTIONS_WITH_IMAGES }),
+        countByTeacher: async () => 0,
+        setFolderOwned: vi.fn(async () => true),
+      },
+    })
+
+    expect(await rejection(convert(OWNER_ID, QUIZ_ID, { targetType: 'shortanswer' }))).toBe(failure)
+    expect(fake.log.indexOf('deleteRows')).toBeGreaterThan(-1)
+    expect(fake.log.indexOf('deleteRows')).toBeLessThan(fake.log.indexOf('removeFiles'))
+    expect(fake.deletedRows).toEqual(generated)
+    expect(fake.removedFiles).toEqual(generated)
+  })
+
+  it('convertQuiz: при ошибке S3 (ExternalServiceError) в copyFile выполняется откат и возвращается 503 AppError', async () => {
+    const creators = makeCopyCreators()
+    const fake = makeFakeCopier({ failCopyOn: (from) => from === IMG_2 })
+    const generated = [randomUUID(), randomUUID()]
+    let idx = 0
+
+    const convert = makeConvertQuiz({
+      ...creators,
+      imageCopier: fake.copier,
+      generateId: () => generated[idx++]!,
+      activities: {
+        findOwnedAny: async () => makeRawRow({ questions: QUESTIONS_WITH_IMAGES }),
+        countByTeacher: async () => 0,
+        setFolderOwned: vi.fn(async () => true),
+      },
+    })
+
+    const err = await rejection(convert(OWNER_ID, QUIZ_ID, { targetType: 'shortanswer' }))
+    expect(creators.createShortAnswer).not.toHaveBeenCalled()
+    expect(fake.deletedRows).toEqual(generated)
+    expect(fake.removedFiles).toEqual(generated)
+    expect(fake.log.indexOf('deleteRows')).toBeLessThan(fake.log.indexOf('removeFiles'))
+    expect(err).toBeInstanceOf(AppError)
+    expect((err as AppError).status).toBe(503)
+  })
+
+  it('convertQuiz: при ошибке S3 откат ждёт завершения начатых воркеров и не начинает новые копирования', async () => {
+    const IMG_3 = '33333333-3333-4333-8333-333333333333'
+    const IMG_4 = '44444444-4444-4444-8444-444444444444'
+    const IMG_5 = '55555555-5555-4555-8555-555555555555'
+    const fiveImgQuestions: QuizQuestion[] = [IMG_1, IMG_2, IMG_3, IMG_4, IMG_5].map((imageId, i) => ({
+      text: `Вопрос ${i + 1}`,
+      imageId,
+      options: [
+        { text: `слово${i + 1}`, isCorrect: true, imageId: null },
+        { text: `другое${i + 1}`, isCorrect: false, imageId: null },
+      ],
+    }))
+    const creators = makeCopyCreators()
+    const events: string[] = []
+    let resolveImg1!: () => void
+    const img1Pending = new Promise<void>((resolve) => {
+      resolveImg1 = resolve
+    })
+    const copier: ActivityImageCopier = {
+      async copyFile(from) {
+        events.push(`copyStart:${from}`)
+        if (from === IMG_1) {
+          await img1Pending
+          events.push(`copyEnd:${from}`)
+          return
+        }
+        if (from === IMG_2) {
+          events.push(`copyFail:${from}`)
+          throw new ExternalServiceError('s3', 502)
+        }
+        events.push(`copyEnd:${from}`)
+      },
+      async createRow(to) {
+        events.push(`createRow:${to}`)
+        return true
+      },
+      async deleteRows() {
+        events.push('deleteRows')
+      },
+      async removeFiles() {
+        events.push('removeFiles')
+      },
+    }
+    const generated = [randomUUID(), randomUUID(), randomUUID(), randomUUID(), randomUUID()]
+    let idx = 0
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    const convert = makeConvertQuiz({
+      ...creators,
+      imageCopier: copier,
+      generateId: () => generated[idx++]!,
+      activities: {
+        findOwnedAny: async () => makeRawRow({ questions: fiveImgQuestions }),
+        countByTeacher: async () => 0,
+        setFolderOwned: vi.fn(async () => true),
+      },
+    })
+
+    const promise = rejection(convert(OWNER_ID, QUIZ_ID, { targetType: 'shortanswer' }))
+    // Дожидаемся, пока остальные воркеры стартуют и IMG_2 упадёт; чистка ещё НЕ должна начаться
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    expect(events).toContain(`copyFail:${IMG_2}`)
+    expect(events).not.toContain('deleteRows')
+    expect(events).not.toContain(`copyStart:${IMG_5}`)
+
+    resolveImg1()
+    const err = await promise
+    expect(err).toBeInstanceOf(AppError)
+    expect((err as AppError).status).toBe(503)
+    expect(events).not.toContain(`copyStart:${IMG_5}`)
+    const deleteIdx = events.indexOf('deleteRows')
+    const img1RowIdx = events.indexOf(`createRow:${generated[0]}`)
+    expect(img1RowIdx).toBeGreaterThan(-1)
+    expect(deleteIdx).toBeGreaterThan(img1RowIdx)
+    expect(events.indexOf('removeFiles')).toBeGreaterThan(deleteIdx)
+  })
+
+  it('getPlayActivity при переключении шаблона не возвращает правильные ответы в ответе API', async () => {
+    const raw = makeRawRow()
+    const resolver = makePlayActivityResolver({
+      repository: { findAnyByShareToken: async () => raw },
+      allowSwitch: false,
+    })
+    const getPlay = makeGetPlayActivity({
+      resolver,
+      imageUrl: (id) => `https://cdn.example/${id}.webp`,
+      shuffle: <T>(items: readonly T[]) => [...items],
+    })
+
+    const shortRes = await getPlay(SHARE_TOKEN, { requesterTeacherId: OWNER_ID, template: 'shortanswer' })
+    expect(shortRes.type).toBe('shortanswer')
+    expect(JSON.stringify(shortRes)).not.toContain('"answers"')
+
+    const crosswordRes = await getPlay(SHARE_TOKEN, { requesterTeacherId: OWNER_ID, template: 'crossword' })
+    expect(crosswordRes.type).toBe('crossword')
+    expect(JSON.stringify(crosswordRes)).not.toContain('"word"')
+    if (crosswordRes.type === 'crossword') {
+      for (const item of crosswordRes.words) {
+        expect('word' in item).toBe(false)
+      }
+    }
+
+    const wordSearchRes = await getPlay(SHARE_TOKEN, { requesterTeacherId: OWNER_ID, template: 'wordsearch' })
+    expect(wordSearchRes.type).toBe('wordsearch')
+    expect(JSON.stringify(wordSearchRes)).not.toContain('"words"')
+
+    const missingRes = await getPlay(SHARE_TOKEN, { requesterTeacherId: OWNER_ID, template: 'missingletters' })
+    expect(missingRes.type).toBe('missingletters')
+    expect(JSON.stringify(missingRes)).not.toContain('"answer"')
+    expect(JSON.stringify(missingRes)).not.toContain('"gaps"')
+  })
+})
+
+describe('makeTakeLibraryQuiz с опциональным targetType', () => {
+  function makeLibraryCopyRow(overrides: Partial<LibraryQuizCopyRow> = {}): LibraryQuizCopyRow {
+    return {
+      id: QUIZ_ID,
+      teacherId: OWNER_ID,
+      type: 'quiz',
+      title: 'Библиотечные слова',
+      showAnswers: true,
+      shuffleQuestions: false,
+      gradingScale: 'five',
+      customGradingScale: null,
+      groupSlug: 'other',
+      timerMode: 'none',
+      timeLimitSeconds: null,
+      introTheme: 'nataskium-night',
+      questions: SAMPLE_QUESTIONS,
+      updatedAt: UPDATED_AT,
+      ...overrides,
+    }
+  }
+
+  it('без targetType и с targetType === row.type копирует в исходном типе; с другим targetType конвертирует в скрытую копию', async () => {
+    const creators = makeCopyCreators()
+    const take = makeTakeLibraryQuiz({
+      library: { findForCopy: async () => makeLibraryCopyRow() } as unknown as LibraryRepository,
+      countQuizzes: async () => 0,
+      imageCopier: null,
+      ...creators,
+      createRankOrder: vi.fn(async () => ({ id: 'copy-rankorder' })),
+      createCombo: vi.fn(async () => ({ id: 'copy-combo' })),
+    })
+
+    expect(await take(OTHER_ID, 42)).toEqual({ quizId: 'copy-quiz', type: 'quiz' })
+    expect(await take(OTHER_ID, 42, 'quiz')).toEqual({ quizId: 'copy-quiz', type: 'quiz' })
+    expect(creators.createQuiz).toHaveBeenCalledTimes(2)
+
+    expect(await take(OTHER_ID, 42, 'matching')).toEqual({ quizId: 'copy-matching', type: 'matching' })
+    expect(creators.createMatching).toHaveBeenCalledTimes(1)
+    expect(creators.createMatching.mock.calls[0]![2]).toEqual({ isPublic: false })
+  })
+
+  it('с несовместимым targetType возвращает 400, при достижении лимита 100 — 409', async () => {
+    const creators = makeCopyCreators()
+    let count = 0
+    const take = makeTakeLibraryQuiz({
+      library: { findForCopy: async () => makeLibraryCopyRow() } as unknown as LibraryRepository,
+      countQuizzes: async () => count,
+      imageCopier: null,
+      ...creators,
+      createRankOrder: vi.fn(async () => ({ id: 'copy-rankorder' })),
+      createCombo: vi.fn(async () => ({ id: 'copy-combo' })),
+    })
+
+    expect(((await rejection(take(OTHER_ID, 42, 'rankorder'))) as AppError).status).toBe(400)
+
+    count = MAX_QUIZZES_PER_TEACHER
+    expect(((await rejection(take(OTHER_ID, 42, 'matching'))) as AppError).status).toBe(409)
+    expect(creators.createMatching).not.toHaveBeenCalled()
+  })
+})

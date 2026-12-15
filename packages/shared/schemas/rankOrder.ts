@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { playSwitchMetaShape } from './playSwitchMeta'
 import { introThemeKeySchema } from './introTheme'
 import {
   PLAY_VERSION_MAX_LENGTH,
@@ -124,6 +125,7 @@ export const playRankOrderItemSchema = z.strictObject({
 export const playRankOrderResponseSchema = z
   .object({
     type: z.literal('rankorder'),
+    ...playSwitchMetaShape,
     title: z.string(),
     version: z.string().min(1),
     timer: quizTimerSchema,

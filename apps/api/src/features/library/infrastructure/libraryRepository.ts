@@ -38,6 +38,8 @@ const listRowSchema = z.object({
 
 // Для «Взять себе»: полное содержимое задания. Результат публичным не отдаётся — только копируется учителю
 const COPY_SELECT = {
+  id: true,
+  teacherId: true,
   type: true,
   title: true,
   showAnswers: true,
@@ -49,6 +51,7 @@ const COPY_SELECT = {
   timeLimitSeconds: true,
   introTheme: true,
   questions: true,
+  updatedAt: true,
 } satisfies Prisma.QuizSelect
 
 // Поиск — подстрока в ILIKE: % и _ из запроса иначе работали бы как шаблоны.

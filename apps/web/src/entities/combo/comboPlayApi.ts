@@ -1,5 +1,5 @@
 import { playComboCheckResponseSchema, playComboFinishResponseSchema } from '@nataskium/shared/schemas'
-import { apiRequest, type PlaySource, playApiPath } from '@/shared'
+import { type PlaySource, playRequest } from '@/shared'
 import type {
   PlayComboCheckInput,
   PlayComboCheckResponse,
@@ -9,13 +9,13 @@ import type {
 
 export const comboPlayApi = {
   check: (source: PlaySource, input: PlayComboCheckInput): Promise<PlayComboCheckResponse> =>
-    apiRequest(`${playApiPath(source)}/combo/check`, playComboCheckResponseSchema, {
+    playRequest(source, '/combo/check', playComboCheckResponseSchema, {
       method: 'POST',
       body: input,
     }),
 
   finish: (source: PlaySource, input: PlayComboFinishInput): Promise<PlayComboFinishResponse> =>
-    apiRequest(`${playApiPath(source)}/combo/finish`, playComboFinishResponseSchema, {
+    playRequest(source, '/combo/finish', playComboFinishResponseSchema, {
       method: 'POST',
       body: input,
     }),

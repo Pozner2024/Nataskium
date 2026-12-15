@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { playSwitchMetaShape } from './playSwitchMeta'
 import type { QuizResult } from '../grading'
 import { activityKindSchema } from './activity'
 import { customGradingScaleResponseSchema, gradingScaleValueSchema } from './customGradingScale'
@@ -73,6 +74,7 @@ export const quizResponseSchema = z.object({
 // Для ученика: без isCorrect, только число верных ответов в вопросе
 export const playQuizResponseSchema = z.object({
   type: z.literal('quiz'),
+  ...playSwitchMetaShape,
   quiz: z.object({
     title: z.string(),
     showAnswers: z.boolean(),

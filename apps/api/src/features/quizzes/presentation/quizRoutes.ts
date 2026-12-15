@@ -1,6 +1,9 @@
 // Кабинет учителя: все маршруты под requireAuth и лимитами на учителя, владелец проверяется в каждом use-case
 import {
   type ActivityStatsResponse,
+  type CompatibleTemplatesResponse,
+  type ConvertActivityInput,
+  type ConvertActivityResponse,
   type MoveQuizToFolderInput,
   type QuizInput,
   type QuizListResponse,
@@ -8,6 +11,7 @@ import {
   type QuizSummary,
   type TrashedQuizListResponse,
   type TrashedQuizSummary,
+  convertActivityInputSchema,
   moveQuizToFolderSchema,
   quizIdSchema,
   quizInputSchema,
@@ -35,6 +39,8 @@ export type QuizRouterDeps = {
   moveQuizToFolder: (teacherId: string, id: string, input: MoveQuizToFolderInput) => Promise<void>
   getQuizStats?: (teacherId: string, id: string) => Promise<ActivityStatsResponse>
   resetQuizStats?: (teacherId: string, id: string) => Promise<void>
+  getCompatibleTemplates?: (teacherId: string, id: string) => Promise<CompatibleTemplatesResponse>
+  convertQuiz?: (teacherId: string, id: string, input: ConvertActivityInput) => Promise<ConvertActivityResponse>
   // null — хранилище не настроено
   imageUrl: (imageId: string) => string | null
   requireAuth: MiddlewareHandler
@@ -130,6 +136,20 @@ export function makeQuizRouter(deps: QuizRouterDeps) {
     if (!deps.resetQuizStats) throw quizNotFound()
     await deps.resetQuizStats(c.get('teacherId'), parseId(c.req.param('id')))
     return c.body(null, NO_CONTENT_STATUS)
+  })
+
+  router.get('/:id/compatible-templates', readLimit, async (c) => {
+    if (!deps.getCompatibleTemplates) throw quizNotFound()
+    const result = await deps.getCompatibleTemplates(c.get('teacherId'), parseId(c.req.param('id')))
+    return c.json(result)
+  })
+
+  router.post('/:id/convert', writeLimit, createLimit, async (c) => {
+    if (!deps.convertQuiz) throw quizNotFound()
+    const id = parseId(c.req.param('id'))
+    const input = await readJsonBody(c, convertActivityInputSchema)
+    const created = await deps.convertQuiz(c.get('teacherId'), id, input)
+    return c.json(created, CREATED_STATUS)
   })
 
   router.get('/:id', readLimit, async (c) => {

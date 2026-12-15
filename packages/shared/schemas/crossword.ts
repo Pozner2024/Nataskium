@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { playSwitchMetaShape } from './playSwitchMeta'
 import {
   CROSSWORD_DIRECTIONS,
   MAX_CROSSWORD_GRID_SIZE,
@@ -131,6 +132,7 @@ export const playCrosswordWordSchema = z.strictObject({
 export const playCrosswordResponseSchema = z
   .object({
     type: z.literal('crossword'),
+    ...playSwitchMetaShape,
     title: z.string(),
     showAnswers: z.boolean(),
     version: z.string().min(1),

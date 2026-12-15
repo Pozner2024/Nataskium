@@ -4,6 +4,7 @@
     :status="status"
     @stats="openStats"
     @edit="edit"
+    @switch-template="openSwitchTemplate"
     @move="askMove"
     @delete="askDelete"
     @create-folder="openCreateFolder"
@@ -108,18 +109,26 @@
     :cancel-label="t('teacher.folders.deleteDialog.cancel')"
     @confirm="confirmDeleteFolder"
   />
+  <SwitchTemplateDialog
+    v-model:open="isSwitchTemplateOpen"
+    :activity="pendingSwitchTemplate"
+    :authorize="authorizedRequest"
+    @converted="onTemplateConverted"
+  />
 </template>
 
 <script setup lang="ts">
 import { activityStatsPath, editActivityPath } from '@nataskium/shared/routes'
-import { MAX_FOLDER_NAME_LENGTH } from '@nataskium/shared/schemas'
+import { MAX_FOLDER_NAME_LENGTH, type ConvertActivityResponse } from '@nataskium/shared/schemas'
 import { ref, useId } from 'vue'
 import { navigateTo, useI18n, useLocalePath } from '#imports'
 import type { Activity } from '@/entities/activity'
 import { folderApi, useFoldersStore, type FolderSummary } from '@/entities/folder'
 import { authorizedRequest } from '@/features/auth'
+import { SwitchTemplateDialog } from '@/features/switch-template'
 import { ApiError, AppButton, AppConfirmDialog, AppDialog } from '@/shared'
 import MyActivities from './MyActivities.vue'
+import { useMyActivitiesStore } from './store'
 import { useMyActivities } from './useMyActivities'
 
 type FolderFormError = 'saveFailed' | 'limitReached'
@@ -129,7 +138,11 @@ const CONFLICT_STATUS = 409
 const { t } = useI18n()
 const localePath = useLocalePath()
 const foldersStore = useFoldersStore()
+const activitiesStore = useMyActivitiesStore()
 const { activities, status, isRemoveFailed, load, remove, moveToFolder, deleteFolder } = useMyActivities()
+
+const isSwitchTemplateOpen = ref(false)
+const pendingSwitchTemplate = ref<Activity | null>(null)
 
 const isDeleteOpen = ref(false)
 const pendingDelete = ref<Activity | null>(null)
@@ -156,6 +169,16 @@ async function openStats(activity: Activity) {
 
 async function edit(activity: Activity) {
   await navigateTo(localePath(editActivityPath(activity.type, activity.id)))
+}
+
+function openSwitchTemplate(activity: Activity) {
+  pendingSwitchTemplate.value = activity
+  isSwitchTemplateOpen.value = true
+}
+
+async function onTemplateConverted(created: ConvertActivityResponse) {
+  activitiesStore.clear()
+  await navigateTo(localePath(editActivityPath(created.type, created.quizId)))
 }
 
 function askDelete(activity: Activity) {

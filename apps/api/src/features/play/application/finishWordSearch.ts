@@ -4,7 +4,7 @@ import {
   type PlayWordSearchFinishInput,
   type PlayWordSearchFinishResponse,
 } from '@nataskium/shared/schemas'
-import type { PlayStatsRecorder, PlayWordSearchSource } from '../types'
+import type { PlayStatsRecorder, PlaySwitchContext, PlayWordSearchSource } from '../types'
 import { isSegmentInBounds, matchWordSearchSegment } from './checkWordSearch'
 import { loadPlayableQuiz } from './loadPlayableQuiz'
 import { playInvalid, playVersionConflict } from './playErrors'
@@ -16,8 +16,9 @@ export function makeFinishWordSearch(deps: { wordSearch: PlayWordSearchSource; r
   return async function finishWordSearch(
     shareToken: string,
     input: PlayWordSearchFinishInput,
+    context?: PlaySwitchContext,
   ): Promise<PlayWordSearchFinishResponse> {
-    const wordSearch = await loadPlayableQuiz(deps.wordSearch, shareToken)
+    const wordSearch = await loadPlayableQuiz(deps.wordSearch, shareToken, context)
     if (input.version !== quizVersion(wordSearch)) throw playVersionConflict()
 
     const foundIndexes = new Set<number>()
@@ -42,7 +43,7 @@ export function makeFinishWordSearch(deps: { wordSearch: PlayWordSearchSource; r
       wordSearch.gradingScale,
       wordSearch.customGradingScale,
     )
-    if (deps.recordStats && wordSearch.id) {
+    if (deps.recordStats && !wordSearch.isSwitched && wordSearch.id) {
       await deps.recordStats({
         quizId: wordSearch.id,
         type: WORD_SEARCH_ACTIVITY,

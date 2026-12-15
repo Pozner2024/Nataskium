@@ -596,3 +596,17 @@ export {
   isStatsSupportedActivity,
 } from './stats'
 export type { ActivityStatItem, ActivityStatsResponse } from './stats'
+export {
+  compatibleTemplateInfoSchema,
+  compatibleTemplatesResponseSchema,
+  convertActivityInputSchema,
+  convertActivityResponseSchema,
+  libraryTakeInputSchema,
+} from './templateSwitch'
+export type {
+  CompatibleTemplateInfo,
+  CompatibleTemplatesResponse,
+  ConvertActivityInput,
+  ConvertActivityResponse,
+  LibraryTakeInput,
+} from './templateSwitch'

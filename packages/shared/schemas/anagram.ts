@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { playSwitchMetaShape } from './playSwitchMeta'
 import { introThemeKeySchema } from './introTheme'
 import { customGradingScaleResponseSchema, refineCustomGradingScale } from './customGradingScale'
 import { joinCodeSchema, quizBaseSettingsSchema, quizIdSchema, quizTimerSchema, shareTokenSchema, versionSchema } from './quiz'
@@ -93,6 +94,7 @@ export const playAnagramItemSchema = z.strictObject({
 export const playAnagramResponseSchema = z
   .object({
     type: z.literal('anagram'),
+    ...playSwitchMetaShape,
     title: z.string(),
     showAnswers: z.boolean(),
     shuffleQuestions: z.boolean().optional(),

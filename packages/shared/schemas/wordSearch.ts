@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { playSwitchMetaShape } from './playSwitchMeta'
 import {
   MAX_WORD_SEARCH_GRID_SIZE,
   MIN_WORD_SEARCH_GRID_SIZE,
@@ -133,6 +134,7 @@ export const wordSearchResponseSchema = wordSearchBaseSettingsSchema.extend({
 export const playWordSearchResponseSchema = z
   .object({
     type: z.literal('wordsearch'),
+    ...playSwitchMetaShape,
     title: z.string(),
     showAnswers: z.boolean(),
     version: z.string().min(1),

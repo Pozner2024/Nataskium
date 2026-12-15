@@ -1,8 +1,14 @@
-import { describe, expect, it } from 'vitest'
-import { isPlaySourceValid, playApiPath } from './playSource'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { z } from 'zod'
+import * as apiModule from '../api'
+import { isPlaySourceValid, playApiPath, playQuery, playRequest, type PlayAuthorize } from './playSource'
 
 const TOKEN = 'abcdefghijklmnopqrstuv'
 const MAX_NUMBER = 2_147_483_647
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
 
 describe('playApiPath', () => {
   it('ссылка учителя — /play/<token>', () => {
@@ -35,5 +41,61 @@ describe('isPlaySourceValid', () => {
     for (const number of [0, -1, 12.5, MAX_NUMBER + 1, Number.NaN]) {
       expect(isPlaySourceValid({ kind: 'library', number })).toBe(false)
     }
+  })
+})
+
+describe('playQuery', () => {
+  it('без template возвращает пустую строку', () => {
+    expect(playQuery({ kind: 'share', token: TOKEN })).toBe('')
+    expect(playQuery({ kind: 'library', number: 12 })).toBe('')
+  })
+
+  it('с template возвращает ?template=<kind>', () => {
+    expect(playQuery({ kind: 'share', token: TOKEN, template: 'shortanswer' })).toBe('?template=shortanswer')
+    expect(playQuery({ kind: 'library', number: 12, template: 'matching' })).toBe('?template=matching')
+  })
+})
+
+describe('playRequest', () => {
+  const schema = z.object({ ok: z.boolean() })
+
+  it('library и share без authorize шлют запрос без accessToken', async () => {
+    const spy = vi.spyOn(apiModule, 'apiRequest').mockResolvedValue({ ok: true })
+
+    await playRequest({ kind: 'library', number: 7, template: 'anagram' }, '/anagram/finish', schema, {
+      method: 'POST',
+      body: { a: 1 },
+    })
+    expect(spy).toHaveBeenLastCalledWith('/library/play/7/anagram/finish?template=anagram', schema, {
+      method: 'POST',
+      body: { a: 1 },
+    })
+
+    await playRequest({ kind: 'share', token: TOKEN }, '', schema)
+    expect(spy).toHaveBeenLastCalledWith(`/play/${TOKEN}`, schema, {})
+  })
+
+  it('share с authorize пробрасывает accessToken и query-параметр template', async () => {
+    const spy = vi.spyOn(apiModule, 'apiRequest').mockResolvedValue({ ok: true })
+    const onAuthorize = vi.fn()
+    const authorize: PlayAuthorize = (run) => {
+      onAuthorize()
+      return run('jwt-owner')
+    }
+
+    const result = await playRequest(
+      { kind: 'share', token: TOKEN, template: 'crossword', authorize },
+      '/crossword/check',
+      schema,
+      { method: 'POST', body: { wordIndex: 0 } },
+    )
+
+    expect(result).toEqual({ ok: true })
+    expect(onAuthorize).toHaveBeenCalledOnce()
+    expect(spy).toHaveBeenCalledWith(`/play/${TOKEN}/crossword/check?template=crossword`, schema, {
+      method: 'POST',
+      body: { wordIndex: 0 },
+      accessToken: 'jwt-owner',
+    })
   })
 })

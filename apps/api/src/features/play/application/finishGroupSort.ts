@@ -5,7 +5,7 @@ import {
   type PlayGroupSortFinishInput,
   type PlayGroupSortFinishResponse,
 } from '@nataskium/shared/schemas'
-import type { PlayGroupSortSource, PlayStatsRecorder } from '../types'
+import type { PlayGroupSortSource, PlayStatsRecorder, PlaySwitchContext } from '../types'
 import { loadPlayableQuiz } from './loadPlayableQuiz'
 import { playInvalid, playVersionConflict } from './playErrors'
 import { quizVersion } from './quizVersion'
@@ -16,8 +16,9 @@ export function makeFinishGroupSort(deps: { groupSort: PlayGroupSortSource; reco
   return async function finishGroupSort(
     shareToken: string,
     input: PlayGroupSortFinishInput,
+    context?: PlaySwitchContext,
   ): Promise<PlayGroupSortFinishResponse> {
-    const groupSort = await loadPlayableQuiz(deps.groupSort, shareToken)
+    const groupSort = await loadPlayableQuiz(deps.groupSort, shareToken, context)
     if (input.version !== quizVersion(groupSort)) throw playVersionConflict()
 
     const itemGroupIndex = new Map<string, number>()
@@ -59,7 +60,7 @@ export function makeFinishGroupSort(deps: { groupSort: PlayGroupSortSource; reco
       groupSort.gradingScale,
       groupSort.customGradingScale,
     )
-    if (deps.recordStats && groupSort.id) {
+    if (deps.recordStats && !groupSort.isSwitched && groupSort.id) {
       // Маппим ответы в канонический порядок groups.flatMap(g => g.items), так как ученик шлёт их перемешанными
       const canonicalCorrect = groupSort.groups.flatMap((group) =>
         group.items.map((item) => correctByItem.get(item) ?? false),

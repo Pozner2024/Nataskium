@@ -29,7 +29,12 @@ export const libraryApi = {
 
   groups: (): Promise<LibraryGroupsResponse> => apiRequest('/library/groups', libraryGroupsResponseSchema, { method: 'GET' }),
 
-  // Копия задания учителю: 201 с id копии; тела у запроса нет
-  take: (number: number, accessToken: string): Promise<LibraryTakeResponse> =>
-    apiRequest(`/library/${number}/take`, libraryTakeResponseSchema, { method: 'POST', accessToken, timeoutMs: TAKE_TIMEOUT_MS }),
+  // Копия задания учителю: 201 с id копии; опциональный targetType конвертирует в другой шаблон
+  take: (number: number, accessToken: string, targetType?: ActivityKind): Promise<LibraryTakeResponse> =>
+    apiRequest(`/library/${number}/take`, libraryTakeResponseSchema, {
+      method: 'POST',
+      ...(targetType !== undefined ? { body: { targetType } } : {}),
+      accessToken,
+      timeoutMs: TAKE_TIMEOUT_MS,
+    }),
 }

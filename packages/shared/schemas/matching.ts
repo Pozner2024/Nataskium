@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { playSwitchMetaShape } from './playSwitchMeta'
 import { introThemeKeySchema } from './introTheme'
 import { customGradingScaleResponseSchema, refineCustomGradingScale } from './customGradingScale'
 import { joinCodeSchema, quizBaseSettingsSchema, quizIdSchema, quizTimerSchema, requiredText, shareTokenSchema, versionSchema } from './quiz'
@@ -58,6 +59,7 @@ export const matchingResponseSchema = z.object({
 // Для ученика: определения в порядке учителя, слова перемешаны сервером — связи пар в ответе нет
 export const playMatchingResponseSchema = z.object({
   type: z.literal('matching'),
+  ...playSwitchMetaShape,
   matching: z.object({
     title: z.string(),
     showAnswers: z.boolean(),

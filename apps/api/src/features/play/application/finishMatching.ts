@@ -1,6 +1,6 @@
 import { QUESTION_POINTS, summarizeQuiz } from '@nataskium/shared/grading'
 import { MATCHING_ACTIVITY, type PlayMatchingFinishInput, type PlayMatchingFinishResponse } from '@nataskium/shared/schemas'
-import type { PlayMatchingSource, PlayStatsRecorder } from '../types'
+import type { PlayMatchingSource, PlayStatsRecorder, PlaySwitchContext } from '../types'
 import { loadPlayableQuiz } from './loadPlayableQuiz'
 import { playInvalid, playVersionConflict } from './playErrors'
 import { quizVersion } from './quizVersion'
@@ -11,8 +11,8 @@ const NO_POINTS = 0
 // ученик получает их из GET и присылает без изменений, иначе слово не из задания — 400.
 // Повтор слова отсекает схема: иначе одно слово «попало» бы в несколько определений и завысило процент
 export function makeFinishMatching(deps: { matchings: PlayMatchingSource; recordStats?: PlayStatsRecorder }) {
-  return async function finishMatching(shareToken: string, input: PlayMatchingFinishInput): Promise<PlayMatchingFinishResponse> {
-    const matching = await loadPlayableQuiz(deps.matchings, shareToken)
+  return async function finishMatching(shareToken: string, input: PlayMatchingFinishInput, context?: PlaySwitchContext): Promise<PlayMatchingFinishResponse> {
+    const matching = await loadPlayableQuiz(deps.matchings, shareToken, context)
     if (input.version !== quizVersion(matching)) throw playVersionConflict()
     if (input.answers.length !== matching.pairs.length) throw playInvalid('Wrong number of answers')
     const terms = new Set(matching.pairs.map((pair) => pair.term))
@@ -24,7 +24,7 @@ export function makeFinishMatching(deps: { matchings: PlayMatchingSource; record
       matching.gradingScale,
       matching.customGradingScale,
     )
-    if (deps.recordStats && matching.id) {
+    if (deps.recordStats && !matching.isSwitched && matching.id) {
       await deps.recordStats({
         quizId: matching.id,
         type: MATCHING_ACTIVITY,

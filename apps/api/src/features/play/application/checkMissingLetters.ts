@@ -1,6 +1,6 @@
 import { extractGapAnswers, isMissingLettersMatch } from '@nataskium/shared/missing-letters'
 import type { PlayMissingLettersCheckInput, PlayMissingLettersCheckResponse } from '@nataskium/shared/schemas'
-import type { PlayMissingLettersSource } from '../types'
+import type { PlayMissingLettersSource, PlaySwitchContext } from '../types'
 import { loadPlayableQuiz } from './loadPlayableQuiz'
 import { playInvalid, playQuizNotFound, playVersionConflict } from './playErrors'
 import { quizVersion } from './quizVersion'
@@ -9,8 +9,9 @@ export function makeCheckMissingLetters(deps: { missingLetters: PlayMissingLette
   return async function checkMissingLetters(
     shareToken: string,
     input: PlayMissingLettersCheckInput,
+    context?: PlaySwitchContext,
   ): Promise<PlayMissingLettersCheckResponse> {
-    const activity = await loadPlayableQuiz(deps.missingLetters, shareToken)
+    const activity = await loadPlayableQuiz(deps.missingLetters, shareToken, context)
     if (!activity.showAnswers || activity.content.format !== 'words') throw playQuizNotFound()
     if (input.version !== quizVersion(activity)) throw playVersionConflict()
 

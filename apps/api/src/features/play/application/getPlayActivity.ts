@@ -40,6 +40,7 @@ import type {
   PlayRankOrderSource,
   PlayShortAnswerSource,
   PlayShuffle,
+  PlaySwitchContext,
   PlayTrueFalseSource,
   PlayWordSearchSource,
   PlayableAnagram,
@@ -60,6 +61,7 @@ import { toPlayQuizResponse } from './getPlayQuiz'
 import { isShareTokenFormat } from './loadPlayableQuiz'
 import { playQuizNotFound } from './playErrors'
 import { quizVersion } from './quizVersion'
+import type { PlayActivityResolver, PlayableActivityEntry } from './resolvePlayableActivity'
 import { scrambleWord } from './scrambleWord'
 
 // Связи пар в ответе нет: определения в порядке учителя, слова перемешаны заново при каждом запросе, без id (ADR-0013)
@@ -360,54 +362,112 @@ export function toPlayComboResponse(
   }
 }
 
-type GetPlayActivityDeps = {
-  quizzes: PlayQuizSource
-  matchings: PlayMatchingSource
-  trueFalses: PlayTrueFalseSource
-  fillBlanks: PlayFillBlanksSource
-  groupSort: PlayGroupSortSource
-  anagram: PlayAnagramSource
-  flipPairs: PlayFlipPairsSource
-  crossword: PlayCrosswordSource
-  wordSearch: PlayWordSearchSource
-  rankOrder: PlayRankOrderSource
-  shortAnswer: PlayShortAnswerSource
-  missingLetters: PlayMissingLettersSource
-  combo: PlayComboSource
-  imageUrl: PlayImageUrl
-  shuffle: PlayShuffle
+type GetPlayActivityDeps =
+  | {
+      resolver: PlayActivityResolver
+      imageUrl: PlayImageUrl
+      shuffle: PlayShuffle
+    }
+  | {
+      resolver?: undefined
+      quizzes: PlayQuizSource
+      matchings: PlayMatchingSource
+      trueFalses: PlayTrueFalseSource
+      fillBlanks: PlayFillBlanksSource
+      groupSort: PlayGroupSortSource
+      anagram: PlayAnagramSource
+      flipPairs: PlayFlipPairsSource
+      crossword: PlayCrosswordSource
+      wordSearch: PlayWordSearchSource
+      rankOrder: PlayRankOrderSource
+      shortAnswer: PlayShortAnswerSource
+      missingLetters: PlayMissingLettersSource
+      combo: PlayComboSource
+      imageUrl: PlayImageUrl
+      shuffle: PlayShuffle
+    }
+
+function entryToPlayResponse(
+  entry: PlayableActivityEntry,
+  imageUrl: PlayImageUrl,
+  shuffle: PlayShuffle,
+): PlayActivityResponse {
+  switch (entry.type) {
+    case 'quiz':
+      return toPlayQuizResponse(entry.activity, imageUrl)
+    case 'matching':
+      return toPlayMatchingResponse(entry.activity, shuffle)
+    case 'truefalse':
+      return toPlayTrueFalseResponse(entry.activity)
+    case 'fillblanks':
+      return toPlayFillBlanksResponse(entry.activity, shuffle)
+    case 'groupsort':
+      return toPlayGroupSortResponse(entry.activity, shuffle)
+    case 'anagram':
+      return toPlayAnagramResponse(entry.activity, shuffle)
+    case 'flippairs':
+      return toPlayFlipPairsResponse(entry.activity, imageUrl, shuffle)
+    case 'crossword':
+      return toPlayCrosswordResponse(entry.activity)
+    case 'wordsearch':
+      return toPlayWordSearchResponse(entry.activity)
+    case 'rankorder':
+      return toPlayRankOrderResponse(entry.activity, imageUrl, shuffle)
+    case 'shortanswer':
+      return toPlayShortAnswerResponse(entry.activity, imageUrl)
+    case 'missingletters':
+      return toPlayMissingLettersResponse(entry.activity, imageUrl, shuffle)
+    case 'combo':
+      return toPlayComboResponse(entry.activity, imageUrl, shuffle)
+    default:
+      return assertNever(entry)
+  }
 }
 
-// Одна ссылка /play/<shareToken> для любого типа: токены уникальны на всю таблицу, источники не пересекаются.
-// Для других типов — последовательные индексные запросы
+// Одна ссылка /play/<shareToken> для любого типа: токены уникальны на всю таблицу.
+// При передаче resolver используется единый запрос к БД с поддержкой переключения шаблона
 export function makeGetPlayActivity(deps: GetPlayActivityDeps) {
-  return async function getPlayActivity(shareToken: string): Promise<PlayActivityResponse> {
+  return async function getPlayActivity(
+    shareToken: string,
+    context?: PlaySwitchContext,
+  ): Promise<PlayActivityResponse> {
     if (!isShareTokenFormat(shareToken)) throw playQuizNotFound()
-    const quiz = await deps.quizzes.findByShareToken(shareToken)
+    if (deps.resolver) {
+      const resolved = await deps.resolver.resolveForGet(shareToken, context)
+      if (resolved === null) throw playQuizNotFound()
+      const base = entryToPlayResponse(resolved.entry, deps.imageUrl, deps.shuffle)
+      if (resolved.compatibleTemplates === undefined) return base
+      return {
+        ...base,
+        originalType: resolved.originalType,
+        compatibleTemplates: resolved.compatibleTemplates,
+      }
+    }
+    const quiz = await deps.quizzes.findByShareToken(shareToken, context)
     if (quiz !== null) return toPlayQuizResponse(quiz, deps.imageUrl)
-    const matching = await deps.matchings.findByShareToken(shareToken)
+    const matching = await deps.matchings.findByShareToken(shareToken, context)
     if (matching !== null) return toPlayMatchingResponse(matching, deps.shuffle)
-    const trueFalse = await deps.trueFalses.findByShareToken(shareToken)
+    const trueFalse = await deps.trueFalses.findByShareToken(shareToken, context)
     if (trueFalse !== null) return toPlayTrueFalseResponse(trueFalse)
-    const fillBlanks = await deps.fillBlanks.findByShareToken(shareToken)
+    const fillBlanks = await deps.fillBlanks.findByShareToken(shareToken, context)
     if (fillBlanks !== null) return toPlayFillBlanksResponse(fillBlanks, deps.shuffle)
-    const groupSort = await deps.groupSort.findByShareToken(shareToken)
+    const groupSort = await deps.groupSort.findByShareToken(shareToken, context)
     if (groupSort !== null) return toPlayGroupSortResponse(groupSort, deps.shuffle)
-    const anagram = await deps.anagram.findByShareToken(shareToken)
+    const anagram = await deps.anagram.findByShareToken(shareToken, context)
     if (anagram !== null) return toPlayAnagramResponse(anagram, deps.shuffle)
-    const flipPairs = await deps.flipPairs.findByShareToken(shareToken)
+    const flipPairs = await deps.flipPairs.findByShareToken(shareToken, context)
     if (flipPairs !== null) return toPlayFlipPairsResponse(flipPairs, deps.imageUrl, deps.shuffle)
-    const crossword = await deps.crossword.findByShareToken(shareToken)
+    const crossword = await deps.crossword.findByShareToken(shareToken, context)
     if (crossword !== null) return toPlayCrosswordResponse(crossword)
-    const wordSearch = await deps.wordSearch.findByShareToken(shareToken)
+    const wordSearch = await deps.wordSearch.findByShareToken(shareToken, context)
     if (wordSearch !== null) return toPlayWordSearchResponse(wordSearch)
-    const rankOrder = await deps.rankOrder.findByShareToken(shareToken)
+    const rankOrder = await deps.rankOrder.findByShareToken(shareToken, context)
     if (rankOrder !== null) return toPlayRankOrderResponse(rankOrder, deps.imageUrl, deps.shuffle)
-    const shortAnswer = await deps.shortAnswer.findByShareToken(shareToken)
+    const shortAnswer = await deps.shortAnswer.findByShareToken(shareToken, context)
     if (shortAnswer !== null) return toPlayShortAnswerResponse(shortAnswer, deps.imageUrl)
-    const missingLetters = await deps.missingLetters.findByShareToken(shareToken)
+    const missingLetters = await deps.missingLetters.findByShareToken(shareToken, context)
     if (missingLetters !== null) return toPlayMissingLettersResponse(missingLetters, deps.imageUrl, deps.shuffle)
-    const combo = await deps.combo.findByShareToken(shareToken)
+    const combo = await deps.combo.findByShareToken(shareToken, context)
     if (combo !== null) return toPlayComboResponse(combo, deps.imageUrl, deps.shuffle)
     throw playQuizNotFound()
   }

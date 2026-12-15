@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { playSwitchMetaShape } from './playSwitchMeta'
 import { CUSTOM_GRADING_SCALE } from '../grading'
 import { ANAGRAM_WORD_MAX_LENGTH, anagramItemSchema } from './anagram'
 import {
@@ -163,6 +164,7 @@ export const playComboBlockSchema = z.discriminatedUnion('kind', [
 export const playComboResponseSchema = z
   .object({
     type: z.literal('combo'),
+    ...playSwitchMetaShape,
     title: z.string(),
     showAnswers: z.boolean(),
     shuffleQuestions: z.boolean().optional(),

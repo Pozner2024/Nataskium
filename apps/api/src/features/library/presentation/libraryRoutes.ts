@@ -1,15 +1,18 @@
 // Публичная библиотека: чтение без аккаунта, все маршруты под лимитом по IP; «Взять себе» — только под Bearer.
 // Поисковые запросы и номера не логируются
 import {
+  type ActivityKind,
   type LibraryGroupsResponse,
   type LibraryListQuery,
   type LibraryListResponse,
   type LibraryTakeResponse,
   libraryListQuerySchema,
+  libraryTakeInputSchema,
 } from '@nataskium/shared/schemas'
 import { type Context, Hono, type MiddlewareHandler } from 'hono'
 import { ValidationError } from '../../../shared/errors'
 import type { RateLimiter } from '../../../shared/middleware'
+import { readJsonBody } from '../../../shared/utils'
 import { libraryNotFound } from '../application/libraryErrors'
 import { parseLibraryNumber } from './parseLibraryNumber'
 
@@ -20,7 +23,7 @@ const CREATED_STATUS = 201
 export type LibraryRouterDeps = {
   listLibraryGroups: () => Promise<LibraryGroupsResponse>
   listLibraryQuizzes: (query: LibraryListQuery) => Promise<LibraryListResponse>
-  takeLibraryQuiz: (teacherId: string, number: number) => Promise<LibraryTakeResponse>
+  takeLibraryQuiz: (teacherId: string, number: number, targetType?: ActivityKind) => Promise<LibraryTakeResponse>
   requireAuth: MiddlewareHandler
   clientIp: (c: Context) => string
   limiters: {
@@ -36,6 +39,15 @@ function parseListQuery(c: Context): LibraryListQuery {
   const result = libraryListQuerySchema.safeParse(c.req.query())
   if (result.success) return result.data
   throw new ValidationError(result.error.issues.map((issue) => ({ path: issue.path.map(String), message: issue.message })))
+}
+
+async function readOptionalTakeTargetType(c: Context): Promise<ActivityKind | undefined> {
+  const contentType = c.req.header('Content-Type')
+  const contentLength = c.req.header('Content-Length')
+  if (contentLength === '0') return undefined
+  if (contentType === undefined || !contentType.toLowerCase().includes('application/json')) return undefined
+  const body = await readJsonBody(c, libraryTakeInputSchema)
+  return body.targetType
 }
 
 export function makeLibraryRouter(deps: LibraryRouterDeps) {
@@ -57,7 +69,12 @@ export function makeLibraryRouter(deps: LibraryRouterDeps) {
     deps.requireAuth,
     deps.limiters.takePerTeacher.middleware((c) => c.get('teacherId')),
     async (c) => {
-      const response = await deps.takeLibraryQuiz(c.get('teacherId'), parseLibraryNumber(c.req.param('number'), libraryNotFound))
+      const targetType = await readOptionalTakeTargetType(c)
+      const response = await deps.takeLibraryQuiz(
+        c.get('teacherId'),
+        parseLibraryNumber(c.req.param('number'), libraryNotFound),
+        targetType,
+      )
       return c.json(response, CREATED_STATUS)
     },
   )
