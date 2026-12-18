@@ -80,6 +80,13 @@ function svg(parent,name,props={}){
  return el
 }
 const tau=2*Math.PI
+const bodyRadius=150
+const rayScale=.81
+function fitPattern([x,y]){
+ const radius=Math.hypot(x,y)
+ const scale=radius<=bodyRadius?1:(bodyRadius+(radius-bodyRadius)*rayScale)/radius
+ return [x*scale,y*scale]
+}
 const rotate=([x,y],a)=>[Math.cos(a)*x-Math.sin(a)*y,Math.sin(a)*x+Math.cos(a)*y]
 const reflect=p=>[p[0],...p.slice(1).reverse()].map(([x,y])=>[-x,y])
 const scatter=[ [0,-57],[32,-14],[24,22],[0,55],[-30,16],[-26,-18] ]
@@ -106,9 +113,9 @@ function makePlan(i){
  const snow=[reflect(fern),reflect(feather),lance,feather,fern][r]
  return [
   {points:shards, color:[0,1,2,1,0,2,2,0,1,1,2,0,0][i%13]},
-  {points:f.map(pt=>rotate(pt,(j+.5)*tau/10)),color:p===1?1:j%2?0:2},
-  {points:star.map(pt=>rotate(pt,Math.floor(i/6)*tau/5)),color:[2,1,0,0,1,2][k]},
-  {points:snow.map(pt=>rotate(pt,Math.floor(i/5)*tau/6)),color:r===2?0:r===1||r===3?2:0}
+  {points:f.map(pt=>rotate(fitPattern(pt),(j+.5)*tau/10)),color:p===1?1:j%2?0:2},
+  {points:star.map(pt=>rotate(fitPattern(pt),Math.floor(i/6)*tau/5)),color:[2,1,0,0,1,2][k]},
+  {points:snow.map(pt=>rotate(fitPattern(pt),Math.floor(i/5)*tau/6)),color:r===2?0:r===1||r===3?2:0}
  ]
 }
 const jewels=Array.from({length:30},(_,i)=>{
@@ -168,7 +175,7 @@ function render(t,a){
   move(g.group,3*Math.cos(t*1.74+i)*(1-join),5*Math.sin(t*1.7+i*2.3)*(1-join),1.4*Math.sin(t*1.8+i)*(1-join))
  })
  sparks.forEach((s,i)=>{
-  const [x,y]=rotate([0,-(i%2?322:175)-pulse*12],i*tau/10+.29+.024*Math.sin(t+i))
+  const [x,y]=rotate([0,-(i%2?lerp(322,290,join):175)-pulse*12],i*tau/10+.29+.024*Math.sin(t+i))
   move(s,255+x,270+y,90*joy,(.44+.18*Math.cos(3*t+i))*(1+pulse))
  })
 }
