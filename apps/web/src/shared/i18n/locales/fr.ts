@@ -300,6 +300,7 @@ const messages: Messages = {
     natMasterLabel: 'Nat le technicien. Appuie pour faire sourire Nat et accélérer la rotation de la roue dentée',
     natExplorerLabel: 'Nat l’explorateur. Appuie pour observer l’objet suivant à la loupe',
     natPuzzleLabel: 'Assembler le puzzle de quatre pièces avec Nat',
+    natKaleidoscopeLabel: 'Le kaléidoscope de Nat. Appuie pour voir tour à tour une fleur, une étoile et un flocon de neige',
     allSubjects: 'Toutes les matières',
     readyActivities: 'Activités prêtes à l’emploi',
     filters: 'Filtres',

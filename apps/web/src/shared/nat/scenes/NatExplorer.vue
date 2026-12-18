@@ -6,7 +6,7 @@
     view-box="-45 -30 600 600"
     follows-cursor
     manual-joy
-    @press="inspectNext"
+    @press="inspectNext('manual')"
   >
     <template #defs>
       <radialGradient :id="ids.dome" cx=".35" cy=".2" r=".76">
@@ -440,6 +440,7 @@ const ITEMS = [
   { name: 'flask', home: 'translate(504 301) rotate(13)', delay: '-0.8s', scale: 1.25 },
   { name: 'quill', home: 'translate(166 542)', delay: '-1.6s', scale: LENS.zoomScale },
 ] as const
+const AUTO_PAUSE_MS = 1000
 const FLIGHT_MS = 480
 const INSPECT_MS = 1200
 const GREETING_MS = 1800
@@ -565,15 +566,20 @@ function finish() {
   stopSound = undefined
   index = (index + 1) % ITEMS.length
   active.value = undefined
+  elapsed = 0
   writing.value = 0
   zoom.value = 0
   cubeAngle.value = 0
 }
 
 const loop = useFrameLoop((dt) => {
-  const item = active.value
-  if (!item || loop.isReducedMotion()) return
+  if (loop.isReducedMotion()) return
   elapsed += dt * 1000
+  const item = active.value
+  if (!item) {
+    if (elapsed >= AUTO_PAUSE_MS) inspectNext('auto')
+    return
+  }
   const duration = inspectionDuration(item)
   const total = FLIGHT_MS * 2 + duration
   if (elapsed >= total) return finish()
@@ -591,7 +597,7 @@ const loop = useFrameLoop((dt) => {
   itemTransform.value = inspectTransform(item, progress)
 })
 
-function inspectNext() {
+function inspectNext(trigger: 'manual' | 'auto') {
   if (isTabHidden.value) return
   if (active.value) {
     clearTimeout(reducedTimer)
@@ -608,7 +614,7 @@ function inspectNext() {
     return
   }
   itemTransform.value = flightTransform(0, item.scale)
-  stopSound = playExplorerSound(item.name, FLIGHT_MS / 1000)
+  if (trigger === 'manual') stopSound = playExplorerSound(item.name, FLIGHT_MS / 1000)
 }
 
 function syncTabVisibility() {

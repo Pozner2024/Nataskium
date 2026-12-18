@@ -18,7 +18,7 @@
 <script setup lang="ts">
 import { type Component, computed, ref } from 'vue'
 import { useI18n, useSeoMeta } from '#imports'
-import { NatAtom, NatCode, NatGalaxy, NatLetters, NatMaster, NatPainter, NatPuzzle, NatSaturn, NatStudy } from '@/shared'
+import { NatAtom, NatCode, NatGalaxy, NatKaleidoscope, NatLetters, NatMaster, NatPainter, NatPuzzle, NatSaturn, NatStudy } from '@/shared'
 import { LibraryBrowser } from '@/widgets/library-browser'
 
 const NAT_BY_GROUP = new Map<string | null, Component>([
@@ -30,6 +30,7 @@ const NAT_BY_GROUP = new Map<string | null, Component>([
   ['it', NatCode],
   ['vocational', NatMaster],
   ['skills', NatPuzzle],
+  ['other', NatKaleidoscope],
 ])
 
 const { t } = useI18n()

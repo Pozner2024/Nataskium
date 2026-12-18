@@ -299,6 +299,7 @@ const messages: Messages = {
     natMasterLabel: 'Nat the technician. Press to make Nat smile and spin the gear faster',
     natExplorerLabel: 'Nat the explorer. Press to examine the next object through the magnifying glass',
     natPuzzleLabel: 'Assemble the four-piece puzzle with Nat',
+    natKaleidoscopeLabel: 'Nat’s kaleidoscope. Press to cycle through a flower, a star and a snowflake',
     allSubjects: 'All subjects',
     readyActivities: 'Ready-made activities',
     filters: 'Filters',

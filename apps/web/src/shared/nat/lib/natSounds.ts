@@ -59,6 +59,14 @@ const PUZZLE_NOTE_S = 0.16
 const PUZZLE_FINISH_S = 0.48
 const PUZZLE_FADE_S = 0.008
 
+const GLASS_LEAD_HZ = 587.33
+const GLASS_FINISH_HZ = 739.99
+const GLASS_GAP_S = 0.1
+const GLASS_NOTE_S = 0.17
+const GLASS_FINISH_S = 0.25
+const GLASS_VOLUME = 0.04
+const GLASS_FADE_S = 0.008
+
 const EXPLORER_FADE_S = 0.008
 const EXPLORER_FOCUS_VOLUME = 0.035
 const EXPLORER_FOCUS_HZ = 392
@@ -305,6 +313,20 @@ export function playPuzzleSound(delaysS: readonly number[]) {
   })
 
   return () => master.gain.setTargetAtTime(0, ctx.currentTime, PUZZLE_FADE_S)
+}
+
+export function playKaleidoscopeSound(joinS: number) {
+  const ctx = getContext()
+  if (!ctx) return
+
+  const master = createMaster(ctx)
+  const finish = ctx.currentTime + joinS
+  if (joinS >= GLASS_GAP_S) {
+    playTone(ctx, master, finish - GLASS_GAP_S, GLASS_NOTE_S, GLASS_LEAD_HZ, GLASS_LEAD_HZ, GLASS_VOLUME)
+  }
+  playTone(ctx, master, finish, GLASS_FINISH_S, GLASS_FINISH_HZ, GLASS_FINISH_HZ, GLASS_VOLUME)
+
+  return () => master.gain.setTargetAtTime(0, ctx.currentTime, GLASS_FADE_S)
 }
 
 function playQuill(ctx: AudioContext, output: AudioNode, start: number) {

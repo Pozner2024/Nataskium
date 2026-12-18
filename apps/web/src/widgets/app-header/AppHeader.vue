@@ -398,7 +398,7 @@ $menu-divider: 1px solid rgb(var(--rgb-blue) / 0.13);
   font-size: 14px;
   font-weight: 500;
   line-height: 1.25;
-  white-space: nowrap;
+  text-align: center;
   text-decoration: none;
   cursor: pointer;
   list-style: none;

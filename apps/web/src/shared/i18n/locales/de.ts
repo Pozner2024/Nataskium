@@ -299,6 +299,7 @@ const messages: Messages = {
     natMasterLabel: 'Nat, der Techniker. Drücke, damit Nat lächelt und sich das Zahnrad schneller dreht',
     natExplorerLabel: 'Nat, der Entdecker. Drücke, um das nächste Objekt durch die Lupe zu betrachten',
     natPuzzleLabel: 'Mit Nat das vierteilige Puzzle zusammensetzen',
+    natKaleidoscopeLabel: 'Nats Kaleidoskop. Drücke, um nacheinander eine Blume, einen Stern und eine Schneeflocke zu sehen',
     allSubjects: 'Alle Fächer',
     readyActivities: 'Fertige Aufgaben',
     filters: 'Filter',
