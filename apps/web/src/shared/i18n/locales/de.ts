@@ -28,6 +28,9 @@ const messages: Messages = {
     help: 'Hilfe',
     account: 'Konto',
     logout: 'Abmelden',
+    loggingOut: 'Abmeldung läuft…',
+    logoutFailed: 'Abmeldung fehlgeschlagen. Sie sind noch angemeldet. Versuchen Sie es erneut.',
+    logoutEditorWarning: 'Beim Abmelden gehen ungespeicherte Änderungen verloren. Abmelden?',
   },
   auth: {
     card: {
@@ -240,9 +243,32 @@ const messages: Messages = {
     },
     howToStart: {
       title: 'So fangen Sie an',
-      stepFormat: 'Wählen Sie einen Spieltyp und einen visuellen Stil.',
-      stepQuestions: 'Fügen Sie eigene Fragen hinzu oder lassen Sie sich von Nat beim Formulieren helfen.',
-      stepShare: 'Schicken Sie den Link an Ihre Klasse – und viel Spaß beim Lernen!',
+      badge: 'Spickzettel für den Unterricht',
+      steps: {
+        topic: {
+          title: 'Thema festlegen',
+          description: 'Neuer Stoff, Wiederholung oder Wissensabfrage',
+        },
+        template: {
+          title: 'Vorlage wählen',
+          description: 'Quiz, Sortieren, Kreuzworträtsel und weitere Aufgabenformate',
+        },
+        content: {
+          title: 'Inhalte hinzufügen',
+          description: 'Eigenes Material oder mit KI generieren',
+        },
+        settings: {
+          title: 'Anpassen und speichern',
+          description: 'Timer, Lösungsanzeige, visueller Stil und Bewertung',
+        },
+        share: {
+          title: 'Aufgabe teilen',
+          studentsTitle: 'mit Lernenden',
+          studentsDescription: 'Link, Code oder QR-Code',
+          libraryTitle: 'in der Bibliothek',
+          libraryDescription: 'Auf Wunsch auch für andere verfügbar machen',
+        },
+      },
     },
     gameTypes: {
       title: 'Entdecken Sie unsere Aufgabenvorlagen',
@@ -259,6 +285,7 @@ const messages: Messages = {
   },
   viewToggle: { label: 'Listenansicht', tiles: 'Kacheln', list: 'Liste' },
   footer: {
+    unpublished: 'Dieses Dokument wurde noch nicht veröffentlicht.',
     navigation: 'Navigation',
     support: 'Support',
     about: 'Über das Projekt',
@@ -268,6 +295,16 @@ const messages: Messages = {
     contact: 'Kontakt: {email}',
   },
   library: {
+    natCodeLabel: 'Nat im Bereich Informatik. Drücken, um eine Welle durch den Code zu schicken',
+    natMasterLabel: 'Nat, der Techniker. Drücke, damit Nat lächelt und sich das Zahnrad schneller dreht',
+    natExplorerLabel: 'Nat, der Entdecker. Drücke, um das nächste Objekt durch die Lupe zu betrachten',
+    natPuzzleLabel: 'Mit Nat das vierteilige Puzzle zusammensetzen',
+    allSubjects: 'Alle Fächer',
+    readyActivities: 'Fertige Aufgaben',
+    filters: 'Filter',
+    activityType: 'Aufgabentyp',
+    allTypes: 'Alle Typen',
+    clearType: 'Filter „{type}“ entfernen',
     title: 'Aufgabenbibliothek',
     groupsLabel: 'Bibliotheksbereiche',
     allGroups: '← Alle Bereiche',
@@ -303,6 +340,7 @@ const messages: Messages = {
         busy: 'Zu viele Versuche. Warten Sie einen Moment und drücken Sie die Schaltfläche erneut',
         network: 'Keine Verbindung zum Server. Prüfen Sie Ihr Internet und drücken Sie die Schaltfläche erneut. Falls die Aufgabe bereits kopiert wurde, finden Sie sie unter „Meine Aufgaben“',
         notFound: 'Diese Aufgabe wurde gelöscht oder ausgeblendet und ist nicht mehr verfügbar',
+        invalidCopy: 'Diese Aufgabe kann wegen doppelter Antwortmöglichkeiten nicht kopiert werden.',
         failed: 'Die Aufgabe konnte nicht übernommen werden. Bitte versuchen Sie es erneut',
       },
       login: {
@@ -777,6 +815,7 @@ const messages: Messages = {
     },
   },
   teacher: {
+    editorSaveConflict: 'Es konnte nicht geprüft werden, ob dies die aktuelle Version der Aufgabe ist. Ihre Änderungen sind hier noch vorhanden. Vergleichen Sie sie in einem separaten Tab mit der aktuellen Version, bevor Sie diesen Tab neu laden.',
     tabs: {
       label: 'Bereiche des Kontos',
       activities: 'Aufgaben',
@@ -848,6 +887,8 @@ const messages: Messages = {
       noFolder: 'Ohne Ordner',
       noFoldersYet: 'Noch keine Ordner — erstellen Sie den ersten, um Aufgaben nach Klasse oder Thema zu ordnen.',
       moveFailed: 'Die Aufgabe konnte nicht verschoben werden. Bitte versuchen Sie es erneut.',
+      deleteFailed: 'Der Ordner konnte nicht gelöscht werden. Bitte versuchen Sie es erneut.',
+      moveAfterCreateFailed: 'Der Ordner wurde erstellt, aber die Aufgabe wurde nicht verschoben. Wählen Sie den Ordner erneut aus.',
       createTitle: 'Neuer Ordner',
       renameTitle: 'Ordner umbenennen',
       nameLabel: 'Ordnername',
@@ -961,10 +1002,11 @@ const messages: Messages = {
       refreshing: 'Wird aktualisiert…',
       reset: 'Zurücksetzen',
       resetError: 'Die Statistik konnte nicht zurückgesetzt werden. Bitte versuchen Sie es erneut.',
-      emptyTitle: 'Noch keine Durchläufe',
-      emptyText: 'Teilen Sie den Link oder Code mit den Lernenden — die Statistik erscheint nach dem ersten abgeschlossenen Durchlauf.',
+      pendingTitle: 'Der Bericht ist noch nicht verfügbar',
+      pendingText: 'Der erste Bericht erscheint nach {size} abgeschlossenen Durchläufen. Weitere Ergebnisse werden in Gruppen von je {size} Durchläufen hinzugefügt.',
+      batchNote: 'Der Bericht berücksichtigt nur vollständige Gruppen von je {size} abgeschlossenen Durchläufen.',
       summaryAria: 'Zusammenfassung der Aufgabe',
-      completions: 'Durchläufe',
+      completions: 'Berücksichtigte Durchläufe',
       averagePercent: 'Durchschnitt',
       hardestQuestion: 'Schwierigste Frage',
       noErrorsTitle: 'Keine Fehler',
@@ -1061,6 +1103,7 @@ const messages: Messages = {
         optionsMax: 'Höchstens {max} Antworten',
         noCorrect: 'Markieren Sie mindestens eine richtige Antwort',
         noIncorrect: 'Mindestens eine Antwort muss falsch sein',
+        duplicateOption: 'Antwortoptionen ohne Bilder müssen sich unterscheiden',
         questionsMin: 'Mindestens {min} Frage nötig',
         questionsMax: 'Höchstens {max} Fragen',
         invalidChars: 'Der Text enthält unzulässige Zeichen — entfernen Sie sie oder geben Sie den Text neu ein',
@@ -2022,6 +2065,7 @@ const messages: Messages = {
       rateLimited: 'Zu viele Generierungen. Bitte versuchen Sie es später erneut',
       unsupportedKind: 'Die KI-Generierung ist derzeit nur für Quizze verfügbar — weitere Typen folgen bald',
       invalidOutput: 'Die KI konnte keine gültige Aufgabe erstellen. Präzisieren Sie das Thema und versuchen Sie es erneut',
+      timedOut: 'Die KI hat zu lange für die Erstellung gebraucht. Versuchen Sie es erneut.',
       busy: 'Die KI bearbeitet gerade eine andere Anfrage. Warten Sie kurz und versuchen Sie es erneut',
       unavailable: 'Die KI-Generierung ist vorübergehend nicht verfügbar. Bitte versuchen Sie es später erneut',
       network: 'Server nicht erreichbar. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut',
@@ -2044,6 +2088,10 @@ const messages: Messages = {
       'Das stündliche Limit für freie Fragen ohne Anmeldung ist erreicht. Wählen Sie eine Frage unten oder melden Sie sich mit Ihrem Lehrerkonto an.',
     rateLimitTeacher:
       'Zu viele freie Fragen in kurzer Zeit — versuchen Sie es etwas später erneut oder wählen Sie eine der häufigen Fragen unten.',
+    privacyNotice: 'Wenn die Hilfe keine Antwort enthält, kann Ihre Frage an einen externen KI-Dienst gesendet werden. Geben Sie keine persönlichen Daten ein.',
+    guestLocalOnly: 'Gäste können die integrierte Hilfe nutzen. Wählen Sie ein Thema aus der Liste.',
+    timedOut: 'Der Assistent hat zu lange für die Antwort gebraucht. Versuchen Sie es erneut.',
+    busy: 'Der Assistent ist gerade beschäftigt. Warten Sie kurz und versuchen Sie es erneut.',
     unavailableAnswer:
       'Derzeit kann ich leider keine freien Fragen beantworten — versuchen Sie es gleich noch einmal oder wählen Sie eine Frage unten.',
     contextSub: {

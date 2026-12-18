@@ -1,3 +1,4 @@
+import './configureBrowserZod'
 import { z } from 'zod'
 import { SUPPORTED_LOCALES } from '../locales'
 import { type ActivityKind, activityKindSchema } from './activity'
@@ -8,9 +9,12 @@ import { hasNoUnsafeChars } from './textChars'
 export const MAX_LIBRARY_NUMBER = 2_147_483_647
 export const DEFAULT_GROUP_SLUG = 'other'
 export const LIBRARY_PAGE_SIZE = 24
-const LIBRARY_MAX_PAGE = 200
+export const LIBRARY_MAX_PAGE = 200
 export const LIBRARY_SEARCH_MIN_LENGTH = 2
 export const LIBRARY_SEARCH_MAX_LENGTH = 60
+
+const LIBRARY_CURSOR_MAX_LENGTH = 41
+const LIBRARY_CURSOR_PATTERN = /^v1~(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z)~([1-9]\d{0,9})$/
 
 // Превью первого вопроса в списке: тексты короткие — в миниатюре длиннее всё равно не прочитать, а ответ остаётся лёгким
 export const LIBRARY_THUMBNAIL_TEXT_MAX_LENGTH = 120
@@ -56,6 +60,26 @@ export const libraryGroupsResponseSchema = z.object({
   groups: z.array(libraryGroupSchema),
 })
 
+export type LibraryCursor = { createdAt: string; number: number }
+
+const libraryCursorDateTime = z.iso.datetime({ precision: 6 })
+
+export function readLibraryCursor(value: string): LibraryCursor | null {
+  if (value.length > LIBRARY_CURSOR_MAX_LENGTH) return null
+  const match = LIBRARY_CURSOR_PATTERN.exec(value)
+  if (!match || match[0] !== value) return null
+  const createdAt = match[1]
+  if (!createdAt || createdAt.startsWith('0000') || !libraryCursorDateTime.safeParse(createdAt).success) return null
+  const number = Number(match[2])
+  return number <= MAX_LIBRARY_NUMBER ? { createdAt, number } : null
+}
+
+export function formatLibraryCursor(cursor: LibraryCursor): string {
+  return `v1~${cursor.createdAt}~${cursor.number}`
+}
+
+const libraryCursorSchema = z.string().refine((value) => readLibraryCursor(value) !== null, 'Invalid library cursor')
+
 export const libraryListQuerySchema = z.object({
   group: groupSlugSchema.optional(),
   type: activityKindSchema.optional(),
@@ -68,6 +92,10 @@ export const libraryListQuerySchema = z.object({
     .refine((text) => hasNoUnsafeChars(text), 'Search contains unsupported characters')
     .optional(),
   page: z.coerce.number().int().min(1).max(LIBRARY_MAX_PAGE).default(1),
+  cursor: libraryCursorSchema.optional(),
+}).refine(({ cursor, page }) => cursor === undefined || page === 1, {
+  path: ['page'],
+  message: 'A library cursor cannot be combined with a page greater than 1',
 })
 
 // Публичные данные: ни id, ни shareToken, ни данных автора, ни шкалы оценки (только факт оценивания)
@@ -179,6 +207,7 @@ export const libraryListResponseSchema = z.object({
   quizzes: z.array(libraryListItemSchema),
   page: z.number().int().min(1),
   hasNext: z.boolean(),
+  nextCursor: libraryCursorSchema.nullable().optional(),
 })
 
 // type — какой редактор открыть после копирования

@@ -3,12 +3,12 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { deleteTeacherRows } from '../../src/features/auth/infrastructure/teacherRepository'
 import type { PrismaClient } from '../../src/generated/prisma/client'
 import { createTeacher } from './authFixtures'
-import { createTestPrisma, truncateAll } from './testDatabase'
+import { createTestPrisma, truncateAll, nextTestJoinCode } from './testDatabase'
 
 let prisma: PrismaClient
 
 function quizData(teacherId: string, deletedAt: Date | null = null) {
-  return { teacherId, title: 'Столицы', shareToken: randomUUID(), questions: [], deletedAt }
+  return { teacherId, title: 'Столицы', shareToken: randomUUID(), joinCode: nextTestJoinCode(), questions: [], deletedAt }
 }
 
 beforeAll(async () => {

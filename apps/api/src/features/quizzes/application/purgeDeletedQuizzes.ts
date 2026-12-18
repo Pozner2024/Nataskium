@@ -11,8 +11,7 @@ export type PurgeDeletedQuizzesDeps = {
   now: () => Date
 }
 
-// Картинки отвязаны и удалены ещё при мягком удалении; привязанные по гонке получат quiz_id = NULL
-// (ON DELETE SET NULL) и уйдут с очисткой картинок. Сбой не роняет процесс — следующий запуск повторит
+// При окончательном удалении БД каскадно ставит файлы в очередь очистки.
 export function makePurgeDeletedQuizzes(deps: PurgeDeletedQuizzesDeps) {
   return async function purgeDeletedQuizzes(): Promise<void> {
     const olderThan = new Date(deps.now().getTime() - DELETED_QUIZ_RETENTION_MS)

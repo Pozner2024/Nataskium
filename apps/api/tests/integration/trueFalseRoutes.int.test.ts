@@ -4,8 +4,9 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { makeTokenService } from '../../src/features/auth'
 import type { PrismaClient } from '../../src/generated/prisma/client'
 import { TEST_ENV, TEST_WEB_ORIGIN, createTestApp, fromIp } from '../fakes/testApp'
+import { activityEtag, fixtureActivityEtag } from './activityRevisionFixtures'
 import { createTeacher } from './authFixtures'
-import { createTestPrisma, truncateAll } from './testDatabase'
+import { createTestPrisma, truncateAll, nextTestJoinCode } from './testDatabase'
 
 const tokens = makeTokenService({ jwtSecret: TEST_ENV.JWT_SECRET, hmacSecret: TEST_ENV.HMAC_SECRET })
 const BASE = '/api/true-false'
@@ -29,12 +30,18 @@ const INPUT: TrueFalseInput = {
 let prisma: PrismaClient
 
 // Новое приложение на каждый запрос: счётчики лимитов не копятся между вызовами
-async function request(method: string, path: string, options: { body?: unknown; teacherId?: string } = {}) {
+async function request(method: string, path: string, options: { body?: unknown; teacherId?: string; ifMatch?: string } = {}) {
   const headers: Record<string, string> = { origin: TEST_WEB_ORIGIN }
   if (options.body !== undefined) headers['content-type'] = 'application/json'
+  if (options.ifMatch !== undefined) headers['if-match'] = options.ifMatch
   if (options.teacherId !== undefined) headers.authorization = `Bearer ${await tokens.signAccessToken(options.teacherId)}`
   const init = { method, headers, body: options.body === undefined ? undefined : JSON.stringify(options.body) }
   return createTestApp({ prisma }).request(path, init, fromIp())
+}
+
+async function patchActivity(path: string, teacherId: string, body: unknown) {
+  const etag = activityEtag(await request('GET', path, { teacherId }))
+  return request('PATCH', path, { teacherId, body, ifMatch: etag })
 }
 
 async function createTrueFalse(teacherId: string, input: unknown = INPUT) {
@@ -78,8 +85,10 @@ describe('/api/true-false', () => {
     expect(response.status).toBe(200)
     const body = (await response.json()) as { trueFalse: Record<string, unknown> }
     expect(trueFalseResponseSchema.parse(body).trueFalse).toEqual(created)
-    expect(Object.keys(body.trueFalse).sort()).toEqual(['gradingScale', 'group', 'id', 'introTheme', 'items', 'shareToken', 'showAnswers', 'timer', 'title'])
-    expect(await prisma.quiz.findUniqueOrThrow({ where: { id: created.id } })).toMatchObject({ type: 'truefalse', isPublic: true })
+    expect(Object.keys(body.trueFalse).sort()).toEqual(['customGradingScale', 'gradingScale', 'group', 'id', 'introTheme', 'items', 'joinCode', 'shareToken', 'showAnswers', 'shuffleQuestions', 'timer', 'title', 'updatedAt'])
+    const stored = await prisma.quiz.findUniqueOrThrow({ where: { id: created.id } })
+    expect(stored).toMatchObject({ type: 'truefalse', isPublic: true })
+    expect(body.trueFalse.updatedAt).toBe(stored.updatedAt.toISOString())
   })
 
   it('визуальный стиль: сохраняется в базе и меняется PATCH; без поля — стиль по умолчанию; неизвестный — 400', async () => {
@@ -88,7 +97,7 @@ describe('/api/true-false', () => {
     expect(created.introTheme).toBe('nataskium-day')
     expect(await prisma.quiz.findUniqueOrThrow({ where: { id: created.id } })).toMatchObject({ introTheme: 'nataskium-day' })
 
-    const patched = await request('PATCH', `${BASE}/${created.id}`, { teacherId: teacher.id, body: { ...INPUT, introTheme: 'nataskium-night' } })
+    const patched = await patchActivity(`${BASE}/${created.id}`, teacher.id, { ...INPUT, introTheme: 'nataskium-night' })
     expect(trueFalseResponseSchema.parse(await patched.json()).trueFalse.introTheme).toBe('nataskium-night')
 
     const withoutTheme: Partial<typeof INPUT> = { ...INPUT }
@@ -106,7 +115,7 @@ describe('/api/true-false', () => {
     const created = await createTrueFalse(teacher.id)
     const changed = { ...INPUT, title: 'Новое', items: INPUT.items.slice(0, 2) }
 
-    const patched = await request('PATCH', `${BASE}/${created.id}`, { teacherId: teacher.id, body: changed })
+    const patched = await patchActivity(`${BASE}/${created.id}`, teacher.id, changed)
     expect(patched.status).toBe(200)
     expect(trueFalseResponseSchema.parse(await patched.json()).trueFalse).toMatchObject({ id: created.id, title: 'Новое', items: changed.items })
 
@@ -132,6 +141,7 @@ describe('/api/true-false', () => {
       type: 'matching',
       title: 'Другое',
       shareToken: randomBytes(SHARE_TOKEN_BYTES).toString('base64url'),
+      joinCode: nextTestJoinCode(),
       questions: [{ term: 'кот', definition: 'мяукает' }, { term: 'пёс', definition: 'лает' }],
       deletedAt,
     })
@@ -153,6 +163,9 @@ describe('/api/true-false', () => {
     expect(quizzes).toEqual([
       {
         id: created.id,
+        joinCode: created.joinCode,
+        folderId: null,
+        publicNumber: expect.any(Number),
         type: 'truefalse',
         title: INPUT.title,
         questionCount: INPUT.items.length,
@@ -169,18 +182,20 @@ describe('/api/true-false', () => {
     const stranger = await createTeacher(prisma)
     const own = await createTrueFalse(owner.id)
     const quiz = await prisma.quiz.create({
-      data: { teacherId: owner.id, title: 'Викторина', shareToken: randomBytes(SHARE_TOKEN_BYTES).toString('base64url'), questions: [] },
+      data: { teacherId: owner.id, title: 'Викторина', shareToken: randomBytes(SHARE_TOKEN_BYTES).toString('base64url'), joinCode: nextTestJoinCode(), questions: [] },
     })
-    const cases: [string, string][] = [
-      [owner.id, 'not-a-uuid'],
-      [owner.id, randomUUID()],
-      [stranger.id, own.id],
-      [owner.id, quiz.id],
-    ]
+    const missing = randomUUID()
+    const ownEtag = activityEtag(await request('GET', `${BASE}/${own.id}`, { teacherId: owner.id }))
+    const cases = [
+      [owner.id, 'not-a-uuid', undefined],
+      [owner.id, missing, fixtureActivityEtag(missing, new Date(0))],
+      [stranger.id, own.id, ownEtag],
+      [owner.id, quiz.id, fixtureActivityEtag(quiz.id, quiz.updatedAt)],
+    ] as const
 
-    for (const [teacherId, id] of cases) {
+    for (const [teacherId, id, etag] of cases) {
       for (const [method, body] of [['GET', undefined], ['PATCH', INPUT], ['DELETE', undefined]] as const) {
-        const response = await request(method, `${BASE}/${id}`, { teacherId, body })
+        const response = await request(method, `${BASE}/${id}`, { teacherId, body, ifMatch: method === 'PATCH' ? etag : undefined })
         expect(response.status, `${method} ${id}`).toBe(404)
         expect(apiErrorResponseSchema.parse(await response.json()).error).toBe('True/false activity not found')
       }

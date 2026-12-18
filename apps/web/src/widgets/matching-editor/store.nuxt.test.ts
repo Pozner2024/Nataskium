@@ -21,7 +21,7 @@ function fillValid(): void {
 }
 
 function respond(input: MatchingInput) {
-  return { matching: { ...input, id: ID, shareToken: SHARE_TOKEN, group: input.group ?? 'other', timer: input.timer ?? { mode: 'none' as const } } }
+  return { matching: { ...input, id: ID, shareToken: SHARE_TOKEN, joinCode: '1234', group: input.group ?? 'other', timer: input.timer ?? { mode: 'none' as const } } }
 }
 
 beforeEach(() => {
@@ -133,7 +133,7 @@ describe('useMatchingEditorStore: сохранение', () => {
     await store.save()
     store.matching.title = 'Другое'
     await store.save()
-    expect(update).toHaveBeenCalledWith(ID, expect.objectContaining({ title: 'Другое' }), 'access-1')
+    expect(update).toHaveBeenCalledWith(ID, expect.objectContaining({ title: 'Другое' }), 'access-1', undefined)
   })
 
   it('409 — лимит заданий', async () => {

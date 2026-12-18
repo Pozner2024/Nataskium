@@ -75,10 +75,11 @@
           </div>
           <ol class="quiz-editor__questions" aria-labelledby="quiz-questions-heading">
             <QuestionCard
-              v-for="(_, index) in store.quiz.questions"
-              :key="index"
+              v-for="(question, index) in store.quiz.questions"
+              :key="questionKey(question)"
               :index="index"
               :expanded="store.expandedIndex === index"
+              @uploading="setImageUploading"
             />
           </ol>
           <p v-if="questionsError" class="quiz-editor__field-error" role="alert">{{ questionsError }}</p>
@@ -118,7 +119,8 @@
           <p v-if="errorMessage" class="quiz-editor__error-text" role="alert">{{ errorMessage }}</p>
           <p v-if="store.isDirty && store.saveStatus !== 'saving'" class="quiz-editor__unsaved">{{ t('teacher.quizEditor.unsaved') }}</p>
           <div class="quiz-editor__actions">
-            <button class="quiz-editor__save" type="submit" :disabled="store.saveStatus === 'saving'">
+            <span v-if="imageUploads.size > 0" role="status">{{ t('teacher.quizEditor.image.uploading') }}</span>
+            <button class="quiz-editor__save" type="submit" :disabled="store.saveStatus === 'saving' || imageUploads.size > 0">
               {{ store.saveStatus === 'saving' ? t('teacher.quizEditor.saving') : t('teacher.quizEditor.save') }}
             </button>
           </div>
@@ -139,7 +141,7 @@
 
 <script setup lang="ts">
 import { MAX_QUESTIONS, MAX_QUIZZES_PER_TEACHER, QUIZ_TITLE_MAX_LENGTH, QUIZ_ACTIVITY, type AiGenerateResponse } from '@nataskium/shared/schemas'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, toRaw, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { NuxtLink } from '#components'
 import { navigateTo, onBeforeRouteLeave, useI18n, useLocalePath } from '#imports'
 import { playUrl } from '@/entities/quiz'
@@ -164,12 +166,28 @@ const titleError = computed(() => fieldError('title'))
 const groupError = computed(() => fieldError('group'))
 const questionsError = computed(() => fieldError('questions'))
 // После правки задание снова «не сохранено»: плашка пропадает, пока учитель не нажмёт «Сохранить»
-const isSavedNoticeShown = computed(() => store.saveStatus === 'saved' && !store.isDirty)
+const imageUploads = ref(new Set<symbol>())
+const hasPendingChanges = computed(() => store.isDirty || imageUploads.value.size > 0)
+const isSavedNoticeShown = computed(() => store.saveStatus === 'saved' && !hasPendingChanges.value)
 const savedNotice = ref<HTMLElement | null>(null)
 const form = useTemplateRef<HTMLFormElement>('form')
 const settings = useTemplateRef<{ validate: () => boolean }>('settings')
 const copyMessage = ref('')
 const isLeaveOpen = ref(false)
+const questionKeys = new WeakMap<object, number>()
+let nextQuestionKey = 0
+
+function questionKey(question: object): number {
+  const raw = toRaw(question)
+  const key = questionKeys.get(raw) ?? nextQuestionKey++
+  questionKeys.set(raw, key)
+  return key
+}
+
+function setImageUploading(key: symbol, active: boolean): void {
+  if (active) imageUploads.value.add(key)
+  else imageUploads.value.delete(key)
+}
 
 watch(
   isSavedNoticeShown,
@@ -185,6 +203,7 @@ const errorMessage = computed(() => {
   if (store.saveStatus === 'tooLarge') return t('teacher.quizEditor.tooLarge')
   if (store.saveStatus === 'limitReached') return t('teacher.quizEditor.limitReached', { max: MAX_QUIZZES_PER_TEACHER })
   if (store.saveStatus === 'imageUnavailable') return t('teacher.quizEditor.imageUnavailable')
+  if (store.saveStatus === 'conflict') return t('teacher.editorSaveConflict')
   if (store.saveStatus === 'failed') return t('teacher.quizEditor.saveFailed')
   if (store.saveStatus === 'invalid') return t('teacher.quizEditor.invalid')
   return ''
@@ -247,6 +266,7 @@ async function focusFirstError(): Promise<void> {
 }
 
 async function save(): Promise<boolean> {
+  if (imageUploads.value.size > 0) return false
   const isContentValid = store.validate()
   const isSettingsValid = settings.value?.validate() ?? true
   if (!isContentValid || !isSettingsValid) {
@@ -288,7 +308,7 @@ async function copyLink(): Promise<void> {
 }
 
 function warnBeforeUnload(event: BeforeUnloadEvent): void {
-  if (store.isDirty) event.preventDefault()
+  if (hasPendingChanges.value) event.preventDefault()
 }
 
 // Переход ждёт выбора в диалоге: «Уйти» разрешает его, любое закрытие диалога — отменяет
@@ -304,7 +324,7 @@ watch(isLeaveOpen, (isOpen) => {
 })
 
 onBeforeRouteLeave(() => {
-  if (!store.isDirty) return true
+  if (!hasPendingChanges.value) return true
   isLeaveOpen.value = true
   return new Promise<boolean>((resolve) => {
     resolveLeave = resolve

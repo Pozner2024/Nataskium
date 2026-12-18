@@ -11,10 +11,15 @@ import type { LibraryGroupsResponse, LibraryListResponse, LibraryTakeResponse } 
 // «нет связи», а копия на сервере всё равно появилась бы
 const TAKE_TIMEOUT_MS = 60_000
 
-export type LibraryListParams = { group: string | null; q: string | null; page: number; type?: ActivityKind }
+export type LibraryListParams = { group: string | null; q: string | null; type?: ActivityKind } & (
+  | { page: number; cursor?: never }
+  | { page?: never; cursor: string }
+)
 
-function listQuery({ group, q, page, type }: LibraryListParams): string {
-  const params = new URLSearchParams({ page: String(page) })
+function listQuery({ group, q, page, type, cursor }: LibraryListParams): string {
+  const params = new URLSearchParams()
+  if (cursor === undefined) params.set('page', String(page))
+  else params.set('cursor', cursor)
   if (group !== null) params.set('group', group)
   if (q !== null) params.set('q', q)
   if (type !== undefined) params.set('type', type)

@@ -53,6 +53,7 @@ function setupTake(options: { row?: LibraryQuizCopyRow | null; count?: number } 
     createWordSearch: async () => ({ id: 'new-wordsearch-id' }),
     createRankOrder: async () => ({ id: 'new-rankorder-id' }),
     createShortAnswer: async () => ({ id: 'new-shortanswer-id' }),
+    createMissingLetters: async () => ({ id: 'new-missing-letters-id' }),
     createCombo: async () => ({ id: 'new-combo-id' }),
   })
   return { take, createQuiz, createMatching, createTrueFalse }
@@ -70,7 +71,7 @@ describe('takeLibraryQuiz: да/нет', () => {
     expect(await take(TEACHER, NUMBER)).toEqual({ quizId: 'new-truefalse-id', type: 'truefalse' })
     expect(createTrueFalse).toHaveBeenCalledWith(
       TEACHER,
-      { title: 'Факты', showAnswers: true, gradingScale: 'five', customGradingScale: null, group: 'other', timer: { mode: 'limit', seconds: 300 }, introTheme: 'nataskium-day', items: ITEMS },
+      { title: 'Факты', showAnswers: true, shuffleQuestions: false, gradingScale: 'five', customGradingScale: null, group: 'other', timer: { mode: 'limit', seconds: 300 }, introTheme: 'nataskium-day', items: ITEMS },
       { isPublic: false },
     )
     expect(createQuiz).not.toHaveBeenCalled()

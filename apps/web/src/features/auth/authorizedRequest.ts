@@ -9,19 +9,29 @@ const UNAUTHORIZED_STATUS = 401
 export async function authorizedRequest<T>(request: (accessToken: string) => Promise<T>): Promise<T> {
   const store = useAuthStore()
   const sessionSync = useSessionSync()
+  const loginVersion = store.loginVersion
+
+  function currentToken(): string {
+    if (loginVersion !== store.loginVersion || store.accessToken === null) throw new ApiError(UNAUTHORIZED_STATUS)
+    return store.accessToken
+  }
 
   // Токена в памяти нет — одна попытка восстановить сессию. Не вышло — сессии нет: повторный refresh ниже
   // ничего бы не дал и только тратил лимит /auth/refresh
-  if (store.accessToken === null) await sessionSync.refreshSession()
-  if (store.accessToken === null) throw new ApiError(UNAUTHORIZED_STATUS)
+  if (store.status === 'unknown' && store.accessToken === null) await sessionSync.refreshSession()
+  const token = currentToken()
 
+  let result: T
   try {
-    return await request(store.accessToken)
+    result = await request(token)
   } catch (error) {
+    const activeToken = currentToken()
     if (!(error instanceof ApiError) || error.status !== UNAUTHORIZED_STATUS) throw error
+    if (activeToken === token) await sessionSync.refreshSession()
+    result = await request(currentToken())
   }
 
-  const isRefreshed = await sessionSync.refreshSession()
-  if (!isRefreshed || store.accessToken === null) throw new ApiError(UNAUTHORIZED_STATUS)
-  return request(store.accessToken)
+  // Пока ждали ответ (включая повтор), другая вкладка могла завершить этот вход.
+  currentToken()
+  return result
 }

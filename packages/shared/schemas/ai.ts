@@ -60,6 +60,9 @@ import {
 } from './missingLetters'
 
 export const AI_PROMPT_MAX_LENGTH = 4000
+export const AI_GENERATION_DEFAULT_BUDGET_MS = 60_000
+export const AI_GENERATION_MAX_BUDGET_MS = 180_000
+export const AI_CLIENT_NETWORK_MARGIN_MS = 5_000
 export const AI_DEFAULT_ITEM_COUNT = 10
 export const AI_QUIZ_MAX_QUESTIONS = 20
 export const AI_TRUE_FALSE_MAX_ITEMS = Math.min(20, MAX_TRUE_FALSE_ITEMS)

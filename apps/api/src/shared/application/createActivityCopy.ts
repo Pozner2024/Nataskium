@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto'
 import type {
   ActivityKind,
   AnagramInput,
@@ -14,236 +13,105 @@ import type {
   WordSearchInput,
 } from '@nataskium/shared/schemas'
 import type { ConvertedActivity } from '@nataskium/shared/template-switch'
-import { AppError, ExternalServiceError, UnauthorizedError } from '../errors'
+import { UnauthorizedError } from '../errors'
+import { createCopyWithImages, type ActivityImageCopyDeps } from './copyActivityImages'
 import { assertNever } from '../utils'
 
-const COPY_CONCURRENCY = 4
-const SERVICE_UNAVAILABLE_STATUS = 503
+type ActivityCopyCreator<Input> = (
+  teacherId: string,
+  input: Input,
+  options: { isPublic: boolean; folderId?: string },
+) => Promise<{ id: string }>
 
-type ImagePair = { from: string; to: string }
-
-export type ActivityImageCopier = {
-  copyFile(fromImageId: string, toImageId: string): Promise<void>
-  createRow(imageId: string, teacherId: string): Promise<boolean>
-  deleteRows(imageIds: readonly string[]): Promise<void>
-  removeFiles(imageIds: readonly string[]): Promise<void>
+type CopyFolder = {
+  id: string
+  isStillOwned: () => Promise<boolean>
 }
 
 export type ActivityCopyCreators = {
-  createQuiz: (teacherId: string, input: QuizInput, options: { isPublic: boolean }) => Promise<{ id: string }>
-  createMatching: (teacherId: string, input: MatchingInput, options: { isPublic: boolean }) => Promise<{ id: string }>
-  createTrueFalse: (teacherId: string, input: TrueFalseInput, options: { isPublic: boolean }) => Promise<{ id: string }>
-  createFillBlanks: (teacherId: string, input: FillBlanksInput, options: { isPublic: boolean }) => Promise<{ id: string }>
-  createGroupSort: (teacherId: string, input: GroupSortInput, options: { isPublic: boolean }) => Promise<{ id: string }>
-  createAnagram: (teacherId: string, input: AnagramInput, options: { isPublic: boolean }) => Promise<{ id: string }>
-  createFlipPairs: (teacherId: string, input: FlipPairsInput, options: { isPublic: boolean }) => Promise<{ id: string }>
-  createCrossword: (teacherId: string, input: CrosswordInput, options: { isPublic: boolean }) => Promise<{ id: string }>
-  createWordSearch: (teacherId: string, input: WordSearchInput, options: { isPublic: boolean }) => Promise<{ id: string }>
-  createShortAnswer: (teacherId: string, input: ShortAnswerInput, options: { isPublic: boolean }) => Promise<{ id: string }>
-  createMissingLetters: (
-    teacherId: string,
-    input: MissingLettersInput,
-    options: { isPublic: boolean },
-  ) => Promise<{ id: string }>
+  createQuiz: ActivityCopyCreator<QuizInput>
+  createMatching: ActivityCopyCreator<MatchingInput>
+  createTrueFalse: ActivityCopyCreator<TrueFalseInput>
+  createFillBlanks: ActivityCopyCreator<FillBlanksInput>
+  createGroupSort: ActivityCopyCreator<GroupSortInput>
+  createAnagram: ActivityCopyCreator<AnagramInput>
+  createFlipPairs: ActivityCopyCreator<FlipPairsInput>
+  createCrossword: ActivityCopyCreator<CrosswordInput>
+  createWordSearch: ActivityCopyCreator<WordSearchInput>
+  createShortAnswer: ActivityCopyCreator<ShortAnswerInput>
+  createMissingLetters: ActivityCopyCreator<MissingLettersInput>
 }
 
-export type CreateConvertedCopyDeps = ActivityCopyCreators & {
-  imageCopier: ActivityImageCopier | null
-  generateId?: () => string
-}
-
-function imageStorageUnavailable(): AppError {
-  return new AppError(SERVICE_UNAVAILABLE_STATUS, 'Image storage is not configured')
-}
-
-// После первой ошибки новые элементы не берутся, но уже начатые дожидаются: иначе чистка шла бы параллельно с копированием
-async function runWithLimit<T>(items: readonly T[], limit: number, work: (item: T) => Promise<void>): Promise<void> {
-  let nextIndex = 0
-  const failures: unknown[] = []
-  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
-    while (failures.length === 0 && nextIndex < items.length) {
-      const current = items[nextIndex]
-      nextIndex += 1
-      if (current === undefined) return
-      try {
-        await work(current)
-      } catch (error) {
-        failures.push(error)
-      }
-    }
-  })
-  await Promise.all(workers)
-  if (failures.length > 0) throw failures[0]
-}
-
-async function copyImages(copier: ActivityImageCopier, teacherId: string, pairs: readonly ImagePair[]): Promise<void> {
-  try {
-    await runWithLimit(pairs, COPY_CONCURRENCY, async (pair) => {
-      await copier.copyFile(pair.from, pair.to)
-      const created = await copier.createRow(pair.to, teacherId)
-      if (!created) throw new UnauthorizedError()
-    })
-  } catch (error) {
-    if (!(error instanceof ExternalServiceError)) throw error
-    console.error('ExternalServiceError', error.service, error.status)
-    throw imageStorageUnavailable()
-  }
-}
-
-async function discardCopies(copier: ActivityImageCopier, imageIds: readonly string[]): Promise<void> {
-  if (imageIds.length === 0) return
-  try {
-    await copier.deleteRows(imageIds)
-  } catch {
-    // Лучшее усилие: суточная очистка картинок подберёт несвязанные строки
-  }
-  try {
-    await copier.removeFiles(imageIds)
-  } catch {
-    // Суточная сверка хранилища уберёт осиротевшие файлы
-  }
-}
-
-function remapQuizImages(source: QuizInput, generateId: () => string): { input: QuizInput; pairs: ImagePair[] } {
-  const pairs: ImagePair[] = []
-  const remap = (imageId: string | null): string | null => {
-    if (imageId === null) return null
-    const next = generateId()
-    pairs.push({ from: imageId, to: next })
-    return next
-  }
-  const questions = source.questions.map((question) => ({
-    ...question,
-    imageId: remap(question.imageId),
-    options: question.options.map((option) => ({ ...option, imageId: remap(option.imageId) })),
-  }))
-  return { input: { ...source, questions }, pairs }
-}
-
-function remapFlipPairsImages(
-  source: FlipPairsInput,
-  generateId: () => string,
-): { input: FlipPairsInput; pairs: ImagePair[] } {
-  const pairs: ImagePair[] = []
-  const cards = source.cards.map((card) => {
-    if (card.imageId === null) return card
-    const next = generateId()
-    pairs.push({ from: card.imageId, to: next })
-    return { ...card, imageId: next }
-  })
-  return { input: { ...source, cards }, pairs }
-}
-
-function remapShortAnswerImages(
-  source: ShortAnswerInput,
-  generateId: () => string,
-): { input: ShortAnswerInput; pairs: ImagePair[] } {
-  const pairs: ImagePair[] = []
-  const questions = source.questions.map((question) => {
-    if (question.imageId === null) return question
-    const next = generateId()
-    pairs.push({ from: question.imageId, to: next })
-    return { ...question, imageId: next }
-  })
-  return { input: { ...source, questions }, pairs }
-}
-
-function remapMissingLettersImages(
-  source: MissingLettersInput,
-  generateId: () => string,
-): { input: MissingLettersInput; pairs: ImagePair[] } {
-  if (source.content.format === 'text') return { input: source, pairs: [] }
-  const pairs: ImagePair[] = []
-  const items = source.content.items.map((item) => {
-    if (item.imageId === null) return item
-    const next = generateId()
-    pairs.push({ from: item.imageId, to: next })
-    return { ...item, imageId: next }
-  })
-  return { input: { ...source, content: { ...source.content, items } }, pairs }
-}
-
-async function createWithImages(
-  copier: ActivityImageCopier | null,
-  teacherId: string,
-  pairs: readonly ImagePair[],
-  create: () => Promise<{ id: string }>,
-): Promise<{ id: string }> {
-  if (pairs.length > 0 && copier === null) throw imageStorageUnavailable()
-  if (copier === null || pairs.length === 0) return create()
-
-  const newIds = pairs.map((pair) => pair.to)
-  try {
-    await copyImages(copier, teacherId, pairs)
-    return await create()
-  } catch (error) {
-    await discardCopies(copier, newIds)
-    throw error
-  }
-}
+export type CreateConvertedCopyDeps = ActivityCopyCreators & ActivityImageCopyDeps
 
 export async function createConvertedActivityCopy(
   deps: CreateConvertedCopyDeps,
   teacherId: string,
   converted: ConvertedActivity,
+  folder?: CopyFolder,
 ): Promise<{ quizId: string; type: ActivityKind }> {
-  const generateId = deps.generateId ?? randomUUID
-  const opts = { isPublic: false }
+  const options = { isPublic: false, ...(folder ? { folderId: folder.id } : {}) }
+
+  async function create<Input>(creator: ActivityCopyCreator<Input>, input: Input): Promise<{ id: string }> {
+    try {
+      return await creator(teacherId, input, options)
+    } catch (error) {
+      // Неудачная вставка уже откатилась. Картинки остаются подготовленными для одной попытки без папки.
+      if (!(error instanceof UnauthorizedError) || !folder || await folder.isStillOwned()) throw error
+      return creator(teacherId, input, { isPublic: false })
+    }
+  }
 
   switch (converted.type) {
     case 'quiz': {
-      const { input, pairs } = remapQuizImages(converted.input, generateId)
-      const created = await createWithImages(deps.imageCopier, teacherId, pairs, () =>
-        deps.createQuiz(teacherId, input, opts),
+      const created = await createCopyWithImages(deps, teacherId, converted.type, converted.input, (input) =>
+        create(deps.createQuiz, input),
       )
       return { quizId: created.id, type: 'quiz' }
     }
     case 'matching': {
-      const created = await deps.createMatching(teacherId, converted.input, opts)
+      const created = await create(deps.createMatching, converted.input)
       return { quizId: created.id, type: 'matching' }
     }
     case 'truefalse': {
-      const created = await deps.createTrueFalse(teacherId, converted.input, opts)
+      const created = await create(deps.createTrueFalse, converted.input)
       return { quizId: created.id, type: 'truefalse' }
     }
     case 'fillblanks': {
-      const created = await deps.createFillBlanks(teacherId, converted.input, opts)
+      const created = await create(deps.createFillBlanks, converted.input)
       return { quizId: created.id, type: 'fillblanks' }
     }
     case 'groupsort': {
-      const created = await deps.createGroupSort(teacherId, converted.input, opts)
+      const created = await create(deps.createGroupSort, converted.input)
       return { quizId: created.id, type: 'groupsort' }
     }
     case 'anagram': {
-      const created = await deps.createAnagram(teacherId, converted.input, opts)
+      const created = await create(deps.createAnagram, converted.input)
       return { quizId: created.id, type: 'anagram' }
     }
     case 'flippairs': {
-      const { input, pairs } = remapFlipPairsImages(converted.input, generateId)
-      const created = await createWithImages(deps.imageCopier, teacherId, pairs, () =>
-        deps.createFlipPairs(teacherId, input, opts),
+      const created = await createCopyWithImages(deps, teacherId, converted.type, converted.input, (input) =>
+        create(deps.createFlipPairs, input),
       )
       return { quizId: created.id, type: 'flippairs' }
     }
     case 'crossword': {
-      const created = await deps.createCrossword(teacherId, converted.input, opts)
+      const created = await create(deps.createCrossword, converted.input)
       return { quizId: created.id, type: 'crossword' }
     }
     case 'wordsearch': {
-      const created = await deps.createWordSearch(teacherId, converted.input, opts)
+      const created = await create(deps.createWordSearch, converted.input)
       return { quizId: created.id, type: 'wordsearch' }
     }
     case 'shortanswer': {
-      const { input, pairs } = remapShortAnswerImages(converted.input, generateId)
-      const created = await createWithImages(deps.imageCopier, teacherId, pairs, () =>
-        deps.createShortAnswer(teacherId, input, opts),
+      const created = await createCopyWithImages(deps, teacherId, converted.type, converted.input, (input) =>
+        create(deps.createShortAnswer, input),
       )
       return { quizId: created.id, type: 'shortanswer' }
     }
     case 'missingletters': {
-      const { input, pairs } = remapMissingLettersImages(converted.input, generateId)
-      const created = await createWithImages(deps.imageCopier, teacherId, pairs, () =>
-        deps.createMissingLetters(teacherId, input, opts),
+      const created = await createCopyWithImages(deps, teacherId, converted.type, converted.input, (input) =>
+        create(deps.createMissingLetters, input),
       )
       return { quizId: created.id, type: 'missingletters' }
     }

@@ -14,8 +14,9 @@ import { makeTokenService } from '../../src/features/auth'
 import { QUIZ_LIMITS } from '../../src/features/quizzes'
 import type { PrismaClient } from '../../src/generated/prisma/client'
 import { TEST_ENV, TEST_WEB_ORIGIN, createTestApp, fromIp } from '../fakes/testApp'
+import { activityEtag, fixtureActivityEtag } from './activityRevisionFixtures'
 import { createTeacher } from './authFixtures'
-import { createTestPrisma, truncateAll } from './testDatabase'
+import { createTestPrisma, truncateAll, nextTestJoinCode } from './testDatabase'
 
 const tokens = makeTokenService({ jwtSecret: TEST_ENV.JWT_SECRET, hmacSecret: TEST_ENV.HMAC_SECRET })
 const BASE = '/api/fill-blanks'
@@ -36,12 +37,18 @@ const INPUT: FillBlanksInput = {
 let prisma: PrismaClient
 
 // Новое приложение на каждый запрос: счётчики лимитов не копятся между вызовами
-async function request(method: string, path: string, options: { body?: unknown; teacherId?: string } = {}) {
+async function request(method: string, path: string, options: { body?: unknown; teacherId?: string; ifMatch?: string } = {}) {
   const headers: Record<string, string> = { origin: TEST_WEB_ORIGIN }
   if (options.body !== undefined) headers['content-type'] = 'application/json'
+  if (options.ifMatch !== undefined) headers['if-match'] = options.ifMatch
   if (options.teacherId !== undefined) headers.authorization = `Bearer ${await tokens.signAccessToken(options.teacherId)}`
   const init = { method, headers, body: options.body === undefined ? undefined : JSON.stringify(options.body) }
   return createTestApp({ prisma }).request(path, init, fromIp())
+}
+
+async function patchActivity(path: string, teacherId: string, body: unknown) {
+  const etag = activityEtag(await request('GET', path, { teacherId }))
+  return request('PATCH', path, { teacherId, body, ifMatch: etag })
 }
 
 async function createFillBlanks(teacherId: string, input: unknown = INPUT) {
@@ -99,10 +106,12 @@ describe('/api/fill-blanks', () => {
     expect(Object.keys(body).sort()).toEqual([
       'blanks',
       'createdAt',
+      'customGradingScale',
       'gradingScale',
       'group',
       'id',
       'introTheme',
+      'joinCode',
       'segments',
       'shareToken',
       'showAnswers',
@@ -130,7 +139,7 @@ describe('/api/fill-blanks', () => {
     expect(created.introTheme).toBe('nataskium-day')
     expect(await prisma.quiz.findUniqueOrThrow({ where: { id: created.id } })).toMatchObject({ introTheme: 'nataskium-day' })
 
-    const patched = await request('PATCH', `${BASE}/${created.id}`, { teacherId: teacher.id, body: { ...INPUT, introTheme: 'nataskium-night' } })
+    const patched = await patchActivity(`${BASE}/${created.id}`, teacher.id, { ...INPUT, introTheme: 'nataskium-night' })
     expect(fillBlanksResponseSchema.parse(await patched.json()).introTheme).toBe('nataskium-night')
 
     const withoutTheme: Partial<typeof INPUT> = { ...INPUT }
@@ -153,7 +162,7 @@ describe('/api/fill-blanks', () => {
       blanks: ['А', 'Б', 'В'],
     }
 
-    const patched = await request('PATCH', `${BASE}/${created.id}`, { teacherId: teacher.id, body: changed })
+    const patched = await patchActivity(`${BASE}/${created.id}`, teacher.id, changed)
     expect(patched.status).toBe(200)
     expect(fillBlanksResponseSchema.parse(await patched.json())).toMatchObject({
       id: created.id,
@@ -196,6 +205,7 @@ describe('/api/fill-blanks', () => {
       type: 'matching',
       title: 'Другое',
       shareToken: randomBytes(SHARE_TOKEN_BYTES).toString('base64url'),
+      joinCode: nextTestJoinCode(),
       questions: [{ term: 'кот', definition: 'мяукает' }, { term: 'пёс', definition: 'лает' }],
       deletedAt,
     })
@@ -237,6 +247,9 @@ describe('/api/fill-blanks', () => {
     expect(quizzes).toEqual([
       {
         id: created.id,
+        joinCode: created.joinCode,
+        folderId: null,
+        publicNumber: expect.any(Number),
         type: 'fillblanks',
         title: INPUT.title,
         questionCount: INPUT.blanks.length,
@@ -257,21 +270,24 @@ describe('/api/fill-blanks', () => {
     const stranger = await createTeacher(prisma)
     const own = await createFillBlanks(owner.id)
     const deleted = await createFillBlanks(owner.id)
+    const deletedEtag = activityEtag(await request('GET', `${BASE}/${deleted.id}`, { teacherId: owner.id }))
     await prisma.quiz.update({ where: { id: deleted.id }, data: { deletedAt: new Date() } })
     const quiz = await prisma.quiz.create({
-      data: { teacherId: owner.id, title: 'Викторина', shareToken: randomBytes(SHARE_TOKEN_BYTES).toString('base64url'), questions: [] },
+      data: { teacherId: owner.id, title: 'Викторина', shareToken: randomBytes(SHARE_TOKEN_BYTES).toString('base64url'), joinCode: nextTestJoinCode(), questions: [] },
     })
-    const cases: [string, string][] = [
-      [owner.id, 'not-a-uuid'],
-      [owner.id, randomUUID()],
-      [stranger.id, own.id],
-      [owner.id, deleted.id],
-      [owner.id, quiz.id],
-    ]
+    const missing = randomUUID()
+    const ownEtag = activityEtag(await request('GET', `${BASE}/${own.id}`, { teacherId: owner.id }))
+    const cases = [
+      [owner.id, 'not-a-uuid', undefined],
+      [owner.id, missing, fixtureActivityEtag(missing, new Date(0))],
+      [stranger.id, own.id, ownEtag],
+      [owner.id, deleted.id, deletedEtag],
+      [owner.id, quiz.id, fixtureActivityEtag(quiz.id, quiz.updatedAt)],
+    ] as const
 
-    for (const [teacherId, id] of cases) {
+    for (const [teacherId, id, etag] of cases) {
       for (const [method, body] of [['GET', undefined], ['PATCH', INPUT], ['DELETE', undefined]] as const) {
-        const response = await request(method, `${BASE}/${id}`, { teacherId, body })
+        const response = await request(method, `${BASE}/${id}`, { teacherId, body, ifMatch: method === 'PATCH' ? etag : undefined })
         expect(response.status, `${method} ${id}`).toBe(404)
         expect(apiErrorResponseSchema.parse(await response.json()).error).toBe('Fill in the blanks activity not found')
       }

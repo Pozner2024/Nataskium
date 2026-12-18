@@ -28,6 +28,9 @@ const messages: Messages = {
     help: 'Help',
     account: 'Account',
     logout: 'Sign out',
+    loggingOut: 'Signing out…',
+    logoutFailed: 'You’re still signed in. Please try signing out again.',
+    logoutEditorWarning: 'You’ll lose any unsaved changes. Sign out?',
   },
   auth: {
     card: {
@@ -240,9 +243,32 @@ const messages: Messages = {
     },
     howToStart: {
       title: 'How to start',
-      stepFormat: 'Choose a game type and a visual style.',
-      stepQuestions: 'Add your own questions or ask Nat to help you write them.',
-      stepShare: 'Send the link to your students and let them learn with pleasure.',
+      badge: 'Lesson cheat sheet',
+      steps: {
+        topic: {
+          title: 'Pick an activity topic',
+          description: 'New material, review, or a knowledge check',
+        },
+        template: {
+          title: 'Choose a template',
+          description: 'Quiz, sorting, crossword, and other activity formats',
+        },
+        content: {
+          title: 'Add your content',
+          description: 'Use your own material or generate with AI',
+        },
+        settings: {
+          title: 'Customize and save',
+          description: 'Timer, answer display, visual style, and grading',
+        },
+        share: {
+          title: 'Share the activity',
+          studentsTitle: 'with students',
+          studentsDescription: 'Link, code, or QR code',
+          libraryTitle: 'in the library',
+          libraryDescription: 'Optionally make it available to others',
+        },
+      },
     },
     gameTypes: {
       title: 'Explore our activity templates',
@@ -259,6 +285,7 @@ const messages: Messages = {
   },
   viewToggle: { label: 'List view', tiles: 'Tiles', list: 'List' },
   footer: {
+    unpublished: 'This document has not been published yet.',
     navigation: 'Navigation',
     support: 'Support',
     about: 'About',
@@ -268,6 +295,16 @@ const messages: Messages = {
     contact: 'Contact: {email}',
   },
   library: {
+    natCodeLabel: 'Nat in Computer Science. Press to send a wave through the code',
+    natMasterLabel: 'Nat the technician. Press to make Nat smile and spin the gear faster',
+    natExplorerLabel: 'Nat the explorer. Press to examine the next object through the magnifying glass',
+    natPuzzleLabel: 'Assemble the four-piece puzzle with Nat',
+    allSubjects: 'All subjects',
+    readyActivities: 'Ready-made activities',
+    filters: 'Filters',
+    activityType: 'Activity type',
+    allTypes: 'All types',
+    clearType: 'Remove the {type} filter',
     title: 'Activity library',
     groupsLabel: 'Library sections',
     allGroups: '← All sections',
@@ -303,6 +340,7 @@ const messages: Messages = {
         busy: 'Too many attempts. Wait a little and press the button again',
         network: 'No connection to the server. Check your internet and press the button again. If the activity was already copied, it is in My activities',
         notFound: 'This activity has been deleted or hidden and is no longer available',
+        invalidCopy: 'This activity can’t be copied because it has duplicate answer options.',
         failed: 'Could not take the activity. Please try again',
       },
       login: {
@@ -777,6 +815,7 @@ const messages: Messages = {
     },
   },
   teacher: {
+    editorSaveConflict: 'Could not verify that this is the latest version of the activity. Your edits are still here. Compare them with the latest version in a separate tab before reloading this one.',
     tabs: {
       label: 'Dashboard sections',
       activities: 'Activities',
@@ -848,6 +887,8 @@ const messages: Messages = {
       noFolder: 'No folder',
       noFoldersYet: 'No folders yet — create one to organize activities by class or topic.',
       moveFailed: 'Couldn’t move the activity. Please try again.',
+      deleteFailed: 'Couldn’t delete the folder. Please try again.',
+      moveAfterCreateFailed: 'The folder was created, but the activity wasn’t moved. Choose the folder again.',
       createTitle: 'New folder',
       renameTitle: 'Rename folder',
       nameLabel: 'Folder name',
@@ -961,10 +1002,11 @@ const messages: Messages = {
       refreshing: 'Refreshing…',
       reset: 'Reset',
       resetError: 'Could not reset statistics. Please try again.',
-      emptyTitle: 'No completions yet',
-      emptyText: 'Share the link or code with your students — statistics will appear after the first completed attempt.',
+      pendingTitle: 'Report not ready yet',
+      pendingText: 'The report appears after {size} completed attempts. New results are then added in batches of {size}.',
+      batchNote: 'The report only includes complete batches of {size} attempts.',
       summaryAria: 'Activity summary',
-      completions: 'Completions',
+      completions: 'Completions included',
       averagePercent: 'Average score',
       hardestQuestion: 'Most missed question',
       noErrorsTitle: 'No mistakes',
@@ -1061,6 +1103,7 @@ const messages: Messages = {
         optionsMax: 'At most {max} options',
         noCorrect: 'Mark at least one correct option',
         noIncorrect: 'At least one option must be incorrect',
+        duplicateOption: 'Answer options without images must be different',
         questionsMin: 'At least {min} question is needed',
         questionsMax: 'At most {max} questions',
         invalidChars: 'The text contains invalid characters — remove them or retype the text',
@@ -2022,6 +2065,7 @@ const messages: Messages = {
       rateLimited: 'Too many generations. Please try again later',
       unsupportedKind: 'AI generation is currently available for quizzes only — other types are coming soon',
       invalidOutput: 'AI could not build a valid activity. Try refining the topic and retry',
+      timedOut: 'The AI took too long to create your activity. Try again.',
       busy: 'AI is busy with another request. Wait a few seconds and try again',
       unavailable: 'AI generation is temporarily unavailable. Please try again later',
       network: 'Could not reach the server. Check your connection and try again',
@@ -2044,6 +2088,10 @@ const messages: Messages = {
       'You’ve reached the hourly limit for guest questions. Pick a question below or sign in to a teacher account to keep asking.',
     rateLimitTeacher:
       'Too many custom questions right now — please try again a bit later, or pick one of the quick questions below.',
+    privacyNotice: 'If the help topics have no answer, your question may be sent to an external AI service. Leave out personal information.',
+    guestLocalOnly: 'Guests can use the built-in help. Try choosing a topic from the list.',
+    timedOut: 'The assistant took too long to reply. Try again.',
+    busy: 'The assistant is busy. Wait a moment and try again.',
     unavailableAnswer:
       'I can’t answer custom questions right now — please try again in a moment or pick one of the quick questions below.',
     contextSub: {

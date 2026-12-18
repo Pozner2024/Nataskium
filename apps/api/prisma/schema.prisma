@@ -28,8 +28,20 @@ model Teacher {
   folders              Folder[]
   quizzes              Quiz[]
   quizImages           QuizImage[]
+  aiBudgets            AiBudget[]
 
   @@map("teachers")
+}
+
+model AiBudget {
+  key       String   @id
+  teacherId String?  @map("teacher_id") @db.Uuid
+  expiresAt DateTime @map("expires_at") @db.Timestamptz
+  used      Int
+  teacher   Teacher? @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+
+  @@index([teacherId])
+  @@map("ai_budgets")
 }
 
 // Сырой токен — у клиента в cookie, в базе только HMAC-SHA256 (hex).
@@ -66,6 +78,13 @@ model PendingRegistration {
   expiresAt    DateTime @map("expires_at") @db.Timestamptz
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
 
+  // Доставка хранится в той же строке, что и хэш. Старые ссылки не ставятся в очередь.
+  deliveryNonce    String?   @map("delivery_nonce")
+  deliveryLocale   String?   @map("delivery_locale")
+  deliveryAt       DateTime? @map("delivery_at") @db.Timestamptz
+  deliveryAttempts Int       @default(0) @map("delivery_attempts")
+
+  @@index([deliveryAt])
   @@index([email])
   @@map("pending_registrations")
 }
@@ -81,6 +100,13 @@ model PasswordReset {
 
   teacher Teacher @relation(fields: [teacherId], references: [id], onDelete: Cascade)
 
+  // Доставка хранится в той же строке, что и хэш. Старые ссылки не ставятся в очередь.
+  deliveryNonce    String?   @map("delivery_nonce")
+  deliveryLocale   String?   @map("delivery_locale")
+  deliveryAt       DateTime? @map("delivery_at") @db.Timestamptz
+  deliveryAttempts Int       @default(0) @map("delivery_attempts")
+
+  @@index([deliveryAt])
   // Уникальный индекс служит и индексом по FK
   @@unique([teacherId])
   // cleanup удаляет по expires_at < now
@@ -232,7 +258,7 @@ model QuizImage {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
 
   teacher Teacher @relation(fields: [teacherId], references: [id], onDelete: Cascade)
-  quiz    Quiz?   @relation(fields: [quizId], references: [id], onDelete: SetNull)
+  quiz    Quiz?   @relation(fields: [quizId], references: [id], onDelete: Cascade)
 
   @@index([teacherId])
   @@index([quizId])
@@ -241,13 +267,26 @@ model QuizImage {
   @@map("quiz_images")
 }
 
+// Без FK и сведений о владельце. Наполняется триггером при удалении quiz_images.
+model PendingImageDeletion {
+  id        String   @id @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([createdAt, id])
+  @@map("pending_image_deletions")
+}
+
 // Анонимная агрегированная статистика задания (ADR-0022): только счётчики, без имён/IP/попыток и без updated_at.
 // Привязана к SHA-256 хешу содержимого (type + questions), чтобы смена названия/папки/темы не сбрасывала отчёт
 model QuizStats {
-  quizId      String @id @map("quiz_id") @db.Uuid
-  contentHash String @map("content_hash")
-  completions Int    @default(0)
-  percentSum  BigInt @default(0) @map("percent_sum")
+  quizId               String @id @map("quiz_id") @db.Uuid
+  contentHash          String @map("content_hash")
+  completions          Int    @default(0)
+  percentSum           BigInt @default(0) @map("percent_sum")
+  baselineCompletions  Int    @default(0) @map("baseline_completions")
+  baselinePercentSum   BigInt @default(0) @map("baseline_percent_sum")
+  publishedCompletions Int    @default(0) @map("published_completions")
+  publishedPercentSum  BigInt @default(0) @map("published_percent_sum")
 
   quiz  Quiz           @relation(fields: [quizId], references: [id], onDelete: Cascade)
   items QuizItemStat[]
@@ -257,10 +296,14 @@ model QuizStats {
 
 // Анонимные счётчики по каждому вопросу/элементу задания (ADR-0022). Каскад от quiz_stats чистит всё при сбросе
 model QuizItemStat {
-  quizId    String @map("quiz_id") @db.Uuid
-  itemIndex Int    @map("item_index") @db.SmallInt
-  attempts  Int    @default(0)
-  correct   Int    @default(0)
+  quizId            String @map("quiz_id") @db.Uuid
+  itemIndex         Int    @map("item_index") @db.SmallInt
+  attempts          Int    @default(0)
+  correct           Int    @default(0)
+  baselineAttempts  Int    @default(0) @map("baseline_attempts")
+  baselineCorrect   Int    @default(0) @map("baseline_correct")
+  publishedAttempts Int    @default(0) @map("published_attempts")
+  publishedCorrect  Int    @default(0) @map("published_correct")
 
   stats QuizStats @relation(fields: [quizId], references: [quizId], onDelete: Cascade)
 

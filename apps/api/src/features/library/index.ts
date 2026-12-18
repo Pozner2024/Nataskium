@@ -12,7 +12,6 @@ export type {
   LibraryCreateFillBlanksCopy,
   LibraryCreateMatchingCopy,
   LibraryCreateTrueFalseCopy,
-  LibraryImageCopier,
   LibraryImageUrl,
   LibraryQuizCopyRow,
   LibraryQuizListRow,

@@ -67,7 +67,7 @@ describe('useMissingLettersPlayStore', () => {
     expect(store.canAdvanceWord).toBe(true)
 
     const finishSpy = vi.spyOn(missingLettersPlayApi, 'finish').mockResolvedValueOnce({
-      result: { correctCount: 1, totalCount: 2, percent: 50, grade: null },
+      result: { correctCount: 1, partialCount: 0, totalCount: 2, percent: 50, grade: null },
       review: { results: [true, false], correctAnswers: ['о', 'о'] },
     })
     await store.advanceWord()

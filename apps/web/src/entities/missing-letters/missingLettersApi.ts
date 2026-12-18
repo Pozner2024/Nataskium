@@ -16,11 +16,12 @@ export const missingLettersApi = {
       accessToken,
     }),
 
-  update: (id: string, input: MissingLettersInput, accessToken: string): Promise<MissingLettersResponse> =>
+  update: (id: string, input: MissingLettersInput, accessToken: string, updatedAt?: string): Promise<MissingLettersResponse> =>
     apiRequest(`/missing-letters/${encodeURIComponent(id)}`, missingLettersResponseSchema, {
       method: 'PATCH',
       body: input,
       accessToken,
+      ifMatch: updatedAt === undefined ? undefined : `"${id}:${updatedAt}"`,
     }),
 
   remove: (id: string, accessToken: string): Promise<void> =>

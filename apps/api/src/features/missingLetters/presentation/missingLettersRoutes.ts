@@ -1,3 +1,4 @@
+import { readActivityRevision, setActivityRevision } from '../../../shared/utils/activityRevision'
 import {
   type MissingLettersInput,
   type MissingLettersResponse,
@@ -19,7 +20,7 @@ const NO_CONTENT_STATUS = 204
 export type MissingLettersRouterDeps = {
   getMissingLetters: (teacherId: string, id: string) => Promise<StoredMissingLetters>
   createMissingLetters: (teacherId: string, input: MissingLettersInput) => Promise<StoredMissingLetters>
-  updateMissingLetters: (teacherId: string, id: string, input: MissingLettersInput) => Promise<StoredMissingLetters>
+  updateMissingLetters: (teacherId: string, id: string, input: MissingLettersInput, expectedRevision?: Date) => Promise<StoredMissingLetters>
   deleteMissingLetters: (teacherId: string, id: string) => Promise<void>
   imageUrl: (imageId: string) => string | null
   requireAuth: MiddlewareHandler
@@ -82,18 +83,21 @@ export function makeMissingLettersRouter(deps: MissingLettersRouterDeps) {
   router.post('/', writeLimit, createLimit, async (c) => {
     const input = await readJsonBody(c, missingLettersInputSchema)
     const activity = await deps.createMissingLetters(c.get('teacherId'), input)
+    setActivityRevision(c, activity)
     return c.json(toMissingLettersResponse(activity, deps.imageUrl), CREATED_STATUS)
   })
 
   router.get('/:id', readLimit, async (c) => {
     const activity = await deps.getMissingLetters(c.get('teacherId'), parseId(c.req.param('id')))
+    setActivityRevision(c, activity)
     return c.json(toMissingLettersResponse(activity, deps.imageUrl))
   })
 
   router.patch('/:id', writeLimit, async (c) => {
     const id = parseId(c.req.param('id'))
     const input = await readJsonBody(c, missingLettersInputSchema)
-    const activity = await deps.updateMissingLetters(c.get('teacherId'), id, input)
+    const activity = await deps.updateMissingLetters(c.get('teacherId'), id, input, readActivityRevision(c, id))
+    setActivityRevision(c, activity)
     return c.json(toMissingLettersResponse(activity, deps.imageUrl))
   })
 

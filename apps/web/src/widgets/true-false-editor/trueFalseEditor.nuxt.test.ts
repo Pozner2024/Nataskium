@@ -13,6 +13,7 @@ mockNuxtImport('navigateTo', () => navigateToMock)
 const TEACHER = { id: 't1', email: 'qa-anna@example.test', displayName: 'Анна', hasPassword: true, hasGoogle: false }
 const ID = '6f1c2a4e-8d3b-4f5a-9c7e-1b2d3e4f5a6b'
 const SHARE_TOKEN = 'abcdefghijklmnopqrstuv'
+const CREATED_REVISION = '2026-12-16T10:00:00.000Z'
 const MAX_ITEMS = 30
 
 const mounted: { unmount: () => void }[] = []
@@ -34,7 +35,7 @@ const VALID_ITEMS = [
 ]
 
 function saved(input: Parameters<typeof trueFalseApi.create>[0]) {
-  return { trueFalse: { ...input, id: ID, shareToken: SHARE_TOKEN, group: input.group, timer: input.timer } }
+  return { trueFalse: { ...input, id: ID, shareToken: SHARE_TOKEN, joinCode: '1234', updatedAt: CREATED_REVISION, group: input.group, timer: input.timer } }
 }
 
 async function mountEditor(trueFalseId?: string, attachTo?: HTMLElement) {
@@ -317,7 +318,7 @@ describe('Редактор «да/нет»: сохранение и загруз
 
     await submit(wrapper)
 
-    expect(update).toHaveBeenCalledWith(ID, expect.objectContaining({ showAnswers: false }), 'access-1')
+    expect(update).toHaveBeenCalledWith(ID, expect.objectContaining({ showAnswers: false }), 'access-1', CREATED_REVISION)
     expect(store.isDirty).toBe(false)
   })
 

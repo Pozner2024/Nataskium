@@ -1,6 +1,5 @@
 import { z } from 'zod'
 import { playSwitchMetaShape } from './playSwitchMeta'
-import { CUSTOM_GRADING_SCALE } from '../grading'
 import { ANAGRAM_WORD_MAX_LENGTH, anagramItemSchema } from './anagram'
 import {
   customGradingScaleResponseSchema,
@@ -12,6 +11,7 @@ import { introThemeKeySchema } from './introTheme'
 import {
   MAX_OPTIONS,
   PLAY_VERSION_MAX_LENGTH,
+  duplicateTextOptionIndexes,
   imageIdSchema,
   quizIdSchema,
   quizBaseSettingsSchema,
@@ -82,6 +82,19 @@ export const comboInputSchema = comboBaseSettingsSchema
   })
   .strict()
   .superRefine(refineCustomGradingScale)
+
+export const comboWriteInputSchema = comboInputSchema.superRefine(({ blocks }, ctx) => {
+  blocks.forEach((block, blockIndex) => {
+    if (block.kind !== 'quiz') return
+    for (const optionIndex of duplicateTextOptionIndexes(block.question.options)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['blocks', blockIndex, 'question', 'options', optionIndex, 'text'],
+        message: 'Duplicate text option',
+      })
+    }
+  })
+})
 
 const imageUrlSchema = z.url({ protocol: /^https?$/ }).nullable()
 

@@ -10,10 +10,10 @@ afterEach(() => {
 })
 
 describe('GameTypes', () => {
-  it('заголовок, подзаголовок, три основных типа и раскрытие кнопкой «Больше шаблонов» / «Меньше»', async () => {
+  it('заголовок, подзаголовок, шесть основных типов и раскрытие кнопкой «Больше шаблонов» / «Меньше»', async () => {
     wrapper = await mountSuspended(GameTypes)
 
-    expect(wrapper.get('h2').text()).toBe('Познакомьтесь с нашими играми')
+    expect(wrapper.get('h2').text()).toBe('Познакомьтесь с шаблонами наших заданий')
     expect(wrapper.get('.game-types__subtitle').text()).toBe(
       'Нажмите на игру: покажем, как она устроена, и примеры готовых заданий.',
     )
@@ -21,6 +21,9 @@ describe('GameTypes', () => {
       '/games/quiz',
       '/games/crossword',
       '/games/word-search',
+      '/games/matching',
+      '/games/true-false',
+      '/games/fill-blanks',
     ])
 
     const toggle = wrapper.get('button.game-types__more')
@@ -31,14 +34,21 @@ describe('GameTypes', () => {
 
     await toggle.trigger('click')
     expect(toggle.text()).toBe('Больше шаблонов')
-    expect(wrapper.findAll('a')).toHaveLength(3)
+    expect(wrapper.findAll('a')).toHaveLength(6)
   })
 
   it('на английском: заголовок и адреса с префиксом /en', async () => {
     wrapper = await mountSuspended(GameTypes, { route: '/en' })
 
-    expect(wrapper.get('h2').text()).toBe('Get to know our games')
+    expect(wrapper.get('h2').text()).toBe('Explore our activity templates')
     const hrefs = wrapper.findAll('a').map((link) => link.attributes('href'))
-    expect(hrefs).toEqual(['/en/games/quiz', '/en/games/crossword', '/en/games/word-search'])
+    expect(hrefs).toEqual([
+      '/en/games/quiz',
+      '/en/games/crossword',
+      '/en/games/word-search',
+      '/en/games/matching',
+      '/en/games/true-false',
+      '/en/games/fill-blanks',
+    ])
   })
 })

@@ -7,7 +7,7 @@ import { ARGON2ID_HASH, days, fromNow, newTokenHash } from './authFixtures'
 import { createTestPrisma, truncateAll } from './testDatabase'
 
 const EMAIL = 'qa-anna@example.test'
-const ACCOUNT_FIELDS = ['displayName', 'email', 'emailVerifiedAt', 'googleId', 'id', 'passwordHash']
+const ACCOUNT_FIELDS = ['createdAt', 'displayName', 'email', 'emailVerifiedAt', 'googleId', 'id', 'passwordHash']
 
 let prisma: PrismaClient
 let repository: TeacherRepository

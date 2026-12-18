@@ -41,11 +41,13 @@ export function makeFakeTrueFalseRepository(options: FakeOptions = {}) {
       records.push({ teacherId, deletedAt: null, isPublic, trueFalse })
       return trueFalse
     },
-    async updateOwned(id, teacherId, input) {
+    async updateOwned(id, teacherId, input, expectedRevision) {
       const record = alive(id, teacherId)
-      if (record === undefined) return false
-      record.trueFalse = { ...record.trueFalse, ...input, updatedAt: new Date() }
-      return true
+      if (record === undefined) return null
+      if (expectedRevision !== undefined && expectedRevision.getTime() !== record.trueFalse.updatedAt.getTime()) return null
+      const updatedAt = new Date(Math.max(Date.now(), record.trueFalse.updatedAt.getTime() + 1))
+      record.trueFalse = { ...record.trueFalse, ...input, updatedAt }
+      return record.trueFalse
     },
     async findByShareToken(token) {
       return records.find((r) => r.trueFalse.shareToken === token && r.deletedAt === null)?.trueFalse ?? null

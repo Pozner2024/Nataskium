@@ -1,13 +1,16 @@
 import {
   activityStatsResponseSchema,
+  playFinishResponseSchema,
   playQuizResponseSchema,
   quizResponseSchema,
   type QuizInput,
 } from '@nataskium/shared/schemas'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { makeTokenService } from '../../src/features/auth'
+import { computeStatsContentHash } from '../../src/features/stats'
 import type { PrismaClient } from '../../src/generated/prisma/client'
 import { TEST_ENV, createTestApp, fromIp } from '../fakes/testApp'
+import { activityEtag } from './activityRevisionFixtures'
 import { createTeacher } from './authFixtures'
 import { createTestPrisma, truncateAll } from './testDatabase'
 
@@ -93,7 +96,49 @@ describe('Интеграция: анонимная статистика по в�
       fromIp(),
     )
     expect(finishRes.status).toBe(200)
+    return playFinishResponseSchema.parse(await finishRes.json()).result
   }
+
+  it('не включает историческую выборку в первую группу новых прохождений', async () => {
+    const app = createTestApp({ prisma })
+    const owner = await createTeacher(prisma)
+    const quiz = await createQuiz(app, owner.id)
+    const activity = await prisma.quiz.findUniqueOrThrow({ where: { id: quiz.id }, select: { questions: true } })
+    const historicalCount = 3
+
+    // Состояние после миграции: три старых результата сохранены, но не опубликованы.
+    await prisma.quizStats.create({
+      data: {
+        quizId: quiz.id, contentHash: computeStatsContentHash('quiz', activity.questions),
+        completions: historicalCount, percentSum: 300n, baselineCompletions: historicalCount, baselinePercentSum: 300n,
+        items: { create: [0, 1].map((itemIndex) => ({
+          itemIndex, attempts: historicalCount, correct: historicalCount,
+          baselineAttempts: historicalCount, baselineCorrect: historicalCount,
+        })) },
+      },
+    })
+    const headers = await authHeader(owner.id)
+    const readStats = async () => activityStatsResponseSchema.parse(await (await app.request(
+      `/api/quizzes/${quiz.id}/stats`, { headers },
+    )).json())
+    const empty = await readStats()
+    expect(empty).toMatchObject({ completions: 0, averagePercent: null, items: [] })
+
+    for (let i = 0; i < 4; i++) {
+      await playAndFinish(app, `/api/play/${quiz.shareToken}`, [[0], [0]])
+      expect(await readStats()).toEqual(empty)
+    }
+    await playAndFinish(app, `/api/play/${quiz.shareToken}`, [[1], [0]])
+    const report = await readStats()
+    expect(report).toMatchObject({
+      completions: 5, averagePercent: 10,
+      items: [{ attempts: 5, correct: 1 }, { attempts: 5, correct: 0 }],
+    })
+    expect(await prisma.quizStats.findUnique({ where: { quizId: quiz.id } })).toMatchObject({
+      completions: 8, percentSum: 350n,
+      baselineCompletions: 3, baselinePercentSum: 300n, publishedCompletions: 5, publishedPercentSum: 50n,
+    })
+  })
 
   it('накапливает счётчики по /api/play, игнорирует /api/library/play, сохраняет при переименовании и сбрасывает при правке вариантов', async () => {
     const app = createTestApp({ prisma })
@@ -104,31 +149,58 @@ describe('Интеграция: анонимная статистика по в�
     const ownerAuth = await authHeader(owner.id)
     const otherAuth = await authHeader(other.id)
 
-    // 1. Новое задание — 0 прохождений
-    const emptyRes = await app.request(`/api/quizzes/${quiz.id}/stats`, { headers: ownerAuth })
-    expect(emptyRes.status).toBe(200)
-    const emptyStats = activityStatsResponseSchema.parse(await emptyRes.json())
-    expect(emptyStats.completions).toBe(0)
-    expect(emptyStats.averagePercent).toBeNull()
-    expect(emptyStats.items).toHaveLength(2)
+    const playPath = `/api/play/${quiz.shareToken}`
+    const statsPath = `/api/quizzes/${quiz.id}/stats`
+    async function readStats() {
+      const response = await app.request(statsPath, { headers: ownerAuth })
+      expect(response.status).toBe(200)
+      expect(response.headers.get('cache-control')).toBe('private, no-store')
+      return activityStatsResponseSchema.parse(await response.json())
+    }
 
-    // 2. Два прохождения по личной ссылке учителя: 100% ([1],[1]) и 50% ([0],[1])
-    await playAndFinish(app, `/api/play/${quiz.shareToken}`, [[1], [1]])
-    await playAndFinish(app, `/api/play/${quiz.shareToken}`, [[0], [1]])
+    const unpublished = await readStats()
+    expect(unpublished).toEqual({
+      activityId: quiz.id, type: 'quiz', title: quiz.title, supported: true,
+      completions: 0, averagePercent: null, items: [],
+    })
 
-    // 3. Публикуем задание в библиотеке и проходим через /api/library/play/:number — статистика не меняется
+    const attempts = [
+      { answers: [[1], [1]], percent: 100 },
+      { answers: [[0], [1]], percent: 50 },
+      { answers: [[0], [0]], percent: 0 },
+      { answers: [[1], [0]], percent: 50 },
+    ]
+    for (const { answers, percent } of attempts) {
+      expect((await playAndFinish(app, playPath, answers)).percent).toBe(percent)
+      expect(await readStats()).toEqual(unpublished)
+    }
     await prisma.quiz.update({ where: { id: quiz.id }, data: { isPublic: true, publicNumber: 77 } })
-    await playAndFinish(app, '/api/library/play/77', [[0], [0]])
+    expect((await playAndFinish(app, '/api/library/play/77', [[0], [0]])).percent).toBe(0)
+    expect(await readStats()).toEqual(unpublished)
+    expect(await prisma.quizStats.findUnique({ where: { quizId: quiz.id }, select: { completions: true } }))
+      .toEqual({ completions: 4 })
 
-    const filledRes = await app.request(`/api/quizzes/${quiz.id}/stats`, { headers: ownerAuth })
-    expect(filledRes.status).toBe(200)
-    const filled = activityStatsResponseSchema.parse(await filledRes.json())
-    expect(filled.completions).toBe(2)
-    expect(filled.averagePercent).toBe(75)
-    expect(filled.items).toEqual([
-      { index: 0, label: 'Столица Франции?', sublabel: null, attempts: 2, correct: 1, wrong: 1, errorRate: 50 },
-      { index: 1, label: '2 + 2 = ?', sublabel: null, attempts: 2, correct: 2, wrong: 0, errorRate: 0 },
+    expect((await playAndFinish(app, playPath, [[1], [1]])).percent).toBe(100)
+    const checkpoint = await readStats()
+    expect(checkpoint).toMatchObject({ completions: 5, averagePercent: 60 })
+    expect(checkpoint.items).toEqual([
+      { index: 0, label: 'Столица Франции?', sublabel: null, attempts: 5, correct: 3, wrong: 2, errorRate: 40 },
+      { index: 1, label: '2 + 2 = ?', sublabel: null, attempts: 5, correct: 3, wrong: 2, errorRate: 40 },
     ])
+
+    for (const answers of [[[0], [0]], [[0], [0]], [[0], [0]], [[1], [0]]]) {
+      await playAndFinish(app, playPath, answers)
+      expect(await readStats()).toEqual(checkpoint)
+    }
+    await playAndFinish(app, playPath, [[0], [0]])
+    const filled = await readStats()
+    expect(filled).toMatchObject({ completions: 10, averagePercent: 35 })
+    expect(filled.items).toEqual([
+      { index: 0, label: 'Столица Франции?', sublabel: null, attempts: 10, correct: 4, wrong: 6, errorRate: 60 },
+      { index: 1, label: '2 + 2 = ?', sublabel: null, attempts: 10, correct: 3, wrong: 7, errorRate: 70 },
+    ])
+    await playAndFinish(app, playPath, [[1], [1]])
+    expect(await readStats()).toEqual(filled)
 
     // 4. Чужой учитель получает 404 на чтение и сброс
     const foreignGet = await app.request(`/api/quizzes/${quiz.id}/stats`, { headers: otherAuth })
@@ -140,17 +212,17 @@ describe('Интеграция: анонимная статистика по в�
     expect(foreignDel.status).toBe(404)
 
     // 5. Переименование задания не сбрасывает статистику
+    const loaded = await app.request(`/api/quizzes/${quiz.id}`, { headers: ownerAuth })
     const renameRes = await app.request(`/api/quizzes/${quiz.id}`, {
       method: 'PATCH',
-      headers: { ...ownerAuth, 'Content-Type': 'application/json' },
+      headers: { ...ownerAuth, 'Content-Type': 'application/json', 'If-Match': activityEtag(loaded) },
       body: JSON.stringify({ ...QUIZ_INPUT, title: 'Новое название' }),
     })
     expect(renameRes.status).toBe(200)
     const afterRename = activityStatsResponseSchema.parse(
       await (await app.request(`/api/quizzes/${quiz.id}/stats`, { headers: ownerAuth })).json(),
     )
-    expect(afterRename.title).toBe('Новое название')
-    expect(afterRename.completions).toBe(2)
+    expect(afterRename).toEqual({ ...filled, title: 'Новое название' })
 
     // 6. Правка текста варианта ответа меняет content_hash — статистика автоматически сбрасывается
     const editedQuestions = [
@@ -165,23 +237,24 @@ describe('Интеграция: анонимная статистика по в�
     ]
     const editRes = await app.request(`/api/quizzes/${quiz.id}`, {
       method: 'PATCH',
-      headers: { ...ownerAuth, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...QUIZ_INPUT, questions: editedQuestions }),
+      headers: { ...ownerAuth, 'Content-Type': 'application/json', 'If-Match': activityEtag(renameRes) },
+      body: JSON.stringify({ ...QUIZ_INPUT, title: 'Новое название', questions: editedQuestions }),
     })
     expect(editRes.status).toBe(200)
     const afterEdit = activityStatsResponseSchema.parse(
       await (await app.request(`/api/quizzes/${quiz.id}/stats`, { headers: ownerAuth })).json(),
     )
-    expect(afterEdit.completions).toBe(0)
-    expect(afterEdit.averagePercent).toBeNull()
+    const editedUnpublished = { ...unpublished, title: 'Новое название' }
+    expect(afterEdit).toEqual(editedUnpublished)
+    expect(await prisma.quizStats.count({ where: { quizId: quiz.id } })).toBe(0)
+    expect(await prisma.quizItemStat.count({ where: { quizId: quiz.id } })).toBe(0)
 
-    // 7. Новое прохождение после правки заменяет старую строку quiz_stats (а не прибавляется к ней)
-    await playAndFinish(app, `/api/play/${quiz.shareToken}`, [[1], [0]])
-    const fresh = activityStatsResponseSchema.parse(
-      await (await app.request(`/api/quizzes/${quiz.id}/stats`, { headers: ownerAuth })).json(),
-    )
-    expect(fresh.completions).toBe(1)
-    expect(fresh.averagePercent).toBe(50)
+    // После правки четыре новых результата по-прежнему скрыты; одновременные записи не теряют попытки.
+    await Promise.all(Array.from({ length: 4 }, () => playAndFinish(app, playPath, [[1], [0]])))
+    expect(await readStats()).toEqual(editedUnpublished)
+    await playAndFinish(app, playPath, [[1], [0]])
+    expect(await readStats()).toMatchObject({ completions: 5, averagePercent: 50 })
+    await playAndFinish(app, playPath, [[1], [1]])
 
     // 8. Ручной сброс статистики (DELETE /:id/stats)
     const resetRes = await app.request(`/api/quizzes/${quiz.id}/stats`, {
@@ -192,7 +265,9 @@ describe('Интеграция: анонимная статистика по в�
     const afterReset = activityStatsResponseSchema.parse(
       await (await app.request(`/api/quizzes/${quiz.id}/stats`, { headers: ownerAuth })).json(),
     )
-    expect(afterReset.completions).toBe(0)
+    expect(afterReset).toEqual(editedUnpublished)
+    expect(await prisma.quizStats.count({ where: { quizId: quiz.id } })).toBe(0)
+    expect(await prisma.quizItemStat.count({ where: { quizId: quiz.id } })).toBe(0)
 
     // 9. Каскадное удаление при физическом удалении задания (и 404 при удалении в корзину)
     await playAndFinish(app, `/api/play/${quiz.shareToken}`, [[1], [1]])

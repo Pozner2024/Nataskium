@@ -1,0 +1,120 @@
+name: nataskium-production
+
+services:
+  db:
+    image: postgres:18.6-alpine3.24
+    environment:
+      POSTGRES_USER: nataskium_owner
+      POSTGRES_DB: nataskium
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?}
+    volumes:
+      - database:/var/lib/postgresql
+      - ./deploy/create-runtime-role.sql:/docker-entrypoint-initdb.d/create-runtime-role.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "nataskium_owner", "-d", "nataskium"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    networks: [database]
+    restart: unless-stopped
+
+  migrate:
+    build:
+      context: .
+      target: migrate
+    environment:
+      DATABASE_URL: postgresql://nataskium_owner:${POSTGRES_PASSWORD:?}@db:5432/nataskium
+    depends_on:
+      db: { condition: service_healthy }
+    networks: [database]
+    restart: "no"
+
+  api:
+    build:
+      context: .
+      target: api
+    deploy:
+      replicas: 1
+      update_config:
+        order: stop-first
+    environment:
+      API_HOST: 0.0.0.0
+      API_PORT: "3001"
+      DATABASE_URL: postgresql://nataskium_app:${APP_DB_PASSWORD:?}@db:5432/nataskium
+      WEB_ORIGIN: https://${SITE_HOST:?}
+      TRUSTED_PROXY_IPS: 172.30.237.10
+      JWT_SECRET: ${JWT_SECRET:?}
+      HMAC_SECRET: ${HMAC_SECRET:?}
+      EMAIL_FROM: ${EMAIL_FROM:?}
+      RESEND_API_KEY: ${RESEND_API_KEY:?}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:?}
+      GOOGLE_REDIRECT_URI: https://${SITE_HOST:?}/api/auth/google/callback
+      YANDEX_S3_ENDPOINT: ${YANDEX_S3_ENDPOINT:?}
+      YANDEX_S3_BUCKET: ${YANDEX_S3_BUCKET:?}
+      YANDEX_S3_ACCESS_KEY: ${YANDEX_S3_ACCESS_KEY:?}
+      YANDEX_S3_SECRET_KEY: ${YANDEX_S3_SECRET_KEY:?}
+      IMAGES_PUBLIC_BASE_URL: ${IMAGES_PUBLIC_BASE_URL:?}
+      IMAGE_STORAGE_RECONCILE: ${IMAGE_STORAGE_RECONCILE:-false}
+      ASSISTANT_GUEST_AI_ENABLED: ${ASSISTANT_GUEST_AI_ENABLED:-false}
+      AI_BASE_URL: ${AI_BASE_URL:-}
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_MODEL: ${AI_MODEL:-}
+      AI_TIMEOUT_MS: ${AI_TIMEOUT_MS:-60000}
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "node", "--input-type=module", "-e", "if (!(await fetch('http://127.0.0.1:3001/ready')).ok) process.exit(1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    networks: [edge, database]
+    restart: unless-stopped
+    stop_grace_period: 35s
+
+  web:
+    build:
+      context: .
+      target: web
+    healthcheck:
+      test: ["CMD", "node", "--input-type=module", "-e", "if (!(await fetch('http://127.0.0.1:3000/')).ok) process.exit(1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    networks: [edge]
+    restart: unless-stopped
+
+  proxy:
+    build:
+      context: .
+      target: proxy
+    environment:
+      SITE_HOST: ${SITE_HOST:?}
+      IMAGES_PUBLIC_BASE_URL: ${IMAGES_PUBLIC_BASE_URL:?}
+    ports:
+      - "${PUBLIC_BIND:-0.0.0.0}:80:80"
+      - "${PUBLIC_BIND:-0.0.0.0}:443:443"
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      api: { condition: service_healthy }
+      web: { condition: service_healthy }
+    networks:
+      edge:
+        ipv4_address: 172.30.237.10
+    restart: unless-stopped
+
+networks:
+  edge:
+    ipam:
+      config:
+        - subnet: 172.30.237.0/24
+  database:
+    internal: true
+
+volumes:
+  database:
+  caddy-data:
+  caddy-config:

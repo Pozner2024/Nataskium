@@ -59,6 +59,10 @@ describe('fillBlanksInputSchema & fillBlanksContentSchema', () => {
       'flippairs',
       'crossword',
       'wordsearch',
+      'rankorder',
+      'shortanswer',
+      'missingletters',
+      'combo',
     ])
   })
 
@@ -267,6 +271,52 @@ describe('response и play схемы fillblanks', () => {
         grid: Array.from({ length: 6 }, () => Array.from({ length: 6 }, () => 'А')),
         wordCount: 3,
       },
+      {
+        type: 'rankorder',
+        title: 'Порядок чисел',
+        version: 'v1',
+        timer: { mode: 'none' },
+        introTheme: 'nataskium-night',
+        prompt: 'Расположите числа по возрастанию',
+        startLabel: 'Меньше',
+        endLabel: 'Больше',
+        items: [
+          { text: '3', imageUrl: null },
+          { text: '1', imageUrl: null },
+          { text: '2', imageUrl: null },
+        ],
+      },
+      {
+        type: 'shortanswer',
+        title: 'География',
+        showAnswers: true,
+        version: 'v1',
+        timer: { mode: 'none' },
+        introTheme: 'nataskium-night',
+        questions: [{ text: 'Столица Франции?', imageUrl: null }],
+      },
+      {
+        type: 'missingletters',
+        title: 'Пропущенные буквы',
+        showAnswers: true,
+        version: 'v1',
+        timer: { mode: 'none' },
+        introTheme: 'nataskium-night',
+        answerMode: 'keyboard',
+        content: { format: 'text', segments: ['Д', 'м и к', 'т.'] },
+      },
+      {
+        type: 'combo',
+        title: 'География',
+        showAnswers: true,
+        version: 'v1',
+        timer: { mode: 'none' },
+        introTheme: 'nataskium-night',
+        blocks: [
+          { kind: 'truefalse', statement: 'Париж находится во Франции' },
+          { kind: 'shortanswer', text: 'Столица Италии?', imageUrl: null },
+        ],
+      },
     ]
     expect(samples.map((s) => playActivityResponseSchema.parse(s).type)).toEqual([...ACTIVITY_KINDS])
 
@@ -280,6 +330,10 @@ describe('response и play схемы fillblanks', () => {
       { type: 'flippairs', cards: [{ text: 'A', imageUrl: null }], pairCount: 2 },
       { type: 'crossword', clue: 'c1', wordCount: 3 },
       { type: 'wordsearch', previewRows: [['К', 'О', 'Т']], wordCount: 3 },
+      { type: 'rankorder', prompt: 'Расположите числа', startLabel: 'Меньше', endLabel: 'Больше', itemCount: 3 },
+      { type: 'shortanswer', text: 'Столица Франции?', imageUrl: null },
+      { type: 'missingletters', format: 'text', segments: ['Д', 'м и к', 'т.'], hint: '', imageUrl: null, gapCount: 2 },
+      { type: 'combo', blockKinds: ['truefalse', 'shortanswer'], blockCount: 2, previewText: 'География' },
     ]
     expect(thumbSamples.map((s) => libraryThumbnailSchema.parse(s).type)).toEqual([...ACTIVITY_KINDS])
   })

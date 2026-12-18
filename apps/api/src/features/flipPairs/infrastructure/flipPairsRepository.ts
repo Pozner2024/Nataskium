@@ -1,3 +1,4 @@
+import { activityRevisionFilter } from '../../../shared/infrastructure/activityRevisionFilter'
 import {
   DEFAULT_INTRO_THEME_KEY,
   FLIP_PAIRS_ACTIVITY,
@@ -83,10 +84,10 @@ export function makeFlipPairsRepository(prisma: Prisma.TransactionClient): FlipP
       return row === null ? null : toStoredFlipPairs(row)
     },
 
-    async create(teacherId, input, shareToken, joinCode, isPublic = true) {
+    async create(teacherId, input, shareToken, joinCode, isPublic = true, folderId) {
       try {
         const row = await prisma.quiz.create({
-          data: { teacherId, type: FLIP_PAIRS_ACTIVITY, shareToken, joinCode, isPublic, ...toColumns(input) },
+          data: { teacherId, type: FLIP_PAIRS_ACTIVITY, shareToken, joinCode, isPublic, folderId, ...toColumns(input) },
           select: FLIP_PAIRS_SELECT,
         })
         return toStoredFlipPairs(row)
@@ -97,12 +98,13 @@ export function makeFlipPairsRepository(prisma: Prisma.TransactionClient): FlipP
       }
     },
 
-    async updateOwned(id, teacherId, input) {
-      const { count } = await prisma.quiz.updateMany({
-        where: { id, teacherId, type: FLIP_PAIRS_ACTIVITY, deletedAt: null },
+    async updateOwned(id, teacherId, input, expectedRevision) {
+      const [row] = await prisma.quiz.updateManyAndReturn({
+        where: { id, teacherId, type: FLIP_PAIRS_ACTIVITY, deletedAt: null, updatedAt: activityRevisionFilter(expectedRevision) },
         data: toColumns(input),
+        select: FLIP_PAIRS_SELECT,
       })
-      return count === 1
+      return row === undefined ? null : toStoredFlipPairs(row)
     },
 
     async softDeleteOwned(id, teacherId) {

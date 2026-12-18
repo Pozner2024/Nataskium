@@ -10,7 +10,7 @@ import { makeMatchingRepository } from '../../src/features/matchings'
 import type { PrismaClient } from '../../src/generated/prisma/client'
 import { TEST_WEB_ORIGIN, createTestApp, fromIp } from '../fakes/testApp'
 import { createTeacher } from './authFixtures'
-import { createTestPrisma, truncateAll } from './testDatabase'
+import { createTestPrisma, truncateAll, nextTestJoinCode } from './testDatabase'
 
 const SHARE_TOKEN_BYTES = 16
 const FINISH_PER_MINUTE = 120
@@ -33,6 +33,7 @@ async function seedMatching(
       type: 'matching',
       title: 'Животные',
       shareToken: randomBytes(SHARE_TOKEN_BYTES).toString('base64url'),
+      joinCode: nextTestJoinCode(),
       showAnswers: options.showAnswers ?? false,
       gradingScale: options.gradingScale === undefined ? 'five' : options.gradingScale,
       timerMode: 'limit',
@@ -123,6 +124,7 @@ describe('GET /api/play/:token — сопоставление', () => {
         teacherId: teacher.id,
         title: 'Столицы',
         shareToken: randomBytes(SHARE_TOKEN_BYTES).toString('base64url'),
+        joinCode: nextTestJoinCode(),
         questions: [{ text: 'Q', imageId: null, options: [{ text: 'a', isCorrect: true, imageId: null }, { text: 'b', isCorrect: false, imageId: null }] }],
       },
     })
@@ -207,6 +209,7 @@ describe('POST /api/play/:token/matching/finish', () => {
         teacherId: teacher.id,
         title: 'Столицы',
         shareToken: randomBytes(SHARE_TOKEN_BYTES).toString('base64url'),
+        joinCode: nextTestJoinCode(),
         questions: [{ text: 'Q', imageId: null, options: [{ text: 'a', isCorrect: true, imageId: null }, { text: 'b', isCorrect: false, imageId: null }] }],
       },
     })
@@ -271,6 +274,7 @@ describe('POST /api/play/:token/matching/finish', () => {
         teacherId: teacher.id,
         title: 'Столицы',
         shareToken: randomBytes(SHARE_TOKEN_BYTES).toString('base64url'),
+        joinCode: nextTestJoinCode(),
         questions: [{ text: 'Q', imageId: null, options: [{ text: 'a', isCorrect: true, imageId: null }, { text: 'b', isCorrect: false, imageId: null }] }],
       },
     })

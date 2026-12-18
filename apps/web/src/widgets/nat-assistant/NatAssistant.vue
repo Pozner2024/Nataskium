@@ -151,6 +151,8 @@
         </div>
       </template>
 
+      <p :id="privacyNoticeId" class="nat-assistant__privacy">{{ t('natAssistant.privacyNotice') }}</p>
+
       <form class="nat-assistant__composer" @click="onComposerClick" @submit.prevent="onSubmit">
         <input
           ref="inputEl"
@@ -160,6 +162,7 @@
           :maxlength="ASSISTANT_QUESTION_MAX_LENGTH"
           :placeholder="t('natAssistant.inputPlaceholder')"
           :aria-label="t('natAssistant.inputPlaceholder')"
+          :aria-describedby="privacyNoticeId"
           autocomplete="off"
         >
         <button
@@ -193,6 +196,7 @@ const NAT_SIZE_COMPACT = 28
 const { t } = useI18n()
 const titleId = useId()
 const faqId = useId()
+const privacyNoticeId = useId()
 
 const launcherBtn = useTemplateRef<HTMLButtonElement>('launcherBtn')
 const closeBtn = useTemplateRef<HTMLButtonElement>('closeBtn')
@@ -847,6 +851,16 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
   color: var(--color-blue-light);
   font-weight: 700;
+}
+
+.nat-assistant__privacy {
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: var(--color-night);
+  color: var(--color-white);
+  font-size: 0.75rem;
+  line-height: 1.4;
 }
 
 .nat-assistant__composer {

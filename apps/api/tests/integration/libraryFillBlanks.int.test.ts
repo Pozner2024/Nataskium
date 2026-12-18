@@ -12,7 +12,7 @@ import { makeTokenService } from '../../src/features/auth'
 import type { PrismaClient } from '../../src/generated/prisma/client'
 import { TEST_ENV, TEST_WEB_ORIGIN, createTestApp, fromIp } from '../fakes/testApp'
 import { createTeacher } from './authFixtures'
-import { createTestPrisma, truncateAll } from './testDatabase'
+import { createTestPrisma, truncateAll, nextTestJoinCode } from './testDatabase'
 
 const tokens = makeTokenService({ jwtSecret: TEST_ENV.JWT_SECRET, hmacSecret: TEST_ENV.HMAC_SECRET })
 const SHARE_TOKEN_BYTES = 16
@@ -33,6 +33,7 @@ async function seedFillBlanks(
       type: 'fillblanks',
       title: overrides.title ?? 'Франция',
       shareToken: randomBytes(SHARE_TOKEN_BYTES).toString('base64url'),
+      joinCode: nextTestJoinCode(),
       showAnswers: true,
       gradingScale: 'five',
       timerMode: 'stopwatch',
@@ -48,6 +49,7 @@ async function seedQuizzes(teacherId: string, count: number) {
       teacherId,
       title: 'Викторина',
       shareToken: randomBytes(SHARE_TOKEN_BYTES).toString('base64url'),
+      joinCode: nextTestJoinCode(),
       questions: [{ text: 'Q', imageId: null, options: [{ text: 'a', isCorrect: true, imageId: null }, { text: 'b', isCorrect: false, imageId: null }] }],
     })),
   })

@@ -10,7 +10,7 @@ export type CreateGroupSortDeps = {
   generateJoinCode?: (length: number) => string
 }
 
-export type CreateGroupSortOptions = { isPublic?: boolean }
+export type CreateGroupSortOptions = { isPublic?: boolean; folderId?: string }
 
 export function makeCreateGroupSort(deps: CreateGroupSortDeps) {
   const generateShareToken = deps.generateShareToken ?? randomShareToken
@@ -30,7 +30,7 @@ export function makeCreateGroupSort(deps: CreateGroupSortDeps) {
     if (!(await deps.groupSort.groupExists(input.group))) throw unknownGroup()
     if ((await deps.groupSort.countByTeacher(teacherId)) >= MAX_ACTIVITIES_PER_TEACHER) throw activityLimitReached()
     for (const codeLength of JOIN_CODE_LENGTH_SCHEDULE) {
-      const activity = await deps.groupSort.create(teacherId, input, generateShareToken(), generateJoinCode(codeLength), isPublic)
+      const activity = await deps.groupSort.create(teacherId, input, generateShareToken(), generateJoinCode(codeLength), isPublic, options?.folderId)
       if (activity === 'referenceMissing') throw await referenceMissingError(input)
       if (activity !== null) return activity
     }

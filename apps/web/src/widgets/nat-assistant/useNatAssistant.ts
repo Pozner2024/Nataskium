@@ -21,7 +21,10 @@ const OPEN_HAPPY_DURATION_MS = 950
 const REPLY_HAPPY_DURATION_MS = 950
 const MAX_CHIPS_PER_CONTEXT = 3
 const UNAUTHORIZED_STATUS = 401
+const GUEST_AI_DISABLED_STATUS = 403
 const RATE_LIMIT_STATUS = 429
+const SERVICE_UNAVAILABLE_STATUS = 503
+const TIMEOUT_STATUS = 504
 
 interface UseNatAssistantOptions {
   onHappy?: (durationMs: number) => void
@@ -116,6 +119,7 @@ export function useNatAssistant(options: UseNatAssistantOptions = {}) {
   async function askWithOptionalAuth(
     payload: AssistantAskInput,
     signal: AbortSignal,
+    loginVersion: number,
   ): Promise<AssistantAskResponse> {
     if (!authStore.isAuthenticated) {
       return assistantApi.ask(payload, { signal })
@@ -124,7 +128,12 @@ export function useNatAssistant(options: UseNatAssistantOptions = {}) {
     try {
       return await authorizedRequest((token) => assistantApi.ask(payload, { accessToken: token, signal }))
     } catch (error) {
-      if (error instanceof ApiError && error.status === UNAUTHORIZED_STATUS && !signal.aborted) {
+      if (
+        error instanceof ApiError
+        && error.status === UNAUTHORIZED_STATUS
+        && !signal.aborted
+        && loginVersion === authStore.loginVersion
+      ) {
         return assistantApi.ask(payload, { signal })
       }
       throw error
@@ -172,6 +181,7 @@ export function useNatAssistant(options: UseNatAssistantOptions = {}) {
     const controller = new AbortController()
     activeController = controller
     const seq = ++requestSequence
+    const loginVersion = authStore.loginVersion
     isTyping.value = true
 
     const payload: AssistantAskInput = {
@@ -181,7 +191,7 @@ export function useNatAssistant(options: UseNatAssistantOptions = {}) {
     }
 
     try {
-      const result = await askWithOptionalAuth(payload, controller.signal)
+      const result = await askWithOptionalAuth(payload, controller.signal, loginVersion)
       if (seq !== requestSequence || controller.signal.aborted) return
       activeController = null
       isTyping.value = false
@@ -200,26 +210,51 @@ export function useNatAssistant(options: UseNatAssistantOptions = {}) {
         return
       }
 
+      if (error instanceof ApiError && error.status === GUEST_AI_DISABLED_STATUS) {
+        pushMessage('bot', t('natAssistant.guestLocalOnly'))
+        return
+      }
+      if (error instanceof ApiError && error.status === TIMEOUT_STATUS) {
+        pushMessage('bot', t('natAssistant.timedOut'))
+        return
+      }
+      if (error instanceof ApiError && error.status === SERVICE_UNAVAILABLE_STATUS && error.retryAfterSeconds !== null) {
+        pushMessage('bot', t('natAssistant.busy'))
+        return
+      }
       pushMessage('bot', t('natAssistant.unavailableAnswer'))
     }
   }
 
-  watch(isOpen, (opened) => {
-    if (!opened) {
-      cancelPendingWork()
-      return
-    }
-    if (isHidden.value) {
-      isOpen.value = false
-      return
-    }
-    if (!isReducedMotion) {
-      clearTimeout(happyTimer)
-      happyTimer = setTimeout(() => {
-        options.onHappy?.(OPEN_HAPPY_DURATION_MS)
-      }, OPEN_HAPPY_DELAY_MS)
-    }
-  })
+  watch(
+    () => authStore.loginVersion,
+    () => {
+      close()
+      resetDialog()
+    },
+    { flush: 'sync' },
+  )
+
+  watch(
+    isOpen,
+    (opened) => {
+      if (!opened) {
+        cancelPendingWork()
+        return
+      }
+      if (isHidden.value) {
+        isOpen.value = false
+        return
+      }
+      if (!isReducedMotion) {
+        clearTimeout(happyTimer)
+        happyTimer = setTimeout(() => {
+          options.onHappy?.(OPEN_HAPPY_DURATION_MS)
+        }, OPEN_HAPPY_DELAY_MS)
+      }
+    },
+    { flush: 'sync' },
+  )
 
   watch(
     () => route.fullPath,

@@ -295,6 +295,7 @@ const isSavedNoticeShown = computed(() => store.saveStatus === 'saved' && !store
 
 const errorMessage = computed(() => {
   if (store.saveStatus === 'limitReached') return t('teacher.fillBlanksEditor.limitReached', { max: MAX_ACTIVITIES_PER_TEACHER })
+  if (store.saveStatus === 'conflict') return t('teacher.editorSaveConflict')
   if (store.saveStatus === 'failed') return t('teacher.fillBlanksEditor.saveFailed')
   if (store.saveStatus === 'invalid') return t('teacher.fillBlanksEditor.invalid')
   return ''

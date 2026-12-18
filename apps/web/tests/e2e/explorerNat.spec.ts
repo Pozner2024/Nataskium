@@ -1,0 +1,68 @@
+import { expect, test, type Locator, type Page } from '@playwright/test'
+
+async function openScene(page: Page, path: '/' | '/nat') {
+  await page.route((url) => url.pathname.startsWith('/api/'), (route) => {
+    switch (new URL(route.request().url()).pathname) {
+      case '/api/library/groups':
+        return route.fulfill({ json: { groups: [] } })
+      case '/api/library':
+        return route.fulfill({ json: { quizzes: [], page: 1, hasNext: false, nextCursor: null } })
+      default:
+        return route.abort()
+    }
+  })
+  await page.goto(path)
+  await page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
+  const explorer = path === '/'
+    ? page.locator('.home-hero__nat .nat-explorer')
+    : page.locator('.nat-preview-page__card').filter({
+      has: page.getByRole('heading', { name: 'Нат-исследователь', exact: true }),
+    }).locator('.nat-explorer')
+  await expect(explorer).toBeVisible()
+  return explorer
+}
+
+async function goToEarth(explorer: Locator) {
+  const sample = explorer.locator('.nat-explorer__sample')
+  for (const object of [/-atom$/, /-cube$/, /-earth$/]) {
+    await explorer.press('Enter')
+    await expect(sample).toHaveAttribute('href', object)
+  }
+  return sample
+}
+
+test('Земля на главной показывает остров и машущую клешню, затем возвращается', async ({ page }, testInfo) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  if (testInfo.project.name === 'phone') await page.setViewportSize({ width: 375, height: 812 })
+  const explorer = await openScene(page, '/')
+  const sample = await goToEarth(explorer)
+  const claw = explorer.locator('.nat-explorer__wave-claw')
+
+  await expect(claw).toBeVisible()
+  const wave = explorer.locator('.nat-explorer__waves')
+  await expect(wave).toBeVisible()
+  const clip = await wave.evaluate((element) => element.closest('g[clip-path]')?.getAttribute('clip-path'))
+  expect(clip).toMatch(/-glass\)$/)
+  const motion = await claw.evaluate((element) => getComputedStyle(element).animationName)
+  expect(motion).toMatch(/explorer-greeting/)
+
+  await expect(sample).toHaveCount(0)
+  await expect(wave).toHaveCount(0)
+  await explorer.press('Enter')
+  await expect(sample).toHaveAttribute('href', /-flask$/)
+})
+
+test('на /nat при сокращении движения остров виден без анимации', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const explorer = await openScene(page, '/nat')
+  const sample = await goToEarth(explorer)
+
+  const claw = explorer.locator('.nat-explorer__wave-claw')
+  const wave = explorer.locator('.nat-explorer__waves')
+  await expect(claw).toBeVisible()
+  await expect(wave).toBeVisible()
+  expect(await claw.evaluate((element) => getComputedStyle(element).animationName)).toBe('none')
+  expect(await wave.evaluate((element) => getComputedStyle(element).animationName)).toBe('none')
+  await expect(sample).toHaveCount(0)
+  await expect(wave).toHaveCount(0)
+})

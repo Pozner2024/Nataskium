@@ -1,5 +1,6 @@
 <template>
   <aside class="teacher-sidebar" :class="{ 'teacher-sidebar--drawer': drawer }">
+    <p v-if="dropFailed" class="teacher-sidebar__error" role="alert">{{ t('teacher.folders.moveFailed') }}</p>
     <nav class="teacher-sidebar__nav" :aria-label="t('teacher.sidebar.label')">
       <ul class="teacher-sidebar__list">
         <li>
@@ -115,8 +116,6 @@ import { quizApi } from '@/entities/quiz'
 import { authorizedRequest } from '@/features/auth'
 import { SITE_LINKS, TEACHER_PATHS, useSiteLink } from '@/shared'
 
-const SUPPORT_MAILTO = 'mailto:hello@nataskium.com'
-
 withDefaults(defineProps<{ drawer?: boolean }>(), { drawer: false })
 
 const emit = defineEmits<{ navigate: [] }>()
@@ -129,7 +128,9 @@ const foldersStore = useFoldersStore()
 
 const isDropOverAll = ref(false)
 const isDropping = ref(false)
+const dropFailed = ref(false)
 
+const SUPPORT_MAILTO = 'mailto:hello@nataskium.com'
 const faqLink = computed(() => resolveLink(SITE_LINKS.faq))
 const helpLink = computed(() => resolveLink(SITE_LINKS.help))
 const isActivitiesActive = computed(() =>
@@ -158,10 +159,13 @@ async function onDropToRoot(event: DragEvent) {
   }
 
   isDropping.value = true
+  dropFailed.value = false
   try {
     await authorizedRequest((token) => quizApi.moveToFolder(activityId, null, token))
     foldersStore.adjustQuizCount(previousFolderId, -1)
     foldersStore.notifyMoved(activityId, null)
+  } catch {
+    dropFailed.value = true
   } finally {
     isDropping.value = false
     foldersStore.stopDragging()
@@ -170,7 +174,15 @@ async function onDropToRoot(event: DragEvent) {
 </script>
 
 <style scoped lang="scss">
+@use '@/assets/styles/breakpoints.module' as *;
 @use '@/assets/styles/mixins' as *;
+
+.teacher-sidebar__error {
+  margin: 0 0 12px;
+  padding: 12px;
+  border-radius: 16px;
+  background: rgb(var(--rgb-orange) / 0.14);
+}
 
 .teacher-sidebar {
   display: flex;

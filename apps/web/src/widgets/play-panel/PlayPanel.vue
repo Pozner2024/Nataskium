@@ -175,6 +175,7 @@ import { ApiError, AppButton, AppDialog, AUTH_PATHS, type PlaySource, TEACHER_PA
 
 const UNAUTHORIZED_STATUS = 401
 const CONFLICT_STATUS = 409
+const INVALID_COPY_STATUS = 422
 const SERVICE_UNAVAILABLE_STATUS = 503
 // Та же шестерёнка, что у вкладки «Настройки» в кабинете учителя
 const GEAR_ICON =
@@ -280,6 +281,7 @@ onMounted(() => {
 })
 
 function formatCopyError(error: unknown): string {
+  if (error instanceof ApiError && error.status === INVALID_COPY_STATUS) return t('library.take.errors.invalidCopy')
   if (error instanceof ApiError && error.status === CONFLICT_STATUS) {
     return t('playPanel.copyLimitReached', { max: MAX_ACTIVITIES_PER_TEACHER })
   }

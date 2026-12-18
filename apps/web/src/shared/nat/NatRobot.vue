@@ -26,16 +26,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, inject, ref, shallowRef } from 'vue'
+import { computed, inject, ref } from 'vue'
 import { useOffscreenPause } from '../lib'
 import NatFigure from './NatFigure.vue'
-import { aimAt, easeGaze, NO_GAZE, useSvgPointer } from './lib/gaze'
+import { useNatGaze } from './lib/gaze'
 import { NAT_STILL } from './lib/natStill'
-import { useFrameLoop } from './lib/useFrameLoop'
 
-const HEAD_CENTER = { x: 255, y: 288 }
-const GAZE_REACH = 260
-const GAZE_SETTLE_EPSILON = 0.001
 const HAPPY_DURATION_MS = 1500
 
 const props = withDefaults(
@@ -61,22 +57,11 @@ const viewBoxWidth = computed(() => Number(props.viewBox.split(' ')[2]))
 const root = ref<HTMLButtonElement | null>(null)
 const svg = ref<SVGSVGElement | null>(null)
 const figure = ref<InstanceType<typeof NatFigure> | null>(null)
-const gaze = shallowRef(NO_GAZE)
 const { isPaused } = useOffscreenPause(root)
+const gaze = useNatGaze(svg, isPaused, props.followsCursor)
 const still = inject(NAT_STILL, null)
 // В режиме NAT_STILL парение и моргание стоят, пока Нат не разбужен
 const isStill = computed(() => still !== null && !still.isAwake.value)
-
-if (props.followsCursor) {
-  const getPointer = useSvgPointer(svg, isPaused)
-  const loop = useFrameLoop(() => {
-    const pointer = getPointer()
-    const goal = pointer ? aimAt(HEAD_CENTER, pointer, GAZE_REACH) : NO_GAZE
-    const next = easeGaze(gaze.value, goal, loop.isReducedMotion())
-    if (Math.abs(next.x - gaze.value.x) < GAZE_SETTLE_EPSILON && Math.abs(next.y - gaze.value.y) < GAZE_SETTLE_EPSILON) return
-    gaze.value = next
-  }, { isAlwaysOn: true })
-}
 
 function rejoice(durationMs = props.joyDurationMs) {
   figure.value?.rejoice(durationMs)

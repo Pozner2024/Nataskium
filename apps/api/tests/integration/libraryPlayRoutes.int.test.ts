@@ -16,7 +16,7 @@ import { PLAY_LIMITS } from '../../src/features/play'
 import type { PrismaClient } from '../../src/generated/prisma/client'
 import { TEST_ENV, TEST_WEB_ORIGIN, createTestApp, fromIp } from '../fakes/testApp'
 import { createTeacher } from './authFixtures'
-import { createTestPrisma, truncateAll } from './testDatabase'
+import { createTestPrisma, truncateAll, nextTestJoinCode } from './testDatabase'
 
 // Игра из библиотеки по публичному номеру (ADR-0019): поведение /api/play, публичность — только у резолвера
 const tokens = makeTokenService({ jwtSecret: TEST_ENV.JWT_SECRET, hmacSecret: TEST_ENV.HMAC_SECRET })
@@ -62,6 +62,7 @@ async function seed({ kind = 'quiz', ...flags }: Seed = {}) {
       type: kind,
       title: `Задание ${kind}`,
       shareToken: newToken(),
+      joinCode: nextTestJoinCode(),
       showAnswers: true,
       gradingScale: 'five',
       questions: CONTENT[kind] as object[],
@@ -138,7 +139,10 @@ describe('/api/library/play: тот же результат, что у /api/play
     const byToken = `/api/play/${row.shareToken}`
 
     const libraryText = await (await request('GET', byNumber)).text()
-    expect(playActivityResponseSchema.parse(JSON.parse(libraryText))).toEqual(playActivityResponseSchema.parse(await (await request('GET', byToken)).json()))
+    const { originalType, compatibleTemplates, ...original } = playActivityResponseSchema.parse(JSON.parse(libraryText))
+    expect(originalType).toBe(original.type)
+    expect(compatibleTemplates).toBeInstanceOf(Array)
+    expect(original).toEqual(playActivityResponseSchema.parse(await (await request('GET', byToken)).json()))
     expect(libraryText).not.toContain('isCorrect')
 
     const version = await versionOf(byNumber)
@@ -177,7 +181,10 @@ describe('/api/library/play: тот же результат, что у /api/play
     const byToken = `/api/play/${row.shareToken}`
 
     const libraryText = await (await request('GET', byNumber)).text()
-    expect(playActivityResponseSchema.parse(JSON.parse(libraryText))).toEqual(playActivityResponseSchema.parse(await (await request('GET', byToken)).json()))
+    const { originalType, compatibleTemplates, ...original } = playActivityResponseSchema.parse(JSON.parse(libraryText))
+    expect(originalType).toBe(original.type)
+    expect(compatibleTemplates).toBeInstanceOf(Array)
+    expect(original).toEqual(playActivityResponseSchema.parse(await (await request('GET', byToken)).json()))
     expect(libraryText).not.toContain('"answer"')
 
     const version = await versionOf(byNumber)

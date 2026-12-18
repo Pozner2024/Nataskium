@@ -260,14 +260,14 @@ describe('викторины: картинки', () => {
     expect(images.removedFiles).toEqual([])
   })
 
-  it('удаление викторины удаляет её картинки (файлы и строки)', async () => {
+  it('корзина сохраняет строки и файлы викторины', async () => {
     const { create, remove, images } = setup()
     images.rows.set(IMAGE_A, { teacherId: 'teacher-a', quizId: null })
     images.rows.set(IMAGE_B, { teacherId: 'teacher-a', quizId: null })
     const quiz = await create('teacher-a', withImages(IMAGE_A, IMAGE_B))
     await remove('teacher-a', quiz.id)
-    expect(images.removedFiles.sort()).toEqual([IMAGE_A, IMAGE_B])
-    expect(images.rows.size).toBe(0)
+    expect(images.removedFiles).toEqual([])
+    for (const id of [IMAGE_A, IMAGE_B]) expect(images.rows.get(id)?.quizId).toBe(quiz.id)
   })
 
   it('удаление чужой викторины — 404, её картинки не тронуты', async () => {

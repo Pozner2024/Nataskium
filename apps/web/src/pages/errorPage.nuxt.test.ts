@@ -38,7 +38,7 @@ describe('ErrorPage', () => {
 
     expect(wrapper.find('.error-page__code').text()).toBe('404')
     expect(wrapper.find('h1').text()).toBe(NOT_FOUND_TITLE)
-    expect(wrapper.find('.error-page__description').text()).toContain('ссылка устарела')
+    expect(wrapper.find('.error-page__description').exists()).toBe(false)
     expect(seoMeta().title()).toBe(NOT_FOUND_TITLE)
   })
 

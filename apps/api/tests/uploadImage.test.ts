@@ -3,10 +3,10 @@ import { IMAGE_UPLOAD_FIELD, MAX_IMAGE_UPLOAD_BYTES } from '@nataskium/shared/sc
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { makeTokenService } from '../src/features/auth'
 import { type QuizImageRepository, makeUploadImage } from '../src/features/quiz-images'
-import { AppError } from '../src/shared/errors'
+import { AppError, ExternalServiceError } from '../src/shared/errors'
 import { MEMORY_IMAGES_BASE_URL, makeMemoryImageStorage } from './fakes/memoryImageStorage'
 import { TEST_ENV, TEST_WEB_ORIGIN, createTestApp, fromIp } from './fakes/testApp'
-import { HTML, JPEG_MAGIC_WITH_HTML, SVG } from './fixtures/imageFixtures'
+import { HTML, JPEG_MAGIC_WITH_HTML, SVG, png } from './fixtures/imageFixtures'
 
 const UPLOAD_PATH = '/api/quiz-images'
 const MAX_UPLOAD_BODY_BYTES = 16 * 1024 * 1024
@@ -296,6 +296,31 @@ describe('POST /api/quiz-images (без базы)', () => {
     await vi.waitFor(() => expect(body.state.pulls).toBe(1))
     return { ...body, response }
   }
+
+  it('ожидание S3 занимает оба слота учителя, после таймаута оба освобождаются', async () => {
+    const { storage } = makeMemoryImageStorage()
+    const controller = new AbortController()
+    const put = vi.spyOn(storage, 'put').mockImplementation(() =>
+      new Promise<never>((_, reject) => {
+        controller.signal.addEventListener('abort', () => reject(new ExternalServiceError('memory-storage', null)), { once: true })
+      }),
+    )
+    const app = createTestApp({ imageStorage: storage })
+    const headers = await auth()
+    const bytes = await png(8, 8)
+    const uploads = Array.from({ length: MAX_CONCURRENT_UPLOADS_PER_TEACHER }, () => post(app, headers, form(bytes)))
+    await vi.waitFor(() => expect(put).toHaveBeenCalledTimes(MAX_CONCURRENT_UPLOADS_PER_TEACHER))
+    const busy = await post(app, headers, form(bytes))
+    expect(busy.status).toBe(503)
+    expect(busy.headers.has('Retry-After')).toBe(true)
+    controller.abort()
+    for (const response of await Promise.all(uploads)) {
+      expect(response.status).toBe(503)
+      expect(await response.json()).toMatchObject({ error: 'Image storage is unavailable' })
+    }
+    const next = await Promise.all(Array.from({ length: MAX_CONCURRENT_UPLOADS_PER_TEACHER }, () => post(app, headers, form(HTML))))
+    expect(next.map(({ status }) => status)).toEqual([400, 400])
+  })
 
   it('третья одновременная загрузка учителя → 503 с Retry-After, тело не читается; после обрыва слоты свободны', async () => {
     const app = createTestApp({ imageStorage: makeMemoryImageStorage().storage })

@@ -10,7 +10,7 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { fillBlanksApi, newFillBlanks } from '@/entities/fill-blanks'
 import { authorizedRequest } from '@/features/auth'
-import { ApiError } from '@/shared'
+import { ApiError, isActivityRevisionConflict } from '@/shared'
 import { SYNTAX_ERROR_MESSAGES, type FieldError } from './fillBlanksErrors'
 import {
   normalizeSegmentText,
@@ -20,7 +20,7 @@ import {
 } from './fillBlanksParser'
 
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'notFound' | 'error'
-export type SaveStatus = 'idle' | 'saving' | 'saved' | 'invalid' | 'limitReached' | 'failed'
+export type SaveStatus = 'idle' | 'saving' | 'saved' | 'invalid' | 'limitReached' | 'conflict' | 'failed'
 
 export type FillBlanksDraft = Omit<FillBlanksInput, 'segments' | 'blanks'> & { text: string }
 
@@ -108,6 +108,7 @@ export const useFillBlanksEditorStore = defineStore('fill-blanks-editor', () => 
   const fieldErrors = ref<Record<string, FieldError>>({})
   const handoverId = ref<string | null>(null)
   let epoch = 0
+  let revision: string | undefined
   const savedSnapshot = ref(snapshotOf(fillBlanks.value))
 
   const parsed = computed(() => parseFillBlanksText(fillBlanks.value.text))
@@ -179,6 +180,7 @@ export const useFillBlanksEditorStore = defineStore('fill-blanks-editor', () => 
   }
 
   function apply(response: FillBlanksResponse): void {
+    revision = response.updatedAt
     const draft: FillBlanksDraft = {
       title: response.title,
       showAnswers: response.showAnswers,
@@ -252,10 +254,12 @@ export const useFillBlanksEditorStore = defineStore('fill-blanks-editor', () => 
     const input = cloneInput(schemaResult.data)
     try {
       const currentId = id.value
+      const expectedRevision = revision
       const response = await authorizedRequest((accessToken) =>
-        currentId === null ? fillBlanksApi.create(input, accessToken) : fillBlanksApi.update(currentId, input, accessToken),
+        currentId === null ? fillBlanksApi.create(input, accessToken) : fillBlanksApi.update(currentId, input, accessToken, expectedRevision),
       )
       if (startedEpoch !== epoch) return false
+      revision = response.updatedAt
       id.value = response.id
       shareToken.value = response.shareToken
       fillBlanks.value.title = response.title
@@ -277,6 +281,7 @@ export const useFillBlanksEditorStore = defineStore('fill-blanks-editor', () => 
       return
     }
     if (error.status === CONFLICT_STATUS) saveStatus.value = 'limitReached'
+    else if (isActivityRevisionConflict(error.status)) saveStatus.value = 'conflict'
     else if (error.status === BAD_REQUEST_STATUS && error.issues.length > 0) showFieldErrors(issuesToFieldErrors(error.issues))
     else saveStatus.value = 'failed'
   }
@@ -306,6 +311,7 @@ export const useFillBlanksEditorStore = defineStore('fill-blanks-editor', () => 
   function reset(): void {
     fillBlanks.value = createDraft()
     id.value = null
+    revision = undefined
     shareToken.value = null
     loadStatus.value = 'idle'
     saveStatus.value = 'idle'

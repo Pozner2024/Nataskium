@@ -1,30 +1,58 @@
 <template>
-  <div class="library-browser">
+  <div class="library-browser" :class="{ 'library-browser--catalog': isCatalog }">
     <div v-if="!type || showList" class="library-browser__toolbar">
-      <form v-if="!type" class="library-browser__search" role="search" @submit.prevent="applySearch">
-        <label class="library-browser__search-label" for="library-search">{{ t('library.searchLabel') }}</label>
+      <slot v-if="isCatalog" name="title" />
+      <form v-if="!type" class="library-browser__search" role="search" @submit.prevent="submitSearch">
+        <label :class="isCatalog ? 'library-browser__sr-only' : 'library-browser__search-label'" for="library-search">{{ t('library.searchLabel') }}</label>
         <div class="library-browser__search-row">
+          <svg v-if="isCatalog" class="library-browser__search-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-3.5-3.5" />
+          </svg>
           <input
             id="library-search"
             v-model="search"
             class="library-browser__search-input"
             type="search"
             :maxlength="LIBRARY_SEARCH_MAX_LENGTH"
-            :placeholder="t('library.searchPlaceholder')"
+            :placeholder="isCatalog ? t('library.searchLabel') + '…' : t('library.searchPlaceholder')"
             :aria-invalid="isSearchTooShort"
             :aria-describedby="isSearchTooShort ? 'library-search-hint' : undefined"
           >
-          <button class="library-browser__search-button" type="submit">{{ t('library.search') }}</button>
+          <button v-if="!isCatalog" class="library-browser__search-button" type="submit">{{ t('library.search') }}</button>
+          <button
+            v-else-if="search !== ''"
+            class="library-browser__search-clear"
+            type="button"
+            :aria-label="t('teacher.activities.clearSearch')"
+            @click="search = ''"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </button>
         </div>
-        <p v-if="isSearchTooShort" id="library-search-hint" class="library-browser__hint" role="alert">
+        <p v-if="!isCatalog && isSearchTooShort" id="library-search-hint" class="library-browser__hint" role="alert">
           {{ t('library.searchTooShort', { min: LIBRARY_SEARCH_MIN_LENGTH }) }}
         </p>
       </form>
 
-      <ViewToggle v-if="showList" class="library-browser__view" :view="view" @update:view="setView" />
+      <slot v-if="isCatalog" name="nat" />
+      <LibraryFilters
+        v-if="isCatalog"
+        v-model:group="selectedGroup"
+        v-model:kind="selectedType"
+        class="library-browser__filters"
+        :groups="groups"
+        :failed="isGroupsFailed"
+        @retry="loadGroups"
+      />
+      <ViewToggle v-else-if="showList" class="library-browser__view" :view="view" @update:view="setView" />
     </div>
 
-    <div v-if="status === 'loading'" class="library-browser__loading">
+    <p v-if="isCatalog && isSearchTooShort" id="library-search-hint" class="library-browser__empty" role="status">
+      {{ t('library.searchTooShort', { min: LIBRARY_SEARCH_MIN_LENGTH }) }}
+    </p>
+
+    <div v-else-if="status === 'loading'" class="library-browser__loading">
       <p class="library-browser__sr-only" role="status">{{ t('library.loading') }}</p>
       <ul class="library-browser__list" :class="`library-browser__list--${view}`" aria-hidden="true">
         <li v-for="n in SKELETON_COUNT" :key="n" class="library-browser__card">
@@ -44,6 +72,11 @@
       <button class="library-browser__button" type="button" @click="reload">{{ t('library.retry') }}</button>
     </div>
 
+    <div v-else-if="isCatalog && appliedSearch && quizzes.length === 0" class="library-browser__no-results">
+      <p class="library-browser__empty" role="status">{{ t('teacher.activities.searchEmpty', { query: appliedSearch }) }}</p>
+      <button class="library-browser__button" type="button" @click="search = ''">{{ t('teacher.activities.clearSearch') }}</button>
+    </div>
+
     <p v-else-if="quizzes.length === 0" class="library-browser__empty" role="status">
       {{ emptyText }}
     </p>
@@ -55,7 +88,7 @@
             <ActivityThumbnail v-if="quiz.thumbnail" :thumbnail="quiz.thumbnail" />
           </IntroThemePreview>
           <div class="library-browser__info">
-            <component :is="type ? 'h3' : 'h2'" class="library-browser__title">
+            <component :is="type || isCatalog ? 'h3' : 'h2'" class="library-browser__title">
               <NuxtLink class="library-browser__link" :to="localePath(libraryQuizPath(quiz.number, quiz.title))">{{ quiz.title }}</NuxtLink>
             </component>
             <p v-if="!type" class="library-browser__type">{{ t(`gameTypes.${quiz.type}.name`) }}</p>
@@ -92,7 +125,7 @@
 <script setup lang="ts">
 import { libraryQuizPath } from '@nataskium/shared/routes'
 import { type ActivityKind, LIBRARY_SEARCH_MAX_LENGTH, LIBRARY_SEARCH_MIN_LENGTH } from '@nataskium/shared/schemas'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { NuxtLink } from '#components'
 import { navigateTo, useI18n, useLocalePath, useRoute } from '#imports'
 import { ACTIVITY_COUNT_KEYS, ActivityThumbnail } from '@/entities/activity'
@@ -101,17 +134,19 @@ import { type LibraryListItem, libraryApi, useLibraryGroups } from '@/entities/l
 import { authorizedRequest, restoreSession, useAuthStore } from '@/features/auth'
 import { TakeLibraryQuizButton, type TakenActivity, takenEditPath } from '@/features/take-library-quiz'
 import { AUTH_PATHS, AppSkeleton, ViewToggle } from '@/shared'
+import LibraryFilters from './components/LibraryFilters.vue'
 import LibraryLoginDialog from './components/LibraryLoginDialog.vue'
 import { useLibraryBrowser } from './useLibraryBrowser'
 import { useLibraryView } from './useLibraryView'
 
-// Список раздела (group) или всех заданий одного типа (type): задаётся одно из двух
+// Без параметров — вся библиотека с выбором предмета и типа задания.
 const props = defineProps<{
   group?: string
   type?: ActivityKind
 }>()
 
 const SKELETON_COUNT = 4
+const SEARCH_DELAY_MS = 300
 
 const { t } = useI18n()
 
@@ -120,7 +155,10 @@ function countText(type: ActivityKind, count: number): string {
 }
 
 const localePath = useLocalePath()
-const { groups, load: loadGroups } = useLibraryGroups()
+const { groups, isFailed: isGroupsFailed, load: loadGroups } = useLibraryGroups()
+const isCatalog = computed(() => !props.group && !props.type)
+const selectedGroup = defineModel<string | null>('selectedGroup', { default: null })
+const selectedType = ref<ActivityKind>()
 const {
   search,
   appliedSearch,
@@ -133,12 +171,32 @@ const {
   reload,
   loadMore,
   applySearch,
-} = useLibraryBrowser(() => props.group ?? null, () => props.type)
-const { view, setView } = useLibraryView()
+} = useLibraryBrowser(() => props.group ?? selectedGroup.value, () => props.type ?? selectedType.value)
+watch([selectedGroup, selectedType], reload)
+
+let searchTimer: ReturnType<typeof setTimeout> | undefined
+
+function submitSearch() {
+  clearTimeout(searchTimer)
+  void applySearch()
+}
+
+watch(search, (value) => {
+  if (!isCatalog.value) return
+  if (value.trim() === '') return submitSearch()
+  clearTimeout(searchTimer)
+  searchTimer = setTimeout(submitSearch, SEARCH_DELAY_MS)
+})
+
+onBeforeUnmount(() => clearTimeout(searchTimer))
+
+const { view: storedView, setView } = useLibraryView()
+const view = computed(() => isCatalog.value ? 'tiles' : storedView.value)
 const showList = computed(() => status.value !== 'loading' && status.value !== 'error' && quizzes.value.length > 0)
 
 const emptyText = computed(() => {
   if (props.type !== undefined) return t('gameTypes.noExamples')
+  if (isCatalog.value) return t('library.nothingFound')
   return appliedSearch.value === null ? t('library.empty') : t('library.nothingFound')
 })
 
@@ -312,6 +370,21 @@ onMounted(async () => {
   color: var(--color-text-muted);
   font-weight: 500;
   text-align: center;
+}
+
+.library-browser__no-results {
+  @include card-surface;
+
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 28px 20px;
+  border-radius: 22px;
+  overflow-wrap: anywhere;
+
+  .library-browser__empty {
+    margin: 0;
+  }
 }
 
 .library-browser__loading {
@@ -511,6 +584,252 @@ onMounted(async () => {
 .library-browser__grade--none {
   background: rgb(var(--rgb-blue) / 0.1);
   color: var(--color-text-muted);
+}
+
+.library-browser--catalog {
+  --card-radius: 18px;
+
+  gap: 10px;
+
+  @include tablet {
+    --card-radius: 22px;
+
+    gap: 16px;
+  }
+
+  @include desktop {
+    gap: 20px;
+  }
+
+  .library-browser__toolbar {
+    display: grid;
+    grid-template-columns: 59% minmax(0, 1fr);
+    gap: 12px 0;
+    padding-top: 12px;
+    container-type: inline-size;
+
+    @include tablet {
+      grid-template-columns: minmax(0, 1fr) 224px;
+      gap: 16px;
+      padding-top: 16px;
+    }
+
+    @include desktop {
+      grid-template-columns: minmax(0, 1fr) 268px;
+      gap: 24px 32px;
+      padding-top: 24px;
+    }
+  }
+
+  .library-browser__search {
+    grid-area: 2 / 1;
+    align-self: start;
+    min-width: 0;
+    max-width: none;
+  }
+
+  .library-browser__filters {
+    grid-column: 1 / -1;
+  }
+
+  .library-browser__search-row {
+    position: relative;
+    align-items: center;
+  }
+
+  .library-browser__search-icon {
+    position: absolute;
+    left: 10px;
+    width: 18px;
+    fill: none;
+    stroke: var(--color-text-muted);
+    stroke-width: 2;
+    stroke-linecap: round;
+    pointer-events: none;
+
+    @include tablet {
+      left: 14px;
+    }
+  }
+
+  .library-browser__search-input {
+    padding: 0 42px 0 32px;
+    border: 1.5px solid rgb(var(--rgb-blue) / 0.22);
+    border-radius: 16px;
+    font-size: 15px;
+
+    &:placeholder-shown {
+      padding-right: 8px;
+      text-overflow: ellipsis;
+    }
+
+    &::placeholder {
+      font-size: min(15px, 4.2cqi);
+    }
+
+    @include tablet {
+      min-height: 52px;
+      padding-left: 40px;
+      font-size: 16px;
+
+      &::placeholder {
+        font-size: inherit;
+      }
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        border-color: var(--color-blue-light);
+      }
+    }
+
+    &::-webkit-search-cancel-button,
+    &::-webkit-search-decoration {
+      display: none;
+    }
+
+    &:focus {
+      outline: none;
+      border-color: var(--color-blue);
+      box-shadow: 0 0 0 3px rgb(var(--rgb-blue) / 0.16);
+    }
+
+    &[aria-invalid='true'] {
+      border-color: var(--color-orange-dark);
+    }
+  }
+
+  .library-browser__search-clear {
+    position: absolute;
+    right: 2px;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--color-text-muted);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+
+    svg {
+      width: 16px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2.2;
+      stroke-linecap: round;
+    }
+  }
+
+  .library-browser__button {
+    padding-inline: 24px;
+    border-radius: 999px;
+  }
+
+  .library-browser__button,
+  .library-browser__search-clear {
+    @media (hover: hover) {
+      &:hover:not(:disabled) {
+        background: rgb(var(--rgb-blue) / 0.16);
+        color: var(--color-blue-dark);
+      }
+    }
+
+    &:active:not(:disabled) {
+      background: rgb(var(--rgb-blue) / 0.24);
+      color: var(--color-blue-dark);
+    }
+  }
+
+  .library-browser__card {
+    min-width: 0;
+    gap: 10px;
+    padding: 9px;
+    border-radius: var(--card-radius);
+
+    @include tablet {
+      gap: 12px;
+      padding: 12px;
+    }
+
+    @include desktop {
+      padding: 14px;
+    }
+
+    @media (hover: hover) {
+      &:has(.library-browser__link:hover) {
+        border-color: var(--color-blue-light);
+        box-shadow: 0 8px 20px rgb(var(--rgb-blue) / 0.16);
+      }
+    }
+
+    &:has(.library-browser__link:active) {
+      border-color: var(--color-blue);
+      background: rgb(var(--rgb-blue) / 0.06);
+    }
+  }
+
+  .library-browser__info {
+    flex: 1;
+    gap: 4px;
+    padding: 0 3px;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+
+  .library-browser__title {
+    font-size: 16px;
+
+    @include tablet {
+      font-size: 17px;
+    }
+
+    @include desktop {
+      font-size: 18px;
+    }
+  }
+
+  .library-browser__meta {
+    font-size: 13px;
+    line-height: 1.4;
+
+    @include tablet {
+      font-size: 14px;
+    }
+  }
+
+  .library-browser__link {
+    border-radius: var(--card-radius);
+
+    @media (hover: hover) {
+      &:hover {
+        color: var(--color-blue-dark);
+        text-underline-offset: 3px;
+      }
+    }
+  }
+
+  .library-browser__grade {
+    margin-top: auto;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .library-browser__card,
+    .library-browser__search-input {
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .library-browser__button,
+    .library-browser__search-clear {
+      transition: background-color 0.2s ease, transform 0.2s ease;
+
+      &:active:not(:disabled) {
+        transform: scale(0.98);
+      }
+    }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

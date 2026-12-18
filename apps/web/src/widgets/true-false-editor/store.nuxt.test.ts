@@ -8,6 +8,7 @@ import { useTrueFalseEditorStore } from './store'
 
 const ID = '6f1c2a4e-8d3b-4f5a-9c7e-1b2d3e4f5a6b'
 const SHARE_TOKEN = 'abcdefghijklmnopqrstuv'
+const CREATED_REVISION = '2026-12-16T10:00:00.000Z'
 
 let store: ReturnType<typeof useTrueFalseEditorStore>
 
@@ -21,7 +22,7 @@ function fillValid(): void {
 }
 
 function respond(input: TrueFalseInput) {
-  return { trueFalse: { ...input, id: ID, shareToken: SHARE_TOKEN, group: input.group ?? 'other', timer: input.timer ?? { mode: 'none' as const } } }
+  return { trueFalse: { ...input, id: ID, shareToken: SHARE_TOKEN, joinCode: '1234', updatedAt: CREATED_REVISION, group: input.group ?? 'other', timer: input.timer ?? { mode: 'none' as const } } }
 }
 
 beforeEach(() => {
@@ -172,7 +173,7 @@ describe('useTrueFalseEditorStore: сохранение', () => {
 
     store.trueFalse.title = 'Другое'
     await store.save()
-    expect(update).toHaveBeenCalledWith(ID, expect.objectContaining({ title: 'Другое' }), 'access-1')
+    expect(update).toHaveBeenCalledWith(ID, expect.objectContaining({ title: 'Другое' }), 'access-1', CREATED_REVISION)
     expect(create).toHaveBeenCalledOnce()
   })
 

@@ -70,11 +70,13 @@
           <div class="combo-block-card__option">
             <label class="combo-block-card__check">
               <input
-                v-model="option.isCorrect"
-                type="checkbox"
+                :checked="option.isCorrect"
+                :type="block.question.options.length === MIN_OPTIONS ? 'radio' : 'checkbox'"
+                :name="block.question.options.length === MIN_OPTIONS ? `combo-${index}-correct` : undefined"
                 :disabled="disabled || isQuizOptionLocked(optIndex)"
                 :title="isQuizOptionLocked(optIndex) ? t('teacher.quizEditor.correctLocked') : undefined"
                 :aria-label="t('teacher.comboEditor.optionCorrectAria', { n: optIndex + 1 })"
+                @change="changeQuizOption(optIndex)"
               >
             </label>
             <input
@@ -89,7 +91,7 @@
             <button
               class="combo-block-card__icon-remove"
               type="button"
-              :disabled="block.question.options.length <= MIN_OPTIONS || disabled"
+              :disabled="!store.canRemoveQuizOption(index, optIndex) || disabled"
               :aria-label="t('teacher.comboEditor.removeOption')"
               @click="store.removeQuizOption(index, optIndex)"
             >
@@ -320,9 +322,20 @@ function isQuizOptionLocked(optionIndex: number): boolean {
   const current = block.value
   if (!current || current.kind !== 'quiz') return false
   const option = current.question.options[optionIndex]
-  if (!option) return false
+  if (!option || current.question.options.length === MIN_OPTIONS) return false
   const correctCount = current.question.options.filter((item) => item.isCorrect).length
   return option.isCorrect ? correctCount === 1 : correctCount === current.question.options.length - 1
+}
+function changeQuizOption(optionIndex: number): void {
+  const current = block.value
+  if (!current || current.kind !== 'quiz' || isQuizOptionLocked(optionIndex)) return
+  const { options } = current.question
+  if (options.length === MIN_OPTIONS) {
+    options.forEach((option, index) => { option.isCorrect = index === optionIndex })
+    return
+  }
+  const option = options[optionIndex]
+  if (option) option.isCorrect = !option.isCorrect
 }
 </script>
 

@@ -45,6 +45,7 @@ describe('GET: toPlayTrueFalseResponse', () => {
       trueFalse: {
         title: 'Факты',
         showAnswers: true,
+        shuffleQuestions: false,
         timer: { mode: 'none' },
         introTheme: 'nataskium-day',
         version: VERSION,
@@ -59,7 +60,7 @@ describe('GET: toPlayTrueFalseResponse', () => {
   it('makeGetPlayActivity: токен «да/нет» после викторины и сопоставления', async () => {
     const empty = { findByShareToken: vi.fn(async () => null) }
     const trueFalses = sourceOf()
-    const get = makeGetPlayActivity({ quizzes: empty, matchings: empty, trueFalses, fillBlanks: empty, groupSort: empty, anagram: empty, flipPairs: empty, crossword: empty, wordSearch: empty, rankOrder: empty, shortAnswer: empty, combo: empty, imageUrl: () => null, shuffle: (items) => [...items] })
+    const get = makeGetPlayActivity({ quizzes: empty, matchings: empty, trueFalses, fillBlanks: empty, groupSort: empty, anagram: empty, flipPairs: empty, crossword: empty, wordSearch: empty, rankOrder: empty, shortAnswer: empty, missingLetters: empty, combo: empty, imageUrl: () => null, shuffle: (items) => [...items] })
 
     expect((await get(TOKEN)).type).toBe('truefalse')
     expect(empty.findByShareToken).toHaveBeenCalledTimes(2)

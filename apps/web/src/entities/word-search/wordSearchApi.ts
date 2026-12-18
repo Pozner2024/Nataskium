@@ -9,11 +9,12 @@ export const wordSearchApi = {
   create: (input: WordSearchInput, accessToken: string): Promise<WordSearchResponse> =>
     apiRequest('/word-search', wordSearchResponseSchema, { method: 'POST', body: input, accessToken }),
 
-  update: (id: string, input: WordSearchInput, accessToken: string): Promise<WordSearchResponse> =>
+  update: (id: string, input: WordSearchInput, accessToken: string, updatedAt?: string): Promise<WordSearchResponse> =>
     apiRequest(`/word-search/${encodeURIComponent(id)}`, wordSearchResponseSchema, {
       method: 'PATCH',
       body: input,
       accessToken,
+      ifMatch: updatedAt === undefined ? undefined : `"${id}:${updatedAt}"`,
     }),
 
   remove: (id: string, accessToken: string): Promise<void> =>

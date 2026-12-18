@@ -3,7 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { makeQuizImageRepository } from '../../src/features/quiz-images'
 import type { PrismaClient } from '../../src/generated/prisma/client'
 import { createTeacher, days } from './authFixtures'
-import { createTestPrisma, truncateAll } from './testDatabase'
+import { createTestPrisma, truncateAll, nextTestJoinCode } from './testDatabase'
 
 const SHARE_TOKEN_BYTES = 16
 
@@ -11,7 +11,7 @@ let prisma: PrismaClient
 
 async function createQuiz(teacherId: string) {
   return prisma.quiz.create({
-    data: { teacherId, title: 'Q', shareToken: randomBytes(SHARE_TOKEN_BYTES).toString('base64url'), questions: [] },
+    data: { teacherId, title: 'Q', shareToken: randomBytes(SHARE_TOKEN_BYTES).toString('base64url'), joinCode: nextTestJoinCode(), questions: [] },
   })
 }
 
@@ -132,7 +132,7 @@ describe('quizImageRepository', () => {
     expect(await images.deleteDetached([])).toEqual([])
   })
 
-  it('удаление учителя удаляет его строки, жёсткое удаление викторины отвязывает картинки', async () => {
+  it('удаление учителя удаляет его строки, жёсткое удаление викторины ставит её картинки в очередь', async () => {
     const images = makeQuizImageRepository(prisma)
     const [teacher, other] = [await createTeacher(prisma), await createTeacher(prisma)]
     const quiz = await createQuiz(other.id)
@@ -144,7 +144,7 @@ describe('quizImageRepository', () => {
     await prisma.teacher.delete({ where: { id: teacher.id } })
     await prisma.quiz.delete({ where: { id: quiz.id } })
 
-    expect(await images.existingIds([mine, theirs])).toEqual([theirs])
-    expect(await images.findOwned([theirs], other.id)).toEqual([{ id: theirs, quizId: null }])
+    expect(await images.existingIds([mine, theirs])).toEqual([])
+    expect(await prisma.pendingImageDeletion.count({ where: { id: { in: [mine, theirs] } } })).toBe(2)
   })
 })

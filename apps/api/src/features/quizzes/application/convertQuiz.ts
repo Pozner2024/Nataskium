@@ -19,7 +19,7 @@ export type ConvertQuizDeps = CreateConvertedCopyDeps & {
   activities: {
     findOwnedAny(id: string, teacherId: string): Promise<RawActivityRow | null>
     countByTeacher(teacherId: string): Promise<number>
-    setFolderOwned(id: string, teacherId: string, folderId: string | null): Promise<boolean>
+    folderOwnedByTeacher(folderId: string, teacherId: string): Promise<boolean>
   }
 }
 
@@ -47,13 +47,11 @@ export function makeConvertQuiz(deps: ConvertQuizDeps) {
       throw quizLimitReached()
     }
 
-    const created = await createConvertedActivityCopy(deps, teacherId, converted)
-
-    // Сохраняем папку исходника у новой скрытой копии
-    if (row.folderId !== undefined && row.folderId !== null) {
-      await deps.activities.setFolderOwned(created.quizId, teacherId, row.folderId)
-    }
-
-    return created
+    const folderId = row.folderId
+    const folder = folderId ? {
+      id: folderId,
+      isStillOwned: () => deps.activities.folderOwnedByTeacher(folderId, teacherId),
+    } : undefined
+    return createConvertedActivityCopy(deps, teacherId, converted, folder)
   }
 }

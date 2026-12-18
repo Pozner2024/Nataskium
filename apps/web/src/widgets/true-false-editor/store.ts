@@ -3,10 +3,10 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { newItem, newTrueFalse, trueFalseApi, type TrueFalseDraft, type TrueFalseInput, type TrueFalseResponse } from '@/entities/true-false'
 import { authorizedRequest } from '@/features/auth'
-import { ApiError } from '@/shared'
+import { ApiError, isActivityRevisionConflict } from '@/shared'
 
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'notFound' | 'error'
-export type SaveStatus = 'idle' | 'saving' | 'saved' | 'invalid' | 'limitReached' | 'failed'
+export type SaveStatus = 'idle' | 'saving' | 'saved' | 'invalid' | 'limitReached' | 'conflict' | 'failed'
 
 const BAD_REQUEST_STATUS = 400
 const NOT_FOUND_STATUS = 404
@@ -94,6 +94,7 @@ export const useTrueFalseEditorStore = defineStore('true-false-editor', () => {
   const handoverId = ref<string | null>(null)
   // Растёт при reset: ответ load, начатого до сброса, уже не нужен
   let epoch = 0
+  let revision: string | undefined
   const savedSnapshot = ref(JSON.stringify(trueFalse.value))
 
   const items = computed(() => trueFalse.value.items)
@@ -138,6 +139,7 @@ export const useTrueFalseEditorStore = defineStore('true-false-editor', () => {
   }
 
   function apply(response: TrueFalseResponse): void {
+    revision = response.trueFalse.updatedAt
     const input = toTrueFalseDraft(response.trueFalse)
     trueFalse.value = input
     id.value = response.trueFalse.id
@@ -187,10 +189,12 @@ export const useTrueFalseEditorStore = defineStore('true-false-editor', () => {
     const input = cloneTrueFalse(parsed.data)
     try {
       const currentId = id.value
+      const expectedRevision = revision
       const response = await authorizedRequest((accessToken) =>
-        currentId === null ? trueFalseApi.create(input, accessToken) : trueFalseApi.update(currentId, input, accessToken),
+        currentId === null ? trueFalseApi.create(input, accessToken) : trueFalseApi.update(currentId, input, accessToken, expectedRevision),
       )
       if (startedEpoch !== epoch) return false
+      revision = response.trueFalse.updatedAt
       id.value = response.trueFalse.id
       shareToken.value = response.trueFalse.shareToken
       savedSnapshot.value = JSON.stringify(input)
@@ -215,6 +219,7 @@ export const useTrueFalseEditorStore = defineStore('true-false-editor', () => {
       return
     }
     if (error.status === CONFLICT_STATUS) saveStatus.value = 'limitReached'
+    else if (isActivityRevisionConflict(error.status)) saveStatus.value = 'conflict'
     else if (error.status === BAD_REQUEST_STATUS && error.issues.length > 0) showFieldErrors(issuesToFieldErrors(error.issues))
     else saveStatus.value = 'failed'
   }
@@ -263,6 +268,7 @@ export const useTrueFalseEditorStore = defineStore('true-false-editor', () => {
   function reset(): void {
     trueFalse.value = newTrueFalse()
     id.value = null
+    revision = undefined
     shareToken.value = null
     loadStatus.value = 'idle'
     saveStatus.value = 'idle'

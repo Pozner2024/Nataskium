@@ -1,8 +1,9 @@
-import { createApp } from '../../src/app'
+import { createApp, type AppDeps } from '../../src/app'
 import { type AuthLimits, type EmailSender, type GoogleIdentityProvider, PRODUCTION_LIMITS, makePasswordHasher } from '../../src/features/auth'
 import type { PrismaClient } from '../../src/generated/prisma/client'
 import { type Env, parseEnv } from '../../src/shared/config'
-import { type AiProvider, type ImageStorage, createPrismaClient } from '../../src/shared/infrastructure'
+import type { AiProvider } from '../../src/shared/application/aiProvider'
+import { type ImageStorage, createPrismaClient } from '../../src/shared/infrastructure'
 import { makeRecordingEmailSender } from './recordingEmailSender'
 
 export const TEST_WEB_ORIGIN = 'http://localhost:3000'
@@ -36,6 +37,21 @@ export type TestAppOptions = {
   imageStorage?: ImageStorage | null
   // null — ИИ не настроен: /api/ai/generate отвечает 503
   aiProvider?: AiProvider | null
+  aiBudgets?: AppDeps['aiBudgets']
+}
+
+function makeMemoryImageWrites(): NonNullable<AppDeps['imageWrites']> {
+  const pending = new Set<string>()
+  return {
+    async reserve(id) {
+      if (pending.has(id)) throw new Error('Duplicate image reservation')
+      pending.add(id)
+    },
+    async create(id) {
+      if (!pending.delete(id)) throw new Error('Missing image reservation')
+      return { id }
+    },
+  }
 }
 
 export function createTestApp(options: TestAppOptions = {}) {
@@ -49,7 +65,9 @@ export function createTestApp(options: TestAppOptions = {}) {
     emailSender: options.emailSender ?? makeRecordingEmailSender().sender,
     googleIdentity: options.googleIdentity ?? null,
     imageStorage: options.imageStorage ?? null,
+    imageWrites: options.prisma ? undefined : makeMemoryImageWrites(),
     aiProvider: options.aiProvider ?? null,
+    aiBudgets: options.aiBudgets ?? (options.prisma ? undefined : 'memory'),
   })
 }
 

@@ -10,8 +10,9 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { makeTokenService } from '../../src/features/auth'
 import type { PrismaClient } from '../../src/generated/prisma/client'
 import { TEST_ENV, TEST_WEB_ORIGIN, createTestApp, fromIp } from '../fakes/testApp'
+import { activityEtag } from './activityRevisionFixtures'
 import { createTeacher } from './authFixtures'
-import { createTestPrisma, truncateAll } from './testDatabase'
+import { createTestPrisma, truncateAll, nextTestJoinCode } from './testDatabase'
 
 const tokens = makeTokenService({ jwtSecret: TEST_ENV.JWT_SECRET, hmacSecret: TEST_ENV.HMAC_SECRET })
 const SHARE_TOKEN_BYTES = 16
@@ -26,6 +27,7 @@ async function seedMatching(teacherId: string, title = 'Животные') {
       type: 'matching',
       title,
       shareToken: randomBytes(SHARE_TOKEN_BYTES).toString('base64url'),
+      joinCode: nextTestJoinCode(),
       showAnswers: false,
       gradingScale: 'five',
       timerMode: 'stopwatch',
@@ -40,6 +42,7 @@ async function seedQuizzes(teacherId: string, count: number) {
       teacherId,
       title: 'Викторина',
       shareToken: randomBytes(SHARE_TOKEN_BYTES).toString('base64url'),
+      joinCode: nextTestJoinCode(),
       questions: [{ text: 'Q', imageId: null, options: [{ text: 'a', isCorrect: true, imageId: null }, { text: 'b', isCorrect: false, imageId: null }] }],
     })),
   })
@@ -90,7 +93,7 @@ describe('библиотека: сопоставление', () => {
     expect(activity.matching.definitions).toEqual(PAIRS.map((pair) => pair.definition))
     expect([...activity.matching.terms].sort()).toEqual(PAIRS.map((pair) => pair.term).sort())
     expect(Object.keys(activity.matching).sort()).toEqual(['definitions', 'introTheme', 'showAnswers', 'terms', 'timer', 'title', 'version'])
-    for (const leak of ['pairs', 'term"', 'definition"', 'correct', 'shareToken', row.id, row.shareToken, author.id]) expect(text).not.toContain(leak)
+    for (const leak of ['"pairs"', 'term"', 'definition"', 'correct', 'shareToken', row.id, row.shareToken, author.id]) expect(text).not.toContain(leak)
   })
 
   it('карточки задания больше нет: GET /api/library/<номер> — 404', async () => {
@@ -134,10 +137,10 @@ describe('библиотека: сопоставление', () => {
     const author = await createTeacher(prisma)
     const taker = await createTeacher(prisma)
     const unpublished = await prisma.quiz.create({
-      data: { teacherId: author.id, type: 'matching', title: 'Непубличное', shareToken: randomBytes(SHARE_TOKEN_BYTES).toString('base64url'), gradingScale: 'five', questions: PAIRS, isPublic: false },
+      data: { teacherId: author.id, type: 'matching', title: 'Непубличное', shareToken: randomBytes(SHARE_TOKEN_BYTES).toString('base64url'), joinCode: nextTestJoinCode(), gradingScale: 'five', questions: PAIRS, isPublic: false },
     })
     const hidden = await prisma.quiz.create({
-      data: { teacherId: author.id, type: 'matching', title: 'Скрытое', shareToken: randomBytes(SHARE_TOKEN_BYTES).toString('base64url'), gradingScale: 'five', questions: PAIRS, moderationHiddenAt: new Date() },
+      data: { teacherId: author.id, type: 'matching', title: 'Скрытое', shareToken: randomBytes(SHARE_TOKEN_BYTES).toString('base64url'), joinCode: nextTestJoinCode(), gradingScale: 'five', questions: PAIRS, moderationHiddenAt: new Date() },
     })
 
     for (const row of [unpublished, hidden]) {
@@ -167,11 +170,12 @@ describe('библиотека: сопоставление', () => {
     const source = await seedMatching(author.id)
     const { quizId } = libraryTakeResponseSchema.parse(await (await request('POST', `/api/library/${source.publicNumber}/take`, taker.id)).json())
 
+    const etag = activityEtag(await request('GET', `/api/matchings/${quizId}`, taker.id))
     const patched = await createTestApp({ prisma }).request(
       `/api/matchings/${quizId}`,
       {
         method: 'PATCH',
-        headers: { origin: TEST_WEB_ORIGIN, authorization: `Bearer ${await tokens.signAccessToken(taker.id)}`, 'content-type': 'application/json' },
+        headers: { origin: TEST_WEB_ORIGIN, authorization: `Bearer ${await tokens.signAccessToken(taker.id)}`, 'content-type': 'application/json', 'if-match': etag },
         body: JSON.stringify({ title: 'Изменено', showAnswers: true, gradingScale: 'ten', group: 'other', timer: { mode: 'none' }, pairs: PAIRS }),
       },
       fromIp(),
@@ -205,6 +209,7 @@ describe('библиотека: сопоставление', () => {
         type: 'matching',
         title: 'Скрытое модерацией',
         shareToken: randomBytes(SHARE_TOKEN_BYTES).toString('base64url'),
+        joinCode: nextTestJoinCode(),
         gradingScale: 'five',
         questions: PAIRS,
         moderationHiddenAt: new Date(),

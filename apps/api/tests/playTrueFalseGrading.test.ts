@@ -57,7 +57,14 @@ describe('finishTrueFalse: оценка по шкалам настоящим sum
 
     const { result } = await finish(MAX_ITEMS, scale, Array.from({ length: MAX_ITEMS }, () => null))
 
-    expect(result).toEqual({ percent: 0, grade: lowest, correctCount: 0, partialCount: 0, totalCount: MAX_ITEMS })
+    expect(result).toEqual({
+      percent: 0,
+      grade: lowest,
+      ...(scale === 'passfail' ? { gradeTranslation: 'fail' } : {}),
+      correctCount: 0,
+      partialCount: 0,
+      totalCount: MAX_ITEMS,
+    })
   })
 
   it('все неверно — тот же результат, что и все null', async () => {

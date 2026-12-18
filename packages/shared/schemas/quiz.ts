@@ -151,6 +151,30 @@ export const quizInputSchema = quizBaseSettingsSchema
   .strict()
   .superRefine(refineCustomGradingScale)
 
+export function duplicateTextOptionIndexes(options: readonly z.infer<typeof optionSchema>[]): number[] {
+  const seen = new Set<string>()
+  const duplicates: number[] = []
+  options.forEach(({ text, imageId }, index) => {
+    if (imageId !== null) return
+    const key = text.normalize('NFC').trim().replace(/\s+/gu, ' ')
+    if (seen.has(key)) duplicates.push(index)
+    seen.add(key)
+  })
+  return duplicates
+}
+
+export const quizWriteInputSchema = quizInputSchema.superRefine(({ questions }, ctx) => {
+  questions.forEach(({ options }, questionIndex) => {
+    for (const optionIndex of duplicateTextOptionIndexes(options)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['questions', questionIndex, 'options', optionIndex, 'text'],
+        message: 'Duplicate text option',
+      })
+    }
+  })
+})
+
 export const quizIdSchema = z.uuid()
 export const shareTokenSchema = z.string().regex(SHARE_TOKEN_PATTERN, 'Invalid share token')
 export const joinCodeSchema = z.string().regex(JOIN_CODE_PATTERN, 'Invalid join code')

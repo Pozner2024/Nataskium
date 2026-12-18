@@ -6,7 +6,7 @@
     :aria-label="label"
     :aria-busy="status === 'uploading'"
     tabindex="0"
-    @dragover.prevent="isDragOver = cropFile === null"
+    @dragover.prevent="isDragOver = cropFile === null && status !== 'uploading'"
     @dragleave="onDragLeave"
     @drop.prevent="onDrop"
     @paste="onPaste"
@@ -96,11 +96,14 @@ defineProps<{
 }>()
 
 const emit = defineEmits<{
+  uploading: [key: symbol, active: boolean]
   change: [image: UploadedImage | null, source?: File]
 }>()
 
 const { t } = useI18n()
 const fileInput = ref<HTMLInputElement | null>(null)
+const uploadKey = Symbol()
+let uploadController: AbortController | undefined
 const status = ref<FieldStatus>('idle')
 const isDragOver = ref(false)
 // Выбранный файл ждёт в окне обрезки; загружается только после «Готово» или «Не обрезать»
@@ -146,20 +149,27 @@ function onCropFailed(): void {
 
 async function upload(file: File, source: File): Promise<void> {
   if (status.value === 'uploading') return
+  const controller = new AbortController()
+  uploadController = controller
   status.value = 'uploading'
+  emit('uploading', uploadKey, true)
   try {
-    const image = await authorizedRequest((accessToken) => imageApi.upload(file, accessToken))
+    const image = await authorizedRequest((accessToken) => imageApi.upload(file, accessToken, controller.signal))
     if (isUnmounted) return
     status.value = 'idle'
     emit('change', image, source)
   } catch (error) {
     if (isUnmounted) return
     status.value = uploadErrorStatus(error)
+  } finally {
+    uploadController = undefined
+    if (!isUnmounted) emit('uploading', uploadKey, false)
   }
 }
 
 // Файлы есть, но ни одной картинки — сообщаем; без файлов (перетащили текст) — молча игнорируем
 function uploadFrom(source: DataTransfer | FileList | null): void {
+  if (status.value === 'uploading') return
   const file = pickImageFile(source)
   const files = source && 'files' in source ? source.files : source
   if (file) openCrop(file)
@@ -202,6 +212,9 @@ function remove(): void {
 
 onBeforeUnmount(() => {
   isUnmounted = true
+  if (!uploadController) return
+  uploadController.abort()
+  emit('uploading', uploadKey, false)
 })
 </script>
 

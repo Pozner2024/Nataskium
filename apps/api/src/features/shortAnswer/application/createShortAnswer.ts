@@ -10,7 +10,7 @@ export type CreateShortAnswerDeps = ShortAnswerWriteDeps & {
   generateJoinCode?: (length: number) => string
 }
 
-export type CreateShortAnswerOptions = { isPublic?: boolean }
+export type CreateShortAnswerOptions = { isPublic?: boolean; folderId?: string }
 
 class ShareTokenTaken extends Error {}
 class ReferenceMissing extends Error {}
@@ -25,10 +25,11 @@ export function makeCreateShortAnswer(deps: CreateShortAnswerDeps) {
     imageIds: string[],
     isPublic: boolean,
     codeLength: number,
+    folderId?: string,
   ): Promise<StoredShortAnswer | null | 'referenceMissing'> {
     try {
       return await deps.transaction(async ({ shortAnswer, images }) => {
-        const created = await shortAnswer.create(teacherId, input, generateShareToken(), generateJoinCode(codeLength), isPublic)
+        const created = await shortAnswer.create(teacherId, input, generateShareToken(), generateJoinCode(codeLength), isPublic, folderId)
         if (created === null) throw new ShareTokenTaken()
         if (created === 'referenceMissing') throw new ReferenceMissing()
         await syncShortAnswerImages(images, created.id, teacherId, imageIds)
@@ -56,7 +57,7 @@ export function makeCreateShortAnswer(deps: CreateShortAnswerDeps) {
     if (!(await deps.shortAnswer.groupExists(input.group))) throw unknownGroup()
     if ((await deps.shortAnswer.countByTeacher(teacherId)) >= MAX_ACTIVITIES_PER_TEACHER) throw shortAnswerLimitReached()
     for (const codeLength of JOIN_CODE_LENGTH_SCHEDULE) {
-      const created = await createOnce(teacherId, input, imageIds, isPublic, codeLength)
+      const created = await createOnce(teacherId, input, imageIds, isPublic, codeLength, options.folderId)
       if (created === 'referenceMissing') throw await referenceMissingError(input)
       if (created !== null) return created
     }

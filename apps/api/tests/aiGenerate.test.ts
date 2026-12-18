@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { buildActivityPrompt, buildQuizPrompt, makeAiRouter, makeGenerateActivity, parseActivityOutput, parseQuizOutput } from '../src/features/ai'
 import { makeTokenService } from '../src/features/auth'
 import { ExternalServiceError } from '../src/shared/errors'
-import type { AiProvider } from '../src/shared/infrastructure'
+import type { AiProvider } from '../src/shared/application/aiProvider'
 import { createRateLimiter, makeErrorHandler } from '../src/shared/middleware'
 import { TEST_ENV, TEST_WEB_ORIGIN, createTestApp, fromIp } from './fakes/testApp'
 
@@ -91,6 +91,20 @@ describe('buildQuizPrompt и parseQuizOutput', () => {
 })
 
 describe('makeGenerateActivity', () => {
+  it('передаёт один сигнал всему запросу и не повторяет генерацию после отмены', async () => {
+    const controller = new AbortController()
+    const complete = vi.fn<AiProvider['complete']>(async ({ signal }) => {
+      expect(signal?.aborted).toBe(false)
+      controller.abort()
+      expect(signal?.aborted).toBe(true)
+      return 'invalid JSON'
+    })
+
+    await expect(makeGenerateActivity({ provider: { complete } })(VALID_REQUEST, controller.signal))
+      .rejects.toMatchObject({ status: 408 })
+    expect(complete).toHaveBeenCalledTimes(1)
+  })
+
   it('делает 1 повторную попытку при битом JSON и возвращает валидный результат', async () => {
     const complete = vi
       .fn<AiProvider['complete']>()
@@ -100,6 +114,7 @@ describe('makeGenerateActivity', () => {
 
     const result = await generate(VALID_REQUEST)
     expect(complete).toHaveBeenCalledTimes(2)
+    expect(complete.mock.calls[0]?.[0].signal).toBe(complete.mock.calls[1]?.[0].signal)
     expect(result.kind).toBe('quiz')
     if (result.kind === 'quiz') {
       expect(result.questions).toHaveLength(2)
@@ -305,23 +320,31 @@ describe('POST /api/ai/generate', () => {
   })
 
   it('отклоняет второй одновременный запрос того же учителя с 503 и Retry-After', async () => {
-    let releaseFirst: () => void = () => undefined
-    const complete = vi.fn<AiProvider['complete']>(
-      () => new Promise<string>((resolve) => {
-        releaseFirst = () => resolve(VALID_QUIZ_JSON)
-      }),
-    )
+    const providerEntered = Promise.withResolvers<void>()
+    const firstReply = Promise.withResolvers<string>()
+    const complete = vi
+      .fn<AiProvider['complete']>()
+      .mockResolvedValue(VALID_QUIZ_JSON)
+      .mockImplementationOnce(() => {
+        providerEntered.resolve()
+        return firstReply.promise
+      })
     const app = createTestApp({ aiProvider: { complete } })
     const headers = await authHeaders(randomUUID())
 
     const first = app.request('/api/ai/generate', { method: 'POST', headers, body: JSON.stringify(VALID_REQUEST) }, fromIp())
-    const second = await app.request('/api/ai/generate', { method: 'POST', headers, body: JSON.stringify(VALID_REQUEST) }, fromIp())
+    try {
+      // Вызов провайдера означает, что первый запрос уже занял слот.
+      await expect(Promise.race([providerEntered.promise, first])).resolves.toBeUndefined()
+      const second = await app.request('/api/ai/generate', { method: 'POST', headers, body: JSON.stringify(VALID_REQUEST) }, fromIp())
 
-    expect(second.status).toBe(503)
-    expect(Number(second.headers.get('retry-after'))).toBeGreaterThan(0)
-
-    releaseFirst()
+      expect(second.status).toBe(503)
+      expect(Number(second.headers.get('retry-after'))).toBeGreaterThan(0)
+    } finally {
+      firstReply.resolve(VALID_QUIZ_JSON)
+    }
     expect((await first).status).toBe(200)
+    expect(complete).toHaveBeenCalledTimes(1)
   })
 
   it('применяет минутный лимит (3/мин на учителя → 4-й получает 429)', async () => {

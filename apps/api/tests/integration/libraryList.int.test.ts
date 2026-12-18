@@ -1,11 +1,11 @@
 import { randomBytes, randomUUID } from 'node:crypto'
-import { LIBRARY_PAGE_SIZE, LIBRARY_THUMBNAIL_TEXT_MAX_LENGTH, libraryListResponseSchema } from '@nataskium/shared/schemas'
+import { LIBRARY_MAX_PAGE, LIBRARY_PAGE_SIZE, LIBRARY_THUMBNAIL_TEXT_MAX_LENGTH, libraryListResponseSchema, readLibraryCursor } from '@nataskium/shared/schemas'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Prisma, PrismaClient } from '../../src/generated/prisma/client'
 import { MEMORY_IMAGES_BASE_URL, makeMemoryImageStorage } from '../fakes/memoryImageStorage'
 import { TEST_WEB_ORIGIN, createTestApp, fromIp } from '../fakes/testApp'
 import { createTeacher, days, fromNow } from './authFixtures'
-import { createTestPrisma, truncateAll } from './testDatabase'
+import { createTestPrisma, truncateAll, nextTestJoinCode } from './testDatabase'
 
 const LIBRARY = '/api/library'
 const SUMMARY_KEYS = ['createdAt', 'graded', 'groupSlug', 'introTheme', 'number', 'questionCount', 'thumbnail', 'title', 'type']
@@ -28,7 +28,7 @@ type SeedOptions = Partial<Pick<Prisma.QuizUncheckedCreateInput, 'isPublic' | 'd
 async function seed(title: string, options: SeedOptions = {}) {
   const { questions = [QUESTION], ...rest } = options
   return prisma.quiz.create({
-    data: { teacherId, title, shareToken: randomBytes(16).toString('base64url'), questions, ...rest },
+    data: { teacherId, title, shareToken: randomBytes(16).toString('base64url'), joinCode: nextTestJoinCode(), questions, ...rest },
   })
 }
 
@@ -36,10 +36,19 @@ function list(query = '', imageStorage: ReturnType<typeof makeMemoryImageStorage
   return createTestApp({ prisma, imageStorage }).request(`${LIBRARY}${query}`, { headers: { origin: TEST_WEB_ORIGIN } }, fromIp())
 }
 
-async function titles(query = ''): Promise<string[]> {
+async function page(query = '') {
   const response = await list(query)
   expect(response.status).toBe(200)
-  return libraryListResponseSchema.parse(await response.json()).quizzes.map((quiz) => quiz.title)
+  return libraryListResponseSchema.parse(await response.json())
+}
+
+async function titles(query = ''): Promise<string[]> {
+  return (await page(query)).quizzes.map((quiz) => quiz.title)
+}
+
+function requireCursor(response: Awaited<ReturnType<typeof page>>): string {
+  if (!response.nextCursor) throw new Error('Expected next page cursor')
+  return response.nextCursor
 }
 
 beforeAll(async () => {
@@ -91,14 +100,14 @@ describe('GET /api/library: список', () => {
     expect(JSON.stringify(body)).not.toContain(teacherId)
   })
 
-  it('новые сверху; при одинаковой дате — стабильный порядок по id', async () => {
+  it('новые сверху; при одинаковой дате — стабильный порядок по публичному номеру', async () => {
     const same = fromNow(-days(1))
     await seed('Старое', { createdAt: fromNow(-days(3)) })
     const a = await seed('Пара А', { createdAt: same })
     const b = await seed('Пара Б', { createdAt: same })
     await seed('Новое', { createdAt: fromNow(-days(0.5)) })
 
-    const pair = [a, b].sort((x, y) => (x.id < y.id ? 1 : -1)).map((quiz) => quiz.title)
+    const pair = [a, b].sort((x, y) => y.publicNumber - x.publicNumber).map((quiz) => quiz.title)
     expect(await titles()).toEqual(['Новое', ...pair, 'Старое'])
   })
 
@@ -112,6 +121,99 @@ describe('GET /api/library: список', () => {
     expect(first).toMatchObject({ page: 1, hasNext: true })
     expect(second.quizzes.map((quiz) => quiz.title)).toEqual([`Задание ${LIBRARY_PAGE_SIZE}`])
     expect(second).toMatchObject({ page: 2, hasNext: false })
+  })
+
+
+  it('курсор на микросекундах продолжает после вставки новой карточки и удаления граничной', async () => {
+    const sameTime = await seed('Одинаковое время')
+    const anchor = await seed('Граница')
+    const earlier = await seed('Та же миллисекунда')
+    const anchorAt = '2026-01-02T03:04:05.123500Z'
+    const earlierAt = '2026-01-02T03:04:05.123100Z'
+    const headAt = '2026-01-02T03:04:05.123800Z'
+    for (let i = 1; i < LIBRARY_PAGE_SIZE; i++) await seed(`Новая ${i}`)
+    await prisma.$executeRaw`
+      UPDATE quizzes SET created_at = CASE
+        WHEN id = ${earlier.id}::uuid THEN ${earlierAt}::timestamptz
+        WHEN id IN (${sameTime.id}::uuid, ${anchor.id}::uuid) THEN ${anchorAt}::timestamptz
+        ELSE ${headAt}::timestamptz
+      END WHERE teacher_id = ${teacherId}::uuid
+    `
+
+    const response = await list()
+    expect(response.status).toBe(200)
+    const body = await response.text()
+    const first = libraryListResponseSchema.parse(JSON.parse(body))
+    expect(first.quizzes).toHaveLength(LIBRARY_PAGE_SIZE)
+    expect(first.quizzes.at(-1)?.number).toBe(anchor.publicNumber)
+    expect(first.quizzes.at(-1)?.createdAt).toBe('2026-01-02T03:04:05.123Z')
+    const cursor = requireCursor(first)
+    expect(readLibraryCursor(cursor)).toEqual({ createdAt: anchorAt, number: anchor.publicNumber })
+    expect(body).not.toContain(anchor.id)
+    expect(body).not.toContain(anchor.shareToken)
+    expect(body).not.toContain(teacherId)
+
+    await seed('Вставили сверху', { createdAt: new Date('2026-01-02T03:04:05.124Z') })
+    await prisma.quiz.delete({ where: { id: anchor.id } })
+
+    const next = await page(`?${new URLSearchParams({ cursor })}`)
+    expect(next.quizzes.map(({ number }) => number)).toEqual([sameTime.publicNumber, earlier.publicNumber])
+    expect(next).toMatchObject({ page: 1, hasNext: false, nextCursor: null })
+  })
+
+  it('продолжение применяет поиск, группу, тип и фильтры публичности', async () => {
+    const filter = { group: 'exact', type: 'quiz', q: 'формула' }
+    for (let i = 0; i <= LIBRARY_PAGE_SIZE; i++) {
+      await seed(`Формула ${i}`, { groupSlug: 'exact', createdAt: fromNow(-days(i + 1)) })
+    }
+    const old = { createdAt: fromNow(-days(LIBRARY_PAGE_SIZE + 10)), groupSlug: 'exact' }
+    await seed('Формула чужой группы', { ...old, groupSlug: 'other' })
+    await seed('Формула другого типа', {
+      ...old, type: 'truefalse', questions: [{ statement: 'Да', answer: true }, { statement: 'Нет', answer: false }],
+    })
+    await seed('Геометрия', old)
+    await seed('Формула приватная', { ...old, isPublic: false })
+    await seed('Формула удалённая', { ...old, deletedAt: new Date() })
+    await seed('Формула скрытая', { ...old, moderationHiddenAt: new Date() })
+
+    const first = await page(`?${new URLSearchParams(filter)}`)
+    const next = await page(`?${new URLSearchParams({ ...filter, cursor: requireCursor(first) })}`)
+    expect(next.quizzes.map(({ title }) => title)).toEqual([`Формула ${LIBRARY_PAGE_SIZE}`])
+    expect(next.nextCursor).toBeNull()
+  })
+
+  it('при 4800 карточках список заканчивается на странице 200, при 4801 работает курсор, не страница 201', async () => {
+    const total = LIBRARY_PAGE_SIZE * LIBRARY_MAX_PAGE
+    await prisma.$executeRaw`
+      INSERT INTO quizzes (id, teacher_id, title, share_token, join_code, questions, created_at, updated_at)
+      SELECT gen_random_uuid(), ${teacherId}::uuid, 'Задание ' || n, lpad(n::text, 22, 'A'),
+             lpad(n::text, 8, '0'), '[]'::jsonb, TIMESTAMPTZ '2026-01-02T00:00:00Z', now()
+      FROM generate_series(1, ${total}::int) AS n
+    `
+
+    const finalPage = `?page=${LIBRARY_MAX_PAGE}`
+    const exact = await page(finalPage)
+    expect(exact).toMatchObject({ page: LIBRARY_MAX_PAGE, hasNext: false, nextCursor: null })
+    expect(exact.quizzes).toHaveLength(LIBRARY_PAGE_SIZE)
+
+    const extra = await seed('Последнее за пределом страниц', { createdAt: new Date('2026-01-01T00:00:00Z') })
+    const over = await page(finalPage)
+    expect(over).toMatchObject({ page: LIBRARY_MAX_PAGE, hasNext: false })
+    expect(over.quizzes).toEqual(exact.quizzes)
+    expect((await list(`?page=${LIBRARY_MAX_PAGE + 1}`)).status).toBe(400)
+
+    const next = await page(`?${new URLSearchParams({ cursor: requireCursor(over) })}`)
+    expect(next.quizzes.map(({ number }) => number)).toEqual([extra.publicNumber])
+    expect(next.nextCursor).toBeNull()
+  })
+
+  it('отклоняет неверный курсор и его комбинацию со страницей выше 1', async () => {
+    expect((await list('?cursor=wrong')).status).toBe(400)
+    const cursor = 'v1~2026-01-01T00:00:00.000000Z~1'
+    expect((await list(`?${new URLSearchParams({ cursor, page: '2' })}`)).status).toBe(400)
+    expect(await page(`?${new URLSearchParams({ cursor, page: '1' })}`)).toEqual({
+      quizzes: [], page: 1, hasNext: false, nextCursor: null,
+    })
   })
 
   it('фильтр по группе', async () => {
@@ -165,7 +267,7 @@ describe('GET /api/library: список', () => {
 
     expect(await titles(`?group=exact&q=${encodeURIComponent('алгебра')}`)).toEqual(['Алгебра 7'])
     const empty = libraryListResponseSchema.parse(await (await list(`?q=${encodeURIComponent('алгебра')}&page=2`)).json())
-    expect(empty).toEqual({ quizzes: [], page: 2, hasNext: false })
+    expect(empty).toEqual({ quizzes: [], page: 2, hasNext: false, nextCursor: null })
   })
 
   it('вопросы, не проходящие схему, не ломают список: количество считается по массиву', async () => {

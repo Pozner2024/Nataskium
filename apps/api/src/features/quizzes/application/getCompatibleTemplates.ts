@@ -7,7 +7,7 @@ export type OwnedActivityReader = {
   findOwnedAny(id: string, teacherId: string): Promise<RawActivityRow | null>
 }
 
-export function makeGetCompatibleTemplates(deps: { activities: OwnedActivityReader }) {
+export function makeGetCompatibleTemplates(deps: { activities: OwnedActivityReader; getCompatible?: typeof getCompatibleTemplates }) {
   return async function getActivityCompatibleTemplates(
     teacherId: string,
     id: string,
@@ -17,6 +17,6 @@ export function makeGetCompatibleTemplates(deps: { activities: OwnedActivityRead
 
     const parsed = parseStoredActivityRow(row)
     const seedKey = `${row.id}:${row.updatedAt.toISOString()}`
-    return getCompatibleTemplates(parsed, seedKey)
+    return deps.getCompatible ? deps.getCompatible(parsed, seedKey) : getCompatibleTemplates(parsed, seedKey)
   }
 }

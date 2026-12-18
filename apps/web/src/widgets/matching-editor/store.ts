@@ -3,10 +3,10 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { matchingApi, newMatching, newPair, type MatchingInput, type MatchingResponse } from '@/entities/matching'
 import { authorizedRequest } from '@/features/auth'
-import { ApiError } from '@/shared'
+import { ApiError, isActivityRevisionConflict } from '@/shared'
 
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'notFound' | 'error'
-export type SaveStatus = 'idle' | 'saving' | 'saved' | 'invalid' | 'limitReached' | 'failed'
+export type SaveStatus = 'idle' | 'saving' | 'saved' | 'invalid' | 'limitReached' | 'conflict' | 'failed'
 export type PairField = 'term' | 'definition'
 
 const BAD_REQUEST_STATUS = 400
@@ -85,6 +85,7 @@ export const useMatchingEditorStore = defineStore('matching-editor', () => {
   const handoverId = ref<string | null>(null)
   // Растёт при reset: ответ load, начатого до сброса, уже не нужен
   let epoch = 0
+  let revision: string | undefined
   const savedSnapshot = ref(JSON.stringify(matching.value))
 
   const isDirty = computed(() => snapshotOf(matching.value) !== savedSnapshot.value)
@@ -117,6 +118,7 @@ export const useMatchingEditorStore = defineStore('matching-editor', () => {
   }
 
   function apply(response: MatchingResponse): void {
+    revision = response.matching.updatedAt
     const input = toMatchingInput(response.matching)
     matching.value = input
     id.value = response.matching.id
@@ -162,10 +164,12 @@ export const useMatchingEditorStore = defineStore('matching-editor', () => {
     const input = cloneMatching(parsed.data)
     try {
       const currentId = id.value
+      const expectedRevision = revision
       const response = await authorizedRequest((accessToken) =>
-        currentId === null ? matchingApi.create(input, accessToken) : matchingApi.update(currentId, input, accessToken),
+        currentId === null ? matchingApi.create(input, accessToken) : matchingApi.update(currentId, input, accessToken, expectedRevision),
       )
       if (startedEpoch !== epoch) return false
+      revision = response.matching.updatedAt
       id.value = response.matching.id
       shareToken.value = response.matching.shareToken
       savedSnapshot.value = JSON.stringify(input)
@@ -190,6 +194,7 @@ export const useMatchingEditorStore = defineStore('matching-editor', () => {
       return
     }
     if (error.status === CONFLICT_STATUS) saveStatus.value = 'limitReached'
+    else if (isActivityRevisionConflict(error.status)) saveStatus.value = 'conflict'
     else if (error.status === BAD_REQUEST_STATUS && error.issues.length > 0) showFieldErrors(issuesToFieldErrors(error.issues))
     else saveStatus.value = 'failed'
   }
@@ -241,6 +246,7 @@ export const useMatchingEditorStore = defineStore('matching-editor', () => {
   function reset(): void {
     matching.value = newMatching()
     id.value = null
+    revision = undefined
     shareToken.value = null
     loadStatus.value = 'idle'
     saveStatus.value = 'idle'

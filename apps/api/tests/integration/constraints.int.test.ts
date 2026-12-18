@@ -250,12 +250,25 @@ describe('схема базы', () => {
     expect(row?.def).not.toContain('UNIQUE')
   })
 
-  it('в базе 22 CHECK на таблицах приложения', async () => {
+  it('в базе 23 CHECK на таблицах приложения', async () => {
     const [row] = await prisma.$queryRaw<{ count: bigint }[]>`
       SELECT count(*) AS count FROM pg_constraint
       WHERE contype = 'c' AND conrelid IN ('teachers'::regclass, 'refresh_tokens'::regclass, 'pending_registrations'::regclass)`
 
-    expect(Number(row?.count)).toBe(22)
+    expect(Number(row?.count)).toBe(23)
+  })
+
+  it.each([
+    ['pending_registrations', 'pending_registrations_delivery_valid'],
+    ['password_resets', 'password_resets_delivery_valid'],
+    ['quiz_stats', 'quiz_stats_publication_check'],
+    ['quiz_item_stats', 'quiz_item_stats_publication_check'],
+  ])('на таблице %s есть CHECK %s', async (table, name) => {
+    const rows = await prisma.$queryRaw<{ name: string }[]>`
+      SELECT conname::text AS name FROM pg_constraint
+      WHERE contype = 'c' AND conrelid = ${table}::regclass AND conname = ${name}`
+
+    expect(rows).toEqual([{ name }])
   })
 })
 
@@ -352,10 +365,11 @@ describe('quizzes.type', () => {
   const pairsJson = (count: number) =>
     `'${JSON.stringify(Array.from({ length: count }, (_, i) => ({ term: `t${i}`, definition: `d${i}` })))}'::jsonb`
 
+  let nextJoinCode = 1000
   function insertQuiz(columns: { type?: string; questions?: string }): string {
     const { type, questions = "'[]'::jsonb" } = columns
-    return `INSERT INTO quizzes (id, teacher_id, title, share_token, questions, updated_at${type === undefined ? '' : ', type'})
-      VALUES (gen_random_uuid(), '${TEACHER_ID}', 'T', gen_random_uuid()::text, ${questions}, now()${type === undefined ? '' : `, ${type}`})`
+    return `INSERT INTO quizzes (id, teacher_id, title, share_token, join_code, questions, updated_at${type === undefined ? '' : ', type'})
+      VALUES (gen_random_uuid(), '${TEACHER_ID}', 'T', gen_random_uuid()::text, '${nextJoinCode++}', ${questions}, now()${type === undefined ? '' : `, ${type}`})`
   }
 
   it("строка без type получает 'quiz' — так же, как существующие строки при ADD COLUMN DEFAULT", async () => {

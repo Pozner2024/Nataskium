@@ -29,7 +29,7 @@ export type RankOrderRepository = {
     joinCode: string,
     isPublic?: boolean,
   ): Promise<StoredRankOrder | null | 'referenceMissing'>
-  updateOwned(id: string, teacherId: string, input: RankOrderInput): Promise<boolean>
+  updateOwned(id: string, teacherId: string, input: RankOrderInput, expectedRevision?: Date): Promise<StoredRankOrder | null>
   softDeleteOwned(id: string, teacherId: string): Promise<boolean>
   findByShareToken(token: string): Promise<StoredRankOrder | null>
 }

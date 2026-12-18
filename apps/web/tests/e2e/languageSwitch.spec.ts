@@ -83,15 +83,28 @@ test.describe('язык интерфейса', () => {
   test('английская версия: шапка и футер на английском, ссылки с префиксом /en', async ({ page }) => {
     await page.goto('/en')
     await waitForHydration(page)
-    await page.locator('.app-header__burger').click()
-
-    const menu = page.locator('.app-header__menu')
-    await expect(menu.locator('.app-header__list a')).toHaveText(['Home', 'Activity library', 'Pricing plans', 'FAQ', 'Help center'])
-    await expect(menu.locator('.app-header__login')).toHaveText('Sign in')
-    await expect(menu.locator('.app-header__login')).toHaveAttribute('href', '/en/auth/login')
-    await expect(menu.getByRole('link', { name: 'Sign up' })).toHaveAttribute('href', '/en/auth/register')
-    await expect(page.locator('.footer-nav__title')).toHaveText(['Navigation', 'About'])
+    const burger = page.locator('.app-header__burger')
+    if (await burger.isVisible()) {
+      await burger.click()
+      const menu = page.locator('.app-header__menu')
+      await expect(menu.locator('.app-header__list a')).toHaveText(['Home', 'Activity library', 'How to start'])
+      await expect(menu.locator('.app-header__login')).toHaveText('Sign in')
+      await expect(menu.locator('.app-header__login')).toHaveAttribute('href', '/en/auth/login')
+      await expect(menu.getByRole('link', { name: 'Sign up' })).toHaveAttribute('href', '/en/auth/register')
+    } else {
+      await expect(page.locator('.app-header__nav > a')).toHaveText(['Activity library'])
+      await page.locator('.app-header__dropdown summary').click()
+      await expect(page.locator('.app-header__dropdown-menu a')).toHaveText(['How to start'])
+      await expect(page.locator('.app-header__bar').getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/en/auth/login')
+      await expect(page.locator('.app-header__bar').getByRole('link', { name: 'Sign up' })).toHaveAttribute('href', '/en/auth/register')
+    }
+    await expect(page.locator('.footer-nav__title')).toHaveText(['Navigation', 'Support', 'About'])
     await expect(page.locator('.footer-nav__link').first()).toHaveAttribute('href', '/en')
+    const guide = page.locator('header').getByRole('link', { name: 'How to start', exact: true })
+    await expect(guide).toHaveAttribute('href', '/en#how-to-start-title')
+    await guide.click()
+    await expect(page).toHaveURL(/\/en#how-to-start-title$/)
+    await expect(page.getByRole('heading', { name: 'How to start', exact: true })).toBeInViewport()
   })
 
   test('английская версия: переход по «Sign in» остаётся на английском', async ({ page }) => {

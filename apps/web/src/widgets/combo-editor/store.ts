@@ -7,6 +7,7 @@ import {
   MIN_OPTIONS,
   UNKNOWN_IMAGE_REASON,
   comboInputSchema,
+  comboWriteInputSchema,
 } from '@nataskium/shared/schemas'
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
@@ -21,10 +22,10 @@ import {
 } from '@/entities/combo'
 import type { UploadedImage } from '@/entities/quiz'
 import { authorizedRequest } from '@/features/auth'
-import { ApiError } from '@/shared'
+import { ApiError, isActivityRevisionConflict } from '@/shared'
 
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'notFound' | 'error'
-export type SaveStatus = 'idle' | 'saving' | 'saved' | 'invalid' | 'limitReached' | 'imageUnavailable' | 'failed'
+export type SaveStatus = 'idle' | 'saving' | 'saved' | 'invalid' | 'limitReached' | 'conflict' | 'imageUnavailable' | 'failed'
 export type FieldError = { message: string }
 
 const BAD_REQUEST_STATUS = 400
@@ -118,6 +119,7 @@ export const useComboEditorStore = defineStore('combo-editor', () => {
   const imageUrls = ref<Record<string, string>>({})
   const sourceFiles = ref<Record<string, File>>({})
   let epoch = 0
+  let revision: string | undefined
   const savedSnapshot = ref(JSON.stringify(activity.value))
 
   const isDirty = computed(() => snapshotOf(activity.value) !== savedSnapshot.value)
@@ -187,9 +189,18 @@ export const useComboEditorStore = defineStore('combo-editor', () => {
     block.question.options.push({ text: '', isCorrect: false, imageId: null })
   }
 
+  function canRemoveQuizOption(blockIndex: number, optionIndex: number): boolean {
+    const block = activity.value.blocks[blockIndex]
+    if (!block || block.kind !== 'quiz') return false
+    const { options } = block.question
+    if (!options[optionIndex] || options.length <= MIN_OPTIONS) return false
+    const rest = options.filter((_, index) => index !== optionIndex)
+    return rest.some((option) => option.isCorrect) && rest.some((option) => !option.isCorrect)
+  }
+
   function removeQuizOption(blockIndex: number, optionIndex: number): void {
     const block = activity.value.blocks[blockIndex]
-    if (!block || block.kind !== 'quiz' || block.question.options.length <= MIN_OPTIONS) return
+    if (!block || block.kind !== 'quiz' || !canRemoveQuizOption(blockIndex, optionIndex)) return
     block.question.options.splice(optionIndex, 1)
     fieldErrors.value = {}
   }
@@ -213,6 +224,7 @@ export const useComboEditorStore = defineStore('combo-editor', () => {
   }
 
   function apply(response: ComboResponse): void {
+    revision = response.updatedAt
     const input = toComboInput(response)
     activity.value = input
     id.value = response.id
@@ -242,7 +254,7 @@ export const useComboEditorStore = defineStore('combo-editor', () => {
   }
 
   function validate(): boolean {
-    const parsed = comboInputSchema.safeParse(activity.value)
+    const parsed = comboWriteInputSchema.safeParse(activity.value)
     if (!parsed.success) {
       showFieldErrors(issuesToFieldErrors(parsed.error.issues))
       return false
@@ -253,7 +265,7 @@ export const useComboEditorStore = defineStore('combo-editor', () => {
 
   async function save(): Promise<boolean> {
     if (saveStatus.value === 'saving') return false
-    const parsed = comboInputSchema.safeParse(activity.value)
+    const parsed = comboWriteInputSchema.safeParse(activity.value)
     if (!parsed.success) {
       showFieldErrors(issuesToFieldErrors(parsed.error.issues))
       return false
@@ -264,10 +276,12 @@ export const useComboEditorStore = defineStore('combo-editor', () => {
     const input = cloneCombo(parsed.data)
     try {
       const currentId = id.value
+      const expectedRevision = revision
       const response = await authorizedRequest((accessToken) =>
-        currentId === null ? comboApi.create(input, accessToken) : comboApi.update(currentId, input, accessToken),
+        currentId === null ? comboApi.create(input, accessToken) : comboApi.update(currentId, input, accessToken, expectedRevision),
       )
       if (startedEpoch !== epoch) return false
+      revision = response.updatedAt
       id.value = response.id
       shareToken.value = response.shareToken
       Object.assign(imageUrls.value, collectResponseUrls(response))
@@ -288,6 +302,7 @@ export const useComboEditorStore = defineStore('combo-editor', () => {
       return
     }
     if (error.status === CONFLICT_STATUS) saveStatus.value = 'limitReached'
+    else if (isActivityRevisionConflict(error.status)) saveStatus.value = 'conflict'
     else if (error.status === BAD_REQUEST_STATUS && error.reason === UNKNOWN_IMAGE_REASON) saveStatus.value = 'imageUnavailable'
     else if (error.status === BAD_REQUEST_STATUS && error.issues.length > 0) showFieldErrors(issuesToFieldErrors(error.issues))
     else saveStatus.value = 'failed'
@@ -314,6 +329,7 @@ export const useComboEditorStore = defineStore('combo-editor', () => {
   function reset(): void {
     activity.value = newCombo()
     id.value = null
+    revision = undefined
     shareToken.value = null
     loadStatus.value = 'idle'
     saveStatus.value = 'idle'
@@ -344,6 +360,7 @@ export const useComboEditorStore = defineStore('combo-editor', () => {
     removeBlock,
     moveBlock,
     addQuizOption,
+    canRemoveQuizOption,
     removeQuizOption,
     addShortAnswerSynonym,
     removeShortAnswerSynonym,

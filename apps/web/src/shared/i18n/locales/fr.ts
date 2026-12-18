@@ -29,6 +29,9 @@ const messages: Messages = {
     help: 'Aide',
     account: 'Compte',
     logout: 'Se déconnecter',
+    loggingOut: 'Déconnexion en cours…',
+    logoutFailed: 'La déconnexion a échoué. Votre session reste ouverte. Réessayez.',
+    logoutEditorWarning: 'Les modifications non enregistrées seront perdues. Se déconnecter ?',
   },
   auth: {
     card: {
@@ -241,9 +244,32 @@ const messages: Messages = {
     },
     howToStart: {
       title: 'Comment commencer',
-      stepFormat: 'Choisissez un type de jeu et un style visuel.',
-      stepQuestions: 'Ajoutez vos propres questions ou demandez à Nat de vous aider à les rédiger.',
-      stepShare: 'Envoyez le lien à vos élèves et laissez-les apprendre avec plaisir.',
+      badge: 'Mémo pour le cours',
+      steps: {
+        topic: {
+          title: 'Définissez le thème',
+          description: 'Nouvelle notion, révision ou vérification des acquis',
+        },
+        template: {
+          title: 'Choisissez un modèle',
+          description: 'Quiz, tri, mots croisés et autres formats d’activités',
+        },
+        content: {
+          title: 'Ajoutez le contenu',
+          description: 'Votre matériel ou générez-le avec l’IA',
+        },
+        settings: {
+          title: 'Configurez et enregistrez',
+          description: 'Minuteur, affichage des réponses, style visuel et évaluation',
+        },
+        share: {
+          title: 'Partagez l’activité',
+          studentsTitle: 'avec les élèves',
+          studentsDescription: 'Lien, code ou code QR',
+          libraryTitle: 'dans la bibliothèque',
+          libraryDescription: 'Vous pouvez la rendre accessible à d’autres',
+        },
+      },
     },
     gameTypes: {
       title: 'Découvrez nos modèles d’activités',
@@ -260,6 +286,7 @@ const messages: Messages = {
   },
   viewToggle: { label: 'Affichage', tiles: 'Vignettes', list: 'Liste' },
   footer: {
+    unpublished: 'Ce document n’est pas encore publié.',
     navigation: 'Navigation',
     support: 'Assistance',
     about: 'À propos',
@@ -269,6 +296,16 @@ const messages: Messages = {
     contact: 'Contact\u00a0: {email}',
   },
   library: {
+    natCodeLabel: 'Nat en informatique. Appuie pour lancer une vague dans le code',
+    natMasterLabel: 'Nat le technicien. Appuie pour faire sourire Nat et accélérer la rotation de la roue dentée',
+    natExplorerLabel: 'Nat l’explorateur. Appuie pour observer l’objet suivant à la loupe',
+    natPuzzleLabel: 'Assembler le puzzle de quatre pièces avec Nat',
+    allSubjects: 'Toutes les matières',
+    readyActivities: 'Activités prêtes à l’emploi',
+    filters: 'Filtres',
+    activityType: 'Type d’activité',
+    allTypes: 'Tous les types',
+    clearType: 'Retirer le filtre « {type} »',
     title: 'Bibliothèque d’activités',
     groupsLabel: 'Rubriques de la bibliothèque',
     allGroups: '← Toutes les rubriques',
@@ -304,6 +341,7 @@ const messages: Messages = {
         busy: 'Trop de tentatives. Patientez un instant et appuyez de nouveau sur le bouton',
         network: 'Pas de connexion au serveur. Vérifiez votre connexion et appuyez de nouveau sur le bouton. Si l’activité a déjà été copiée, elle se trouve dans « Mes activités »',
         notFound: 'Cette activité a été supprimée ou masquée et n’est plus disponible',
+        invalidCopy: 'Impossible de copier cette activité, car des réponses sont en double.',
         failed: 'Impossible d’ajouter l’activité. Réessayez',
       },
       login: {
@@ -778,6 +816,7 @@ const messages: Messages = {
     },
   },
   teacher: {
+    editorSaveConflict: 'Impossible de vérifier que cette version de l’activité est la plus récente. Vos modifications sont toujours dans cet éditeur. Comparez-les à la version récente dans un autre onglet avant de recharger celui-ci.',
     tabs: {
       label: 'Sections de l’espace enseignant',
       activities: 'Activités',
@@ -849,6 +888,8 @@ const messages: Messages = {
       noFolder: 'Sans dossier',
       noFoldersYet: 'Aucun dossier pour le moment — créez-en un pour ranger vos activités par classe ou par thème.',
       moveFailed: 'Impossible de déplacer l’activité. Veuillez réessayer.',
+      deleteFailed: 'Impossible de supprimer le dossier. Veuillez réessayer.',
+      moveAfterCreateFailed: 'Le dossier a été créé, mais l’activité n’a pas été déplacée. Sélectionnez à nouveau le dossier.',
       createTitle: 'Nouveau dossier',
       renameTitle: 'Renommer le dossier',
       nameLabel: 'Nom du dossier',
@@ -962,10 +1003,11 @@ const messages: Messages = {
       refreshing: 'Actualisation…',
       reset: 'Réinitialiser',
       resetError: 'Impossible de réinitialiser les statistiques. Veuillez réessayer.',
-      emptyTitle: 'Aucune partie terminée',
-      emptyText: 'Partagez le lien ou le code avec vos élèves — les statistiques apparaîtront dès la première partie terminée.',
+      pendingTitle: 'Le rapport n’est pas encore disponible',
+      pendingText: 'Le premier rapport apparaît après {size} parties terminées. Les résultats suivants sont ajoutés par groupes de {size} parties.',
+      batchNote: 'Le rapport ne prend en compte que les groupes complets de {size} parties terminées.',
       summaryAria: 'Résumé de l’activité',
-      completions: 'Parties terminées',
+      completions: 'Parties prises en compte',
       averagePercent: 'Score moyen',
       hardestQuestion: 'Question la plus manquée',
       noErrorsTitle: 'Aucune erreur',
@@ -1062,6 +1104,7 @@ const messages: Messages = {
         optionsMax: '{max} réponses au plus',
         noCorrect: 'Cochez au moins une bonne réponse',
         noIncorrect: 'Au moins une réponse doit être incorrecte',
+        duplicateOption: 'Les réponses sans image doivent être différentes',
         questionsMin: 'Il faut au moins {min} question',
         questionsMax: '{max} questions au plus',
         invalidChars: 'Le texte contient des caractères non autorisés — supprimez-les ou saisissez le texte à nouveau',
@@ -2023,6 +2066,7 @@ const messages: Messages = {
       rateLimited: 'Trop de générations. Veuillez réessayer plus tard',
       unsupportedKind: 'La génération par IA est pour l’instant disponible uniquement pour les quiz — les autres types arrivent bientôt',
       invalidOutput: 'L’IA n’a pas pu créer une activité valide. Précisez le sujet et réessayez',
+      timedOut: 'L’IA a mis trop de temps à créer l’activité. Réessayez.',
       busy: 'L’IA traite déjà une autre demande. Patientez quelques secondes et réessayez',
       unavailable: 'La génération par IA est temporairement indisponible. Veuillez réessayer plus tard',
       network: 'Impossible de joindre le serveur. Vérifiez votre connexion et réessayez',
@@ -2045,6 +2089,10 @@ const messages: Messages = {
       'La limite horaire de questions libres pour les visiteurs est atteinte. Choisissez une question ci-dessous ou connectez-vous à votre compte enseignant.',
     rateLimitTeacher:
       'Trop de questions libres pour le moment — réessayez un peu plus tard ou choisissez l’une des questions fréquentes ci-dessous.',
+    privacyNotice: 'Si l’aide ne contient pas la réponse, votre question peut être envoyée à un service d’IA externe. N’indiquez aucune donnée personnelle.',
+    guestLocalOnly: 'L’aide intégrée est disponible pour les visiteurs. Choisissez un sujet dans la liste.',
+    timedOut: 'L’assistant a mis trop de temps à répondre. Réessayez.',
+    busy: 'L’assistant est occupé. Patientez un instant et réessayez.',
     unavailableAnswer:
       'Je ne peux pas répondre aux questions libres pour le moment — réessayez dans un instant ou choisissez une question ci-dessous.',
     contextSub: {

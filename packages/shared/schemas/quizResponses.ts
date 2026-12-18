@@ -43,8 +43,16 @@ export const trashedQuizSummarySchema = quizSummarySchema.extend({
   deletedAt: z.iso.datetime(),
 })
 
+export const TRASH_PAGE_SIZE = 24
+export const trashCursorSchema = z.object({
+  deletedAt: z.iso.datetime(),
+  id: quizIdSchema,
+})
+export type TrashCursor = z.infer<typeof trashCursorSchema>
+
 export const trashedQuizListResponseSchema = z.object({
   quizzes: z.array(trashedQuizSummarySchema),
+  nextCursor: trashCursorSchema.nullable(),
 })
 
 // Только http(s): адрес картинки строит сервер, а javascript:/data: не должны пройти ни в какой приёмник
@@ -62,6 +70,7 @@ export const quizResponseSchema = z.object({
     id: quizIdSchema,
     shareToken: shareTokenSchema,
     joinCode: joinCodeSchema,
+    updatedAt: z.iso.datetime().optional(),
     shuffleQuestions: z.boolean().optional(),
     customGradingScale: customGradingScaleResponseSchema,
     // Сервер всегда присылает таймер, поэтому здесь он обязателен (без default из quizBaseSettingsSchema)
@@ -100,6 +109,7 @@ export const playCheckResponseSchema = z.object({
 export const quizResultSchema = z.object({
   percent: z.number(),
   grade: z.string().nullable(),
+  gradeTranslation: z.enum(['pass', 'fail']).optional(),
   correctCount: z.number().int().min(0),
   partialCount: z.number().int().min(0),
   totalCount: z.number().int().min(0),

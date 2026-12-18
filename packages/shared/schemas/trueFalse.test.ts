@@ -43,6 +43,10 @@ describe('trueFalseInputSchema', () => {
       'flippairs',
       'crossword',
       'wordsearch',
+      'rankorder',
+      'shortanswer',
+      'missingletters',
+      'combo',
     ])
   })
 

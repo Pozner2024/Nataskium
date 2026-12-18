@@ -1,24 +1,10 @@
 import { z } from 'zod'
+import type { AiChatOptions, AiProvider } from '../application/aiProvider'
 import type { Env } from '../config'
 import { ExternalServiceError } from '../errors'
 
 const SERVICE_NAME = 'ai-provider'
 const CHAT_COMPLETIONS_PATH = '/chat/completions'
-
-export interface AiMessage {
-  role: 'system' | 'user' | 'assistant'
-  content: string
-}
-
-export interface AiChatOptions {
-  messages: readonly AiMessage[]
-  temperature: number
-  maxTokens: number
-}
-
-export interface AiProvider {
-  complete(options: AiChatOptions): Promise<string>
-}
 
 export interface OpenAiCompatibleConfig {
   baseUrl: string
@@ -47,10 +33,13 @@ export function makeOpenAiCompatibleProvider(
 
   return {
     async complete(options: AiChatOptions): Promise<string> {
+      const signal = options.signal ?? AbortSignal.timeout(config.timeoutMs)
+      signal.throwIfAborted()
       let response: Response
       try {
         response = await fetchImpl(endpoint, {
           method: 'POST',
+          redirect: 'error',
           headers: {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${config.apiKey}`,
@@ -61,13 +50,16 @@ export function makeOpenAiCompatibleProvider(
             temperature: options.temperature,
             max_tokens: options.maxTokens,
           }),
-          signal: AbortSignal.timeout(config.timeoutMs),
+          signal,
         })
       } catch {
+        signal.throwIfAborted()
         throw new ExternalServiceError(SERVICE_NAME, null)
       }
 
       if (!response.ok) {
+        await response.body?.cancel().catch(() => undefined)
+        signal.throwIfAborted()
         throw new ExternalServiceError(SERVICE_NAME, response.status)
       }
 
@@ -75,9 +67,11 @@ export function makeOpenAiCompatibleProvider(
       try {
         payload = await response.json()
       } catch {
+        signal.throwIfAborted()
         throw new ExternalServiceError(SERVICE_NAME, response.status)
       }
 
+      signal.throwIfAborted()
       const parsed = chatCompletionResponseSchema.safeParse(payload)
       if (!parsed.success) {
         throw new ExternalServiceError(SERVICE_NAME, response.status)

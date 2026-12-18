@@ -1,5 +1,7 @@
 // Почта приложения через Resend REST API (fetch, без npm-пакета resend). Письма: подтверждение email,
 // «аккаунт уже есть», сброс пароля, «пароль изменён» и «привязан Google». Ссылки строятся здесь из сырого токена; токен — во фрагменте URL, не в query
+import { createHash } from 'node:crypto'
+import type { Locale } from '@nataskium/shared/locales'
 import { z } from 'zod'
 import { ExternalServiceError } from '../../../shared/errors'
 import type { EmailSender } from '../types'
@@ -37,15 +39,24 @@ function escapeHtml(value: string): string {
     .replace(/'/g, '&#39;')
 }
 
+function deliveryKey(operation: 'verification' | 'password-reset', rawToken: string, locale: Locale): string {
+  const tokenDigest = createHash('sha256').update(rawToken).digest('hex')
+  return `${operation}/${locale}/${tokenDigest}`
+}
+
 export function makeResendEmailSender(options: ResendEmailSenderOptions): EmailSender {
   const from = `${APP_NAME} <${options.from}>`
 
-  async function send(message: Message): Promise<void> {
+  async function send(message: Message, idempotencyKey?: string): Promise<void> {
     let response: Response
     try {
       response = await fetch(RESEND_API_URL, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${options.apiKey}`, 'Content-Type': 'application/json' },
+        headers: {
+          Authorization: `Bearer ${options.apiKey}`,
+          'Content-Type': 'application/json',
+          ...(idempotencyKey === undefined ? {} : { 'Idempotency-Key': idempotencyKey }),
+        },
         body: JSON.stringify({ from, to: [message.to], subject: message.subject, html: message.html, text: message.text }),
         signal: AbortSignal.timeout(EMAIL_TIMEOUT_MS),
       })
@@ -70,7 +81,10 @@ export function makeResendEmailSender(options: ResendEmailSenderOptions): EmailS
       const templates = EMAIL_TEMPLATES[locale]
       // Без имени: его задал ещё не подтверждённый регистрирующийся, и оно попало бы в письмо с нашего домена
       const hello = templates.greeting(null, escapeHtml)
-      await send({ to, ...templates.verification({ hello, link, hours: options.verificationLinkTtlHours }) })
+      await send(
+        { to, ...templates.verification({ hello, link, hours: options.verificationLinkTtlHours }) },
+        deliveryKey('verification', rawToken, locale),
+      )
     },
 
     async sendAccountExistsEmail(to, displayName, locale) {
@@ -85,7 +99,10 @@ export function makeResendEmailSender(options: ResendEmailSenderOptions): EmailS
       const link = `${webPageUrl(options.webOrigin, locale, RESET_PASSWORD_PATH)}#${TOKEN_FRAGMENT_PARAM}=${encodeURIComponent(rawToken)}`
       const templates = EMAIL_TEMPLATES[locale]
       const hello = templates.greeting(displayName, escapeHtml)
-      await send({ to, ...templates.passwordReset({ hello, link, hours: options.passwordResetLinkTtlHours }) })
+      await send(
+        { to, ...templates.passwordReset({ hello, link, hours: options.passwordResetLinkTtlHours }) },
+        deliveryKey('password-reset', rawToken, locale),
+      )
     },
 
     // Без токена: ссылка ведёт на вход, а сброс учитель запрашивает там сам

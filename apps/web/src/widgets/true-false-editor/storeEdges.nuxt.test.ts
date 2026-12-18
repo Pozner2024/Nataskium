@@ -11,7 +11,7 @@ const SHARE_TOKEN = 'abcdefghijklmnopqrstuv'
 let store: ReturnType<typeof useTrueFalseEditorStore>
 
 function respond(input: TrueFalseInput) {
-  return { trueFalse: { ...input, id: ID, shareToken: SHARE_TOKEN, group: input.group ?? 'other', timer: input.timer ?? { mode: 'none' as const } } }
+  return { trueFalse: { ...input, id: ID, shareToken: SHARE_TOKEN, joinCode: '1234', group: input.group ?? 'other', timer: input.timer ?? { mode: 'none' as const } } }
 }
 
 function setItems(count: number, statement = (i: number) => 'Утверждение ' + i): void {

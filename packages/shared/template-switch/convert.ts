@@ -98,7 +98,7 @@ export function convertActivity(
 
   switch (targetType) {
     case 'quiz':
-      return buildQuizFromEntries(source.settings, entries, sourceCount, random)
+      return buildQuizFromEntries(source.settings, entries, sourceCount, random, source.type === 'shortanswer')
     case 'matching':
       return buildMatchingFromEntries(source.settings, entries, sourceCount)
     case 'fillblanks': {

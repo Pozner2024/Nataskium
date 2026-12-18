@@ -14,8 +14,9 @@ import { makeTokenService } from '../../src/features/auth'
 import type { PrismaClient } from '../../src/generated/prisma/client'
 import { MEMORY_IMAGES_BASE_URL, makeMemoryImageStorage } from '../fakes/memoryImageStorage'
 import { TEST_ENV, TEST_WEB_ORIGIN, createTestApp, fromIp } from '../fakes/testApp'
+import { activityEtag } from './activityRevisionFixtures'
 import { createTeacher } from './authFixtures'
-import { createTestPrisma, truncateAll } from './testDatabase'
+import { createTestPrisma, truncateAll, nextTestJoinCode } from './testDatabase'
 
 const tokens = makeTokenService({ jwtSecret: TEST_ENV.JWT_SECRET, hmacSecret: TEST_ENV.HMAC_SECRET })
 const GET_LIMIT = 120
@@ -211,11 +212,14 @@ describe('/api/play: ошибки', () => {
   it('версия меняется после правки викторины', async () => {
     const created = await createQuiz()
     const before = await loadPlay(created.shareToken)
-    await app.request(
-      `/api/quizzes/${created.id}`,
-      { method: 'PATCH', headers: { origin: TEST_WEB_ORIGIN, 'content-type': 'application/json', ...authHeader }, body: JSON.stringify({ ...INPUT, title: 'Новое' }) },
+    const path = `/api/quizzes/${created.id}`
+    const etag = activityEtag(await app.request(path, { headers: { origin: TEST_WEB_ORIGIN, ...authHeader } }, fromIp()))
+    const saved = await app.request(
+      path,
+      { method: 'PATCH', headers: { origin: TEST_WEB_ORIGIN, 'content-type': 'application/json', 'if-match': etag, ...authHeader }, body: JSON.stringify({ ...INPUT, title: 'Новое' }) },
       fromIp(),
     )
+    expect(saved.status).toBe(200)
     const check = await request('POST', `/api/play/${created.shareToken}/check`, { version: before.version, questionIndex: 0, selected: [0] })
     expect(check.status).toBe(CONFLICT)
   })
@@ -316,7 +320,7 @@ describe('/api/play: картинки', () => {
       { text: 'Столица Франции?', options: [{ text: 'Рим', isCorrect: false }, { text: 'Париж', isCorrect: true }] },
     ]
     const shareToken = 'S'.repeat(22)
-    await prisma.quiz.create({ data: { teacherId: teacher.id, title: 'Шаг 1', shareToken, gradingScale: 'five', questions: stepOneQuestions } })
+    await prisma.quiz.create({ data: { teacherId: teacher.id, title: 'Шаг 1', shareToken, joinCode: nextTestJoinCode(), gradingScale: 'five', questions: stepOneQuestions } })
 
     const quiz = await loadPlay(shareToken)
     expect(quiz.questions[0]).toEqual({

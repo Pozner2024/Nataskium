@@ -1,5 +1,5 @@
 <template>
-  <div class="teacher-layout">
+  <div v-if="auth.isAuthenticated && auth.loginVersion === loginVersion" class="teacher-layout">
     <!-- Шапка и вкладки прилипают вместе: вкладки всегда под шапкой, без расчёта её высоты -->
     <div class="teacher-layout__top">
       <AppHeader />
@@ -45,6 +45,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useHead, useI18n, useLocalePath, useRoute, useRouter } from '#imports'
+import { useFoldersStore } from '@/entities/folder'
 import { restoreSession, useAuthStore } from '@/features/auth'
 import { initPcbGlow, PcbGlow } from '@/shared'
 import { AppFooter } from '@/widgets/app-footer'
@@ -57,6 +58,8 @@ useHead({ htmlAttrs: { class: 'has-sticky-tabs' } })
 
 const { t } = useI18n()
 const auth = useAuthStore()
+const loginVersion = auth.loginVersion
+const folders = useFoldersStore()
 const localePath = useLocalePath()
 const route = useRoute()
 const router = useRouter()
@@ -64,12 +67,11 @@ const router = useRouter()
 const isDrawerOpen = ref(false)
 const isEditor = computed(() => route.meta.editor === true)
 
-watch(
-  () => auth.status,
-  (status) => {
-    if (status === 'anonymous') void router.push(localePath('/'))
-  },
-)
+// Сначала размонтируем редактор вместе с его защитой от случайного ухода.
+watch(() => auth.loginVersion, () => {
+  folders.clear()
+  void router.replace(localePath('/'))
+}, { flush: 'post' })
 
 watch(() => route.fullPath, () => {
   isDrawerOpen.value = false

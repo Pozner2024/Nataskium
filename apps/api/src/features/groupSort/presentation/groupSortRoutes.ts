@@ -1,3 +1,4 @@
+import { readActivityRevision, setActivityRevision } from '../../../shared/utils/activityRevision'
 // Кабинет учителя, сортировка по группам: все маршруты под requireAuth и общими с викторинами лимитами на учителя.
 import { type GroupSortInput, type GroupSortResponse, groupSortInputSchema, quizIdSchema } from '@nataskium/shared/schemas'
 import { type Context, Hono, type MiddlewareHandler } from 'hono'
@@ -14,7 +15,7 @@ const NO_CONTENT_STATUS = 204
 export type GroupSortRouterDeps = {
   getGroupSort: (teacherId: string, id: string) => Promise<StoredGroupSort>
   createGroupSort: (teacherId: string, input: GroupSortInput) => Promise<StoredGroupSort>
-  updateGroupSort: (teacherId: string, id: string, input: GroupSortInput) => Promise<StoredGroupSort>
+  updateGroupSort: (teacherId: string, id: string, input: GroupSortInput, expectedRevision?: Date) => Promise<StoredGroupSort>
   deleteGroupSort: (teacherId: string, id: string) => Promise<void>
   requireAuth: MiddlewareHandler
   limiters: { read: RateLimiter; write: RateLimiter; create: RateLimiter }
@@ -55,18 +56,21 @@ export function makeGroupSortRouter(deps: GroupSortRouterDeps) {
   router.post('/', writeLimit, createLimit, async (c) => {
     const input = await readJsonBody(c, groupSortInputSchema)
     const activity = await deps.createGroupSort(c.get('teacherId'), input)
+    setActivityRevision(c, activity)
     return c.json(toGroupSortResponse(activity), CREATED_STATUS)
   })
 
   router.get('/:id', readLimit, async (c) => {
     const activity = await deps.getGroupSort(c.get('teacherId'), parseId(c.req.param('id')))
+    setActivityRevision(c, activity)
     return c.json(toGroupSortResponse(activity))
   })
 
   router.patch('/:id', writeLimit, async (c) => {
     const id = parseId(c.req.param('id'))
     const input = await readJsonBody(c, groupSortInputSchema)
-    const activity = await deps.updateGroupSort(c.get('teacherId'), id, input)
+    const activity = await deps.updateGroupSort(c.get('teacherId'), id, input, readActivityRevision(c, id))
+    setActivityRevision(c, activity)
     return c.json(toGroupSortResponse(activity))
   })
 

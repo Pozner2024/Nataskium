@@ -56,19 +56,24 @@ const PLAY = {
   },
 }
 
-type MockOptions = { playStatus?: number }
+type MockOptions = {
+  playStatus?: number
+  list?: (params: URLSearchParams) => { json: unknown; status?: number }
+}
 
 async function waitForHydration(page: Page) {
   await page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
 }
 
 // API подменён: проверяется поведение сайта, а не сервер. Все чтения библиотеки — одним обработчиком по адресу
-async function mockLibrary(page: Page, { playStatus = 200 }: MockOptions = {}) {
+async function mockLibrary(page: Page, { playStatus = 200, list }: MockOptions = {}) {
   const playRequests: string[] = []
   await page.route((url) => url.pathname.startsWith('/api/library'), async (route) => {
-    const { pathname } = new URL(route.request().url())
+    const { pathname, searchParams } = new URL(route.request().url())
     if (pathname === '/api/library/groups') return route.fulfill({ json: GROUPS })
-    if (pathname === '/api/library') return route.fulfill({ json: { quizzes: [SUMMARY], page: 1, hasNext: false } })
+    if (pathname === '/api/library') {
+      return route.fulfill(list?.(searchParams) ?? { json: { quizzes: [SUMMARY], page: 1, hasNext: false } })
+    }
     if (pathname.startsWith('/api/library/play/')) {
       playRequests.push(pathname)
       if (playStatus !== 200) return route.fulfill({ status: playStatus, json: { error: 'Quiz not found' } })
@@ -107,6 +112,38 @@ async function openGroup(page: Page) {
 function takeButton(page: Page) {
   return page.locator('.library-browser__card .take-library-quiz-button__compact')
 }
+
+test('библиотека: следующий набор карточек использует курсор и текущий поиск', async ({ page }) => {
+  const search = 'Столицы'
+  const cursor = 'v1~2026-11-15T10:00:00.000000Z~12'
+  const next = { ...SUMMARY, number: 7, title: 'Столицы Азии' }
+  const requests: Record<string, string>[] = []
+  await mockLibrary(page, {
+    list(params) {
+      requests.push(Object.fromEntries(params))
+      if (params.get('cursor') === cursor) {
+        return { json: { quizzes: [SUMMARY, next], page: 1, hasNext: false, nextCursor: null } }
+      }
+      const nextCursor = params.get('q') === search ? cursor : null
+      return { json: { quizzes: [SUMMARY], page: 1, hasNext: nextCursor !== null, nextCursor } }
+    },
+  })
+
+  await openGroup(page)
+  await page.getByRole('searchbox').fill(search)
+  await page.getByRole('searchbox').press('Enter')
+  const more = page.getByRole('button', { name: 'Показать ещё' })
+  await more.click()
+
+  const links = page.locator('.library-browser__title a')
+  await expect(links).toHaveText([TITLE, next.title])
+  await expect(more).toHaveCount(0)
+  expect(requests).toEqual([
+    { group: 'geography', page: '1' },
+    { group: 'geography', page: '1', q: search },
+    { group: 'geography', cursor, q: search },
+  ])
+})
 
 test.describe('библиотека: игра', () => {
   test('клик по плитке открывает игру: интро с «Начать», запрос на /api/library/play/<номер>', async ({ page }) => {

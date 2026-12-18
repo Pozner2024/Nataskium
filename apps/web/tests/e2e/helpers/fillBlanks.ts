@@ -386,7 +386,7 @@ export async function readCopiedText(page: Page): Promise<string | undefined> {
 export type TeacherApiCalls = {
   creates: Record<string, unknown>[]
   gets: string[]
-  patches: { id: string; body: Record<string, unknown> }[]
+  patches: { id: string; body: Record<string, unknown>; ifMatch: string | null }[]
   deletes: string[]
   unexpected: string[]
 }
@@ -409,6 +409,7 @@ export async function mockTeacherApi(page: Page, options: MockTeacherApiOptions 
     unexpected: [],
   }
   let current = options.activity ? { ...options.activity } : buildTeacherPayload()
+  const etag = () => `"${current.id}:${current.updatedAt}"`
 
   await page.route((url) => url.pathname.startsWith('/api/'), async (route) => {
     const request = route.request()
@@ -455,7 +456,7 @@ export async function mockTeacherApi(page: Page, options: MockTeacherApiOptions 
         segments: Array.isArray(body.segments) ? (body.segments as string[]) : current.segments,
         blanks: Array.isArray(body.blanks) ? (body.blanks as string[]) : current.blanks,
       }
-      return route.fulfill({ status: 201, json: current })
+      return route.fulfill({ status: 201, headers: { etag: etag() }, json: current })
     }
     if (pathname.startsWith('/api/fill-blanks/')) {
       const id = pathname.slice('/api/fill-blanks/'.length)
@@ -464,16 +465,21 @@ export async function mockTeacherApi(page: Page, options: MockTeacherApiOptions 
         if ((options.getStatus ?? 200) >= 400) {
           return route.fulfill({ status: options.getStatus, json: { error: 'Not found' } })
         }
-        return route.fulfill({ json: current })
+        return route.fulfill({ headers: { etag: etag() }, json: current })
       }
       if (method === 'PATCH') {
         const body = request.postDataJSON() as Record<string, unknown>
-        calls.patches.push({ id, body })
+        const ifMatch = await request.headerValue('if-match')
+        calls.patches.push({ id, body, ifMatch })
+        if (!ifMatch || ifMatch === '*') {
+          return route.fulfill({ status: 428, json: { error: 'A specific activity revision is required' } })
+        }
+        if (ifMatch !== etag()) return route.fulfill({ status: 412, json: { error: 'Activity was updated' } })
         if ((options.patchStatus ?? 200) >= 400) {
           return route.fulfill({ status: options.patchStatus, json: { error: 'Patch failed' } })
         }
-        current = { ...current, ...body } as TeacherFillBlanksPayload
-        return route.fulfill({ json: current })
+        current = { ...current, ...body, updatedAt: new Date(Date.parse(current.updatedAt) + 1).toISOString() } as TeacherFillBlanksPayload
+        return route.fulfill({ headers: { etag: etag() }, json: current })
       }
       if (method === 'DELETE') {
         calls.deletes.push(id)

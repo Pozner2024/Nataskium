@@ -7,6 +7,7 @@ export const QUESTION_POINTS = 60
 export type QuizResult = {
   percent: number
   grade: string | null
+  gradeTranslation?: 'pass' | 'fail'
   correctCount: number
   partialCount: number
   totalCount: number
@@ -26,11 +27,13 @@ export function summarizeQuiz(
   const sum = points.reduce((total, value) => total + value, 0)
   const exact = calculatePercent(sum, points.length * QUESTION_POINTS)
   const thresholds = resolveGradingThresholds(scale, customThresholds)
+  const grade = thresholds ? gradeByScale(exact, thresholds) : null
 
   return {
     // Оценка считается по точному проценту, ученику показывается целая часть
     percent: Math.floor(exact),
-    grade: thresholds ? gradeByScale(exact, thresholds) : null,
+    grade,
+    ...(scale === 'passfail' && (grade === 'pass' || grade === 'fail') ? { gradeTranslation: grade } : {}),
     correctCount: points.filter((value) => value === QUESTION_POINTS).length,
     partialCount: points.filter((value) => value > 0 && value < QUESTION_POINTS).length,
     totalCount: points.length,

@@ -52,6 +52,45 @@ const STUDY_CHIME_GAP_S = 0.32
 const STUDY_CHIME_DURATION_S = 0.42
 const STUDY_CHIME_VOLUME = 0.11
 
+const PUZZLE_NOTES_HZ = [392, 523.25, 659.25, 784]
+const PUZZLE_CLICK_VOLUME = 0.095
+const PUZZLE_NOTE_VOLUME = 0.085
+const PUZZLE_NOTE_S = 0.16
+const PUZZLE_FINISH_S = 0.48
+const PUZZLE_FADE_S = 0.008
+
+const EXPLORER_FADE_S = 0.008
+const EXPLORER_FOCUS_VOLUME = 0.035
+const EXPLORER_FOCUS_HZ = 392
+const EXPLORER_TONES = {
+  atom: [
+    { delayS: 0, durationS: 0.32, fromHz: 784, toHz: 784, volume: 0.09 },
+    { delayS: 0.09, durationS: 0.38, fromHz: 1175, toHz: 1175, volume: 0.065 },
+  ],
+  cube: [
+    { delayS: 0, durationS: 0.13, fromHz: 370, toHz: 220, volume: 0.14 },
+    { delayS: 0.14, durationS: 0.15, fromHz: 494, toHz: 294, volume: 0.11 },
+  ],
+  earth: [
+    { delayS: 0, durationS: 0.08, fromHz: 960, toHz: 480, volume: 0.075 },
+    { delayS: 0.13, durationS: 0.08, fromHz: 1140, toHz: 570, volume: 0.075 },
+  ],
+  flask: [
+    { delayS: 0, durationS: 0.16, fromHz: 260, toHz: 1080, volume: 0.13 },
+    { delayS: 0.12, durationS: 0.15, fromHz: 440, toHz: 1480, volume: 0.1 },
+    { delayS: 0.29, durationS: 0.13, fromHz: 580, toHz: 1760, volume: 0.08 },
+  ],
+  quill: [],
+}
+const CLAW_CLICK_VOLUME = 0.09
+const QUILL_FILTER_HZ = 2300
+const QUILL_VOLUME = 0.075
+const QUILL_STROKES = [
+  { delayS: 0, durationS: 0.32 },
+  { delayS: 0.53, durationS: 0.27 },
+  { delayS: 1.49, durationS: 0.23 },
+]
+
 let context: AudioContext | null = null
 let clickBuffer: AudioBuffer | null = null
 let whooshBuffer: AudioBuffer | null = null
@@ -248,4 +287,62 @@ export function playStudyOrbitSound(direction: 1 | -1 = 1) {
     const delayS = STUDY_CHIME_FIRST_DELAY_S + index * STUDY_CHIME_GAP_S
     playTone(ctx, master, start + delayS, STUDY_CHIME_DURATION_S, frequencyHz, frequencyHz, STUDY_CHIME_VOLUME)
   })
+}
+
+export function playPuzzleSound(delaysS: readonly number[]) {
+  const ctx = getContext()
+  if (!ctx) return
+
+  const master = createMaster(ctx)
+  const start = ctx.currentTime
+  const notes = PUZZLE_NOTES_HZ.slice(-delaysS.length)
+  notes.forEach((hz, index) => {
+    const delay = delaysS[index]
+    if (delay === undefined) return
+    const duration = index === notes.length - 1 ? PUZZLE_FINISH_S : PUZZLE_NOTE_S
+    playClick(ctx, master, start + delay, PUZZLE_CLICK_VOLUME)
+    playTone(ctx, master, start + delay, duration, hz, hz, PUZZLE_NOTE_VOLUME)
+  })
+
+  return () => master.gain.setTargetAtTime(0, ctx.currentTime, PUZZLE_FADE_S)
+}
+
+function playQuill(ctx: AudioContext, output: AudioNode, start: number) {
+  whooshBuffer ??= createWhooshBuffer(ctx)
+  const filter = ctx.createBiquadFilter()
+  filter.type = 'bandpass'
+  filter.frequency.value = QUILL_FILTER_HZ
+  filter.connect(output)
+
+  for (const { delayS, durationS } of QUILL_STROKES) {
+    const time = start + delayS
+    const source = ctx.createBufferSource()
+    source.buffer = whooshBuffer
+    const gain = ctx.createGain()
+    gain.gain.setValueAtTime(SILENCE, time)
+    gain.gain.linearRampToValueAtTime(QUILL_VOLUME, time + durationS / 2)
+    gain.gain.linearRampToValueAtTime(SILENCE, time + durationS)
+    source.connect(gain).connect(filter)
+    source.start(time)
+    source.stop(time + durationS)
+  }
+}
+
+export function playExplorerSound(item: keyof typeof EXPLORER_TONES, flightS: number) {
+  const ctx = getContext()
+  if (!ctx) return
+
+  const master = createMaster(ctx)
+  const now = ctx.currentTime
+  const focus = now + flightS
+  playTone(ctx, master, now, flightS, EXPLORER_FOCUS_HZ, EXPLORER_FOCUS_HZ * 2, EXPLORER_FOCUS_VOLUME)
+
+  if (item === 'quill') playQuill(ctx, master, focus)
+  for (const note of EXPLORER_TONES[item]) {
+    const time = focus + note.delayS
+    if (item === 'earth') playClick(ctx, master, time, CLAW_CLICK_VOLUME)
+    playTone(ctx, master, time, note.durationS, note.fromHz, note.toHz, note.volume)
+  }
+
+  return () => master.gain.setTargetAtTime(0, ctx.currentTime, EXPLORER_FADE_S)
 }

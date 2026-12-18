@@ -1,12 +1,12 @@
-import { DEFAULT_GROUP_SLUG, MAX_OPTIONS, MAX_QUESTIONS, MIN_OPTIONS, MIN_QUESTIONS, quizInputSchema, UNKNOWN_IMAGE_REASON, type QuizQuestion } from '@nataskium/shared/schemas'
+import { DEFAULT_GROUP_SLUG, MAX_OPTIONS, MAX_QUESTIONS, MIN_OPTIONS, MIN_QUESTIONS, quizInputSchema, quizWriteInputSchema, UNKNOWN_IMAGE_REASON, type QuizQuestion } from '@nataskium/shared/schemas'
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { newQuestion, newQuiz, quizApi, type QuizInput, type QuizResponse, type UploadedImage } from '@/entities/quiz'
 import { authorizedRequest } from '@/features/auth'
-import { ApiError } from '@/shared'
+import { ApiError, isActivityRevisionConflict } from '@/shared'
 
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'notFound' | 'error'
-export type SaveStatus = 'idle' | 'saving' | 'saved' | 'invalid' | 'tooLarge' | 'limitReached' | 'imageUnavailable' | 'failed'
+export type SaveStatus = 'idle' | 'saving' | 'saved' | 'invalid' | 'tooLarge' | 'limitReached' | 'conflict' | 'imageUnavailable' | 'failed'
 
 const BAD_REQUEST_STATUS = 400
 const NOT_FOUND_STATUS = 404
@@ -91,6 +91,7 @@ export const useQuizEditorStore = defineStore('quiz-editor', () => {
   const handoverId = ref<string | null>(null)
   // Растёт при reset: ответ load, начатого до сброса, уже не нужен
   let epoch = 0
+  let revision: string | undefined
   const savedSnapshot = ref(JSON.stringify(quiz.value))
 
   // Snapshot хранит форму после схемы (trim), поэтому сравниваем тоже нормализованную: пробелы по краям не «грязь»
@@ -118,13 +119,17 @@ export const useQuizEditorStore = defineStore('quiz-editor', () => {
     question.options.push({ text: '', imageId: null, isCorrect: false })
   }
 
-  // Вопрос всегда сохраняет хотя бы один верный и хотя бы один неверный вариант (иначе «отметь все» даст полный балл)
+  function canRemoveOption(questionIndex: number, optionIndex: number): boolean {
+    const options = quiz.value.questions[questionIndex]?.options
+    if (!options?.[optionIndex] || options.length <= MIN_OPTIONS) return false
+    const rest = options.filter((_, index) => index !== optionIndex)
+    return rest.some((option) => option.isCorrect) && rest.some((option) => !option.isCorrect)
+  }
+
   function removeOption(questionIndex: number, optionIndex: number): void {
     const question = quiz.value.questions[questionIndex]
-    if (!question || question.options.length <= MIN_OPTIONS) return
-    const rest = question.options.filter((_, index) => index !== optionIndex)
-    if (!rest.some((option) => option.isCorrect) || rest.every((option) => option.isCorrect)) return
-    question.options = rest
+    if (!question || !canRemoveOption(questionIndex, optionIndex)) return
+    question.options.splice(optionIndex, 1)
     fieldErrors.value = {}
   }
 
@@ -132,6 +137,10 @@ export const useQuizEditorStore = defineStore('quiz-editor', () => {
     const question = quiz.value.questions[questionIndex]
     const option = question?.options[optionIndex]
     if (!question || !option) return
+    if (question.options.length === MIN_OPTIONS) {
+      question.options.forEach((item, index) => { item.isCorrect = index === optionIndex })
+      return
+    }
     const correctCount = question.options.filter((item) => item.isCorrect).length
     if (option.isCorrect && correctCount === 1) return
     if (!option.isCorrect && correctCount === question.options.length - 1) return
@@ -194,6 +203,7 @@ export const useQuizEditorStore = defineStore('quiz-editor', () => {
   }
 
   function apply(response: QuizResponse): void {
+    revision = response.quiz.updatedAt
     const { id: quizId, shareToken: token, ...rest } = response.quiz
     const input = toQuizInput(rest)
     quiz.value = input
@@ -219,7 +229,7 @@ export const useQuizEditorStore = defineStore('quiz-editor', () => {
   }
 
   function validate(): boolean {
-    const parsed = quizInputSchema.safeParse(quiz.value)
+    const parsed = quizWriteInputSchema.safeParse(quiz.value)
     if (!parsed.success) {
       showFieldErrors(issuesToFieldErrors(parsed.error.issues))
       return false
@@ -231,7 +241,7 @@ export const useQuizEditorStore = defineStore('quiz-editor', () => {
   // true — сохранено. Ошибки показываются у полей, expandedIndex переходит на первый неверный вопрос
   async function save(): Promise<boolean> {
     if (saveStatus.value === 'saving') return false
-    const parsed = quizInputSchema.safeParse(quiz.value)
+    const parsed = quizWriteInputSchema.safeParse(quiz.value)
     if (!parsed.success) {
       showFieldErrors(issuesToFieldErrors(parsed.error.issues))
       return false
@@ -242,10 +252,12 @@ export const useQuizEditorStore = defineStore('quiz-editor', () => {
     const input = cloneQuiz(parsed.data)
     try {
       const currentId = id.value
+      const expectedRevision = revision
       const response = await authorizedRequest((accessToken) =>
-        currentId === null ? quizApi.create(input, accessToken) : quizApi.update(currentId, input, accessToken),
+        currentId === null ? quizApi.create(input, accessToken) : quizApi.update(currentId, input, accessToken, expectedRevision),
       )
       if (startedEpoch !== epoch) return false
+      revision = response.quiz.updatedAt
       const { id: quizId, shareToken: token } = response.quiz
       id.value = quizId
       shareToken.value = token
@@ -274,6 +286,7 @@ export const useQuizEditorStore = defineStore('quiz-editor', () => {
     }
     if (error.status === PAYLOAD_TOO_LARGE_STATUS) saveStatus.value = 'tooLarge'
     else if (error.status === CONFLICT_STATUS) saveStatus.value = 'limitReached'
+    else if (isActivityRevisionConflict(error.status)) saveStatus.value = 'conflict'
     // Картинка удалена очисткой, чужая или уже в другой викторине: исправить может только замена картинки
     else if (error.status === BAD_REQUEST_STATUS && error.reason === UNKNOWN_IMAGE_REASON) saveStatus.value = 'imageUnavailable'
     else if (error.status === BAD_REQUEST_STATUS && error.issues.length > 0) showFieldErrors(issuesToFieldErrors(error.issues))
@@ -321,6 +334,7 @@ export const useQuizEditorStore = defineStore('quiz-editor', () => {
   function reset(): void {
     quiz.value = newQuiz()
     id.value = null
+    revision = undefined
     shareToken.value = null
     expandedIndex.value = 0
     loadStatus.value = 'idle'
@@ -346,6 +360,7 @@ export const useQuizEditorStore = defineStore('quiz-editor', () => {
     addQuestion,
     removeQuestion,
     addOption,
+    canRemoveOption,
     removeOption,
     toggleCorrect,
     toggleExpanded,

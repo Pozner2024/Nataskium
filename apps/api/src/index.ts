@@ -1,5 +1,5 @@
 import { serve } from '@hono/node-server'
-import { createApp, createAuthCleanup, createImageCleanup, createQuizCleanup } from './app'
+import { createApp, createAuthCleanup, createEmailDelivery, createImageCleanup, createQuizCleanup } from './app'
 import {
   PASSWORD_RESET_TTL_MS,
   PENDING_REGISTRATION_TTL_MS,
@@ -13,10 +13,10 @@ import {
   startCleanupSchedule,
 } from './features/auth'
 import { parseEnv, type Env } from './shared/config'
-import { createAiProvider, createImageStorage, createPrismaClient } from './shared/infrastructure'
+import { acquireApiInstanceFromEnv, createAiProvider, createImageStorage, createPrismaClient } from './shared/infrastructure'
 
 const MS_PER_HOUR = 60 * 60 * 1000
-const SHUTDOWN_TIMEOUT_MS = 10_000
+const SHUTDOWN_TIMEOUT_MS = 30_000
 const VERIFICATION_LINK_TTL_HOURS = PENDING_REGISTRATION_TTL_MS / MS_PER_HOUR
 const PASSWORD_RESET_LINK_TTL_HOURS = PASSWORD_RESET_TTL_MS / MS_PER_HOUR
 // Регистрации живут 24 часа, refresh — 14 дней: раз в час истёкшие данные не задерживаются надолго
@@ -48,10 +48,13 @@ function makeEmailSender(): EmailSender {
     passwordResetLinkTtlHours: PASSWORD_RESET_LINK_TTL_HOURS,
   })
 }
+const releaseInstance = env.NODE_ENV === 'production' ? await acquireApiInstanceFromEnv() : null
 const prisma = createPrismaClient(env.DATABASE_URL)
 // До createApp: dummy-хэш для сверки при отсутствии учителя считается один раз при старте
 const passwordHasher = await makePasswordHasher()
 const emailSender = makeEmailSender()
+const EMAIL_DELIVERY_INTERVAL_MS = 5000
+const emailDelivery = createEmailDelivery(prisma, env, emailSender)
 
 // В production env.ts требует все три GOOGLE_*; вне production без них вход через Google просто не подключается
 function makeGoogleIdentity(): GoogleIdentityProvider | null {
@@ -68,7 +71,9 @@ const googleIdentity = makeGoogleIdentity()
 const imageStorage = createImageStorage(env)
 const aiProvider = createAiProvider(env)
 // Всегда PRODUCTION_LIMITS, независимо от NODE_ENV: ослабленные лимиты передают только тесты через createApp
-const app = createApp({ env, prisma, limits: PRODUCTION_LIMITS, passwordHasher, emailSender, googleIdentity, imageStorage, aiProvider })
+const app = createApp({
+  env, prisma, limits: PRODUCTION_LIMITS, passwordHasher, emailSender, emailDelivery, googleIdentity, imageStorage, aiProvider,
+})
 
 const schedules: Array<{ stop: () => void }> = []
 
@@ -76,6 +81,7 @@ const server = serve({ fetch: app.fetch, port: env.API_PORT, hostname: env.API_H
   console.log(`API started on http://${address}:${port}`)
   // После старта сервера: первый запуск сразу, дальше раз в CLEANUP_INTERVAL_MS
   schedules.push(
+    startCleanupSchedule({ cleanup: emailDelivery.run, intervalMs: EMAIL_DELIVERY_INTERVAL_MS }),
     startCleanupSchedule({ cleanup: createAuthCleanup(prisma), intervalMs: CLEANUP_INTERVAL_MS }),
     startCleanupSchedule({
       cleanup: createImageCleanup(prisma, imageStorage, { reconcileStorage: env.IMAGE_STORAGE_RECONCILE }),
@@ -100,7 +106,9 @@ async function shutdown(signal: string): Promise<void> {
       server.closeIdleConnections()
     }
     await closePromise
+    await emailDelivery.drain()
     await prisma.$disconnect()
+    await releaseInstance?.()
     clearTimeout(forceExit)
     process.exit(0)
   } catch (error) {

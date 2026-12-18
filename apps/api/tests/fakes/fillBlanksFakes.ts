@@ -49,11 +49,13 @@ export function makeFakeFillBlanksRepository(options: FakeOptions = {}) {
       records.push({ teacherId, deletedAt: null, isPublic, fillBlanks })
       return fillBlanks
     },
-    async updateOwned(id, teacherId, input) {
+    async updateOwned(id, teacherId, input, expectedRevision) {
       const record = alive(id, teacherId)
-      if (record === undefined) return false
-      record.fillBlanks = { ...record.fillBlanks, ...input, updatedAt: new Date() }
-      return true
+      if (record === undefined) return null
+      if (expectedRevision !== undefined && expectedRevision.getTime() !== record.fillBlanks.updatedAt.getTime()) return null
+      const updatedAt = new Date(Math.max(Date.now(), record.fillBlanks.updatedAt.getTime() + 1))
+      record.fillBlanks = { ...record.fillBlanks, ...input, updatedAt }
+      return record.fillBlanks
     },
     async findByShareToken(token) {
       return records.find((r) => r.fillBlanks.shareToken === token && r.deletedAt === null)?.fillBlanks ?? null

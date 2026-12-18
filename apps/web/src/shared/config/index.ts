@@ -1,4 +1,5 @@
 export { AUTH_PATHS } from './authPaths'
+export { APPROVED_LEGAL_DOCUMENTS } from './legalDocuments'
 export { SITE_NAME } from './siteName'
 export { SITE_LINKS } from './siteLinks'
 export { TEACHER_PATHS } from './teacherPaths'

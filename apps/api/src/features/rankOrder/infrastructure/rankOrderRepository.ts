@@ -1,3 +1,4 @@
+import { activityRevisionFilter } from '../../../shared/infrastructure/activityRevisionFilter'
 import {
   DEFAULT_INTRO_THEME_KEY,
   RANK_ORDER_ACTIVITY,
@@ -109,12 +110,13 @@ export function makeRankOrderRepository(prisma: Prisma.TransactionClient): RankO
       }
     },
 
-    async updateOwned(id, teacherId, input) {
-      const { count } = await prisma.quiz.updateMany({
-        where: { id, teacherId, type: RANK_ORDER_ACTIVITY, deletedAt: null },
+    async updateOwned(id, teacherId, input, expectedRevision) {
+      const [row] = await prisma.quiz.updateManyAndReturn({
+        where: { id, teacherId, type: RANK_ORDER_ACTIVITY, deletedAt: null, updatedAt: activityRevisionFilter(expectedRevision) },
         data: toColumns(input),
+        select: RANK_ORDER_SELECT,
       })
-      return count === 1
+      return row === undefined ? null : toStoredRankOrder(row)
     },
 
     async softDeleteOwned(id, teacherId) {

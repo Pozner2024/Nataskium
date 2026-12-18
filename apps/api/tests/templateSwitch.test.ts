@@ -4,6 +4,8 @@ import {
   type QuizQuestion,
 } from '@nataskium/shared/schemas'
 import { describe, expect, it, vi } from 'vitest'
+import { makeTokenService } from '../src/features/auth'
+import { Prisma, type PrismaClient } from '../src/generated/prisma/client'
 import {
   makeTakeLibraryQuiz,
   type LibraryQuizCopyRow,
@@ -18,7 +20,8 @@ import {
 import { quizVersion } from '../src/features/play/application/quizVersion'
 import { makeConvertQuiz, makeGetCompatibleTemplates } from '../src/features/quizzes'
 import type { ActivityCopyCreators, ActivityImageCopier, RawActivityRow } from '../src/shared/application'
-import { AppError, ExternalServiceError } from '../src/shared/errors'
+import { AppError, ExternalServiceError, UnauthorizedError } from '../src/shared/errors'
+import { TEST_ENV, TEST_WEB_ORIGIN, createTestApp, fromIp } from './fakes/testApp'
 
 const OWNER_ID = '00000000-0000-4000-8000-000000000001'
 const OTHER_ID = '00000000-0000-4000-8000-000000000002'
@@ -288,7 +291,6 @@ describe('makeGetCompatibleTemplates и makeConvertQuiz', () => {
 
   it('convertQuiz: 404 на чужое, 400 на тот же или несовместимый тип, 409 при лимите 100', async () => {
     const creators = makeCopyCreators()
-    const setFolderOwned = vi.fn(async () => true)
     let count = 0
 
     const convert = makeConvertQuiz({
@@ -297,7 +299,7 @@ describe('makeGetCompatibleTemplates и makeConvertQuiz', () => {
       activities: {
         findOwnedAny: async (id, teacherId) => (id === QUIZ_ID && teacherId === OWNER_ID ? makeRawRow() : null),
         countByTeacher: async () => count,
-        setFolderOwned,
+        folderOwnedByTeacher: async () => true,
       },
     })
 
@@ -313,14 +315,13 @@ describe('makeGetCompatibleTemplates и makeConvertQuiz', () => {
 
   it('convertQuiz: создаёт скрытую копию (isPublic=false), переносит folderId и сбрасывает настройки для flippairs', async () => {
     const creators = makeCopyCreators()
-    const setFolderOwned = vi.fn(async () => true)
     const convert = makeConvertQuiz({
       ...creators,
       imageCopier: null,
       activities: {
         findOwnedAny: async () => makeRawRow({ folderId: FOLDER_ID }),
         countByTeacher: async () => 5,
-        setFolderOwned,
+        folderOwnedByTeacher: async () => true,
       },
     })
 
@@ -328,10 +329,125 @@ describe('makeGetCompatibleTemplates и makeConvertQuiz', () => {
     expect(res).toEqual({ quizId: 'copy-flippairs', type: 'flippairs' })
     expect(creators.createFlipPairs).toHaveBeenCalledTimes(1)
     const [, input, options] = creators.createFlipPairs.mock.calls[0]!
-    expect(options).toEqual({ isPublic: false })
+    expect(options).toEqual({ isPublic: false, folderId: FOLDER_ID })
     expect(input.showAnswers).toBe(false)
     expect(input.gradingScale).toBeNull()
-    expect(setFolderOwned).toHaveBeenCalledWith('copy-flippairs', OWNER_ID, FOLDER_ID)
+  })
+
+  it('POST /api/quizzes/:id/convert сохраняет одну скрытую копию в корне, если исходную папку удалили', async () => {
+    const copyId = '00000000-0000-4000-8000-000000000011'
+    const source = makeRawRow({ folderId: FOLDER_ID })
+    const saved: Prisma.QuizUncheckedCreateInput[] = []
+    const create = vi.fn(async ({ data }: { data: Prisma.QuizUncheckedCreateInput }) => {
+      if (data.folderId) {
+        throw new Prisma.PrismaClientKnownRequestError('Folder reference no longer exists', {
+          code: 'P2003', clientVersion: 'test',
+        })
+      }
+      saved.push(data)
+      return { ...data, id: copyId, customGradingScale: null, updatedAt: UPDATED_AT }
+    })
+    const folderCount = vi.fn(async () => 0)
+    const prisma = {
+      quiz: {
+        findFirst: vi.fn(async () => source),
+        count: async () => 1 + saved.length,
+        create,
+      },
+      folder: { count: folderCount },
+      libraryGroup: { count: async () => 1 },
+    } as unknown as PrismaClient
+    const app = createTestApp({ prisma })
+    const tokens = makeTokenService({ jwtSecret: TEST_ENV.JWT_SECRET, hmacSecret: TEST_ENV.HMAC_SECRET })
+
+    const response = await app.request(`/api/quizzes/${QUIZ_ID}/convert`, {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${await tokens.signAccessToken(OWNER_ID)}`,
+        origin: TEST_WEB_ORIGIN,
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({ targetType: 'matching' }),
+    }, fromIp())
+
+    expect(response.status).toBe(201)
+    expect(await response.json()).toEqual({ quizId: copyId, type: 'matching' })
+    expect(create).toHaveBeenCalledTimes(2)
+    expect(create.mock.calls[0]?.[0].data.folderId).toBe(FOLDER_ID)
+    expect(folderCount).toHaveBeenCalledExactlyOnceWith({ where: { id: FOLDER_ID, teacherId: OWNER_ID } })
+    expect(saved).toHaveLength(1)
+    expect(saved[0]).toMatchObject({ isPublic: false, folderId: undefined, teacherId: OWNER_ID })
+  })
+
+  it('повтор без исчезнувшей папки не переносит изображения второй раз', async () => {
+    const creators = makeCopyCreators()
+    const fake = makeFakeCopier()
+    const folderOwnedByTeacher = vi.fn(async () => false)
+    creators.createShortAnswer.mockRejectedValueOnce(new UnauthorizedError())
+    const convert = makeConvertQuiz({
+      ...creators,
+      imageCopier: fake.copier,
+      activities: {
+        findOwnedAny: async () => makeRawRow({ folderId: FOLDER_ID, questions: QUESTIONS_WITH_IMAGES }),
+        countByTeacher: async () => 0,
+        folderOwnedByTeacher,
+      },
+    })
+
+    expect(await convert(OWNER_ID, QUIZ_ID, { targetType: 'shortanswer' })).toEqual({
+      quizId: 'copy-shortanswer', type: 'shortanswer',
+    })
+    expect(creators.createShortAnswer).toHaveBeenCalledTimes(2)
+    const first = creators.createShortAnswer.mock.calls[0]
+    const second = creators.createShortAnswer.mock.calls[1]
+    expect(first?.[2]).toEqual({ isPublic: false, folderId: FOLDER_ID })
+    expect(second).toEqual([OWNER_ID, first?.[1], { isPublic: false }])
+    expect(fake.copies.map((copy) => copy.from)).toEqual([IMG_1, IMG_2])
+    expect(fake.rows).toHaveLength(2)
+    expect(fake.deletedRows).toEqual([])
+    expect(fake.removedFiles).toEqual([])
+  })
+
+  it.each([
+    { label: 'папка на месте', failure: new UnauthorizedError(), stillOwned: true, checks: 1 },
+    { label: 'другая ошибка сохранения', failure: new AppError(503, 'Unavailable'), stillOwned: false, checks: 0 },
+  ])('не повторяет создание: $label', async ({ failure, stillOwned, checks }) => {
+    const creators = makeCopyCreators()
+    const folderOwnedByTeacher = vi.fn(async () => stillOwned)
+    creators.createMatching.mockRejectedValueOnce(failure)
+    const convert = makeConvertQuiz({
+      ...creators,
+      imageCopier: null,
+      activities: {
+        findOwnedAny: async () => makeRawRow({ folderId: FOLDER_ID }),
+        countByTeacher: async () => 0,
+        folderOwnedByTeacher,
+      },
+    })
+
+    await expect(convert(OWNER_ID, QUIZ_ID, { targetType: 'matching' })).rejects.toBe(failure)
+    expect(creators.createMatching).toHaveBeenCalledOnce()
+    expect(folderOwnedByTeacher).toHaveBeenCalledTimes(checks)
+  })
+
+  it('если повтор без папки не авторизован, возвращает отказ без дальнейших попыток', async () => {
+    const creators = makeCopyCreators()
+    const failure = new UnauthorizedError()
+    creators.createMatching.mockRejectedValue(failure)
+    const folderOwnedByTeacher = vi.fn(async () => false)
+    const convert = makeConvertQuiz({
+      ...creators,
+      imageCopier: null,
+      activities: {
+        findOwnedAny: async () => makeRawRow({ folderId: FOLDER_ID }),
+        countByTeacher: async () => 0,
+        folderOwnedByTeacher,
+      },
+    })
+
+    await expect(convert(OWNER_ID, QUIZ_ID, { targetType: 'matching' })).rejects.toBe(failure)
+    expect(creators.createMatching).toHaveBeenCalledTimes(2)
+    expect(folderOwnedByTeacher).toHaveBeenCalledOnce()
   })
 
   it('convertQuiz с картинками: 503 при imageCopier=null, глубокое копирование при наличии imageCopier', async () => {
@@ -342,7 +458,7 @@ describe('makeGetCompatibleTemplates и makeConvertQuiz', () => {
       activities: {
         findOwnedAny: async () => makeRawRow({ questions: QUESTIONS_WITH_IMAGES }),
         countByTeacher: async () => 0,
-        setFolderOwned: vi.fn(async () => true),
+        folderOwnedByTeacher: async () => true,
       },
     })
 
@@ -362,7 +478,7 @@ describe('makeGetCompatibleTemplates и makeConvertQuiz', () => {
       activities: {
         findOwnedAny: async () => makeRawRow({ questions: QUESTIONS_WITH_IMAGES }),
         countByTeacher: async () => 0,
-        setFolderOwned: vi.fn(async () => true),
+        folderOwnedByTeacher: async () => true,
       },
     })
 
@@ -395,7 +511,7 @@ describe('makeGetCompatibleTemplates и makeConvertQuiz', () => {
       activities: {
         findOwnedAny: async () => makeRawRow({ questions: QUESTIONS_WITH_IMAGES }),
         countByTeacher: async () => 0,
-        setFolderOwned: vi.fn(async () => true),
+        folderOwnedByTeacher: async () => true,
       },
     })
 
@@ -419,7 +535,7 @@ describe('makeGetCompatibleTemplates и makeConvertQuiz', () => {
       activities: {
         findOwnedAny: async () => makeRawRow({ questions: QUESTIONS_WITH_IMAGES }),
         countByTeacher: async () => 0,
-        setFolderOwned: vi.fn(async () => true),
+        folderOwnedByTeacher: async () => true,
       },
     })
 
@@ -486,7 +602,7 @@ describe('makeGetCompatibleTemplates и makeConvertQuiz', () => {
       activities: {
         findOwnedAny: async () => makeRawRow({ questions: fiveImgQuestions }),
         countByTeacher: async () => 0,
-        setFolderOwned: vi.fn(async () => true),
+        folderOwnedByTeacher: async () => true,
       },
     })
 

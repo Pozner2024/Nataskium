@@ -1,6 +1,13 @@
-import { onMounted, onUnmounted, type Ref } from 'vue'
+import { onMounted, onUnmounted, type Ref, shallowRef } from 'vue'
+import { useFrameLoop } from './useFrameLoop'
 
 const GAZE_EASING = 0.12
+const HEAD_CENTER = { x: 255, y: 288 }
+const GAZE_REACH = 260
+const GAZE_SETTLE_EPSILON = 0.001
+
+type GazeTarget = Readonly<Ref<SVGGraphicsElement | null>>
+type PauseState = Readonly<Ref<boolean>>
 
 export interface Point {
   x: number
@@ -27,7 +34,7 @@ export function easeGaze(current: Point, goal: Point, isReducedMotion: boolean):
 }
 
 // Курсор в координатах SVG; null — курсор ушёл со страницы или окно потеряло фокус
-export function useSvgPointer(svg: Ref<SVGSVGElement | null>, isPaused?: Readonly<Ref<boolean>>) {
+export function useSvgPointer(svg: GazeTarget, isPaused?: PauseState) {
   let pointer: Point | null = null
 
   function onMove(event: PointerEvent) {
@@ -55,4 +62,19 @@ export function useSvgPointer(svg: Ref<SVGSVGElement | null>, isPaused?: Readonl
   })
 
   return () => pointer
+}
+
+export function useNatGaze(target: GazeTarget, isPaused: PauseState, followsCursor: boolean) {
+  const gaze = shallowRef(NO_GAZE)
+  if (!followsCursor) return gaze
+
+  const getPointer = useSvgPointer(target, isPaused)
+  const loop = useFrameLoop(() => {
+    const pointer = getPointer()
+    const goal = pointer ? aimAt(HEAD_CENTER, pointer, GAZE_REACH) : NO_GAZE
+    const next = easeGaze(gaze.value, goal, loop.isReducedMotion())
+    if (Math.abs(next.x - gaze.value.x) < GAZE_SETTLE_EPSILON && Math.abs(next.y - gaze.value.y) < GAZE_SETTLE_EPSILON) return
+    gaze.value = next
+  }, { isAlwaysOn: true })
+  return gaze
 }

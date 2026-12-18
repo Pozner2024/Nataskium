@@ -57,7 +57,7 @@ function makeRepo(overrides: Partial<WordSearchRepository> = {}): WordSearchRepo
     groupExists: vi.fn().mockResolvedValue(true),
     findOwned: vi.fn().mockResolvedValue(STORED),
     create: vi.fn().mockResolvedValue(STORED),
-    updateOwned: vi.fn().mockResolvedValue(true),
+    updateOwned: vi.fn().mockResolvedValue(STORED),
     softDeleteOwned: vi.fn().mockResolvedValue(true),
     findByShareToken: vi.fn().mockResolvedValue(STORED),
     ...overrides,
@@ -74,7 +74,7 @@ describe('wordSearch CRUD', () => {
     expect(owned.title).toBe('Космос')
 
     await makeUpdateWordSearch({ wordSearch: repo })(TEACHER_ID, QUIZ_ID, INPUT)
-    expect(repo.updateOwned).toHaveBeenCalledWith(QUIZ_ID, TEACHER_ID, INPUT)
+    expect(repo.updateOwned).toHaveBeenCalledWith(QUIZ_ID, TEACHER_ID, INPUT, undefined)
 
     await makeDeleteWordSearch({ wordSearch: repo })(TEACHER_ID, QUIZ_ID)
     expect(repo.softDeleteOwned).toHaveBeenCalledWith(QUIZ_ID, TEACHER_ID)
@@ -83,7 +83,7 @@ describe('wordSearch CRUD', () => {
   it('возвращает 404 при обращении к чужому или отсутствующему заданию', async () => {
     const foreignRepo = makeRepo({
       findOwned: vi.fn().mockResolvedValue(null),
-      updateOwned: vi.fn().mockResolvedValue(false),
+      updateOwned: vi.fn().mockResolvedValue(null),
       softDeleteOwned: vi.fn().mockResolvedValue(false),
     })
 
@@ -147,6 +147,7 @@ describe('toPlayWordSearchResponse и getPlayActivity', () => {
       wordSearch: makeRepo(),
       rankOrder: empty,
       shortAnswer: empty,
+      missingLetters: { findByShareToken: async () => null },
       combo: empty,
       imageUrl: () => null,
       shuffle: (items) => [...items],
@@ -305,4 +306,34 @@ describe('finishWordSearch', () => {
       }),
     ).rejects.toMatchObject({ status: 400 })
   })
+})
+
+it('засчитывает видимое вхождение слова внутри другого слова один раз', async () => {
+  const layout = generateWordSearchLayout(['КОТ', 'КОТИК', 'ПЁС'], { allowDiagonals: false }, 42)
+  if (!layout.ok) throw new Error('Test word search layout failed')
+  const wordSearch = makeRepo({
+    findByShareToken: vi.fn().mockResolvedValue({
+      ...STORED,
+      content: { ...INPUT.content, width: layout.width, height: layout.height, grid: layout.grid, words: layout.words, allowDiagonals: false },
+    }),
+  })
+  const catIndex = layout.words.findIndex(({ word }) => word === 'КОТ')
+  const cat = layout.words[catIndex]!
+  const kitten = layout.words.find(({ word }) => word === 'КОТИК')!
+  const catEnd = wordSearchEndCell(cat)
+  const kittenPrefixEnd = wordSearchEndCell({ ...kitten, word: cat.word })
+  const prefixBackward = {
+    startRow: kittenPrefixEnd.row,
+    startCol: kittenPrefixEnd.col,
+    endRow: kitten.row,
+    endCol: kitten.col,
+  }
+  expect(await makeCheckWordSearch({ wordSearch })(SHARE_TOKEN, { ...prefixBackward, version: VERSION }))
+    .toEqual({ matched: true, wordIndex: catIndex, word: cat.word })
+  const result = await makeFinishWordSearch({ wordSearch })(SHARE_TOKEN, {
+    version: VERSION,
+    found: [prefixBackward, { startRow: cat.row, startCol: cat.col, endRow: catEnd.row, endCol: catEnd.col }],
+  })
+  expect(result.result.correctCount).toBe(1)
+  expect(result.review?.filter(({ found }) => found).map(({ word }) => word)).toEqual(['КОТ'])
 })

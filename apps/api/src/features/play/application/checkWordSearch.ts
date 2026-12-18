@@ -4,7 +4,7 @@ import type {
   PlayWordSearchSegment,
   WordSearchContent,
 } from '@nataskium/shared/schemas'
-import { wordSearchEndCell } from '@nataskium/shared/word-search'
+import { wordSearchEndCell, wordSearchKey } from '@nataskium/shared/word-search'
 import type { PlaySwitchContext, PlayWordSearchSource } from '../types'
 import { loadPlayableQuiz } from './loadPlayableQuiz'
 import { playInvalid, playVersionConflict } from './playErrors'
@@ -40,7 +40,27 @@ export function matchWordSearchSegment(content: WordSearchContent, segment: Play
       end.col === segment.startCol
     if (forward || backward) return index
   }
-  return -1
+  const rowDistance = segment.endRow - segment.startRow
+  const colDistance = segment.endCol - segment.startCol
+  if (rowDistance !== 0 && colDistance !== 0) {
+    if (!content.allowDiagonals || Math.abs(rowDistance) !== Math.abs(colDistance)) return -1
+  }
+
+  const cells: string[] = []
+  const distance = Math.max(Math.abs(rowDistance), Math.abs(colDistance))
+  for (let offset = 0; offset <= distance; offset++) {
+    const row = segment.startRow + offset * Math.sign(rowDistance)
+    const col = segment.startCol + offset * Math.sign(colDistance)
+    const cell = content.grid[row]?.[col]
+    if (cell === undefined) return -1
+    cells.push(cell)
+  }
+  const forward = wordSearchKey(cells.join(''))
+  const backward = wordSearchKey(cells.reverse().join(''))
+  return content.words.findIndex(({ word }) => {
+    const key = wordSearchKey(word)
+    return key === forward || key === backward
+  })
 }
 
 export function makeCheckWordSearch(deps: { wordSearch: PlayWordSearchSource }) {

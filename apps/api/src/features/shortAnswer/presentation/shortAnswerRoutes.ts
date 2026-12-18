@@ -1,3 +1,4 @@
+import { readActivityRevision, setActivityRevision } from '../../../shared/utils/activityRevision'
 import {
   type ShortAnswerInput,
   type ShortAnswerResponse,
@@ -18,7 +19,7 @@ const NO_CONTENT_STATUS = 204
 export type ShortAnswerRouterDeps = {
   getShortAnswer: (teacherId: string, id: string) => Promise<StoredShortAnswer>
   createShortAnswer: (teacherId: string, input: ShortAnswerInput) => Promise<StoredShortAnswer>
-  updateShortAnswer: (teacherId: string, id: string, input: ShortAnswerInput) => Promise<StoredShortAnswer>
+  updateShortAnswer: (teacherId: string, id: string, input: ShortAnswerInput, expectedRevision?: Date) => Promise<StoredShortAnswer>
   deleteShortAnswer: (teacherId: string, id: string) => Promise<void>
   imageUrl: (imageId: string) => string | null
   requireAuth: MiddlewareHandler
@@ -69,18 +70,21 @@ export function makeShortAnswerRouter(deps: ShortAnswerRouterDeps) {
   router.post('/', writeLimit, createLimit, async (c) => {
     const input = await readJsonBody(c, shortAnswerInputSchema)
     const activity = await deps.createShortAnswer(c.get('teacherId'), input)
+    setActivityRevision(c, activity)
     return c.json(toShortAnswerResponse(activity, deps.imageUrl), CREATED_STATUS)
   })
 
   router.get('/:id', readLimit, async (c) => {
     const activity = await deps.getShortAnswer(c.get('teacherId'), parseId(c.req.param('id')))
+    setActivityRevision(c, activity)
     return c.json(toShortAnswerResponse(activity, deps.imageUrl))
   })
 
   router.patch('/:id', writeLimit, async (c) => {
     const id = parseId(c.req.param('id'))
     const input = await readJsonBody(c, shortAnswerInputSchema)
-    const activity = await deps.updateShortAnswer(c.get('teacherId'), id, input)
+    const activity = await deps.updateShortAnswer(c.get('teacherId'), id, input, readActivityRevision(c, id))
+    setActivityRevision(c, activity)
     return c.json(toShortAnswerResponse(activity, deps.imageUrl))
   })
 

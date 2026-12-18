@@ -75,9 +75,10 @@
 
     <section class="teacher-settings__section teacher-settings__section--account" :aria-labelledby="`${id}-account`">
       <h2 :id="`${id}-account`" class="teacher-settings__title">{{ t('teacher.settings.account.title') }}</h2>
-      <button class="teacher-settings__logout" type="button" @click="logout">
-        {{ t('teacher.settings.account.logout') }}
+      <button class="teacher-settings__logout" type="button" :disabled="auth.isLoggingOut" @click="logout">
+        {{ auth.isLoggingOut ? t('header.loggingOut') : t('teacher.settings.account.logout') }}
       </button>
+      <p v-if="logoutFailed" class="teacher-settings__error" role="alert">{{ t('header.logoutFailed') }}</p>
       <DeleteAccount
         v-model:open="isDeleteOpen"
         class="teacher-settings__delete"
@@ -121,6 +122,7 @@ const {
   deleteError,
   deleteAccount,
   deleteAccountWithGoogle,
+  logoutFailed,
   logout,
 } = useTeacherSettings()
 

@@ -17,10 +17,10 @@ import {
   type ShortAnswerResponse,
 } from '@/entities/short-answer'
 import { authorizedRequest } from '@/features/auth'
-import { ApiError } from '@/shared'
+import { ApiError, isActivityRevisionConflict } from '@/shared'
 
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'notFound' | 'error'
-export type SaveStatus = 'idle' | 'saving' | 'saved' | 'invalid' | 'limitReached' | 'imageUnavailable' | 'failed'
+export type SaveStatus = 'idle' | 'saving' | 'saved' | 'invalid' | 'limitReached' | 'conflict' | 'imageUnavailable' | 'failed'
 export type FieldError = { message: string }
 
 const BAD_REQUEST_STATUS = 400
@@ -78,6 +78,7 @@ export const useShortAnswerEditorStore = defineStore('short-answer-editor', () =
   const imageUrls = ref<Record<string, string>>({})
   const sourceFiles = ref<Record<string, File>>({})
   let epoch = 0
+  let revision: string | undefined
   const savedSnapshot = ref(JSON.stringify(activity.value))
 
   const isDirty = computed(() => snapshotOf(activity.value) !== savedSnapshot.value)
@@ -158,6 +159,7 @@ export const useShortAnswerEditorStore = defineStore('short-answer-editor', () =
   }
 
   function apply(response: ShortAnswerResponse): void {
+    revision = response.updatedAt
     const input = toShortAnswerInput(response)
     activity.value = input
     id.value = response.id
@@ -215,10 +217,12 @@ export const useShortAnswerEditorStore = defineStore('short-answer-editor', () =
     const input = cloneShortAnswer(parsed.data)
     try {
       const currentId = id.value
+      const expectedRevision = revision
       const response = await authorizedRequest((accessToken) =>
-        currentId === null ? shortAnswerApi.create(input, accessToken) : shortAnswerApi.update(currentId, input, accessToken),
+        currentId === null ? shortAnswerApi.create(input, accessToken) : shortAnswerApi.update(currentId, input, accessToken, expectedRevision),
       )
       if (startedEpoch !== epoch) return false
+      revision = response.updatedAt
       id.value = response.id
       shareToken.value = response.shareToken
       for (const question of response.questions) {
@@ -243,6 +247,7 @@ export const useShortAnswerEditorStore = defineStore('short-answer-editor', () =
       return
     }
     if (error.status === CONFLICT_STATUS) saveStatus.value = 'limitReached'
+    else if (isActivityRevisionConflict(error.status)) saveStatus.value = 'conflict'
     else if (error.status === BAD_REQUEST_STATUS && error.reason === UNKNOWN_IMAGE_REASON) saveStatus.value = 'imageUnavailable'
     else if (error.status === BAD_REQUEST_STATUS && error.issues.length > 0) showFieldErrors(issuesToFieldErrors(error.issues))
     else saveStatus.value = 'failed'
@@ -278,6 +283,7 @@ export const useShortAnswerEditorStore = defineStore('short-answer-editor', () =
   function reset(): void {
     activity.value = newShortAnswer()
     id.value = null
+    revision = undefined
     shareToken.value = null
     loadStatus.value = 'idle'
     saveStatus.value = 'idle'

@@ -41,11 +41,13 @@ export function makeFakeMatchingRepository(options: FakeOptions = {}) {
       records.push({ teacherId, deletedAt: null, isPublic, matching })
       return matching
     },
-    async updateOwned(id, teacherId, input) {
+    async updateOwned(id, teacherId, input, expectedRevision) {
       const record = alive(id, teacherId)
-      if (record === undefined) return false
-      record.matching = { ...record.matching, ...input, updatedAt: new Date() }
-      return true
+      if (record === undefined) return null
+      if (expectedRevision !== undefined && expectedRevision.getTime() !== record.matching.updatedAt.getTime()) return null
+      const updatedAt = new Date(Math.max(Date.now(), record.matching.updatedAt.getTime() + 1))
+      record.matching = { ...record.matching, ...input, updatedAt }
+      return record.matching
     },
     async findByShareToken(token) {
       return records.find((r) => r.matching.shareToken === token && r.deletedAt === null)?.matching ?? null

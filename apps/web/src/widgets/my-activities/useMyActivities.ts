@@ -35,14 +35,14 @@ const REMOVE_APIS: Record<ActivityType, { remove: (id: string, accessToken: stri
 }
 
 // Список общий для всех типов (GET /api/quizzes), удаление — через API своего типа.
-// Кэш привязан к teacher.id и sessionVersion: при возврате на вкладку список показывается сразу и обновляется в фоне,
+// Кэш привязан к teacher.id и loginVersion: при возврате на вкладку список показывается сразу и обновляется в фоне,
 // а при выходе или смене аккаунта сбрасывается.
 export function useMyActivities() {
   const auth = useAuthStore()
   const store = useMyActivitiesStore()
   const foldersStore = useFoldersStore()
 
-  const hasValidCache = () => store.isValidFor(auth.teacher?.id ?? null, auth.sessionVersion)
+  const hasValidCache = () => store.isValidFor(auth.teacher?.id ?? null, auth.loginVersion)
 
   const activities = computed<Activity[]>(() => (hasValidCache() ? store.activities : []))
   const status = ref<ActivitiesStatus>(hasValidCache() ? 'ready' : 'loading')
@@ -52,12 +52,13 @@ export function useMyActivities() {
   async function load(): Promise<void> {
     isRemoveFailed.value = false
     const requestOwnerId = auth.teacher?.id ?? null
+    const loginVersion = auth.loginVersion
     const hadCache = hasValidCache()
     if (!hadCache) {
       store.clear()
       status.value = 'loading'
     }
-    if (!foldersStore.isValidFor(requestOwnerId, auth.sessionVersion)) {
+    if (!foldersStore.isValidFor(requestOwnerId, loginVersion)) {
       foldersStore.clear()
     }
     const loadGeneration = store.startLoad()
@@ -67,13 +68,12 @@ export function useMyActivities() {
         authorizedRequest((accessToken) => quizApi.list(accessToken)),
         authorizedRequest((accessToken) => folderApi.list(accessToken)).catch(() => null),
       ])
-      if (!auth.isAuthenticated || auth.teacher?.id !== requestOwnerId) return
+      if (!auth.isAuthenticated || auth.teacher?.id !== requestOwnerId || auth.loginVersion !== loginVersion
+        || !store.setActivities(quizzes, requestOwnerId, loginVersion, loadGeneration)) return
       if (requestOwnerId !== null && foldersResult !== null) {
-        foldersStore.setFolders(foldersResult.folders, requestOwnerId, auth.sessionVersion)
+        foldersStore.setFolders(foldersResult.folders, requestOwnerId, loginVersion)
       }
-      if (store.setActivities(quizzes, requestOwnerId, auth.sessionVersion, loadGeneration)) {
-        status.value = 'ready'
-      }
+      status.value = 'ready'
     } catch {
       if (!hadCache) status.value = 'error'
     }
@@ -120,13 +120,6 @@ export function useMyActivities() {
       return false
     }
   }
-
-  watch(
-    () => auth.status,
-    (nextStatus) => {
-      if (nextStatus === 'anonymous') foldersStore.clear()
-    },
-  )
 
   watch(
     () => foldersStore.lastMoved,

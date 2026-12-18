@@ -78,6 +78,7 @@ describe('useQuizEditorStore: isDirty', () => {
         ...input,
         id: '6f1c2a4e-8d3b-4f5a-9c7e-1b2d3e4f5a6b',
         shareToken: 'abcdefghijklmnopqrstuv',
+        joinCode: '1234',
         questions: input.questions.map((question) => ({
           ...question,
           imageUrl: null,
@@ -109,7 +110,7 @@ describe('useQuizEditorStore: правки во время сохранения'
     const pending = store.save()
 
     store.quiz.title = 'Новое'
-    resolveCreate({ quiz: { ...JSON.parse(JSON.stringify(store.quiz)), title: 'Старое', id: '6f1c2a4e-8d3b-4f5a-9c7e-1b2d3e4f5a6b', shareToken: 'abcdefghijklmnopqrstuv' } })
+    resolveCreate({ quiz: { ...JSON.parse(JSON.stringify(store.quiz)), title: 'Старое', id: '6f1c2a4e-8d3b-4f5a-9c7e-1b2d3e4f5a6b', shareToken: 'abcdefghijklmnopqrstuv', joinCode: '1234' } })
     await pending
 
     expect(store.quiz.title).toBe('Новое')
@@ -131,6 +132,51 @@ function fillTexts(): void {
     option.text = `o${index}`
   })
 }
+
+describe('useQuizEditorStore: ревизия', () => {
+  it.each([412, 428])('запоминает ревизию после сохранения и оставляет черновик после %i', async (status) => {
+    const firstRevision = '2026-12-16T08:00:00.000Z'
+    const savedRevision = '2026-12-16T08:00:00.001Z'
+    fillTexts()
+    const loaded = {
+      quiz: {
+        ...store.quiz,
+        id: QUIZ_ID,
+        shareToken: SHARE_TOKEN,
+        joinCode: '1234',
+        updatedAt: firstRevision,
+        questions: store.quiz.questions.map((question) => ({
+          ...question,
+          imageUrl: null,
+          options: question.options.map((option) => ({ ...option, imageUrl: null })),
+        })),
+      },
+    }
+    const get = vi.spyOn(quizApi, 'get').mockResolvedValue(loaded)
+    const update = vi.spyOn(quizApi, 'update')
+      .mockResolvedValueOnce({ quiz: { ...loaded.quiz, title: 'Сохранено', updatedAt: savedRevision } })
+      .mockRejectedValue(new ApiError(status))
+    try {
+      await store.load(QUIZ_ID)
+      store.quiz.title = 'Сохранено'
+      expect(await store.save()).toBe(true)
+      expect(update).toHaveBeenNthCalledWith(1, QUIZ_ID, expect.objectContaining({ title: 'Сохранено' }), 'access-1', firstRevision)
+
+      store.quiz.title = 'Мой черновик'
+      store.setQuestionImage(0, IMAGE)
+      expect(await store.save()).toBe(false)
+      expect(update).toHaveBeenNthCalledWith(2, QUIZ_ID, expect.objectContaining({ title: 'Мой черновик' }), 'access-1', savedRevision)
+      expect(store.saveStatus).toBe('conflict')
+      expect(store.isDirty).toBe(true)
+      expect(store.quiz.title).toBe('Мой черновик')
+      expect(store.questionImageUrl(0)).toBe(IMAGE.url)
+      expect(get).toHaveBeenCalledTimes(1)
+    } finally {
+      get.mockRestore()
+      update.mockRestore()
+    }
+  })
+})
 
 describe('useQuizEditorStore: картинки', () => {
   it('setQuestionImage ставит imageId и даёт превью, null убирает картинку', () => {
@@ -165,6 +211,7 @@ describe('useQuizEditorStore: картинки', () => {
         ...input,
         id: QUIZ_ID,
         shareToken: SHARE_TOKEN,
+        joinCode: '1234',
         questions: input.questions.map((question) => ({
           ...question,
           imageUrl: question.imageId === null ? null : IMAGE.url,
@@ -191,6 +238,7 @@ describe('useQuizEditorStore: картинки', () => {
       quiz: {
         id: QUIZ_ID,
         shareToken: SHARE_TOKEN,
+        joinCode: '1234',
         title: 'Животные',
         showAnswers: true,
         gradingScale: null,
@@ -281,7 +329,7 @@ describe('useQuizEditorStore: исходные файлы картинок', () 
 
   it('исходный файл не уходит на сервер', async () => {
     const create = vi.spyOn(quizApi, 'create').mockImplementation(async (input) => ({
-      quiz: { ...input, id: QUIZ_ID, shareToken: SHARE_TOKEN, questions: input.questions.map((question) => ({ ...question, imageUrl: null, options: question.options.map((option) => ({ ...option, imageUrl: null })) })) },
+      quiz: { ...input, id: QUIZ_ID, shareToken: SHARE_TOKEN, joinCode: '1234', questions: input.questions.map((question) => ({ ...question, imageUrl: null, options: question.options.map((option) => ({ ...option, imageUrl: null })) })) },
     }))
     fillTexts()
     store.setQuestionImage(0, IMAGE, SOURCE)
@@ -309,7 +357,7 @@ describe('useQuizEditorStore: исходные файлы картинок', () 
 
     store.reset()
     resolveCreate({
-      quiz: { ...store.quiz, id: QUIZ_ID, shareToken: SHARE_TOKEN, questions: [] },
+      quiz: { ...store.quiz, id: QUIZ_ID, shareToken: SHARE_TOKEN, joinCode: '1234', questions: [] },
     })
     expect(await first).toBe(false)
     expect(store.id).toBeNull()

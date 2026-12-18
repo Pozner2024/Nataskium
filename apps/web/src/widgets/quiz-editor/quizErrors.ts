@@ -5,6 +5,7 @@ const ISSUE_MESSAGES: { prefix: string; key: string; params?: Record<string, unk
   { prefix: 'Invalid group', key: 'teacher.quizEditor.errors.groupRequired' },
   { prefix: 'Text is required', key: 'teacher.quizEditor.errors.required' },
   { prefix: 'Text or image is required', key: 'teacher.quizEditor.errors.textOrImage' },
+  { prefix: 'Duplicate text option', key: 'teacher.quizEditor.errors.duplicateOption' },
   { prefix: 'Text must be at most', key: 'teacher.quizEditor.errors.tooLong' },
   { prefix: 'Text contains invalid characters', key: 'teacher.quizEditor.errors.invalidChars' },
   { prefix: 'At least one option must be correct', key: 'teacher.quizEditor.errors.noCorrect' },

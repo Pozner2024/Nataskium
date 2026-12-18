@@ -1,13 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import { parseQuizSlug } from '../library'
 import {
+  LIBRARY_MAX_PAGE,
   LIBRARY_THUMBNAIL_OPTIONS,
   LIBRARY_THUMBNAIL_SEGMENTS,
   LIBRARY_THUMBNAIL_TEXT_MAX_LENGTH,
   MAX_LIBRARY_NUMBER,
   clipThumbnailText,
+  formatLibraryCursor,
+  readLibraryCursor,
   libraryListItemSchema,
   libraryListQuerySchema,
+  libraryListResponseSchema,
   libraryNumberSchema,
   libraryThumbnailSchema,
 } from './library'
@@ -39,6 +43,43 @@ describe('фильтр библиотеки по типу', () => {
     expect(libraryListQuerySchema.parse({ type: 'truefalse' }).type).toBe('truefalse')
     expect(libraryListQuerySchema.parse({}).type).toBeUndefined()
     for (const type of ['gaps', '', 'QUIZ']) expect(libraryListQuerySchema.safeParse({ type }).success).toBe(false)
+  })
+})
+
+describe('курсор библиотеки', () => {
+  const createdAt = '2024-02-29T12:34:56.123456Z'
+  const cursor = formatLibraryCursor({ createdAt, number: MAX_LIBRARY_NUMBER })
+
+  it('сохраняет микросекунды и принимает страницу 1 по умолчанию', () => {
+    expect(readLibraryCursor(cursor)).toEqual({ createdAt, number: MAX_LIBRARY_NUMBER })
+    expect(libraryListQuerySchema.parse({ cursor, type: 'quiz', group: 'exact', q: 'числа' })).toEqual({
+      cursor, type: 'quiz', group: 'exact', q: 'числа', page: 1,
+    })
+    expect(libraryListQuerySchema.safeParse({ cursor, page: '1' }).success).toBe(true)
+    expect(libraryListQuerySchema.safeParse({ cursor, page: '2' }).success).toBe(false)
+    expect(libraryListQuerySchema.safeParse({ page: LIBRARY_MAX_PAGE }).success).toBe(true)
+    expect(libraryListQuerySchema.safeParse({ page: LIBRARY_MAX_PAGE + 1 }).success).toBe(false)
+  })
+
+  it.each([
+    '',
+    'x'.repeat(250),
+    'v1~2024-02-29T12:34:56.123Z~42',
+    'v1~2023-02-29T12:34:56.123456Z~42',
+    'v1~0000-02-29T12:34:56.123456Z~42',
+    'v1~2024-02-29T12:34:56.123456+00:00~42',
+    'v1~2024-02-29T12:34:56.123456Z~0',
+    'v1~2024-02-29T12:34:56.123456Z~2147483648',
+    'v1~2024-02-29T12:34:56.123456Z~42\n',
+  ])('не принимает некорректный курсор: %j', (value) => {
+    expect(libraryListQuerySchema.safeParse({ cursor: value }).success).toBe(false)
+  })
+
+  it('ответ принимает прежнюю форму, новый курсор и явный конец', () => {
+    const legacy = { quizzes: [], page: 1, hasNext: false }
+    expect(libraryListResponseSchema.parse(legacy)).toEqual(legacy)
+    expect(libraryListResponseSchema.parse({ ...legacy, nextCursor: cursor }).nextCursor).toBe(cursor)
+    expect(libraryListResponseSchema.parse({ ...legacy, nextCursor: null }).nextCursor).toBeNull()
   })
 })
 

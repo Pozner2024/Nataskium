@@ -6,7 +6,7 @@
       </h1>
       <p v-if="store.timedOut" class="anagram-result__note">{{ t('anagramPlay.result.timedOutNote') }}</p>
       <p class="anagram-result__percent">{{ t('play.percent', { percent: store.result.percent }) }}</p>
-      <p v-if="store.result.grade !== null" class="anagram-result__grade">{{ t('play.grade', { grade: formatGradeLabel(store.result.grade, t) }) }}</p>
+      <PlayResultGrade :result="store.result" class="anagram-result__grade" />
       <p class="anagram-result__stat">
         {{ t('play.correctOf', { correct: store.result.correctCount, total: store.result.totalCount }) }}
       </p>
@@ -52,7 +52,7 @@
 import { onMounted, useTemplateRef } from 'vue'
 import { useI18n } from '#imports'
 import { formatClock } from '@/features/play-session'
-import { focusInPlace, formatGradeLabel } from '@/shared'
+import { focusInPlace, PlayResultGrade } from '@/shared'
 import { useAnagramPlayStore } from '../store'
 
 const { t } = useI18n()

@@ -148,7 +148,10 @@ describe('PlayTimer: низкое время', () => {
 
   it('секундомер не бывает «мало времени»', async () => {
     const { wrapper } = await mountLive({ mode: 'stopwatch' })
-    await vi.advanceTimersByTimeAsync(600 * SECOND)
+    vi.setSystemTime(START + 599 * SECOND)
+    await vi.advanceTimersByTimeAsync(SECOND)
+
+    expect(wrapper.get('.play-timer__time').text()).toBe('10:00')
 
     expect(wrapper.find('.play-timer--low').exists()).toBe(false)
   })

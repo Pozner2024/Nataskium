@@ -9,7 +9,7 @@ export const useFoldersStore = defineStore('folders', () => {
   const ownerSessionVersion = ref<number | null>(null)
   const isLoaded = ref(false)
   const isCreateDialogOpen = ref(false)
-  const draggingActivity = ref<{ id: string; folderId: string | null } | null>(null)
+  const draggingActivity = ref<{ id: string; folderId: string | null; type: string } | null>(null)
   const lastMoved = ref<{ activityId: string; folderId: string | null; seq: number } | null>(null)
   let moveSeq = 0
 
@@ -55,8 +55,8 @@ export const useFoldersStore = defineStore('folders', () => {
     isCreateDialogOpen.value = true
   }
 
-  function startDragging(id: string, folderId: string | null) {
-    draggingActivity.value = { id, folderId }
+  function startDragging(id: string, folderId: string | null, type: string) {
+    draggingActivity.value = { id, folderId, type }
   }
 
   function stopDragging() {
@@ -74,7 +74,9 @@ export const useFoldersStore = defineStore('folders', () => {
     ownerId.value = null
     ownerSessionVersion.value = null
     isLoaded.value = false
+    isCreateDialogOpen.value = false
     draggingActivity.value = null
+    lastMoved.value = null
   }
 
   return {

@@ -1,3 +1,4 @@
+import { readActivityRevision, setActivityRevision } from '../../../shared/utils/activityRevision'
 // Кабинет учителя, заполнение пропусков: все маршруты под requireAuth и общими с викторинами лимитами на учителя.
 // Список — общий GET /api/quizzes. Владелец проверяется в каждом use-case
 import { type FillBlanksInput, type FillBlanksResponse, fillBlanksInputSchema, quizIdSchema } from '@nataskium/shared/schemas'
@@ -15,7 +16,7 @@ const NO_CONTENT_STATUS = 204
 export type FillBlanksRouterDeps = {
   getFillBlanks: (teacherId: string, id: string) => Promise<StoredFillBlanks>
   createFillBlanks: (teacherId: string, input: FillBlanksInput) => Promise<StoredFillBlanks>
-  updateFillBlanks: (teacherId: string, id: string, input: FillBlanksInput) => Promise<StoredFillBlanks>
+  updateFillBlanks: (teacherId: string, id: string, input: FillBlanksInput, expectedRevision?: Date) => Promise<StoredFillBlanks>
   deleteFillBlanks: (teacherId: string, id: string) => Promise<void>
   requireAuth: MiddlewareHandler
   // Те же экземпляры, что у викторин: квота учителя общая. write — на POST, PATCH и DELETE; create — дополнительно на POST
@@ -61,18 +62,21 @@ export function makeFillBlanksRouter(deps: FillBlanksRouterDeps) {
   router.post('/', writeLimit, createLimit, async (c) => {
     const input = await readJsonBody(c, fillBlanksInputSchema)
     const activity = await deps.createFillBlanks(c.get('teacherId'), input)
+    setActivityRevision(c, activity)
     return c.json(toFillBlanksResponse(activity), CREATED_STATUS)
   })
 
   router.get('/:id', readLimit, async (c) => {
     const activity = await deps.getFillBlanks(c.get('teacherId'), parseId(c.req.param('id')))
+    setActivityRevision(c, activity)
     return c.json(toFillBlanksResponse(activity))
   })
 
   router.patch('/:id', writeLimit, async (c) => {
     const id = parseId(c.req.param('id'))
     const input = await readJsonBody(c, fillBlanksInputSchema)
-    const activity = await deps.updateFillBlanks(c.get('teacherId'), id, input)
+    const activity = await deps.updateFillBlanks(c.get('teacherId'), id, input, readActivityRevision(c, id))
+    setActivityRevision(c, activity)
     return c.json(toFillBlanksResponse(activity))
   })
 

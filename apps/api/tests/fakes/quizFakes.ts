@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { LIBRARY_THUMBNAIL_DEFINITIONS } from '@nataskium/shared/schemas'
+import { LIBRARY_THUMBNAIL_DEFINITIONS, TRASH_PAGE_SIZE } from '@nataskium/shared/schemas'
 import type { QuizImageFiles, QuizImageLinks, QuizRepository, QuizTransaction, StoredQuiz } from '../../src/features/quizzes'
 
 // Группы, которые «есть в БД» у фейка
@@ -31,10 +31,14 @@ export function makeFakeQuizRepository(takenTokens: string[] = []) {
           head: quiz.questions.slice(0, LIBRARY_THUMBNAIL_DEFINITIONS),
         }))
     },
-    async listTrashedByTeacher(teacherId) {
+    async listTrashedByTeacher(teacherId, cursor) {
       return records
         .filter((r) => r.teacherId === teacherId && r.deletedAt !== null)
-        .sort((a, b) => (b.deletedAt?.getTime() ?? 0) - (a.deletedAt?.getTime() ?? 0))
+        .filter(({ quiz, deletedAt }) => !cursor || (deletedAt !== null && (
+          deletedAt.toISOString() < cursor.deletedAt || (deletedAt.toISOString() === cursor.deletedAt && quiz.id < cursor.id)
+        )))
+        .sort((a, b) => (b.deletedAt?.getTime() ?? 0) - (a.deletedAt?.getTime() ?? 0) || b.quiz.id.localeCompare(a.quiz.id))
+        .slice(0, TRASH_PAGE_SIZE + 1)
         .map(({ quiz, deletedAt, folderId }) => ({
           id: quiz.id,
           type: 'quiz' as const,
@@ -63,11 +67,13 @@ export function makeFakeQuizRepository(takenTokens: string[] = []) {
       records.push({ teacherId, deletedAt: null, folderId: null, quiz })
       return quiz
     },
-    async updateOwned(id, teacherId, input) {
+    async updateOwned(id, teacherId, input, expectedRevision) {
       const record = alive(id, teacherId)
-      if (record === undefined) return false
-      record.quiz = { ...record.quiz, ...input, updatedAt: new Date() }
-      return true
+      if (record === undefined) return null
+      if (expectedRevision !== undefined && expectedRevision.getTime() !== record.quiz.updatedAt.getTime()) return null
+      const updatedAt = new Date(Math.max(Date.now(), record.quiz.updatedAt.getTime() + 1))
+      record.quiz = { ...record.quiz, ...input, updatedAt }
+      return record.quiz
     },
     async groupExists(slug) {
       return KNOWN_GROUPS.includes(slug)

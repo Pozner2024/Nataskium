@@ -14,6 +14,6 @@ export function makeLogout(deps: LogoutDeps) {
     const session = await deps.refreshTokens.findByHash(deps.tokens.hashOpaqueToken(rawRefreshToken))
     if (session === null) return
 
-    await deps.refreshTokens.deleteFamily(session.familyId)
+    await deps.refreshTokens.deleteFamily(session.familyId, session.teacherId)
   }
 }

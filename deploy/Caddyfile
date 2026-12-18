@@ -1,0 +1,31 @@
+{
+	admin off
+	log default {
+		exclude http.log.error
+	}
+}
+
+{$SITE_HOST} {
+	encode zstd gzip
+	header {
+		-X-Powered-By
+		-Server
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy no-referrer
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		Cross-Origin-Opener-Policy same-origin-allow-popups
+	}
+
+	@api path /api /api/*
+	handle @api {
+		reverse_proxy api:3001 {
+			header_up X-Real-IP {remote_host}
+		}
+	}
+	handle {
+		header Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self' {$CSP_SCRIPT_HASHES}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: {$IMAGES_PUBLIC_BASE_URL}/; font-src 'self' data:; connect-src 'self'; media-src 'self' blob:; worker-src 'self' blob:"
+		reverse_proxy web:3000
+	}
+}

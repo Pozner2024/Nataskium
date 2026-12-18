@@ -84,6 +84,7 @@ const DEFAULT_ENV = {
   IMAGES_PUBLIC_BASE_URL: TEST_IMAGES_PUBLIC_BASE_URL,
   IMAGE_STORAGE_RECONCILE: false,
   AI_TIMEOUT_MS: 60_000,
+  ASSISTANT_GUEST_AI_ENABLED: false,
 }
 const DATABASE_URL_REQUIRED = '  DATABASE_URL: is required'
 const DATABASE_URL_PROBLEM = '  DATABASE_URL: must be a postgresql:// or postgres:// URL'
@@ -185,6 +186,7 @@ describe('parseEnv: допустимые значения', () => {
       TRUSTED_PROXY_IPS: [],
       IMAGE_STORAGE_RECONCILE: false,
       AI_TIMEOUT_MS: 60_000,
+      ASSISTANT_GUEST_AI_ENABLED: true,
     })
   })
 
@@ -194,6 +196,12 @@ describe('parseEnv: допустимые значения', () => {
     parseEnv(source)
 
     expect(source).toEqual({ ...VALID, API_PORT: '03002', EXTRA: SECRET })
+  })
+
+  it('включает внешние ответы для гостей в production только явно', () => {
+    expect(parseEnv(VALID).ASSISTANT_GUEST_AI_ENABLED).toBe(false)
+    expect(parseEnv({ ...VALID, ASSISTANT_GUEST_AI_ENABLED: 'true' }).ASSISTANT_GUEST_AI_ENABLED).toBe(true)
+    expect(parseEnv({ ...VALID_LOCAL, NODE_ENV: 'test', ASSISTANT_GUEST_AI_ENABLED: 'false' }).ASSISTANT_GUEST_AI_ENABLED).toBe(false)
   })
 
   it('работает с замороженным объектом', () => {
@@ -968,7 +976,7 @@ describe('parseEnv: хранилище картинок (YANDEX_S3_*, IMAGES_PUB
 })
 
 describe('parseEnv: IMAGE_STORAGE_RECONCILE', () => {
-  const RECONCILE_PROBLEM = "  IMAGE_STORAGE_RECONCILE: must be 'true' or 'false'"
+  const RECONCILE_PROBLEM = "  IMAGE_STORAGE_RECONCILE: must be 'true', 'false' or 'preview'"
 
   it.each([
     ['не задано', undefined],
@@ -990,6 +998,10 @@ describe('parseEnv: IMAGE_STORAGE_RECONCILE', () => {
     ['true', 'true', true],
   ])('%s', (_name, value, expected) => {
     expect(parseEnv({ ...VALID, IMAGE_STORAGE_RECONCILE: value }).IMAGE_STORAGE_RECONCILE).toBe(expected)
+  })
+
+  it('preview остаётся режимом предпросмотра, а не включённым удалением', () => {
+    expect(parseEnv({ ...VALID, IMAGE_STORAGE_RECONCILE: 'preview' }).IMAGE_STORAGE_RECONCILE).toBe('preview')
   })
 
   it.each(['1', 'TRUE', 'yes', ' true', 'true '])('%j — ошибка', (value) => {

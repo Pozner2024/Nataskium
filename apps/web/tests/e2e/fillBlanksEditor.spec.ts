@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import {
   ACTIVITY_ID,
+  CREATED_AT,
   SHARE_TOKEN,
   SIMPLE_THREE,
   buildTeacherPayload,
@@ -80,6 +81,7 @@ test.describe('F1 редактор учителя: Fill in the blanks — Tier 1
     await expect.poll(() => calls.patches.length).toBe(1)
     expect(calls.patches[0]).toEqual({
       id: ACTIVITY_ID,
+      ifMatch: `"${ACTIVITY_ID}:${CREATED_AT}"`,
       body: expect.objectContaining({
         title: 'Morning Routine Updated',
         segments: updatedSegments,

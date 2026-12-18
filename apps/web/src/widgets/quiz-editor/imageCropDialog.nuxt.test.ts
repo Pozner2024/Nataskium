@@ -55,7 +55,7 @@ describe('ImageCropDialog: показ', () => {
     const wrapper = await mountDialog()
     expect((wrapper.get('dialog').element as HTMLDialogElement).open).toBe(true)
     expect(wrapper.get('.app-dialog__title').text()).toBe('Обрезать картинку')
-    expect(wrapper.get('.image-crop__caption').text()).toBe('Так увидят ученики')
+    expect(wrapper.get('.image-crop__caption').text()).toBe('Так увидят учащиеся')
     expect(wrapper.findAll('.app-dialog__actions button').map((button) => button.text())).toEqual(['Готово', 'Не обрезать', 'Отмена'])
     expect(frame(wrapper).attributes('aria-label')).toContain('Область обрезки')
     expect(frame(wrapper).attributes('tabindex')).toBe('0')

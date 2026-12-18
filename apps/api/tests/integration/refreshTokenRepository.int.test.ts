@@ -201,7 +201,7 @@ describe('rotate', () => {
 
       expect(results.sort()).toEqual(['alreadyUsed', 'rotated'])
       expect(await prisma.refreshToken.count({ where: { familyId: token.familyId } })).toBe(2)
-      await repository.deleteFamily(token.familyId)
+      await repository.deleteFamily(token.familyId, teacherId)
     }
   })
 
@@ -268,13 +268,13 @@ describe('deleteFamily и deleteAllForTeacher', () => {
     const [first, second] = await createFamilies(2)
     await repository.rotate(await idOf(first?.tokenHash ?? ''), newToken({ familyId: first?.familyId }), new Date())
 
-    await repository.deleteFamily(first?.familyId ?? '')
+    await repository.deleteFamily(first?.familyId ?? '', teacherId)
 
     expect(await familiesOf(teacherId)).toEqual([second?.familyId])
   })
 
   it('deleteFamily для неизвестной семьи не падает', async () => {
-    await expect(repository.deleteFamily(randomUUID())).resolves.toBeUndefined()
+    await expect(repository.deleteFamily(randomUUID(), teacherId)).resolves.toBeUndefined()
   })
 
   it('deleteAllForTeacher удаляет все семьи учителя и не трогает чужие', async () => {

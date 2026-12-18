@@ -1,4 +1,4 @@
-import type { Prisma } from '../../../generated/prisma/client'
+import type { Prisma, PrismaClient } from '../../../generated/prisma/client'
 import { isForeignKeyViolation } from '../../../shared/infrastructure'
 import type { QuizImageRepository } from '../types'
 
@@ -6,6 +6,50 @@ import type { QuizImageRepository } from '../types'
 export async function listTeacherImageIds(prisma: Prisma.TransactionClient, teacherId: string): Promise<string[]> {
   const rows = await prisma.quizImage.findMany({ where: { teacherId }, select: { id: true } })
   return rows.map((row) => row.id)
+}
+
+// До завершения записи S3 ключ уже известен очистке, даже если API остановится.
+// Отложенная запись живёт независимо от аккаунта и снимается атомарно с регистрацией файла.
+export function makeImageWrites(prisma: PrismaClient) {
+  return {
+    async reserve(id: string) {
+      await prisma.$executeRaw`
+        INSERT INTO pending_image_deletions (id, created_at)
+        VALUES (${id}::uuid, now() + interval '24 hours')
+      `
+    },
+    async create(id: string, teacherId: string) {
+      try {
+        return await prisma.$transaction(async (tx) => {
+          const claimed = await tx.$executeRaw`
+            DELETE FROM pending_image_deletions WHERE id = ${id}::uuid AND created_at > clock_timestamp()
+          `
+          if (!claimed) throw new Error('Image write reservation expired')
+          return tx.quizImage.create({ data: { id, teacherId }, select: { id: true } })
+        })
+      } catch (error) {
+        if (isForeignKeyViolation(error)) return null
+        throw error
+      }
+    },
+  }
+}
+
+export function makeImageDeletionQueue(prisma: Prisma.TransactionClient) {
+  return {
+    async pending(limit: number, afterId?: string) {
+      // Пропускаем резерв, который прямо сейчас снимается в транзакции создания картинки.
+      const rows = await prisma.$queryRaw<{ id: string }[]>`
+        SELECT id FROM pending_image_deletions
+        WHERE created_at <= now() AND (${afterId ?? null}::uuid IS NULL OR id > ${afterId ?? null}::uuid)
+        ORDER BY id LIMIT ${limit} FOR UPDATE SKIP LOCKED
+      `
+      return rows.map(({ id }) => id)
+    },
+    async acknowledge(ids: string[]) {
+      await prisma.pendingImageDeletion.deleteMany({ where: { id: { in: ids } } })
+    },
+  }
 }
 
 // Принимает и клиент транзакции: привязка картинок сохраняется вместе с викториной
@@ -59,9 +103,11 @@ export function makeQuizImageRepository(prisma: Prisma.TransactionClient): QuizI
       return rows.map((row) => row.id)
     },
 
-    async listOrphans(olderThan) {
+    async listOrphans(olderThan, limit, afterId) {
       const rows = await prisma.quizImage.findMany({
-        where: { quizId: null, createdAt: { lt: olderThan } },
+        where: { quizId: null, createdAt: { lt: olderThan }, id: afterId ? { gt: afterId } : undefined },
+        orderBy: { id: 'asc' },
+        take: limit,
         select: { id: true },
       })
       return rows.map((row) => row.id)

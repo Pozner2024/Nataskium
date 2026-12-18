@@ -19,7 +19,7 @@ export type StoredItemStat = {
   correct: number
 }
 
-export type StoredActivityStats = {
+export type PublishedActivityStats = {
   contentHash: string
   completions: number
   percentSum: bigint
@@ -37,7 +37,7 @@ export type CompletionStatsRecord = {
 
 export type StatsRepository = {
   findOwnedActivity(id: string, teacherId: string): Promise<OwnedActivityForStats | null>
-  findStats(quizId: string): Promise<StoredActivityStats | null>
+  findPublishedStats(quizId: string, teacherId: string): Promise<PublishedActivityStats | null>
   recordCompletion(record: CompletionStatsRecord): Promise<void>
   deleteStats(quizId: string): Promise<void>
 }

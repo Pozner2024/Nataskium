@@ -34,8 +34,8 @@ describe('JoinByCodeBar', () => {
 
   it('показывает понятную ошибку при 404 и 429', async () => {
     vi.spyOn(playApi, 'resolveCode')
-      .mockRejectedValueOnce(new ApiError(404, 'Quiz not found'))
-      .mockRejectedValueOnce(new ApiError(429, 'Too many requests'))
+      .mockRejectedValueOnce(new ApiError(404))
+      .mockRejectedValueOnce(new ApiError(429))
 
     const wrapper = await mountSuspended(JoinByCodeBar)
 

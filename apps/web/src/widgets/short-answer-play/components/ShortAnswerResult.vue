@@ -6,9 +6,7 @@
       </h1>
       <p v-if="store.timedOut" class="short-answer-result__note">{{ t('play.shortAnswer.timedOutNote') }}</p>
       <p class="short-answer-result__percent">{{ t('play.percent', { percent: store.result.percent }) }}</p>
-      <p v-if="store.result.grade !== null" class="short-answer-result__grade">
-        {{ t('play.grade', { grade: formatGradeLabel(store.result.grade, t) }) }}
-      </p>
+      <PlayResultGrade :result="store.result" class="short-answer-result__grade" />
       <p class="short-answer-result__stat">
         {{ t('play.correctOf', { correct: store.result.correctCount, total: store.result.totalCount }) }}
       </p>
@@ -54,7 +52,7 @@
 import { onMounted, useTemplateRef } from 'vue'
 import { useI18n } from '#imports'
 import { formatClock } from '@/features/play-session'
-import { focusInPlace, formatGradeLabel } from '@/shared'
+import { focusInPlace, PlayResultGrade } from '@/shared'
 import { useShortAnswerPlayStore } from '../store'
 
 const { t } = useI18n()

@@ -1,3 +1,4 @@
+import { readActivityRevision, setActivityRevision } from '../../../shared/utils/activityRevision'
 import { type AnagramInput, type AnagramResponse, anagramInputSchema, quizIdSchema } from '@nataskium/shared/schemas'
 import { type Context, Hono, type MiddlewareHandler } from 'hono'
 import type { RateLimiter } from '../../../shared/middleware'
@@ -13,7 +14,7 @@ const NO_CONTENT_STATUS = 204
 export type AnagramRouterDeps = {
   getAnagram: (teacherId: string, id: string) => Promise<StoredAnagram>
   createAnagram: (teacherId: string, input: AnagramInput) => Promise<StoredAnagram>
-  updateAnagram: (teacherId: string, id: string, input: AnagramInput) => Promise<StoredAnagram>
+  updateAnagram: (teacherId: string, id: string, input: AnagramInput, expectedRevision?: Date) => Promise<StoredAnagram>
   deleteAnagram: (teacherId: string, id: string) => Promise<void>
   requireAuth: MiddlewareHandler
   limiters: { read: RateLimiter; write: RateLimiter; create: RateLimiter }
@@ -55,18 +56,21 @@ export function makeAnagramRouter(deps: AnagramRouterDeps) {
   router.post('/', writeLimit, createLimit, async (c) => {
     const input = await readJsonBody(c, anagramInputSchema)
     const activity = await deps.createAnagram(c.get('teacherId'), input)
+    setActivityRevision(c, activity)
     return c.json(toAnagramResponse(activity), CREATED_STATUS)
   })
 
   router.get('/:id', readLimit, async (c) => {
     const activity = await deps.getAnagram(c.get('teacherId'), parseId(c.req.param('id')))
+    setActivityRevision(c, activity)
     return c.json(toAnagramResponse(activity))
   })
 
   router.patch('/:id', writeLimit, async (c) => {
     const id = parseId(c.req.param('id'))
     const input = await readJsonBody(c, anagramInputSchema)
-    const activity = await deps.updateAnagram(c.get('teacherId'), id, input)
+    const activity = await deps.updateAnagram(c.get('teacherId'), id, input, readActivityRevision(c, id))
+    setActivityRevision(c, activity)
     return c.json(toAnagramResponse(activity))
   })
 

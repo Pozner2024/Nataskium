@@ -7,6 +7,7 @@ const SHARE_TOKEN = 'abcdefghijklmnopqrstuv'
 const MATCHING = {
   id: ID,
   shareToken: SHARE_TOKEN,
+  joinCode: '1234',
   title: 'T',
   showAnswers: true,
   gradingScale: null,

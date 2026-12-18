@@ -1,5 +1,7 @@
 import { generateCrosswordLayout } from '@nataskium/shared/crossword'
 import {
+  ACTIVITY_STATS_BATCH_SIZE,
+  activityStatsResponseSchema,
   ANAGRAM_ACTIVITY,
   COMBO_ACTIVITY,
   CROSSWORD_ACTIVITY,
@@ -28,7 +30,7 @@ import {
   makeResetActivityStats,
   type OwnedActivityForStats,
   type StatsRepository,
-  type StoredActivityStats,
+  type PublishedActivityStats,
 } from '../src/features/stats'
 import { AppError } from '../src/shared/errors'
 import { createRateLimiter, makeErrorHandler } from '../src/shared/middleware'
@@ -56,7 +58,7 @@ const SAMPLE_QUIZ_CONTENT = [
 function makeStatsRepoStub(overrides: Partial<StatsRepository> = {}): StatsRepository {
   return {
     findOwnedActivity: vi.fn().mockResolvedValue(null),
-    findStats: vi.fn().mockResolvedValue(null),
+    findPublishedStats: vi.fn().mockResolvedValue(null),
     recordCompletion: vi.fn().mockResolvedValue(undefined),
     deleteStats: vi.fn().mockResolvedValue(undefined),
     ...overrides,
@@ -71,7 +73,7 @@ const CROSSWORD_RESULT = generateCrosswordLayout([
 if (!CROSSWORD_RESULT.ok) throw new Error('Expected valid test crossword layout')
 const CROSSWORD_CONTENT = { width: CROSSWORD_RESULT.width, height: CROSSWORD_RESULT.height, words: CROSSWORD_RESULT.words }
 
-const WORD_SEARCH_RESULT = generateWordSearchLayout(['КОТ', 'ДОМ', 'ЛЕС'], { width: 6, height: 6, allowDiagonals: false })
+const WORD_SEARCH_RESULT = generateWordSearchLayout(['КОТ', 'ДОМ', 'ЛЕС'], { allowDiagonals: false })
 if (!WORD_SEARCH_RESULT.ok) throw new Error('Expected valid test word search layout')
 const WORD_SEARCH_CONTENT = {
   width: WORD_SEARCH_RESULT.width,
@@ -300,7 +302,7 @@ describe('getActivityStats', () => {
       averagePercent: null,
       items: [],
     })
-    expect(statsRepo.findStats).not.toHaveBeenCalled()
+    expect(statsRepo.findPublishedStats).not.toHaveBeenCalled()
   })
 
   it('считает averagePercent, wrong и errorRate при совпадении contentHash', async () => {
@@ -310,30 +312,59 @@ describe('getActivityStats', () => {
       title: 'Тест',
       questions: SAMPLE_QUIZ_CONTENT,
     }
-    const stored: StoredActivityStats = {
+    const stored: PublishedActivityStats = {
       contentHash: computeStatsContentHash(QUIZ_ACTIVITY, SAMPLE_QUIZ_CONTENT),
-      completions: 4,
+      completions: ACTIVITY_STATS_BATCH_SIZE,
       percentSum: 300n,
       items: [
-        { itemIndex: 0, attempts: 4, correct: 1 },
-        { itemIndex: 1, attempts: 4, correct: 4 },
+        { itemIndex: 0, attempts: 5, correct: 1 },
+        { itemIndex: 1, attempts: 5, correct: 5 },
       ],
     }
     const getStats = makeGetActivityStats({
       stats: makeStatsRepoStub({
         findOwnedActivity: vi.fn().mockResolvedValue(owned),
-        findStats: vi.fn().mockResolvedValue(stored),
+        findPublishedStats: vi.fn().mockResolvedValue(stored),
       }),
     })
 
     const res = await getStats(TEACHER_ID, QUIZ_ID)
     expect(res.supported).toBe(true)
-    expect(res.completions).toBe(4)
-    expect(res.averagePercent).toBe(75)
+    expect(res.completions).toBe(5)
+    expect(res.averagePercent).toBe(60)
     expect(res.items).toEqual([
-      { index: 0, label: 'Столица Франции?', sublabel: null, attempts: 4, correct: 1, wrong: 3, errorRate: 75 },
-      { index: 1, label: '2 + 2 = ?', sublabel: null, attempts: 4, correct: 4, wrong: 0, errorRate: 0 },
+      { index: 0, label: 'Столица Франции?', sublabel: null, attempts: 5, correct: 1, wrong: 4, errorRate: 80 },
+      { index: 1, label: '2 + 2 = ?', sublabel: null, attempts: 5, correct: 5, wrong: 0, errorRate: 0 },
     ])
+  })
+
+  it.each([1, 4, 6, 9])('не отдаёт неполную группу (%i), даже если хранилище её вернуло', async (completions) => {
+    const owned: OwnedActivityForStats = {
+      id: QUIZ_ID, type: QUIZ_ACTIVITY, title: 'Тест', questions: SAMPLE_QUIZ_CONTENT,
+    }
+    const stats = makeStatsRepoStub({
+      findOwnedActivity: vi.fn().mockResolvedValue(owned),
+      findPublishedStats: vi.fn().mockResolvedValue({
+        contentHash: computeStatsContentHash(owned.type, owned.questions),
+        completions, percentSum: BigInt(completions * 100),
+        items: [{ itemIndex: 0, attempts: completions, correct: completions }],
+      }),
+    })
+    expect(await makeGetActivityStats({ stats })(TEACHER_ID, QUIZ_ID)).toMatchObject({
+      supported: true, completions: 0, averagePercent: null, items: [],
+    })
+    expect(stats.findPublishedStats).toHaveBeenCalledExactlyOnceWith(QUIZ_ID, TEACHER_ID)
+  })
+
+  it('схема отчёта не принимает средний балл или значения вопросов до первой группы', () => {
+    const base = { activityId: QUIZ_ID, type: QUIZ_ACTIVITY, title: 'Тест', supported: true }
+    expect(activityStatsResponseSchema.safeParse({ ...base, completions: 0, averagePercent: null, items: [] }).success).toBe(true)
+    expect(activityStatsResponseSchema.safeParse({ ...base, completions: 4, averagePercent: 75, items: [] }).success).toBe(false)
+    expect(activityStatsResponseSchema.safeParse({ ...base, completions: 0, averagePercent: 75, items: [] }).success).toBe(false)
+    expect(activityStatsResponseSchema.safeParse({
+      ...base, completions: 0, averagePercent: null,
+      items: [{ index: 0, label: 'Вопрос', sublabel: null, attempts: 1, correct: 1, wrong: 0, errorRate: 0 }],
+    }).success).toBe(false)
   })
 
   it('игнорирует устаревшую статистику, если contentHash не совпадает (вопросы редактировались)', async () => {
@@ -343,7 +374,7 @@ describe('getActivityStats', () => {
       title: 'Тест',
       questions: SAMPLE_QUIZ_CONTENT,
     }
-    const stale: StoredActivityStats = {
+    const stale: PublishedActivityStats = {
       contentHash: '0'.repeat(64),
       completions: 10,
       percentSum: 800n,
@@ -352,14 +383,14 @@ describe('getActivityStats', () => {
     const getStats = makeGetActivityStats({
       stats: makeStatsRepoStub({
         findOwnedActivity: vi.fn().mockResolvedValue(owned),
-        findStats: vi.fn().mockResolvedValue(stale),
+        findPublishedStats: vi.fn().mockResolvedValue(stale),
       }),
     })
 
     const res = await getStats(TEACHER_ID, QUIZ_ID)
     expect(res.completions).toBe(0)
     expect(res.averagePercent).toBeNull()
-    expect(res.items[0]).toMatchObject({ attempts: 0, correct: 0, wrong: 0, errorRate: null })
+    expect(res.items).toEqual([])
   })
 })
 
@@ -460,7 +491,7 @@ describe('finishGroupSort маппинг канонических индексо
 })
 
 describe('quizRoutes GET/DELETE /:id/stats', () => {
-  function buildRouter(overrides: { getQuizStats?: ReturnType<typeof vi.fn>; resetQuizStats?: ReturnType<typeof vi.fn> }) {
+  function buildRouter(overrides: Pick<Parameters<typeof makeQuizRouter>[0], 'getQuizStats' | 'resetQuizStats'>) {
     const limiter = createRateLimiter({ max: 100, windowMs: 60_000, maxTrackedKeys: 100 })
     const router = makeQuizRouter({
       listQuizzes: vi.fn().mockResolvedValue({ quizzes: [] }),
@@ -491,7 +522,7 @@ describe('quizRoutes GET/DELETE /:id/stats', () => {
       type: QUIZ_ACTIVITY,
       title: 'Тест',
       supported: true,
-      completions: 2,
+      completions: ACTIVITY_STATS_BATCH_SIZE,
       averagePercent: 50,
       items: [],
     }
@@ -501,6 +532,7 @@ describe('quizRoutes GET/DELETE /:id/stats', () => {
 
     const getRes = await router.request(`/${QUIZ_ID}/stats`, { method: 'GET' })
     expect(getRes.status).toBe(200)
+    expect(getRes.headers.get('cache-control')).toBe('private, no-store')
     expect(await getRes.json()).toEqual(payload)
     expect(getQuizStats).toHaveBeenCalledWith(TEACHER_ID, QUIZ_ID)
 

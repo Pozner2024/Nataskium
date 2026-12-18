@@ -9,8 +9,8 @@ export const rankOrderApi = {
   create: (input: RankOrderInput, accessToken: string): Promise<RankOrderResponse> =>
     apiRequest('/rank-order', rankOrderResponseSchema, { method: 'POST', body: input, accessToken }),
 
-  update: (id: string, input: RankOrderInput, accessToken: string): Promise<RankOrderResponse> =>
-    apiRequest(`/rank-order/${encodeURIComponent(id)}`, rankOrderResponseSchema, { method: 'PATCH', body: input, accessToken }),
+  update: (id: string, input: RankOrderInput, accessToken: string, updatedAt?: string): Promise<RankOrderResponse> =>
+    apiRequest(`/rank-order/${encodeURIComponent(id)}`, rankOrderResponseSchema, { method: 'PATCH', body: input, accessToken, ifMatch: updatedAt === undefined ? undefined : `"${id}:${updatedAt}"` }),
 
   remove: (id: string, accessToken: string): Promise<void> =>
     apiRequestWithoutBody(`/rank-order/${encodeURIComponent(id)}`, { method: 'DELETE', accessToken }),

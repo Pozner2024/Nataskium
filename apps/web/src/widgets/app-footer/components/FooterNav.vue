@@ -4,7 +4,12 @@
       <h2 :id="`footer-nav-${group.id}`" class="footer-nav__title">{{ group.title }}</h2>
       <ul class="footer-nav__list">
         <li v-for="item in group.items" :key="item.label" class="footer-nav__item">
-          <NuxtLink v-if="item.to" class="footer-nav__link" :to="item.to">{{ item.label }}</NuxtLink>
+          <NuxtLink
+            v-if="item.to"
+            class="footer-nav__link"
+            :to="item.to"
+            :aria-current-value="item.to.includes('#') ? 'false' : 'page'"
+          >{{ item.label }}</NuxtLink>
           <a v-else class="footer-nav__link" :href="item.href">{{ item.label }}</a>
         </li>
       </ul>
@@ -14,8 +19,8 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useI18n } from '#imports'
-import { SITE_LINKS, useSiteLink, useUnroutedPath } from '@/shared'
+import { useI18n, useLocalePath } from '#imports'
+import { APPROVED_LEGAL_DOCUMENTS, SITE_LINKS, useCurrentLocale, useSiteLink } from '@/shared'
 import type { ResolvedSiteLink } from '@/shared'
 
 interface FooterGroup {
@@ -24,12 +29,16 @@ interface FooterGroup {
   items: ResolvedSiteLink[]
 }
 
-// Заглушка: заменить на настоящий адрес проекта. Личную почту здесь не публикуем — адрес видят все, включая спам-ботов
 const CONTACT_EMAIL = 'hello@nataskium.com'
-
 const { t } = useI18n()
-const unroutedPath = useUnroutedPath()
 const resolveLink = useSiteLink()
+const locale = useCurrentLocale()
+const localePath = useLocalePath()
+const termsLinks = computed<ResolvedSiteLink[]>(() => {
+  const documents = APPROVED_LEGAL_DOCUMENTS?.[locale.value]
+  if (!documents) return []
+  return [{ label: documents.terms.title, to: localePath('/terms') }]
+})
 
 const GROUPS = computed<FooterGroup[]>(() => [
   {
@@ -41,20 +50,14 @@ const GROUPS = computed<FooterGroup[]>(() => [
     id: 'support',
     title: t('footer.support'),
     items: [
-      resolveLink(SITE_LINKS.faq),
-      resolveLink(SITE_LINKS.help),
+      ...[SITE_LINKS.howToStart, SITE_LINKS.faq, SITE_LINKS.help].map(resolveLink),
       { label: t('footer.contact', { email: CONTACT_EMAIL }), href: `mailto:${CONTACT_EMAIL}` },
     ],
   },
   {
     id: 'about',
     title: t('footer.about'),
-    items: [
-      // Заглушки: заменить на настоящие адреса
-      { label: t('footer.author'), href: unroutedPath('/author') },
-      { label: t('footer.privacy'), href: unroutedPath('/privacy') },
-      { label: t('footer.refund'), href: unroutedPath('/refund') },
-    ],
+    items: [resolveLink(SITE_LINKS.author), ...termsLinks.value, resolveLink(SITE_LINKS.privacy), resolveLink(SITE_LINKS.refund)],
   },
 ])
 </script>

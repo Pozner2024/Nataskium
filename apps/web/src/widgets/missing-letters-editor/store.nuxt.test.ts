@@ -4,7 +4,7 @@ import { missingLettersApi, type MissingLettersInput, type MissingLettersRespons
 import { useAuthStore } from '@/features/auth'
 import { useMissingLettersEditorStore } from './store'
 
-const TEACHER = { id: 'teacher-1', email: 't@example.com', displayName: 'Учитель' }
+const TEACHER = { id: 'teacher-1', email: 't@example.com', displayName: 'Учитель', hasPassword: true, hasGoogle: false }
 
 function savedResponse(input: MissingLettersInput): MissingLettersResponse {
   return {

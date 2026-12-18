@@ -12,8 +12,13 @@
     @delete-folder="askDeleteFolder"
     @drop-to-folder="onDropToFolder"
     @retry="load"
-  />
+  >
+    <template #header="header">
+      <slot name="header" v-bind="header" />
+    </template>
+  </MyActivities>
   <p v-if="isRemoveFailed" class="manage-activities__error" role="alert">{{ t('teacher.activities.deleteFailed') }}</p>
+  <p v-if="folderActionError" class="manage-activities__error" role="alert">{{ t(`teacher.folders.${folderActionError}`) }}</p>
 
   <AppConfirmDialog
     v-model:open="isDeleteOpen"
@@ -30,7 +35,9 @@
     :close-label="t('teacher.folders.cancel')"
   >
     <p v-if="pendingMove" class="manage-activities__move-subtitle">{{ pendingMove.title }}</p>
-    <p v-if="isMoveFailed" class="manage-activities__error" role="alert">{{ t('teacher.folders.moveFailed') }}</p>
+    <p v-if="isMoveFailed" class="manage-activities__error" role="alert">
+      {{ moveAfterCreate ? t('teacher.folders.moveAfterCreateFailed') : t('teacher.folders.moveFailed') }}
+    </p>
 
     <ul class="manage-activities__folder-list">
       <li>
@@ -159,6 +166,7 @@ const folderFormName = ref('')
 const isSavingFolder = ref(false)
 const folderFormError = ref<FolderFormError | null>(null)
 const moveAfterCreate = ref(false)
+const folderActionError = ref<'moveFailed' | 'deleteFailed' | null>(null)
 
 const isDeleteFolderOpen = ref(false)
 const pendingDeleteFolder = ref<FolderSummary | null>(null)
@@ -192,6 +200,8 @@ async function confirmDelete() {
 }
 
 function askMove(activity: Activity) {
+  folderActionError.value = null
+  moveAfterCreate.value = false
   pendingMove.value = activity
   isMoveFailed.value = false
   isMoveOpen.value = true
@@ -204,15 +214,17 @@ async function confirmMove(folderId: string | null) {
   const ok = await moveToFolder(pendingMove.value, folderId)
   isMoving.value = false
   if (ok) {
+    folderActionError.value = null
     isMoveOpen.value = false
     pendingMove.value = null
   } else {
     isMoveFailed.value = true
+    moveAfterCreate.value = false
   }
 }
 
 async function onDropToFolder(payload: { activity: Activity; folderId: string | null }) {
-  await moveToFolder(payload.activity, payload.folderId)
+  folderActionError.value = await moveToFolder(payload.activity, payload.folderId) ? null : 'moveFailed'
 }
 
 function openCreateFolder() {
@@ -249,15 +261,22 @@ async function submitFolderForm() {
     if (editingFolder.value) {
       const targetId = editingFolder.value.id
       const { folder } = await authorizedRequest((token) => folderApi.rename(targetId, { name: trimmed }, token))
+      activitiesStore.invalidateLoad()
       foldersStore.replaceFolder(folder)
       isFolderFormOpen.value = false
     } else {
       const { folder } = await authorizedRequest((token) => folderApi.create({ name: trimmed }, token))
+      activitiesStore.invalidateLoad()
       foldersStore.addFolder(folder)
       isFolderFormOpen.value = false
       if (moveAfterCreate.value && pendingMove.value) {
-        await moveToFolder(pendingMove.value, folder.id)
-        pendingMove.value = null
+        if (await moveToFolder(pendingMove.value, folder.id)) {
+          pendingMove.value = null
+          moveAfterCreate.value = false
+        } else {
+          isMoveFailed.value = true
+          isMoveOpen.value = true
+        }
       }
     }
   } catch (error) {
@@ -275,7 +294,7 @@ function askDeleteFolder(folder: FolderSummary) {
 async function confirmDeleteFolder() {
   const target = pendingDeleteFolder.value
   if (!target) return
-  await deleteFolder(target.id)
+  folderActionError.value = await deleteFolder(target.id) ? null : 'deleteFailed'
   pendingDeleteFolder.value = null
 }
 </script>

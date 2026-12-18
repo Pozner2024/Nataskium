@@ -1,4 +1,4 @@
-import type { AuthSession, RefreshTokenRepository, TeacherRepository } from '../types'
+import type { AuthSession, RefreshSession, RefreshTokenRepository, TeacherRepository } from '../types'
 import { sessionInvalid } from './authErrors'
 import { type IssueSessionDeps, refreshTokenExpiry, toTeacherView } from './issueSession'
 
@@ -11,8 +11,8 @@ export type RefreshSessionDeps = IssueSessionDeps & {
   teachers: TeacherRepository
 }
 
-async function revokeFamily(refreshTokens: RefreshTokenRepository, familyId: string): Promise<never> {
-  await refreshTokens.deleteFamily(familyId)
+async function revokeFamily(refreshTokens: RefreshTokenRepository, session: RefreshSession): Promise<never> {
+  await refreshTokens.deleteFamily(session.familyId, session.teacherId)
   throw sessionInvalid()
 }
 
@@ -27,12 +27,12 @@ export function makeRefreshSession(deps: RefreshSessionDeps) {
     if (session.revokedAt !== null) {
       // Без email и токенов: teacherId — для расследования, по нему не узнать человека без доступа к базе
       console.warn('Refresh token reuse detected', { teacherId: session.teacherId })
-      return revokeFamily(deps.refreshTokens, session.familyId)
+      return revokeFamily(deps.refreshTokens, session)
     }
-    if (session.expiresAt <= now) return revokeFamily(deps.refreshTokens, session.familyId)
+    if (session.expiresAt <= now) return revokeFamily(deps.refreshTokens, session)
     // До конца абсолютного срока осталось меньше, чем живёт access: новый токен на минуты не выдаём
     if (session.familyExpiresAt.getTime() - now.getTime() < MIN_REMAINING_SESSION_MS) {
-      return revokeFamily(deps.refreshTokens, session.familyId)
+      return revokeFamily(deps.refreshTokens, session)
     }
 
     const teacher = await deps.teachers.findById(session.teacherId)
@@ -62,7 +62,7 @@ export function makeRefreshSession(deps: RefreshSessionDeps) {
       if ((await deps.teachers.findById(session.teacherId)) === null) throw sessionInvalid()
       // Токен успели ротировать параллельно: два предъявления одного токена — то же, что повторное использование
       console.warn('Refresh token reuse detected', { teacherId: session.teacherId })
-      return revokeFamily(deps.refreshTokens, session.familyId)
+      return revokeFamily(deps.refreshTokens, session)
     }
 
     return {

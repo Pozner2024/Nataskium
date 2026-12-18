@@ -81,7 +81,7 @@ export function useActivityStats(activityId: Ref<string>) {
           ...stats.value,
           completions: 0,
           averagePercent: null,
-          items: stats.value.items.map((item) => ({ ...item, attempts: 0, correct: 0, wrong: 0, errorRate: null })),
+          items: [],
         }
       }
       return true

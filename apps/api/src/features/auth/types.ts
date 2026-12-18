@@ -77,7 +77,7 @@ export type RefreshTokenRepository = {
   // (взаимоблокировка с удалением аккаунта).
   // now — время отзыва: часы приходят из use-case, а не из репозитория
   rotate(oldTokenId: string, next: NewRefreshToken, now: Date): Promise<RotateResult>
-  deleteFamily(familyId: string): Promise<void>
+  deleteFamily(familyId: string, teacherId: string): Promise<void>
   deleteAllForTeacher(teacherId: string): Promise<void>
   // Отозванные токены не удаляются раньше срока: по ним срабатывает обнаружение повторного использования
   deleteExpired(now: Date): Promise<number>
@@ -91,7 +91,36 @@ export type PendingRegistration = {
   expiresAt: Date
 }
 
-export type NewPendingRegistration = {
+export type AuthMailOperation = 'register.verification' | 'passwordReset.request'
+
+export type AuthMailTicket = {
+  deliveryNonce: string
+  deliveryLocale: Locale
+  deliveryAt: Date
+}
+
+export type AuthMailJob = {
+  operation: AuthMailOperation
+  tokenHash: string
+  deliveryAttempts: number
+}
+
+export type AuthMailMessage = {
+  to: string
+  displayName: string | null
+  rawToken: string
+  locale: Locale
+  expiresAt: Date
+}
+
+export type AuthMailOutbox = {
+  prepare(operation: AuthMailOperation, locale: Locale, now: Date): AuthMailTicket & { tokenHash: string }
+  due(now: Date, takePerKind: number): Promise<AuthMailJob[]>
+  claim(job: AuthMailJob, now: Date, leaseUntil: Date): Promise<AuthMailMessage | null>
+  finish(job: AuthMailJob, retryAt: Date | null): Promise<void>
+}
+
+export type NewPendingRegistration = Partial<AuthMailTicket> & {
   email: string
   passwordHash: string
   displayName: string | null
@@ -121,7 +150,7 @@ export type PasswordReset = {
   expiresAt: Date
 }
 
-export type NewPasswordReset = {
+export type NewPasswordReset = Partial<AuthMailTicket> & {
   teacherId: string
   tokenHash: string
   expiresAt: Date

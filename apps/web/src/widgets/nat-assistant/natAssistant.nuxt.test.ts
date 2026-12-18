@@ -99,7 +99,7 @@ describe('NatAssistant', () => {
     )
   })
 
-  it('для авторизованного учителя передаёт токен и откатывается на гостя при провале refresh (401)', async () => {
+  it('при отказе refresh (401) закрывает диалог и не повторяет вопрос учителя гостем', async () => {
     const authStore = useAuthStore()
     authStore.setSession({
       accessToken: 'expired-token',
@@ -113,10 +113,7 @@ describe('NatAssistant', () => {
     })
 
     vi.spyOn(authApi, 'refresh').mockRejectedValue(new ApiError(401))
-    const askSpy = vi
-      .spyOn(assistantApi, 'ask')
-      .mockRejectedValueOnce(new ApiError(401))
-      .mockResolvedValueOnce({ answer: 'Ответ как для гостя' })
+    const askSpy = vi.spyOn(assistantApi, 'ask').mockRejectedValue(new ApiError(401))
 
     await mountAssistant()
     await openAssistant()
@@ -124,10 +121,12 @@ describe('NatAssistant', () => {
     await flushPromises()
     await nextTick()
 
-    expect(askSpy).toHaveBeenCalledTimes(2)
+    expect(askSpy).toHaveBeenCalledTimes(1)
     expect(askSpy.mock.calls[0]?.[1]?.accessToken).toBe('expired-token')
-    expect(askSpy.mock.calls[1]?.[1]?.accessToken).toBeUndefined()
-    expect(wrapper!.find('.nat-assistant__msg--bot .nat-assistant__msg-text').text()).toBe('Ответ как для гостя')
+    expect(authStore.isAuthenticated).toBe(false)
+    expect(wrapper!.get('.nat-assistant__launcher').attributes('aria-expanded')).toBe('false')
+    await openAssistant()
+    expect(wrapper!.findAll('.nat-assistant__msg')).toHaveLength(0)
   })
 
   it('показывает разные мягкие сообщения при 429 для гостя и учителя, и фоллбэк при 503', async () => {
@@ -155,6 +154,10 @@ describe('NatAssistant', () => {
       .mockRejectedValueOnce(new ApiError(429))
       .mockRejectedValueOnce(new ApiError(503))
 
+    await nextTick()
+    expect(wrapper!.get('.nat-assistant__launcher').attributes('aria-expanded')).toBe('false')
+    await openAssistant()
+    expect(wrapper!.findAll('.nat-assistant__msg')).toHaveLength(0)
     await askFreeQuestion('Можно ли экспортировать в PDF?')
     await flushPromises()
     await nextTick()

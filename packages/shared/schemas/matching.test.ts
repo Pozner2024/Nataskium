@@ -187,6 +187,10 @@ describe('константы', () => {
       'flippairs',
       'crossword',
       'wordsearch',
+      'rankorder',
+      'shortanswer',
+      'missingletters',
+      'combo',
     ])
   })
 })

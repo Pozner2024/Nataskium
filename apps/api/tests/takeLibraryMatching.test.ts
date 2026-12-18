@@ -55,6 +55,7 @@ function setupTake(options: { row?: LibraryQuizCopyRow | null; count?: number } 
     createWordSearch: async () => ({ id: 'new-wordsearch-id' }),
     createRankOrder: async () => ({ id: 'new-rankorder-id' }),
     createShortAnswer: async () => ({ id: 'new-shortanswer-id' }),
+    createMissingLetters: async () => ({ id: 'new-missing-letters-id' }),
     createCombo: async () => ({ id: 'new-combo-id' }),
   })
   return { take, createQuiz, createMatching }

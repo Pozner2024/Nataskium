@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
-import { makeUpdateProfile, type TeacherAccount } from '../src/features/auth'
+import { makeUpdateProfile } from '../src/features/auth'
+import type { TeacherAccount } from '../src/features/auth/types'
 import { makeFakeTeachers } from './fakes/authFakes'
 
 describe('updateProfile', () => {

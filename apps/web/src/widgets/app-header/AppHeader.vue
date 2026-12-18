@@ -16,7 +16,7 @@
       </div>
 
       <div class="app-header__auth">
-        <button v-if="auth.isAuthenticated" class="app-header__logout" type="button" @click="logout">{{ t('header.logout') }}</button>
+        <button v-if="auth.isAuthenticated" class="app-header__logout" type="button" :disabled="auth.isLoggingOut" @click="requestLogout">{{ logoutLabel }}</button>
         <template v-else>
           <AppButton class="app-header__login" color="blue" :to="loginLink.to">{{ loginLink.label }}</AppButton>
           <component
@@ -28,6 +28,7 @@
             {{ registerLink.label }}
           </component>
         </template>
+        <p v-if="isMenuOpen && logoutFailed" class="app-header__logout-error" role="alert">{{ t('header.logoutFailed') }}</p>
       </div>
     </nav>
 
@@ -57,14 +58,9 @@
             </summary>
             <ul class="app-header__dropdown-menu">
               <li v-for="item in helpLinks" :key="item.label">
-                <component
-                  :is="item.to ? NuxtLink : 'a'"
-                  class="app-header__dropdown-item"
-                  v-bind="desktopLinkProps(item)"
-                  @click="closeDropdowns"
-                >
+                <NuxtLink class="app-header__dropdown-item" :to="item.to" :aria-current-value="item.to?.includes('#') ? 'false' : 'page'" @click="closeDropdowns">
                   {{ item.label }}
-                </component>
+                </NuxtLink>
               </li>
             </ul>
           </details>
@@ -76,7 +72,7 @@
               {{ createActivityLink.label }}
             </NuxtLink>
             <LanguageSwitcher compact class="app-header__bar-language" />
-            <button class="app-header__bar-logout" type="button" @click="logout">{{ t('header.logout') }}</button>
+            <button class="app-header__bar-logout" type="button" :disabled="auth.isLoggingOut" @click="requestLogout">{{ logoutLabel }}</button>
           </template>
 
           <template v-else>
@@ -112,6 +108,16 @@
       </div>
     </div>
 
+    <p v-if="!isMenuOpen && logoutFailed" class="app-header__logout-error" role="alert">{{ t('header.logoutFailed') }}</p>
+    <AppConfirmDialog
+      v-if="isLogoutDialogOpen"
+      v-model:open="isLogoutDialogOpen"
+      :title="t('header.logout')"
+      :text="t('header.logoutEditorWarning')"
+      :confirm-label="t('header.logout')"
+      :cancel-label="t('teacher.quizEditor.leaveDialog.cancel')"
+      @confirm="logout"
+    />
     <JoinByCodeBar />
   </header>
 </template>
@@ -123,17 +129,14 @@ import { useI18n, useLocalePath, useRoute } from '#imports'
 import { logout as signOut, useAuthStore } from '@/features/auth'
 import { JoinByCodeBar } from '@/features/join-by-code'
 import { LanguageSwitcher } from '@/features/language-switcher'
-import { AppButton, AppLogo, SITE_LINKS, useSiteLink } from '@/shared'
+import { AppButton, AppConfirmDialog, AppLogo, SITE_LINKS, useSiteLink } from '@/shared'
 import type { ResolvedSiteLink, SiteLink } from '@/shared'
 
-const SITE_GROUPS: SiteLink[][] = [
-  [SITE_LINKS.home, SITE_LINKS.library, SITE_LINKS.pricing],
-  [SITE_LINKS.faq, SITE_LINKS.help],
-]
+const HELP_LINKS = [SITE_LINKS.howToStart, SITE_LINKS.faq, SITE_LINKS.help]
+const DESKTOP_GUEST_NAV = [SITE_LINKS.library, SITE_LINKS.pricing]
+const DESKTOP_TEACHER_NAV = [SITE_LINKS.myActivities, ...DESKTOP_GUEST_NAV]
+const SITE_GROUPS: SiteLink[][] = [[SITE_LINKS.home, ...DESKTOP_GUEST_NAV], HELP_LINKS]
 const TEACHER_GROUP: SiteLink[] = [SITE_LINKS.createActivity, SITE_LINKS.myActivities, SITE_LINKS.settings]
-const DESKTOP_GUEST_NAV: SiteLink[] = [SITE_LINKS.library, SITE_LINKS.pricing]
-const DESKTOP_TEACHER_NAV: SiteLink[] = [SITE_LINKS.myActivities, SITE_LINKS.library, SITE_LINKS.pricing]
-const HELP_LINKS: SiteLink[] = [SITE_LINKS.faq, SITE_LINKS.help]
 const DESKTOP_MEDIA = '(min-width: 1200px)'
 
 // summary — кнопка переключателя языка (<details>)
@@ -179,14 +182,36 @@ function closeAll() {
   closeDropdowns()
 }
 
+const logoutLabel = computed(() => auth.isLoggingOut ? t('header.loggingOut') : t('header.logout'))
+const logoutFailed = ref(false)
+const isLogoutDialogOpen = ref(false)
+
+function requestLogout() {
+  if (!route.meta.editor) return logout()
+  isLogoutDialogOpen.value = true
+}
+
 async function logout() {
-  // Сервер не подтвердил выход — меню остаётся открытым с кнопкой «Выйти»
-  if (!(await signOut())) return
+  if (auth.isLoggingOut) return
+  logoutFailed.value = false
+  if (!(await signOut())) {
+    logoutFailed.value = true
+    return
+  }
   closeAll()
 }
 
+watch(() => auth.loginVersion, () => {
+  logoutFailed.value = false
+  isLogoutDialogOpen.value = false
+})
+
 function linkProps({ to, href }: ResolvedSiteLink) {
-  return to ? { to, exactActiveClass: 'app-header__item--active' } : { href }
+  if (!to) return { href }
+  // Якорь на главной — не второй активный пункт «Главная».
+  return to.includes('#')
+    ? { to, ariaCurrentValue: 'false' as const }
+    : { to, exactActiveClass: 'app-header__item--active' }
 }
 
 function desktopLinkProps({ to, href }: ResolvedSiteLink) {
@@ -251,6 +276,7 @@ function trapFocus(event: KeyboardEvent) {
 }
 
 function onKeydown(event: KeyboardEvent) {
+  if (isLogoutDialogOpen.value) return
   if (event.key === 'Escape') {
     closeMenu()
     return
@@ -764,6 +790,15 @@ li:nth-child(3n + 3) > .app-header__item::before {
   gap: 4px;
   padding: 12px 16px 10px;
   border-top: $menu-divider;
+}
+
+.app-header__logout-error {
+  margin: 0;
+  padding: 8px 12px;
+  background: var(--color-white);
+  color: var(--color-text);
+  font-weight: 600;
+  text-align: center;
 }
 
 // Селектор сильнее: ширина самой кнопки задана в AppButton, а порядок scoped-стилей не гарантирован

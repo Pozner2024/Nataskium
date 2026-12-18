@@ -60,6 +60,34 @@ describe('authorizedRequest: обычный запрос', () => {
 })
 
 describe('authorizedRequest: 401 от API', () => {
+  it('не повторяет запись, если refresh вернул другого учителя', async () => {
+    signIn('access-1')
+    refresh.mockResolvedValue({ ...SESSION, teacher: { ...SESSION.teacher, id: 'other' } })
+    const request = vi.fn().mockRejectedValue(new ApiError(401))
+
+    await expect(authorizedRequest(request)).rejects.toMatchObject({ status: 401 })
+    expect(request).toHaveBeenCalledOnce()
+  })
+
+  it('после нового входа того же учителя не возвращает данные предыдущего входа', async () => {
+    signIn('access-1')
+    const pending = authorizedRequest(async () => 'private')
+    useAuthStore().clearSession()
+    signIn('access-2')
+
+    await expect(pending).rejects.toMatchObject({ status: 401 })
+    expect(refresh).not.toHaveBeenCalled()
+  })
+
+  it('после выхода не пытается обновить сессию для запоздалого 401', async () => {
+    signIn('access-1')
+    const pending = authorizedRequest(async () => { throw new ApiError(401) })
+    useAuthStore().clearSession()
+
+    await expect(pending).rejects.toMatchObject({ status: 401 })
+    expect(refresh).not.toHaveBeenCalled()
+  })
+
   it('401 → один refresh → один повтор с новым токеном', async () => {
     signIn('access-1')
     refresh.mockResolvedValue(SESSION)

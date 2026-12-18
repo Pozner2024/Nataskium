@@ -9,8 +9,8 @@ export const flipPairsApi = {
   create: (input: FlipPairsInput, accessToken: string): Promise<FlipPairsResponse> =>
     apiRequest('/flip-pairs', flipPairsResponseSchema, { method: 'POST', body: input, accessToken }),
 
-  update: (id: string, input: FlipPairsInput, accessToken: string): Promise<FlipPairsResponse> =>
-    apiRequest(`/flip-pairs/${encodeURIComponent(id)}`, flipPairsResponseSchema, { method: 'PATCH', body: input, accessToken }),
+  update: (id: string, input: FlipPairsInput, accessToken: string, updatedAt?: string): Promise<FlipPairsResponse> =>
+    apiRequest(`/flip-pairs/${encodeURIComponent(id)}`, flipPairsResponseSchema, { method: 'PATCH', body: input, accessToken, ifMatch: updatedAt === undefined ? undefined : `"${id}:${updatedAt}"` }),
 
   remove: (id: string, accessToken: string): Promise<void> =>
     apiRequestWithoutBody(`/flip-pairs/${encodeURIComponent(id)}`, { method: 'DELETE', accessToken }),

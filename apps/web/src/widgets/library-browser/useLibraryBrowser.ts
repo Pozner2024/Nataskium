@@ -1,16 +1,19 @@
 import { type ActivityKind, LIBRARY_SEARCH_MIN_LENGTH } from '@nataskium/shared/schemas'
-import { ref } from 'vue'
-import { type LibraryListItem, libraryApi } from '@/entities/library'
+import { computed, ref, shallowRef } from 'vue'
+import { type LibraryListItem, type LibraryListParams, libraryApi } from '@/entities/library'
 
 export type BrowserStatus = 'loading' | 'ready' | 'error'
+type ListFilters = Omit<LibraryListParams, 'page' | 'cursor'>
+type NextListParams = Extract<LibraryListParams, { cursor: string }>
 
 // Список раздела библиотеки или всех заданий одного типа: поиск сбрасывает список, «Показать ещё» дописывает следующую страницу
 export function useLibraryBrowser(group: () => string | null, type: () => ActivityKind | undefined) {
   const search = ref('')
   const appliedSearch = ref<string | null>(null)
   const quizzes = ref<LibraryListItem[]>([])
-  const page = ref(1)
-  const hasNext = ref(false)
+  const seen = new Set<number>()
+  const continuation = shallowRef<NextListParams | null>(null)
+  const hasNext = computed(() => continuation.value !== null)
   const status = ref<BrowserStatus>('loading')
   const isLoadingMore = ref(false)
   const isMoreFailed = ref(false)
@@ -18,9 +21,21 @@ export function useLibraryBrowser(group: () => string | null, type: () => Activi
   // Ответ на устаревший запрос (поиск успели сменить) не должен затереть свежий
   let requestId = 0
 
-  function listParams(pageNumber: number): Parameters<typeof libraryApi.list>[0] {
+  function listFilters(): ListFilters {
     const kind = type()
-    return { group: group(), q: appliedSearch.value, page: pageNumber, ...(kind === undefined ? {} : { type: kind }) }
+    return { group: group(), q: appliedSearch.value, ...(kind === undefined ? {} : { type: kind }) }
+  }
+
+  function setContinuation(filters: ListFilters, cursor: string | null | undefined): void {
+    continuation.value = cursor ? { ...filters, cursor } : null
+  }
+
+  function appendQuizzes(items: LibraryListItem[]): void {
+    for (const quiz of items) {
+      if (seen.has(quiz.number)) continue
+      seen.add(quiz.number)
+      quizzes.value.push(quiz)
+    }
   }
 
   async function reload(): Promise<void> {
@@ -28,12 +43,15 @@ export function useLibraryBrowser(group: () => string | null, type: () => Activi
     status.value = 'loading'
     isLoadingMore.value = false
     isMoreFailed.value = false
+    continuation.value = null
+    const filters = listFilters()
     try {
-      const response = await libraryApi.list(listParams(1))
+      const response = await libraryApi.list({ ...filters, page: 1 })
       if (id !== requestId) return
-      quizzes.value = response.quizzes
-      page.value = response.page
-      hasNext.value = response.hasNext
+      quizzes.value = []
+      seen.clear()
+      appendQuizzes(response.quizzes)
+      setContinuation(filters, response.nextCursor)
       status.value = 'ready'
     } catch {
       if (id === requestId) status.value = 'error'
@@ -41,16 +59,16 @@ export function useLibraryBrowser(group: () => string | null, type: () => Activi
   }
 
   async function loadMore(): Promise<void> {
-    if (isLoadingMore.value || !hasNext.value) return
+    const params = continuation.value
+    if (isLoadingMore.value || params === null) return
     const id = requestId
     isLoadingMore.value = true
     isMoreFailed.value = false
     try {
-      const response = await libraryApi.list(listParams(page.value + 1))
+      const response = await libraryApi.list(params)
       if (id !== requestId) return
-      quizzes.value.push(...response.quizzes)
-      page.value = response.page
-      hasNext.value = response.hasNext
+      appendQuizzes(response.quizzes)
+      setContinuation(params, response.nextCursor)
     } catch {
       if (id === requestId) isMoreFailed.value = true
     } finally {

@@ -34,6 +34,24 @@ async function errorOf(promise: Promise<unknown>): Promise<unknown> {
 }
 
 describe('play shortAnswer use-cases', () => {
+  it('учитывает знак числа и символы языка при проверке и в итогах', async () => {
+    const shortAnswer = {
+      findByShareToken: vi.fn(async () => makePlayable({
+        questions: [
+          { text: 'Чему равен результат?', imageId: null, answers: ['5'] },
+          { text: 'Как называется язык?', imageId: null, answers: ['C++'] },
+        ],
+      })),
+    }
+    const check = makeCheckShortAnswer({ shortAnswer })
+    const finish = makeFinishShortAnswer({ shortAnswer })
+
+    expect(await check(TOKEN, { version: VERSION, questionIndex: 0, answer: '(-5)' })).toMatchObject({ correct: false })
+    expect(await check(TOKEN, { version: VERSION, questionIndex: 1, answer: 'C' })).toMatchObject({ correct: false })
+    expect((await finish(TOKEN, { version: VERSION, answers: ['(-5)', 'C'] })).result.correctCount).toBe(0)
+    expect((await finish(TOKEN, { version: VERSION, answers: ['5', 'C++'] })).result.correctCount).toBe(2)
+  })
+
   it('checkShortAnswer: засчитывает опечатки и синонимы и всегда возвращает основной ответ', async () => {
     const check = makeCheckShortAnswer({
       shortAnswer: { findByShareToken: vi.fn(async () => makePlayable()) },

@@ -12,18 +12,23 @@ export const useAuthStore = defineStore('auth', () => {
   const status = ref<SessionStatus>('unknown')
   // Растёт при каждой смене сессии, в том числе из другой вкладки: ждущий refresh видит, что токен уже обновили
   const sessionVersion = ref(0)
+  // Отделяет запросы и кеш одного входа от другого, даже при повторном входе того же учителя.
+  const loginVersion = ref(0)
+  const isLoggingOut = ref(false)
 
   const isAuthenticated = computed(() => status.value === 'authenticated')
 
-  function setSession(session: AuthSessionResponse): void {
+  function setSession(session: AuthSessionResponse, source: 'login' | 'refresh' = 'login'): void {
+    const newLogin = source === 'login' || (status.value !== 'unknown' && teacher.value?.id !== session.teacher.id)
     accessToken.value = session.accessToken
     teacher.value = session.teacher
     status.value = 'authenticated'
     sessionVersion.value++
+    if (newLogin) loginVersion.value++
   }
 
   function setTeacher(next: TeacherView): void {
-    teacher.value = next
+    if (teacher.value?.id === next.id) teacher.value = next
   }
 
   function clearSession(): void {
@@ -31,7 +36,8 @@ export const useAuthStore = defineStore('auth', () => {
     teacher.value = null
     status.value = 'anonymous'
     sessionVersion.value++
+    loginVersion.value++
   }
 
-  return { accessToken, teacher, status, sessionVersion, isAuthenticated, setSession, setTeacher, clearSession }
+  return { accessToken, teacher, status, sessionVersion, loginVersion, isAuthenticated, isLoggingOut, setSession, setTeacher, clearSession }
 })

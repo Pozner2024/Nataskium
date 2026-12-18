@@ -89,6 +89,7 @@ const errorText = computed(() => {
     case 'busy':
     case 'network':
     case 'notFound':
+    case 'invalidCopy':
     case 'failed':
       return t(`library.take.errors.${status.value}`)
     default:

@@ -1,3 +1,4 @@
+import { activityRevisionFilter } from '../../../shared/infrastructure/activityRevisionFilter'
 import {
   COMBO_ACTIVITY,
   DEFAULT_INTRO_THEME_KEY,
@@ -107,12 +108,13 @@ export function makeComboRepository(prisma: Prisma.TransactionClient): ComboRepo
       }
     },
 
-    async updateOwned(id, teacherId, input) {
-      const { count } = await prisma.quiz.updateMany({
-        where: { id, teacherId, type: COMBO_ACTIVITY, deletedAt: null },
+    async updateOwned(id, teacherId, input, expectedRevision) {
+      const [row] = await prisma.quiz.updateManyAndReturn({
+        where: { id, teacherId, type: COMBO_ACTIVITY, deletedAt: null, updatedAt: activityRevisionFilter(expectedRevision) },
         data: toColumns(input),
+        select: COMBO_SELECT,
       })
-      return count === 1
+      return row === undefined ? null : toStoredCombo(row)
     },
 
     async softDeleteOwned(id, teacherId) {

@@ -12,7 +12,8 @@ import {
   type FlipPairsTransaction,
   type StoredFlipPairs,
 } from '../src/features/flipPairs'
-import { makeTakeLibraryQuiz, type LibraryImageCopier, type LibraryQuizCopyRow, type LibraryRepository } from '../src/features/library'
+import { makeTakeLibraryQuiz, type LibraryQuizCopyRow, type LibraryRepository } from '../src/features/library'
+import type { ActivityImageCopier } from '../src/shared/application'
 import { makeGetPlayActivity } from '../src/features/play'
 import { AppError, ExternalServiceError } from '../src/shared/errors'
 
@@ -53,7 +54,7 @@ function makeDeps(overrides: {
     groupExists: vi.fn().mockResolvedValue(true),
     findOwned: vi.fn().mockResolvedValue(STORED),
     create: vi.fn().mockResolvedValue(STORED),
-    updateOwned: vi.fn().mockResolvedValue(true),
+    updateOwned: vi.fn().mockResolvedValue(STORED),
     softDeleteOwned: vi.fn().mockResolvedValue(true),
     findByShareToken: vi.fn().mockResolvedValue(STORED),
     ...overrides.repo,
@@ -99,7 +100,7 @@ describe('flipPairs CRUD', () => {
     expect(result.cards[1]?.imageId).toBeNull()
   })
 
-  it('updateFlipPairs и deleteFlipPairs отвязывают и удаляют неиспользуемые картинки', async () => {
+  it('только обновление отвязывает картинки, корзина сохраняет их', async () => {
     const deps = makeDeps({
       images: {
         attach: vi.fn().mockImplementation(async (_quizId: string, _teacherId: string, ids: string[]) => ids.length),
@@ -120,6 +121,7 @@ describe('flipPairs CRUD', () => {
 
     const remove = makeDeleteFlipPairs(deps)
     await remove(TEACHER_ID, QUIZ_ID)
+    expect(deps.imageFiles?.deleteDetached).toHaveBeenCalledTimes(1)
     expect(deps.flipPairs.softDeleteOwned).toHaveBeenCalledWith(QUIZ_ID, TEACHER_ID)
   })
 })
@@ -138,6 +140,7 @@ describe('getPlayActivity для flippairs', () => {
       wordSearch: { findByShareToken: vi.fn().mockResolvedValue(null) } as never,
       rankOrder: { findByShareToken: vi.fn().mockResolvedValue(null) } as never,
       shortAnswer: { findByShareToken: vi.fn().mockResolvedValue(null) } as never,
+      missingLetters: { findByShareToken: async () => null },
       combo: { findByShareToken: vi.fn().mockResolvedValue(null) } as never,
       imageUrl: (id) => `https://cdn.example.com/${id}.webp`,
       shuffle: (items) => [...items],
@@ -179,7 +182,7 @@ describe('takeLibraryQuiz для flippairs', () => {
     const library = {
       findForCopy: vi.fn().mockResolvedValue(source),
     } as unknown as LibraryRepository
-    const imageCopier: LibraryImageCopier = {
+    const imageCopier: ActivityImageCopier = {
       copyFile,
       createRow: vi.fn().mockResolvedValue(true),
       deleteRows: vi.fn().mockResolvedValue(undefined),
@@ -200,6 +203,7 @@ describe('takeLibraryQuiz для flippairs', () => {
       createWordSearch: vi.fn() as never,
       createRankOrder: vi.fn() as never,
       createShortAnswer: vi.fn() as never,
+      createMissingLetters: async () => ({ id: 'new-missing-letters-id' }),
       createCombo: vi.fn() as never,
     })
 

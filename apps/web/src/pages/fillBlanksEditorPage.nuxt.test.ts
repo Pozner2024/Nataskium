@@ -37,6 +37,7 @@ describe('FillBlanksEditorPage', () => {
     const get = vi.spyOn(fillBlanksApi, 'get').mockResolvedValue({
       id: '6f1c2a4e-8d3b-4f5a-9c7e-1b2d3e4f5a6b',
       shareToken: 'abcdefghijklmnopqrstuv',
+      joinCode: '1234',
       title: 'Столицы',
       showAnswers: true,
       gradingScale: null,

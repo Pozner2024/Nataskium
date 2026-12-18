@@ -3,6 +3,8 @@ import { apiErrorResponseSchema } from '@nataskium/shared/schemas'
 // Запросы к API — относительные: same-origin в production (Caddy) и в dev (nitro.devProxy)
 const API_BASE = '/api'
 const NO_CONTENT_STATUS = 204
+const PRECONDITION_FAILED_STATUS = 412
+const PRECONDITION_REQUIRED_STATUS = 428
 // Сетевая ошибка или ответ не в ожидаемом формате — статуса HTTP нет или ему нельзя верить
 export const NETWORK_ERROR_STATUS = 0
 const RETRY_AFTER_HEADER = 'Retry-After'
@@ -33,6 +35,10 @@ export class ApiError extends Error {
   }
 }
 
+export function isActivityRevisionConflict(status: number): boolean {
+  return status === PRECONDITION_FAILED_STATUS || status === PRECONDITION_REQUIRED_STATUS
+}
+
 // Достаточно safeParse: схемы Zod из @nataskium/shared ему соответствуют, а web не зависит от zod напрямую
 export type ResponseSchema<T> = {
   safeParse(value: unknown): { success: true; data: T } | { success: false }
@@ -43,6 +49,7 @@ type RequestOptions = {
   // FormData уходит как есть: Content-Type с boundary браузер ставит сам; остальное — JSON
   body?: unknown
   accessToken?: string | null
+  ifMatch?: string
   // Для запросов, которые сервер выполняет заведомо дольше обычного (копирование задания с картинками);
   // без неё — REQUEST_TIMEOUT_MS, а для FormData — UPLOAD_TIMEOUT_MS
   timeoutMs?: number
@@ -87,6 +94,7 @@ async function send(path: string, options: RequestOptions): Promise<Response> {
   const headers: Record<string, string> = {}
   if (options.body !== undefined && !isFormData) headers['Content-Type'] = 'application/json'
   if (options.accessToken) headers.Authorization = `Bearer ${options.accessToken}`
+  if (options.ifMatch !== undefined) headers['If-Match'] = options.ifMatch
 
   const timeoutSignal = AbortSignal.timeout(options.timeoutMs ?? (isFormData ? UPLOAD_TIMEOUT_MS : REQUEST_TIMEOUT_MS))
   const signal = options.signal ? combineAbortSignals(options.signal, timeoutSignal) : timeoutSignal

@@ -10,11 +10,12 @@ import { AppHeader } from '@/widgets/app-header'
 const OTHER_ROUTE = '/nat'
 const MENU_GROUPS = [
   [['Главная', '/'], ['Библиотека заданий', '/library'], ['Тарифные планы', '/pricing']],
-  [['Вопросы и ответы', '/faq'], ['Центр помощи', '/help']],
+  [['Как начать', '/#how-to-start-title'], ['Вопросы и ответы', '/faq'], ['Центр помощи', '/help']],
 ]
-const HREF_LINKS = [
+const MENU_LINK_LABELS = [
   'Библиотека заданий',
   'Тарифные планы',
+  'Как начать',
   'Вопросы и ответы',
   'Центр помощи',
   'Зарегистрироваться',
@@ -101,6 +102,20 @@ describe('AppHeader', () => {
         list.findAll('.app-header__item').map(item => [item.text(), item.attributes('href')]),
       )
       expect(lists).toEqual(MENU_GROUPS)
+    })
+
+    it('в десктопном меню доступны библиотека, тарифы и все ссылки помощи', async () => {
+      await mountHeader()
+
+      const nav = wrapper.get('.app-header__nav')
+      expect(nav.findAll('a').map(link => [link.text(), link.attributes('href')])).toEqual([
+        ['Библиотека заданий', '/library'],
+        ['Тарифные планы', '/pricing'],
+        ['Как начать', '/#how-to-start-title'],
+        ['Вопросы и ответы', '/faq'],
+        ['Центр помощи', '/help'],
+      ])
+      expect(wrapper.get('a[href="/#how-to-start-title"]').classes()).not.toContain('app-header__item--active')
     })
 
     it('все пункты меню — ссылки', async () => {
@@ -277,7 +292,7 @@ describe('AppHeader', () => {
   describe('английская версия', () => {
     const ENGLISH_GROUPS = [
       [['Home', '/en'], ['Activity library', '/en/library'], ['Pricing plans', '/en/pricing']],
-      [['FAQ', '/en/faq'], ['Help center', '/en/help']],
+      [['How to start', '/en#how-to-start-title'], ['FAQ', '/en/faq'], ['Help center', '/en/help']],
     ]
 
     async function mountEnglishHeader() {
@@ -313,6 +328,9 @@ describe('AppHeader', () => {
       await mountEnglishHeader()
 
       expect(wrapper.find('.app-header__logout').text()).toBe('Sign out')
+      expect(wrapper.get('.app-header__nav').findAll('a').map(link => link.attributes('href'))).toEqual([
+        '/en/teacher', '/en/library', '/en/pricing', '/en#how-to-start-title', '/en/faq', '/en/help',
+      ])
       expect(wrapper.find('.app-header__list').findAll('a').map(item => item.text())).toEqual([
         'Create activity',
         'My activities',
@@ -380,11 +398,25 @@ describe('AppHeader', () => {
 
       expect(useAuthStore().status).toBe('authenticated')
       expect(wrapper.find('.app-header__logout').exists()).toBe(true)
+      await vi.waitFor(() => expect(wrapper.find('[role="alert"]').text()).toContain('Аккаунт остаётся открытым'))
+    })
+
+    it('в редакторе даёт отменить выход до запроса к серверу', async () => {
+      const logout = vi.spyOn(authApi, 'logout').mockResolvedValue()
+      signIn()
+      wrapper = await mountSuspended(AppHeader, { route: '/teacher/quiz/new' })
+      await openMenu()
+      await wrapper.find('.app-header__logout').trigger('click')
+
+      expect(wrapper.find('.app-confirm-dialog__text').text()).toContain('несохранённые изменения')
+      await wrapper.find('.app-confirm-dialog__cancel').trigger('click')
+      expect(logout).not.toHaveBeenCalled()
+      expect(useAuthStore().isAuthenticated).toBe(true)
     })
   })
 
-  describe('ссылка на страницу, которой пока нет', () => {
-    it.each(HREF_LINKS)('клик по %s закрывает меню', async (label) => {
+  describe('ссылка из мобильного меню', () => {
+    it.each(MENU_LINK_LABELS)('клик по %s закрывает меню', async (label) => {
       await mountHeader()
       await openMenu()
       const link = wrapper.findAll('a').find(element => element.text() === label)!

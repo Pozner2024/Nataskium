@@ -192,8 +192,10 @@ type CandidatePlacement = {
   score: number
 }
 
+type DraftCell = CellOccupancy & { row: number; col: number }
+
 type DraftGrid = {
-  cells: Map<string, CellOccupancy>
+  cells: Map<string, DraftCell>
   placed: Array<{ wordIndex: number; row: number; col: number; direction: CrosswordDirection }>
   minRow: number
   maxRow: number
@@ -253,7 +255,9 @@ function placeWord(
     const id = cellId(r, c)
     const existing = grid.cells.get(id)
     if (existing === undefined) {
-      grid.cells.set(id, direction === 'across' ? { key: keys[i]!, acrossIndex: wordIndex } : { key: keys[i]!, downIndex: wordIndex })
+      grid.cells.set(id, direction === 'across'
+        ? { row: r, col: c, key: keys[i]!, acrossIndex: wordIndex }
+        : { row: r, col: c, key: keys[i]!, downIndex: wordIndex })
     } else if (direction === 'across') {
       existing.acrossIndex = wordIndex
     } else {
@@ -272,19 +276,15 @@ function findCandidates(grid: DraftGrid, keys: readonly string[], rng: () => num
   const seen = new Set<string>()
   const candidates: CandidatePlacement[] = []
 
-  for (const [id, cell] of grid.cells.entries()) {
-    const parts = id.split(',')
-    const cellRow = Number(parts[0])
-    const cellCol = Number(parts[1])
-
+  for (const cell of grid.cells.values()) {
     for (let i = 0; i < keys.length; i++) {
       if (keys[i] !== cell.key) continue
       for (const direction of CROSSWORD_DIRECTIONS) {
         if (direction === 'across' && cell.acrossIndex !== undefined) continue
         if (direction === 'down' && cell.downIndex !== undefined) continue
         const [dr, dc] = stepOf(direction)
-        const startRow = cellRow - dr * i
-        const startCol = cellCol - dc * i
+        const startRow = cell.row - dr * i
+        const startCol = cell.col - dc * i
         const sig = `${startRow},${startCol},${direction}`
         if (seen.has(sig)) continue
         seen.add(sig)

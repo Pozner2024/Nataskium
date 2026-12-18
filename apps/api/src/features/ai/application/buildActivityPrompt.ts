@@ -44,7 +44,7 @@ import {
   WORD_SEARCH_WORD_MIN_LENGTH,
   type AiGenerateInput,
 } from '@nataskium/shared/schemas'
-import type { AiMessage } from '../../../shared/infrastructure'
+import type { AiMessage } from '../../../shared/application/aiProvider'
 import { assertNever } from '../../../shared/utils'
 import { buildQuizPrompt } from './buildQuizPrompt'
 import { AGE_DESCRIPTIONS, LANGUAGE_NAMES, RETRY_REMINDER, sanitizeTopic } from './promptHelpers'

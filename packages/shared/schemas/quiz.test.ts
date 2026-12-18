@@ -18,6 +18,7 @@ import {
   playQuizResponseSchema,
   playResolveCodeInputSchema,
   quizInputSchema,
+  quizWriteInputSchema,
   quizResponseSchema,
   quizTimerSchema,
   shareTokenSchema,
@@ -396,5 +397,27 @@ describe('запрещённые символы в текстах виктори
     expect(ok(withQuestionText(`a${char}b`))).toBe(false)
     expect(ok(withTitle(`a${char}b`))).toBe(false)
     expect(ok(withOptionText(`a${char}b`))).toBe(false)
+  })
+})
+
+describe('запись текстовых вариантов викторины', () => {
+  it('отклоняет одинаковый текст после нормализации, сохраняя поддержку старых записей', () => {
+    const variants = [
+      { text: 'café noir', isCorrect: true },
+      { text: 'cafe\u0301   noir', isCorrect: false },
+    ]
+    const input = quiz({ questions: [question({ options: variants })] })
+    expect(quizInputSchema.safeParse(input).success).toBe(true)
+    const result = quizWriteInputSchema.safeParse(input)
+    expect(result.error?.issues).toMatchObject([{ path: ['questions', 0, 'options', 1, 'text'] }])
+  })
+
+  it('принимает одинаковый текст с разными картинками', () => {
+    const variants = [
+      { text: 'Птица', isCorrect: true, imageId: '00000000-0000-4000-8000-000000000001' },
+      { text: 'Птица', isCorrect: false, imageId: '00000000-0000-4000-8000-000000000002' },
+    ]
+    const input = quiz({ questions: [question({ options: variants })] })
+    expect(quizWriteInputSchema.safeParse(input).success).toBe(true)
   })
 })

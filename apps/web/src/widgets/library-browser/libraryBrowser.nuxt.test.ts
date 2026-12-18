@@ -8,6 +8,9 @@ import { ApiError } from '@/shared'
 import LibraryBrowser from './LibraryBrowser.vue'
 
 const CREATED_AT = '2026-11-15T10:00:00.000Z'
+const NEXT_CURSOR = 'v1~2026-11-15T10:00:00.000000Z~12'
+const LAST_CURSOR = 'v1~2026-11-15T09:00:00.000000Z~7'
+const SEARCH_CURSOR = 'v1~2026-11-15T11:00:00.000000Z~9'
 
 const GROUPS = {
   groups: [{ slug: 'geography', names: { ru: 'География', en: 'Geography', de: 'Geografie', fr: 'Géographie' } }],
@@ -28,8 +31,8 @@ function summary(number: number, title: string, overrides: Partial<LibraryListIt
   }
 }
 
-function listBody(quizzes: LibraryListItem[], hasNext = false, page = 1): LibraryListResponse {
-  return { quizzes, page, hasNext }
+function listBody(quizzes: LibraryListItem[], nextCursor: string | null = null): LibraryListResponse {
+  return { quizzes, page: 1, hasNext: nextCursor !== null, nextCursor }
 }
 
 let wrapper: VueWrapper
@@ -55,10 +58,10 @@ afterEach(async () => {
 })
 
 describe('LibraryBrowser по типу', () => {
-  it('без поиска и строки типа; «Показать ещё» просит страницу 2 с тем же типом', async () => {
+  it('без поиска и строки типа; «Показать ещё» передаёт курсор с тем же типом', async () => {
     vi.spyOn(libraryApi, 'list')
-      .mockResolvedValueOnce(listBody([summary(1, 'Пары', { type: 'matching' })], true, 1))
-      .mockResolvedValueOnce(listBody([summary(2, 'Ещё пары', { type: 'matching' })], false, 2))
+      .mockResolvedValueOnce(listBody([summary(1, 'Пары', { type: 'matching' })], NEXT_CURSOR))
+      .mockResolvedValueOnce(listBody([summary(2, 'Ещё пары', { type: 'matching' })]))
     wrapper = await mountSuspended(LibraryBrowser, { props: { type: 'matching' } })
     await flushPromises()
 
@@ -69,7 +72,7 @@ describe('LibraryBrowser по типу', () => {
     await wrapper.get('.library-browser__button').trigger('click')
     await flushPromises()
 
-    expect(libraryApi.list).toHaveBeenNthCalledWith(2, { group: null, q: null, page: 2, type: 'matching' })
+    expect(libraryApi.list).toHaveBeenNthCalledWith(2, { group: null, q: null, cursor: NEXT_CURSOR, type: 'matching' })
   })
 
   it('пусто — текст про готовые задания этой игры', async () => {
@@ -176,23 +179,29 @@ describe('LibraryBrowser', () => {
     expect(titleLinks()).toHaveLength(1)
   })
 
-  it('«Показать ещё» дописывает следующую страницу, ссылки есть у всех плиток', async () => {
+  it('«Показать ещё» дописывает карточки без дублей и использует каждый новый курсор до null', async () => {
     const list = vi
       .spyOn(libraryApi, 'list')
-      .mockResolvedValueOnce(listBody([summary(12, 'Столицы')], true))
-      .mockResolvedValueOnce(listBody([summary(7, 'Реки')], false, 2))
+      .mockResolvedValueOnce({ ...listBody([summary(12, 'Столицы')], NEXT_CURSOR), hasNext: false })
+      .mockResolvedValueOnce(listBody([summary(12, 'Столицы'), summary(7, 'Реки'), summary(7, 'Дубль')], LAST_CURSOR))
+      .mockResolvedValueOnce(listBody([summary(8, 'Горы')]))
     await mountBrowser()
-    const more = wrapper.findAll('button').find((button) => button.text() === 'Показать ещё')!
 
-    await more.trigger('click')
+    await wrapper.get('.library-browser__button').trigger('click')
     await flushPromises()
+    expect(list).toHaveBeenLastCalledWith({ group: 'geography', q: null, cursor: NEXT_CURSOR })
 
-    expect(list).toHaveBeenLastCalledWith({ group: 'geography', q: null, page: 2 })
+    await wrapper.get('.library-browser__button').trigger('click')
+    await flushPromises()
+    expect(list).toHaveBeenLastCalledWith({ group: 'geography', q: null, cursor: LAST_CURSOR })
+
     expect(titleLinks().map((link) => decodeURIComponent(link.attributes('href')!))).toEqual([
       '/library/quiz/12-столицы',
       '/library/quiz/7-реки',
+      '/library/quiz/8-горы',
     ])
-    expect(wrapper.findAll('button').some((button) => button.text() === 'Показать ещё')).toBe(false)
+    expect(wrapper.find('.library-browser__button').exists()).toBe(false)
+    expect(list).toHaveBeenCalledTimes(3)
   })
 
   it('без следующей страницы кнопки «Показать ещё» нет', async () => {
@@ -202,17 +211,41 @@ describe('LibraryBrowser', () => {
     expect(wrapper.text()).not.toContain('Показать ещё')
   })
 
-  it('ошибка «Показать ещё» оставляет уже загруженные плитки', async () => {
-    vi.spyOn(libraryApi, 'list')
-      .mockResolvedValueOnce(listBody([summary(12, 'Столицы')], true))
-      .mockRejectedValueOnce(new ApiError(429))
+  it('без курсора не переходит на offset, даже если старый сервер вернул hasNext', async () => {
+    const list = vi.spyOn(libraryApi, 'list').mockResolvedValue({ quizzes: [summary(12, 'Столицы')], page: 1, hasNext: true })
     await mountBrowser()
 
-    await wrapper.findAll('button').find((button) => button.text() === 'Показать ещё')!.trigger('click')
+    expect(titleLinks()).toHaveLength(1)
+    expect(wrapper.find('.library-browser__button').exists()).toBe(false)
+    expect(list).toHaveBeenCalledOnce()
+  })
+
+  it('ошибка «Показать ещё» оставляет плитки, повтор отправляет тот же курсор с тем же поиском', async () => {
+    const list = vi.spyOn(libraryApi, 'list')
+      .mockResolvedValueOnce(listBody([summary(12, 'Столицы')]))
+      .mockResolvedValueOnce(listBody([summary(9, 'Днепр')], SEARCH_CURSOR))
+      .mockRejectedValueOnce(new ApiError(429))
+      .mockResolvedValueOnce(listBody([summary(10, 'Волга')]))
+    await mountBrowser()
+    await wrapper.get('input[type="search"]').setValue('  Реки  ')
+    await wrapper.get('form[role="search"]').trigger('submit')
     await flushPromises()
 
-    expect(titleLinks()).toHaveLength(1)
+    await wrapper.get('.library-browser__button').trigger('click')
+    await flushPromises()
+
+    expect(titleLinks().map((link) => link.text())).toEqual(['Днепр'])
     expect(wrapper.find('.library-browser__hint[role="alert"]').text()).toBe('Не получилось загрузить задания')
+
+    await wrapper.get('.library-browser__button').trigger('click')
+    await flushPromises()
+
+    expect(list).toHaveBeenNthCalledWith(2, { group: 'geography', q: 'Реки', page: 1 })
+    expect(list).toHaveBeenNthCalledWith(3, { group: 'geography', q: 'Реки', cursor: SEARCH_CURSOR })
+    expect(list).toHaveBeenNthCalledWith(4, { group: 'geography', q: 'Реки', cursor: SEARCH_CURSOR })
+    expect(titleLinks().map((link) => link.text())).toEqual(['Днепр', 'Волга'])
+    expect(wrapper.find('.library-browser__hint[role="alert"]').exists()).toBe(false)
+    expect(wrapper.find('.library-browser__button').exists()).toBe(false)
   })
 
   it('HTML в названии выводится текстом', async () => {
@@ -234,12 +267,13 @@ describe('LibraryBrowser', () => {
     expect(meta).not.toContain('·')
   })
 
-  it('поиск во время подгрузки сбрасывает isLoadingMore и игнорирует поздний ответ loadMore', async () => {
+  it('новый поиск сбрасывает курсор и игнорирует поздний ответ старой подгрузки', async () => {
     let resolveMore!: (value: ReturnType<typeof listBody>) => void
-    vi.spyOn(libraryApi, 'list')
-      .mockResolvedValueOnce(listBody([summary(1, 'Первая')], true, 1))
+    const list = vi.spyOn(libraryApi, 'list')
+      .mockResolvedValueOnce(listBody([summary(1, 'Первая')], NEXT_CURSOR))
       .mockReturnValueOnce(new Promise((resolve) => { resolveMore = resolve }))
-      .mockResolvedValueOnce(listBody([summary(9, 'Поиск')], true, 1))
+      .mockResolvedValueOnce(listBody([summary(1, 'Поиск')], SEARCH_CURSOR))
+      .mockResolvedValueOnce(listBody([summary(3, 'Свежая')]))
 
     await mountBrowser()
     await wrapper.get('.library-browser__button').trigger('click')
@@ -252,11 +286,17 @@ describe('LibraryBrowser', () => {
     expect(wrapper.get('.library-browser__button').attributes('disabled')).toBeUndefined()
     expect(titleLinks().map((link) => link.text())).toEqual(['Поиск'])
 
-    resolveMore(listBody([summary(2, 'Устаревшая')], false, 2))
+    resolveMore(listBody([summary(2, 'Устаревшая')], LAST_CURSOR))
     await flushPromises()
 
     expect(titleLinks().map((link) => link.text())).toEqual(['Поиск'])
-    expect(wrapper.find('.library-browser__button').exists()).toBe(true)
+    await wrapper.get('.library-browser__button').trigger('click')
+    await flushPromises()
+
+    expect(list).toHaveBeenNthCalledWith(2, { group: 'geography', q: null, cursor: NEXT_CURSOR })
+    expect(list).toHaveBeenNthCalledWith(3, { group: 'geography', q: 'Поиск', page: 1 })
+    expect(list).toHaveBeenNthCalledWith(4, { group: 'geography', q: 'Поиск', cursor: SEARCH_CURSOR })
+    expect(titleLinks().map((link) => link.text())).toEqual(['Поиск', 'Свежая'])
   })
 
   it('у каждой карточки — миниатюра в стиле задания', async () => {
@@ -357,15 +397,13 @@ describe('LibraryBrowser: вид и миниатюры', () => {
 
   it('у догруженных «Показать ещё» карточек тоже миниатюры, вид не сбрасывается', async () => {
     vi.spyOn(libraryApi, 'list')
-      .mockResolvedValueOnce(listBody([summary(12, 'Столицы', { thumbnail: { type: 'truefalse', statement: 'Первая страница' } })], true))
+      .mockResolvedValueOnce(listBody([summary(12, 'Столицы', { thumbnail: { type: 'truefalse', statement: 'Первая страница' } })], NEXT_CURSOR))
       .mockResolvedValueOnce(
         listBody(
           [
             summary(7, 'Реки', { introTheme: 'nataskium-day', thumbnail: { type: 'matching', definitions: ['течёт', 'впадает'] } }),
             summary(8, 'Горы', { thumbnail: null }),
           ],
-          false,
-          2,
         ),
       )
     await mountBrowser()

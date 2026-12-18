@@ -1,5 +1,6 @@
 import { aiGenerateInputSchema } from '@nataskium/shared/schemas'
 import { type Context, Hono } from 'hono'
+import { withAiBudget } from '../../../shared/application/aiBudget'
 import { AppError, RateLimitedError, ServiceBusyError } from '../../../shared/errors'
 import { readJsonBody } from '../../../shared/utils'
 import type { AiRouterDeps } from '../types'
@@ -18,6 +19,20 @@ function shouldRefundQuota(error: unknown): boolean {
   return error instanceof AppError && (error.status === NOT_IMPLEMENTED_STATUS || error.status === SERVICE_UNAVAILABLE_STATUS)
 }
 
+function reserveLocalDay(limiters: AiRouterDeps['limiters'], teacherId: string) {
+  const personal = limiters.perTeacherDay.reserve(teacherId)
+  if (!personal.allowed) throw new RateLimitedError(personal.retryAfterSeconds)
+  const global = limiters.globalDay.reserve(GLOBAL_BUDGET_KEY)
+  if (!global.allowed) {
+    personal.release()
+    throw new RateLimitedError(global.retryAfterSeconds)
+  }
+  return () => {
+    global.release()
+    personal.release()
+  }
+}
+
 export function makeAiRouter(deps: AiRouterDeps): Hono {
   const router = new Hono()
   const slots = makeAiSlots(deps.slotLimits)
@@ -34,27 +49,15 @@ export function makeAiRouter(deps: AiRouterDeps): Hono {
     try {
       const input = await readJsonBody(c, aiGenerateInputSchema)
 
-      const teacherQuota = deps.limiters.perTeacherDay.reserve(teacherId)
-      if (!teacherQuota.allowed) {
-        throw new RateLimitedError(teacherQuota.retryAfterSeconds)
-      }
-
-      const globalQuota = deps.limiters.globalDay.reserve(GLOBAL_BUDGET_KEY)
-      if (!globalQuota.allowed) {
-        teacherQuota.release()
-        throw new RateLimitedError(globalQuota.retryAfterSeconds)
-      }
-
-      try {
-        const result = await deps.generateActivity(input)
-        return c.json(result, OK_STATUS)
-      } catch (error) {
-        if (shouldRefundQuota(error)) {
-          globalQuota.release()
-          teacherQuota.release()
-        }
-        throw error
-      }
+      // Локальное суточное окно после перезапуска не совпадает с окном PostgreSQL.
+      const result = await withAiBudget({
+        reserveBudget: deps.reserveBudget,
+        teacherId,
+        releaseLocal: deps.reserveBudget ? undefined : reserveLocalDay(deps.limiters, teacherId),
+        signal: c.req.raw.signal,
+        shouldRefund: shouldRefundQuota,
+      }, (signal) => deps.generateActivity(input, signal))
+      return c.json(result, OK_STATUS)
     } finally {
       releaseSlot()
     }

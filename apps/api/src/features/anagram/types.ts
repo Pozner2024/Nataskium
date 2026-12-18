@@ -18,8 +18,9 @@ export type AnagramRepository = {
     shareToken: string,
     joinCode: string,
     isPublic?: boolean,
+    folderId?: string,
   ): Promise<StoredAnagram | null | 'referenceMissing'>
-  updateOwned(id: string, teacherId: string, input: AnagramInput): Promise<boolean>
+  updateOwned(id: string, teacherId: string, input: AnagramInput, expectedRevision?: Date): Promise<StoredAnagram | null>
   softDeleteOwned(id: string, teacherId: string): Promise<boolean>
   findByShareToken(token: string): Promise<StoredAnagram | null>
 }

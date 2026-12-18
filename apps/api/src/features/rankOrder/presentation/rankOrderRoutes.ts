@@ -1,3 +1,4 @@
+import { readActivityRevision, setActivityRevision } from '../../../shared/utils/activityRevision'
 import {
   type RankOrderInput,
   type RankOrderResponse,
@@ -18,7 +19,7 @@ const NO_CONTENT_STATUS = 204
 export type RankOrderRouterDeps = {
   getRankOrder: (teacherId: string, id: string) => Promise<StoredRankOrder>
   createRankOrder: (teacherId: string, input: RankOrderInput) => Promise<StoredRankOrder>
-  updateRankOrder: (teacherId: string, id: string, input: RankOrderInput) => Promise<StoredRankOrder>
+  updateRankOrder: (teacherId: string, id: string, input: RankOrderInput, expectedRevision?: Date) => Promise<StoredRankOrder>
   deleteRankOrder: (teacherId: string, id: string) => Promise<void>
   imageUrl: (imageId: string) => string | null
   requireAuth: MiddlewareHandler
@@ -69,18 +70,21 @@ export function makeRankOrderRouter(deps: RankOrderRouterDeps) {
   router.post('/', writeLimit, createLimit, async (c) => {
     const input = await readJsonBody(c, rankOrderInputSchema)
     const activity = await deps.createRankOrder(c.get('teacherId'), input)
+    setActivityRevision(c, activity)
     return c.json(toRankOrderResponse(activity, deps.imageUrl), CREATED_STATUS)
   })
 
   router.get('/:id', readLimit, async (c) => {
     const activity = await deps.getRankOrder(c.get('teacherId'), parseId(c.req.param('id')))
+    setActivityRevision(c, activity)
     return c.json(toRankOrderResponse(activity, deps.imageUrl))
   })
 
   router.patch('/:id', writeLimit, async (c) => {
     const id = parseId(c.req.param('id'))
     const input = await readJsonBody(c, rankOrderInputSchema)
-    const activity = await deps.updateRankOrder(c.get('teacherId'), id, input)
+    const activity = await deps.updateRankOrder(c.get('teacherId'), id, input, readActivityRevision(c, id))
+    setActivityRevision(c, activity)
     return c.json(toRankOrderResponse(activity, deps.imageUrl))
   })
 

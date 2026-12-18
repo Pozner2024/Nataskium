@@ -29,7 +29,7 @@ export type ComboRepository = {
     joinCode: string,
     isPublic?: boolean,
   ): Promise<StoredCombo | null | 'referenceMissing'>
-  updateOwned(id: string, teacherId: string, input: ComboInput): Promise<boolean>
+  updateOwned(id: string, teacherId: string, input: ComboInput, expectedRevision?: Date): Promise<StoredCombo | null>
   softDeleteOwned(id: string, teacherId: string): Promise<boolean>
   findByShareToken(token: string): Promise<StoredCombo | null>
 }

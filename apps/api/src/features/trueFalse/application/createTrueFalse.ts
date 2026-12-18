@@ -11,7 +11,7 @@ export type CreateTrueFalseDeps = {
 }
 
 // По умолчанию задание публикуется в библиотеку (ADR-0002); копия из библиотеки — непубличная (ADR-0005)
-export type CreateTrueFalseOptions = { isPublic?: boolean }
+export type CreateTrueFalseOptions = { isPublic?: boolean; folderId?: string }
 
 export function makeCreateTrueFalse(deps: CreateTrueFalseDeps) {
   const generateShareToken = deps.generateShareToken ?? randomShareToken
@@ -34,7 +34,7 @@ export function makeCreateTrueFalse(deps: CreateTrueFalseDeps) {
     // Гонку двух параллельных созданий на последнем задании не закрываем: лимит мягкий, как у викторин
     if ((await deps.trueFalse.countByTeacher(teacherId)) >= MAX_ACTIVITIES_PER_TEACHER) throw activityLimitReached()
     for (const codeLength of JOIN_CODE_LENGTH_SCHEDULE) {
-      const activity = await deps.trueFalse.create(teacherId, input, generateShareToken(), generateJoinCode(codeLength), isPublic)
+      const activity = await deps.trueFalse.create(teacherId, input, generateShareToken(), generateJoinCode(codeLength), isPublic, options?.folderId)
       if (activity === 'referenceMissing') throw await referenceMissingError(input)
       if (activity !== null) return activity
     }

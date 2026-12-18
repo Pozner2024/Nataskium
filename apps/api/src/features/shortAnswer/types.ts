@@ -28,8 +28,9 @@ export type ShortAnswerRepository = {
     shareToken: string,
     joinCode: string,
     isPublic?: boolean,
+    folderId?: string,
   ): Promise<StoredShortAnswer | null | 'referenceMissing'>
-  updateOwned(id: string, teacherId: string, input: ShortAnswerInput): Promise<boolean>
+  updateOwned(id: string, teacherId: string, input: ShortAnswerInput, expectedRevision?: Date): Promise<StoredShortAnswer | null>
   softDeleteOwned(id: string, teacherId: string): Promise<boolean>
   findByShareToken(token: string): Promise<StoredShortAnswer | null>
 }

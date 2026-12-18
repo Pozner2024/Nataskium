@@ -11,12 +11,7 @@ export const useMyActivitiesStore = defineStore('my-activities', () => {
   const hasLoaded = ref(false)
   const generation = ref(0)
 
-  watch(
-    () => auth.status,
-    (nextStatus) => {
-      if (nextStatus === 'anonymous') clear()
-    },
-  )
+  watch(() => auth.loginVersion, clear, { flush: 'sync' })
 
   function isValidFor(currentOwnerId: string | null, currentSessionVersion: number): boolean {
     return (
@@ -27,8 +22,12 @@ export const useMyActivitiesStore = defineStore('my-activities', () => {
     )
   }
 
-  function startLoad(): number {
+  function invalidateLoad(): void {
     generation.value++
+  }
+
+  function startLoad(): number {
+    invalidateLoad()
     return generation.value
   }
 
@@ -52,10 +51,12 @@ export const useMyActivitiesStore = defineStore('my-activities', () => {
   }
 
   function setFolder(id: string, folderId: string | null): void {
+    generation.value++
     activities.value = activities.value.map((item) => (item.id === id ? { ...item, folderId } : item))
   }
 
   function clearFolder(folderId: string): void {
+    generation.value++
     activities.value = activities.value.map((item) => (item.folderId === folderId ? { ...item, folderId: null } : item))
   }
 
@@ -67,5 +68,5 @@ export const useMyActivitiesStore = defineStore('my-activities', () => {
     hasLoaded.value = false
   }
 
-  return { activities, isValidFor, startLoad, setActivities, removeById, setFolder, clearFolder, clear }
+  return { activities, isValidFor, startLoad, invalidateLoad, setActivities, removeById, setFolder, clearFolder, clear }
 })

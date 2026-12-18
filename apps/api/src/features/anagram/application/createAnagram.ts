@@ -10,7 +10,7 @@ export type CreateAnagramDeps = {
   generateJoinCode?: (length: number) => string
 }
 
-export type CreateAnagramOptions = { isPublic?: boolean }
+export type CreateAnagramOptions = { isPublic?: boolean; folderId?: string }
 
 export function makeCreateAnagram(deps: CreateAnagramDeps) {
   const generateShareToken = deps.generateShareToken ?? randomShareToken
@@ -30,7 +30,7 @@ export function makeCreateAnagram(deps: CreateAnagramDeps) {
     if (!(await deps.anagram.groupExists(input.group))) throw unknownGroup()
     if ((await deps.anagram.countByTeacher(teacherId)) >= MAX_ACTIVITIES_PER_TEACHER) throw activityLimitReached()
     for (const codeLength of JOIN_CODE_LENGTH_SCHEDULE) {
-      const activity = await deps.anagram.create(teacherId, input, generateShareToken(), generateJoinCode(codeLength), isPublic)
+      const activity = await deps.anagram.create(teacherId, input, generateShareToken(), generateJoinCode(codeLength), isPublic, options?.folderId)
       if (activity === 'referenceMissing') throw await referenceMissingError(input)
       if (activity !== null) return activity
     }

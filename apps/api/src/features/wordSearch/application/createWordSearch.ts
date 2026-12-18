@@ -10,7 +10,7 @@ export type CreateWordSearchDeps = {
   generateJoinCode?: (length: number) => string
 }
 
-export type CreateWordSearchOptions = { isPublic?: boolean }
+export type CreateWordSearchOptions = { isPublic?: boolean; folderId?: string }
 
 export function makeCreateWordSearch(deps: CreateWordSearchDeps) {
   const generateShareToken = deps.generateShareToken ?? randomShareToken
@@ -28,7 +28,7 @@ export function makeCreateWordSearch(deps: CreateWordSearchDeps) {
       throw unknownGroup()
     }
     for (const codeLength of JOIN_CODE_LENGTH_SCHEDULE) {
-      const created = await deps.wordSearch.create(teacherId, input, generateShareToken(), generateJoinCode(codeLength), options?.isPublic)
+      const created = await deps.wordSearch.create(teacherId, input, generateShareToken(), generateJoinCode(codeLength), options?.isPublic, options?.folderId)
       if (created === 'referenceMissing') {
         if (!(await deps.wordSearch.groupExists(input.group))) throw unknownGroup()
         throw new UnauthorizedError()

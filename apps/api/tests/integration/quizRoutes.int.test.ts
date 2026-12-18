@@ -1,9 +1,11 @@
 import { randomBytes, randomUUID } from 'node:crypto'
 import {
   MAX_QUIZZES_PER_TEACHER,
+  TRASH_PAGE_SIZE,
   type QuizInput,
   quizListResponseSchema,
   quizResponseSchema,
+  trashedQuizListResponseSchema,
 } from '@nataskium/shared/schemas'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { makeQuizRepository } from '../../src/features/quizzes'
@@ -12,8 +14,9 @@ import type { PrismaClient } from '../../src/generated/prisma/client'
 import type { ImageStorage } from '../../src/shared/infrastructure'
 import { MEMORY_IMAGES_BASE_URL, makeMemoryImageStorage } from '../fakes/memoryImageStorage'
 import { TEST_ENV, TEST_WEB_ORIGIN, createTestApp, fromIp } from '../fakes/testApp'
+import { activityEtag } from './activityRevisionFixtures'
 import { createTeacher } from './authFixtures'
-import { createTestPrisma, truncateAll } from './testDatabase'
+import { createTestPrisma, truncateAll, nextTestJoinCode } from './testDatabase'
 
 const tokens = makeTokenService({ jwtSecret: TEST_ENV.JWT_SECRET, hmacSecret: TEST_ENV.HMAC_SECRET })
 const BASE = '/api/quizzes'
@@ -65,6 +68,11 @@ function call(method: string, path: string, headers: Record<string, string>, bod
   )
 }
 
+async function patchQuiz(path: string, headers: Record<string, string>, body: unknown) {
+  const etag = activityEtag(await call('GET', path, headers))
+  return call('PATCH', path, { ...headers, 'if-match': etag }, body)
+}
+
 async function createQuiz(headers: Record<string, string>, input: QuizInput = INPUT) {
   const response = await call('POST', '/', headers, input)
   return quizResponseSchema.parse(await response.json()).quiz
@@ -106,7 +114,7 @@ describe('/api/quizzes', () => {
 
     const list = quizListResponseSchema.parse(await (await call('GET', '/', headers)).json())
     expect(list.quizzes).toEqual([
-      { id: quiz.id, type: 'quiz', title: 'Столицы', questionCount: 1, gradingScale: 'five', shareToken: quiz.shareToken, introTheme: 'nataskium-night', thumbnail: { type: 'quiz', text: 'Столица Франции?', imageUrl: null, options: [{ text: 'Париж' }, { text: 'Рим' }] } },
+      { id: quiz.id, type: 'quiz', title: 'Столицы', questionCount: 1, gradingScale: 'five', shareToken: quiz.shareToken, joinCode: quiz.joinCode, folderId: null, publicNumber: expect.any(Number), introTheme: 'nataskium-night', thumbnail: { type: 'quiz', text: 'Столица Франции?', imageUrl: null, options: [{ text: 'Париж' }, { text: 'Рим' }] } },
     ])
     const got = quizResponseSchema.parse(await (await call('GET', `/${quiz.id}`, headers)).json())
     expect(got.quiz).toEqual(quiz)
@@ -120,7 +128,7 @@ describe('/api/quizzes', () => {
     expect(quizResponseSchema.parse(await (await call('GET', `/${quiz.id}`, headers)).json()).quiz.timer).toEqual(quiz.timer)
     expect(await prisma.quiz.findUniqueOrThrow({ where: { id: quiz.id } })).toMatchObject({ timerMode: 'limit', timeLimitSeconds: 900 })
 
-    const response = await call('PATCH', `/${quiz.id}`, headers, { ...INPUT, timer: { mode: 'stopwatch' } })
+    const response = await patchQuiz(`/${quiz.id}`, headers, { ...INPUT, timer: { mode: 'stopwatch' } })
     expect(quizResponseSchema.parse(await response.json()).quiz.timer).toEqual({ mode: 'stopwatch' })
     expect(await prisma.quiz.findUniqueOrThrow({ where: { id: quiz.id } })).toMatchObject({ timerMode: 'stopwatch', timeLimitSeconds: null })
   })
@@ -146,7 +154,7 @@ describe('/api/quizzes', () => {
     expect(quizResponseSchema.parse(await (await call('GET', `/${quiz.id}`, headers)).json()).quiz.introTheme).toBe('nataskium-day')
     expect(await prisma.quiz.findUniqueOrThrow({ where: { id: quiz.id } })).toMatchObject({ introTheme: 'nataskium-day' })
 
-    const patched = await call('PATCH', `/${quiz.id}`, headers, { ...INPUT, introTheme: 'nataskium-night' })
+    const patched = await patchQuiz(`/${quiz.id}`, headers, { ...INPUT, introTheme: 'nataskium-night' })
     expect(quizResponseSchema.parse(await patched.json()).quiz.introTheme).toBe('nataskium-night')
 
     const withoutTheme: Partial<QuizInput> = { ...INPUT }
@@ -168,6 +176,7 @@ describe('/api/quizzes', () => {
       data: Array.from({ length: MAX_QUIZZES_PER_TEACHER }, () => ({
         teacherId: teacher.id,
         shareToken: randomBytes(16).toString('base64url'),
+        joinCode: nextTestJoinCode(),
         title: 'Тест',
         showAnswers: true,
         gradingScale: null,
@@ -181,11 +190,36 @@ describe('/api/quizzes', () => {
     expect((await call('POST', '/', headers, INPUT)).status).toBe(201)
   })
 
+  it('сохранение требует точный If-Match, включая повторное сохранение', async () => {
+    const headers = await auth((await createTeacher(prisma)).id)
+    const quiz = await createQuiz(headers)
+    const path = `/${quiz.id}`
+    const original = activityEtag(await call('GET', path, headers))
+
+    for (const supplied of [headers, { ...headers, 'if-match': '*' }]) {
+      const rejected = await call('PATCH', path, supplied, { ...INPUT, title: 'Не сохранено' })
+      expect(rejected.status).toBe(428)
+      expect(rejected.headers.get('cache-control')).toBe('no-store')
+    }
+    const stillCurrent = await call('GET', path, headers)
+    expect(activityEtag(stillCurrent)).toBe(original)
+    expect(quizResponseSchema.parse(await stillCurrent.json()).quiz.title).toBe(INPUT.title)
+
+    const saved = await call('PATCH', path, { ...headers, 'if-match': original }, { ...INPUT, title: 'Первое сохранение' })
+    expect(saved.status).toBe(200)
+    const current = activityEtag(saved)
+    expect(current).not.toBe(original)
+
+    const next = await call('PATCH', path, { ...headers, 'if-match': current }, { ...INPUT, title: 'Второе сохранение' })
+    expect(next.status).toBe(200)
+    expect(quizResponseSchema.parse(await next.json()).quiz.title).toBe('Второе сохранение')
+  })
+
   it('PATCH заменяет тело целиком', async () => {
     const teacher = await createTeacher(prisma)
     const headers = await auth(teacher.id)
     const quiz = await createQuiz(headers)
-    const response = await call('PATCH', `/${quiz.id}`, headers, { ...INPUT, title: 'Новое', showAnswers: false })
+    const response = await patchQuiz(`/${quiz.id}`, headers, { ...INPUT, title: 'Новое', showAnswers: false })
     expect(response.status).toBe(200)
     const updated = quizResponseSchema.parse(await response.json()).quiz
     expect(updated).toMatchObject({ id: quiz.id, title: 'Новое', showAnswers: false, shareToken: quiz.shareToken })
@@ -196,7 +230,8 @@ describe('/api/quizzes', () => {
     const b = await auth((await createTeacher(prisma)).id)
     const quiz = await createQuiz(a)
     expect((await call('GET', `/${quiz.id}`, b)).status).toBe(404)
-    expect((await call('PATCH', `/${quiz.id}`, b, INPUT)).status).toBe(404)
+    const etag = activityEtag(await call('GET', `/${quiz.id}`, a))
+    expect((await call('PATCH', `/${quiz.id}`, { ...b, 'if-match': etag }, INPUT)).status).toBe(404)
     expect((await call('DELETE', `/${quiz.id}`, b)).status).toBe(404)
     expect(quizListResponseSchema.parse(await (await call('GET', '/', b)).json()).quizzes).toEqual([])
     expect((await call('GET', `/${quiz.id}`, a)).status).toBe(200)
@@ -223,7 +258,7 @@ describe('/api/quizzes', () => {
     const question = {
       text: HIEROGLYPH.repeat(MAX_QUESTION_TEXT),
       imageId: null,
-      options: Array.from({ length: MAX_OPTIONS }, (_, i) => ({ text: HIEROGLYPH.repeat(MAX_OPTION_TEXT), isCorrect: i === 0, imageId: null })),
+      options: Array.from({ length: MAX_OPTIONS }, (_, i) => ({ text: HIEROGLYPH.repeat(MAX_OPTION_TEXT - 1) + String.fromCodePoint(HIEROGLYPH.codePointAt(0)! + i), isCorrect: i === 0, imageId: null })),
     }
     const input: QuizInput = { ...INPUT, questions: Array.from({ length: MAX_QUESTIONS }, () => question) }
     const response = await call('POST', '/', headers, input)
@@ -235,7 +270,7 @@ describe('/api/quizzes', () => {
     const teacher = await createTeacher(prisma)
     const headers = await auth(teacher.id)
     const quiz = await prisma.quiz.create({
-      data: { teacherId: teacher.id, title: 'Битая', shareToken: randomUUID().replaceAll('-', '').slice(0, 22), questions: [{ broken: true }] },
+      data: { teacherId: teacher.id, title: 'Битая', shareToken: randomUUID().replaceAll('-', '').slice(0, 22), joinCode: nextTestJoinCode(), questions: [{ broken: true }] },
     })
     expect((await call('GET', `/${quiz.id}`, headers)).status).toBe(500)
   })
@@ -245,7 +280,7 @@ describe('quizRepository.findByShareToken', () => {
   it('находит по токену, удалённую не находит', async () => {
     const teacher = await createTeacher(prisma)
     const repository = makeQuizRepository(prisma)
-    const created = await repository.create(teacher.id, INPUT, 'A'.repeat(22))
+    const created = await repository.create(teacher.id, INPUT, 'A'.repeat(22), nextTestJoinCode())
     expect(created).not.toBeNull()
     if (created === 'referenceMissing') throw new Error('teacher and group exist')
     expect((await repository.findByShareToken('A'.repeat(22)))?.title).toBe('Столицы')
@@ -258,8 +293,8 @@ describe('quizRepository.findByShareToken', () => {
   it('create при занятом токене возвращает null', async () => {
     const teacher = await createTeacher(prisma)
     const repository = makeQuizRepository(prisma)
-    await repository.create(teacher.id, INPUT, 'A'.repeat(22))
-    expect(await repository.create(teacher.id, INPUT, 'A'.repeat(22))).toBeNull()
+    await repository.create(teacher.id, INPUT, 'A'.repeat(22), nextTestJoinCode())
+    expect(await repository.create(teacher.id, INPUT, 'A'.repeat(22), nextTestJoinCode())).toBeNull()
   })
 })
 
@@ -349,7 +384,7 @@ describe('/api/quizzes: картинки', () => {
     expect(created.status).toBe(400)
     expect(await errorMessage(created)).toBe('Unknown image')
 
-    const patched = await call('PATCH', `/${b.id}`, headers, withImages(image, null, 'Новое'))
+    const patched = await patchQuiz(`/${b.id}`, headers, withImages(image, null, 'Новое'))
     expect(patched.status).toBe(400)
     expect(await errorMessage(patched)).toBe('Unknown image')
 
@@ -364,7 +399,8 @@ describe('/api/quizzes: картинки', () => {
     const owner = await auth((await createTeacher(prisma)).id)
     const quiz = await createQuiz(owner)
     const image = await seedImage(storage, teacherId)
-    expect((await call('PATCH', `/${quiz.id}`, headers, withImages(image))).status).toBe(404)
+    const etag = activityEtag(await call('GET', `/${quiz.id}`, owner))
+    expect((await call('PATCH', `/${quiz.id}`, { ...headers, 'if-match': etag }, withImages(image))).status).toBe(404)
     expect(await imageRow(image)).toEqual({ quizId: null })
   })
 
@@ -382,7 +418,7 @@ describe('/api/quizzes: картинки', () => {
     const third = await seedImage(storage, teacherId)
     const quiz = await createQuiz(headers, withImages(first))
 
-    const replaced = await call('PATCH', `/${quiz.id}`, headers, withImages(second))
+    const replaced = await patchQuiz(`/${quiz.id}`, headers, withImages(second))
     expect(replaced.status).toBe(200)
     expect(quizResponseSchema.parse(await replaced.json()).quiz.questions[0]?.imageUrl).toBe(imageUrl(second))
     expect(storage.objects.has(imageKey(first))).toBe(false)
@@ -390,7 +426,7 @@ describe('/api/quizzes: картинки', () => {
     expect(await imageRow(second)).toEqual({ quizId: quiz.id })
 
     // третья своя и свободная, но рядом выдуманная: откатывается и привязка третьей, и отвязка второй
-    const rejected = await call('PATCH', `/${quiz.id}`, headers, withImages(third, randomUUID()))
+    const rejected = await patchQuiz(`/${quiz.id}`, headers, withImages(third, randomUUID()))
     expect(rejected.status).toBe(400)
     expect(storage.objects.has(imageKey(second))).toBe(true)
     expect(await imageRow(second)).toEqual({ quizId: quiz.id })
@@ -402,9 +438,69 @@ describe('/api/quizzes: картинки', () => {
   it('убрать картинку: файл и строка удалены', async () => {
     const image = await seedImage(storage, teacherId)
     const quiz = await createQuiz(headers, withImages(image))
-    expect((await call('PATCH', `/${quiz.id}`, headers, INPUT)).status).toBe(200)
+    expect((await patchQuiz(`/${quiz.id}`, headers, INPUT)).status).toBe(200)
     expect(storage.objects.size).toBe(0)
     expect(await imageRow(image)).toBeNull()
+  })
+
+  it('две вкладки: устаревший If-Match отклонён до удаления или привязки картинок', async () => {
+    const original = await seedImage(storage, teacherId)
+    const replacement = await seedImage(storage, teacherId)
+    const quiz = await createQuiz(headers, withImages(original))
+    const path = `/${quiz.id}`
+    const firstTab = await call('GET', path, headers)
+    const secondTab = await call('GET', path, headers)
+    const revision = firstTab.headers.get('etag')
+    expect(revision).not.toBeNull()
+    expect(secondTab.headers.get('etag')).toBe(revision)
+
+    const originalHeaders = { ...headers, 'if-match': revision! }
+    const responses = await Promise.all([
+      call('PATCH', path, originalHeaders, withImages(null, null, 'Без картинки')),
+      call('PATCH', path, originalHeaders, withImages(replacement, null, 'Другая картинка')),
+    ])
+    expect(responses.map(({ status }) => status).sort()).toEqual([200, 412])
+    const saved = responses.find(({ status }) => status === 200)!
+    const savedBody = quizResponseSchema.parse(await saved.json()).quiz
+    const savedImage = savedBody.questions[0]?.imageId
+    const loaded = await call('GET', path, headers)
+    expect(loaded.headers.get('etag')).toBe(saved.headers.get('etag'))
+    expect(loaded.headers.get('etag')).not.toBe(revision)
+    expect(quizResponseSchema.parse(await loaded.json()).quiz).toEqual(savedBody)
+    expect(await imageRow(original)).toBeNull()
+    expect(await imageRow(replacement)).toEqual({ quizId: savedImage ? quiz.id : null })
+    expect(storage.objects.has(imageKey(original))).toBe(false)
+    expect(storage.objects.has(imageKey(replacement))).toBe(true)
+
+    const foreign = await createTeacher(prisma)
+    const forbidden = await call('PATCH', path, { ...await auth(foreign.id), 'if-match': revision! }, INPUT)
+    expect(forbidden.status).toBe(404)
+  })
+
+  it('ответ PATCH содержит его снимок, даже когда следующее сохранение уже прошло', async () => {
+    const image = await seedImage(storage, teacherId)
+    const quiz = await createQuiz(headers, withImages(image))
+    const path = `/${quiz.id}`
+    const remove = storage.storage.remove.bind(storage.storage)
+    let subsequentEtag: string | null = null
+    vi.spyOn(storage.storage, 'remove').mockImplementationOnce(async (keys) => {
+      const current = await call('GET', path, headers)
+      const next = await call('PATCH', path, { ...headers, 'if-match': current.headers.get('etag')! }, {
+        ...INPUT,
+        title: 'Второе сохранение',
+      })
+      expect(next.status).toBe(200)
+      subsequentEtag = next.headers.get('etag')
+      await remove(keys)
+    })
+
+    const first = await patchQuiz(path, headers, { ...INPUT, title: 'Первое сохранение' })
+
+    expect(first.status).toBe(200)
+    expect(quizResponseSchema.parse(await first.json()).quiz.title).toBe('Первое сохранение')
+    expect(subsequentEtag).not.toBeNull()
+    expect(first.headers.get('etag')).not.toBe(subsequentEtag)
+    expect(quizResponseSchema.parse(await (await call('GET', path, headers)).json()).quiz.title).toBe('Второе сохранение')
   })
 
   it('сбой удаления файла не валит PATCH: ответ 200, строка удалена, файл остался для сверки хранилища', async () => {
@@ -413,7 +509,7 @@ describe('/api/quizzes: картинки', () => {
     vi.spyOn(storage.storage, 'remove').mockRejectedValueOnce(new Error('storage is down'))
     const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {})
 
-    expect((await call('PATCH', `/${quiz.id}`, headers, INPUT)).status).toBe(200)
+    expect((await patchQuiz(`/${quiz.id}`, headers, INPUT)).status).toBe(200)
     expect(await imageRow(image)).toBeNull()
     expect(storage.objects.has(imageKey(image))).toBe(true)
     expect(JSON.stringify(errorLog.mock.calls)).not.toContain(image)
@@ -432,7 +528,7 @@ describe('/api/quizzes: картинки', () => {
       return result
     })
 
-    expect((await call('PATCH', `/${quiz.id}`, headers, INPUT)).status).toBe(200)
+    expect((await patchQuiz(`/${quiz.id}`, headers, INPUT)).status).toBe(200)
     expect(await imageRow(reattached)).toEqual({ quizId: other.id })
     expect(storage.objects.has(imageKey(reattached))).toBe(true)
     expect(await imageRow(dropped)).toBeNull()
@@ -448,7 +544,7 @@ describe('/api/quizzes: картинки', () => {
     expect((await call('GET', `/${quiz.id}`, headers)).status).toBe(200)
   })
 
-  it('удаление викторины удаляет её картинки (файлы и строки), чужие не трогает', async () => {
+  it('корзина сохраняет картинки, после восстановления можно сохранить викторину', async () => {
     const own = [await seedImage(storage, teacherId), await seedImage(storage, teacherId)]
     const otherTeacher = (await createTeacher(prisma)).id
     const foreign = await seedImage(storage, otherTeacher)
@@ -457,9 +553,12 @@ describe('/api/quizzes: картинки', () => {
 
     expect((await call('DELETE', `/${quiz.id}`, headers)).status).toBe(204)
     for (const id of own) {
-      expect(storage.objects.has(imageKey(id))).toBe(false)
-      expect(await imageRow(id)).toBeNull()
+      expect(storage.objects.has(imageKey(id))).toBe(true)
+      expect(await imageRow(id)).toEqual({ quizId: quiz.id })
     }
+    expect((await call('POST', `/${quiz.id}/restore`, headers)).status).toBe(204)
+    expect((await call('GET', `/${quiz.id}`, headers)).status).toBe(200)
+    expect((await patchQuiz(`/${quiz.id}`, headers, withImages(own[0]!, own[1]!))).status).toBe(200)
     expect(storage.objects.has(imageKey(foreign))).toBe(true)
     expect(storage.objects.has(imageKey(free))).toBe(true)
   })
@@ -485,7 +584,7 @@ describe('/api/quizzes: картинки', () => {
   it('викторина шага 1 без полей картинок в БД открывается и сохраняется', async () => {
     const stepOneQuestions = [{ text: 'Столица Франции?', options: [{ text: 'Париж', isCorrect: true }, { text: 'Рим', isCorrect: false }] }]
     const row = await prisma.quiz.create({
-      data: { teacherId, title: 'Шаг 1', shareToken: 'S'.repeat(22), questions: stepOneQuestions },
+      data: { teacherId, title: 'Шаг 1', shareToken: 'S'.repeat(22), joinCode: nextTestJoinCode(), questions: stepOneQuestions },
     })
 
     const response = await call('GET', `/${row.id}`, headers)
@@ -501,7 +600,7 @@ describe('/api/quizzes: картинки', () => {
       ],
     })
     expect((await call('GET', '/', headers)).status).toBe(200)
-    expect((await call('PATCH', `/${row.id}`, headers, { ...INPUT, title: 'Шаг 2' })).status).toBe(200)
+    expect((await call('PATCH', `/${row.id}`, { ...headers, 'if-match': activityEtag(response) }, { ...INPUT, title: 'Шаг 2' })).status).toBe(200)
   })
 
   it(`максимальная викторина (50 × вопрос 200 + 6 × 60 «我») и ${IMAGES_PER_QUESTION} картинок на вопрос укладывается в лимит тела — 201`, async () => {
@@ -557,7 +656,7 @@ describe('/api/quizzes: учителя уже нет', () => {
 })
 
 describe('GET /api/quizzes: список без разбора вопросов', () => {
-  const SUMMARY_KEYS = ['gradingScale', 'id', 'introTheme', 'questionCount', 'shareToken', 'thumbnail', 'title', 'type']
+  const SUMMARY_KEYS = ['folderId', 'gradingScale', 'id', 'introTheme', 'joinCode', 'publicNumber', 'questionCount', 'shareToken', 'thumbnail', 'title', 'type']
 
   afterEach(() => {
     vi.restoreAllMocks()
@@ -569,6 +668,7 @@ describe('GET /api/quizzes: список без разбора вопросов'
         teacherId,
         title,
         shareToken: randomBytes(16).toString('base64url'),
+        joinCode: nextTestJoinCode(),
         questions: options.questions ?? INPUT.questions,
         createdAt: options.createdAt,
         deletedAt: options.deletedAt,
@@ -588,8 +688,8 @@ describe('GET /api/quizzes: список без разбора вопросов'
 
     for (const item of body.quizzes) expect(Object.keys(item).sort()).toEqual(SUMMARY_KEYS)
     expect(quizListResponseSchema.parse(body).quizzes).toEqual([
-      { id: newer.id, type: 'quiz', title: 'Новая', questionCount: 3, gradingScale: null, shareToken: newer.shareToken, introTheme: 'nataskium-night', thumbnail: { type: 'quiz', text: 'Столица Франции?', imageUrl: null, options: [{ text: 'Париж' }, { text: 'Рим' }] } },
-      { id: older.id, type: 'quiz', title: 'Старая', questionCount: 1, gradingScale: null, shareToken: older.shareToken, introTheme: 'nataskium-night', thumbnail: { type: 'quiz', text: 'Столица Франции?', imageUrl: null, options: [{ text: 'Париж' }, { text: 'Рим' }] } },
+      { id: newer.id, type: 'quiz', title: 'Новая', questionCount: 3, gradingScale: null, shareToken: newer.shareToken, joinCode: newer.joinCode, folderId: null, publicNumber: expect.any(Number), introTheme: 'nataskium-night', thumbnail: { type: 'quiz', text: 'Столица Франции?', imageUrl: null, options: [{ text: 'Париж' }, { text: 'Рим' }] } },
+      { id: older.id, type: 'quiz', title: 'Старая', questionCount: 1, gradingScale: null, shareToken: older.shareToken, joinCode: older.joinCode, folderId: null, publicNumber: expect.any(Number), introTheme: 'nataskium-night', thumbnail: { type: 'quiz', text: 'Столица Франции?', imageUrl: null, options: [{ text: 'Париж' }, { text: 'Рим' }] } },
     ])
   })
 
@@ -610,5 +710,37 @@ describe('GET /api/quizzes: список без разбора вопросов'
     await seedRow(teacher.id, 'Не массив', { questions: { broken: true } })
 
     expect((await call('GET', '/', await auth(teacher.id))).status).toBe(500)
+  })
+})
+
+describe('Корзина с курсором', () => {
+  it('переходит к записям с той же датой после восстановления последней записи страницы', async () => {
+    const teacher = await createTeacher(prisma)
+    const headers = await auth(teacher.id)
+    const deletedAt = new Date()
+    const ids = Array.from({ length: TRASH_PAGE_SIZE + 2 }, () => randomUUID()).sort().reverse()
+    await prisma.quiz.createMany({
+      data: ids.map((id) => ({
+        id,
+        teacherId: teacher.id,
+        title: 'В корзине',
+        shareToken: randomBytes(16).toString('base64url'),
+        joinCode: nextTestJoinCode(),
+        questions: INPUT.questions,
+        deletedAt,
+      })),
+    })
+
+    const first = trashedQuizListResponseSchema.parse(await (await call('GET', '/trash', headers)).json())
+    expect(first.quizzes.map(({ id }) => id)).toEqual(ids.slice(0, TRASH_PAGE_SIZE))
+    const cursor = first.nextCursor
+    if (!cursor) throw new Error('В корзине должна быть вторая страница')
+    const restored = await call('POST', `/${cursor.id}/restore`, headers)
+    expect(restored.status).toBe(204)
+
+    const second = await call('GET', `/trash?${new URLSearchParams(cursor)}`, headers)
+    const page = trashedQuizListResponseSchema.parse(await second.json())
+    expect(page.quizzes.map(({ id }) => id)).toEqual(ids.slice(TRASH_PAGE_SIZE))
+    expect(page.nextCursor).toBeNull()
   })
 })

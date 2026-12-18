@@ -1,6 +1,6 @@
 import { changePasswordSchema, deleteAccountSchema, googleReauthStartSchema, updateProfileSchema } from '@nataskium/shared/schemas'
 import { computed, ref, watch } from 'vue'
-import { authApi, authorizedRequest, logout, useAuthForm, useAuthStore, useSessionSync } from '@/features/auth'
+import { authApi, authorizedRequest, logout as signOut, useAuthForm, useAuthStore, useSessionSync } from '@/features/auth'
 import type { ChangePasswordPayload } from '@/features/change-password'
 import { ApiError, NETWORK_ERROR_STATUS, useCurrentLocale } from '@/shared'
 
@@ -11,6 +11,13 @@ const GOOGLE_ACCOUNTS_ORIGIN = 'https://accounts.google.com'
 export function useTeacherSettings() {
   const locale = useCurrentLocale()
   const auth = useAuthStore()
+  const logoutFailed = ref(false)
+
+  async function logout(): Promise<void> {
+    if (auth.isLoggingOut) return
+    logoutFailed.value = false
+    logoutFailed.value = !(await signOut())
+  }
 
   const isProfileLoading = ref(false)
   const isProfileSaved = ref(false)
@@ -48,7 +55,7 @@ export function useTeacherSettings() {
     await passwordForm.submit(changePasswordSchema, payload, { ...payload, locale: locale.value }, async (input) => {
       const session = await authorizedRequest((accessToken) => authApi.changePassword(input, accessToken))
       // Сервер удалил остальные сессии и выдал новую: вкладки этого браузера получают её
-      useSessionSync().publishSession(session)
+      useSessionSync().publishSession(session, 'refresh')
       isPasswordChanged.value = true
     })
   }
@@ -100,6 +107,7 @@ export function useTeacherSettings() {
     deleteError,
     deleteAccount,
     deleteAccountWithGoogle,
+    logoutFailed,
     logout,
   }
 }

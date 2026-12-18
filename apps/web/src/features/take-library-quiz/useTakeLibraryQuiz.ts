@@ -4,6 +4,7 @@ import type { TakeStatus, TakenQuiz } from './types'
 
 const UNAUTHORIZED_STATUS = 401
 const NOT_FOUND_STATUS = 404
+const INVALID_COPY_STATUS = 422
 const LIMIT_STATUS = 409
 const RATE_LIMIT_STATUS = 429
 const STORAGE_STATUS = 503
@@ -11,6 +12,7 @@ const STORAGE_STATUS = 503
 // Состояние ошибки по статусу API; 401 сюда не попадает — его обрабатывает run
 const ERROR_STATUS: Record<number, TakeStatus> = {
   [NOT_FOUND_STATUS]: 'notFound',
+  [INVALID_COPY_STATUS]: 'invalidCopy',
   [LIMIT_STATUS]: 'limit',
   [RATE_LIMIT_STATUS]: 'busy',
   [STORAGE_STATUS]: 'storage',

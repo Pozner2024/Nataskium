@@ -66,6 +66,7 @@ describe('playAnagram', () => {
       wordSearch: EMPTY,
       rankOrder: EMPTY,
       shortAnswer: EMPTY,
+      missingLetters: { findByShareToken: async () => null },
       combo: EMPTY,
       imageUrl: () => null,
       shuffle: identity,

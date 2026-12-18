@@ -85,8 +85,11 @@ export function makeRefreshTokenRepository(prisma: PrismaClient): RefreshTokenRe
       }
     },
 
-    async deleteFamily(familyId) {
-      await prisma.refreshToken.deleteMany({ where: { familyId } })
+    async deleteFamily(familyId, teacherId) {
+      await prisma.$transaction(async (tx) => {
+        await lockTeacherSessions(tx, teacherId)
+        await tx.refreshToken.deleteMany({ where: { familyId, teacherId } })
+      })
     },
 
     async deleteAllForTeacher(teacherId) {

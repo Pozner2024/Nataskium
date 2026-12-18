@@ -1,3 +1,4 @@
+import { activityRevisionFilter } from '../../../shared/infrastructure/activityRevisionFilter'
 import {
   CROSSWORD_ACTIVITY,
   DEFAULT_INTRO_THEME_KEY,
@@ -86,10 +87,10 @@ export function makeCrosswordRepository(prisma: Prisma.TransactionClient): Cross
       return row === null ? null : toStoredCrossword(row)
     },
 
-    async create(teacherId, input, shareToken, joinCode, isPublic = true) {
+    async create(teacherId, input, shareToken, joinCode, isPublic = true, folderId) {
       try {
         const row = await prisma.quiz.create({
-          data: { teacherId, type: CROSSWORD_ACTIVITY, shareToken, joinCode, isPublic, ...toColumns(input) },
+          data: { teacherId, type: CROSSWORD_ACTIVITY, shareToken, joinCode, isPublic, folderId, ...toColumns(input) },
           select: CROSSWORD_SELECT,
         })
         return toStoredCrossword(row)
@@ -100,12 +101,13 @@ export function makeCrosswordRepository(prisma: Prisma.TransactionClient): Cross
       }
     },
 
-    async updateOwned(id, teacherId, input) {
-      const { count } = await prisma.quiz.updateMany({
-        where: { id, teacherId, type: CROSSWORD_ACTIVITY, deletedAt: null },
+    async updateOwned(id, teacherId, input, expectedRevision) {
+      const [row] = await prisma.quiz.updateManyAndReturn({
+        where: { id, teacherId, type: CROSSWORD_ACTIVITY, deletedAt: null, updatedAt: activityRevisionFilter(expectedRevision) },
         data: toColumns(input),
+        select: CROSSWORD_SELECT,
       })
-      return count === 1
+      return row === undefined ? null : toStoredCrossword(row)
     },
 
     async softDeleteOwned(id, teacherId) {

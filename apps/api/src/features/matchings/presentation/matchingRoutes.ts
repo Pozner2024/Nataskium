@@ -1,3 +1,4 @@
+import { readActivityRevision, setActivityRevision } from '../../../shared/utils/activityRevision'
 // Кабинет учителя, сопоставления: все маршруты под requireAuth и общими с викторинами лимитами на учителя.
 // Список — общий GET /api/quizzes. Владелец проверяется в каждом use-case
 import { type MatchingInput, type MatchingResponse, matchingInputSchema, quizIdSchema } from '@nataskium/shared/schemas'
@@ -15,14 +16,14 @@ const NO_CONTENT_STATUS = 204
 export type MatchingRouterDeps = {
   getMatching: (teacherId: string, id: string) => Promise<StoredMatching>
   createMatching: (teacherId: string, input: MatchingInput) => Promise<StoredMatching>
-  updateMatching: (teacherId: string, id: string, input: MatchingInput) => Promise<StoredMatching>
+  updateMatching: (teacherId: string, id: string, input: MatchingInput, expectedRevision?: Date) => Promise<StoredMatching>
   deleteMatching: (teacherId: string, id: string) => Promise<void>
   requireAuth: MiddlewareHandler
   // Те же экземпляры, что у викторин: квота учителя общая. write — на POST, PATCH и DELETE; create — дополнительно на POST
   limiters: { read: RateLimiter; write: RateLimiter; create: RateLimiter }
 }
 
-// Явная сборка: updatedAt и прочие служебные поля в ответ не попадают
+// Явная сборка ответа редактора
 function toMatchingResponse(matching: StoredMatching): MatchingResponse {
   return {
     matching: {
@@ -37,6 +38,7 @@ function toMatchingResponse(matching: StoredMatching): MatchingResponse {
       pairs: matching.pairs.map(({ term, definition }) => ({ term, definition })),
       shareToken: matching.shareToken,
       joinCode: matching.joinCode,
+      updatedAt: matching.updatedAt.toISOString(),
     },
   }
 }
@@ -60,18 +62,21 @@ export function makeMatchingRouter(deps: MatchingRouterDeps) {
   router.post('/', writeLimit, createLimit, async (c) => {
     const input = await readJsonBody(c, matchingInputSchema)
     const matching = await deps.createMatching(c.get('teacherId'), input)
+    setActivityRevision(c, matching)
     return c.json(toMatchingResponse(matching), CREATED_STATUS)
   })
 
   router.get('/:id', readLimit, async (c) => {
     const matching = await deps.getMatching(c.get('teacherId'), parseId(c.req.param('id')))
+    setActivityRevision(c, matching)
     return c.json(toMatchingResponse(matching))
   })
 
   router.patch('/:id', writeLimit, async (c) => {
     const id = parseId(c.req.param('id'))
     const input = await readJsonBody(c, matchingInputSchema)
-    const matching = await deps.updateMatching(c.get('teacherId'), id, input)
+    const matching = await deps.updateMatching(c.get('teacherId'), id, input, readActivityRevision(c, id))
+    setActivityRevision(c, matching)
     return c.json(toMatchingResponse(matching))
   })
 

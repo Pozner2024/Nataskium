@@ -1250,3 +1250,34 @@ describe('Контракт по всем 13 ACTIVITY_KINDS: Zod-схемы ко�
     }
   })
 })
+
+describe('конвертация коротких ответов в викторину', () => {
+  const questions = [
+    { text: 'Страна', imageId: null, answers: ['США', 'АМЕРИКА'] },
+    { text: 'Часть света', imageId: null, answers: ['Америка'] },
+    { text: 'Другая страна', imageId: null, answers: ['Канада'] },
+  ]
+
+  it.each(['shortanswer', 'combo'] as const)('исключает допустимые варианты из дистракторов в %s', (type) => {
+    const source: ParsedActivity = type === 'shortanswer'
+      ? { type, settings: BASE_SETTINGS, questions }
+      : { type, settings: BASE_SETTINGS, blocks: questions.map((question) => ({ kind: 'shortanswer', question })) }
+
+    const converted = convertActivity(source, 'quiz', SEED_KEY)
+    if (converted?.type !== 'quiz') throw new Error('Викторина не создана')
+    const country = converted.input.questions.find(({ text }) => text === 'Страна')
+    expect(country?.options.filter(({ isCorrect }) => !isCorrect).map(({ text }) => text)).toEqual(['Канада'])
+  })
+
+  it('отбрасывает вопрос без дистракторов и повторно проверяет сохранность', () => {
+    const source: ParsedActivity = {
+      type: 'shortanswer',
+      settings: BASE_SETTINGS,
+      questions: questions.map((question) => ({
+        ...question,
+        answers: [question.answers[0]!, 'США', 'Америка', 'Канада'],
+      })),
+    }
+    expect(convertActivity(source, 'quiz', SEED_KEY)).toBeNull()
+  })
+})

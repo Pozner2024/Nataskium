@@ -346,6 +346,7 @@ const isLeaveOpen = ref(false)
 const errorMessage = computed(() => {
   if (store.saveStatus === 'limitReached') return t('teacher.shortAnswerEditor.limitReached', { max: MAX_ACTIVITIES_PER_TEACHER })
   if (store.saveStatus === 'imageUnavailable') return t('teacher.quizEditor.imageUnavailable')
+  if (store.saveStatus === 'conflict') return t('teacher.editorSaveConflict')
   if (store.saveStatus === 'failed') return t('teacher.shortAnswerEditor.saveFailed')
   if (store.saveStatus !== 'invalid') return ''
   if (store.invalidQuestions.length === 0) return t('teacher.shortAnswerEditor.invalid')

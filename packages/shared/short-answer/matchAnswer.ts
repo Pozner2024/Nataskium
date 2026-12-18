@@ -4,10 +4,23 @@ const MEDIUM_WORD_MAX_TYPOS = 1
 const LONG_WORD_MAX_TYPOS = 2
 
 const LETTER_HYPHEN_PATTERN = /(?<=\p{L})[-‐‑–—]+(?=\p{L})/gu
-const LEADING_PUNCTUATION_PATTERN = /^[\p{P}\p{S}]+/u
-const TRAILING_PUNCTUATION_PATTERN = /[\p{P}\p{S}]+$/u
-const LEADING_NEGATIVE_NUMBER_PATTERN = /^-\p{N}/u
+const LEADING_PUNCTUATION_PATTERN = /^\p{P}+/u
+const TRAILING_PUNCTUATION_PATTERN = /\p{P}+$/u
 const DIGIT_PATTERN = /\p{N}/u
+const SYMBOLIC_ANSWER_PATTERN = /[\p{N}\p{S}#%&*/\\_^@]/u
+const FACTORIAL_NOTATION_PATTERN = /^\p{L}\s*!+$/u
+const SYMBOLIC_MINUS_PATTERN = /(?:^|[^\p{L}])-|-(?:[^\p{L}]|$)|^\p{L}(?:\s*-\s*\p{L})+$/u
+const FUNCTION_NOTATION_PATTERN = /\p{L}\([^)]*\)/u
+
+function symbolicAnswerKey(normalized: string): string | null {
+  if (
+    !SYMBOLIC_ANSWER_PATTERN.test(normalized) &&
+    !FACTORIAL_NOTATION_PATTERN.test(normalized) &&
+    !SYMBOLIC_MINUS_PATTERN.test(normalized) &&
+    !FUNCTION_NOTATION_PATTERN.test(normalized)
+  ) return null
+  return normalized
+}
 
 export function normalizeShortAnswer(raw: string): string {
   return raw
@@ -21,16 +34,16 @@ export function normalizeShortAnswer(raw: string): string {
 }
 
 function stripEdgePunctuation(token: string): string {
-  const withoutTrailing = token.replace(TRAILING_PUNCTUATION_PATTERN, '')
-  if (LEADING_NEGATIVE_NUMBER_PATTERN.test(withoutTrailing)) {
-    return withoutTrailing
-  }
-  return withoutTrailing.replace(LEADING_PUNCTUATION_PATTERN, '')
+  return token.replace(TRAILING_PUNCTUATION_PATTERN, '').replace(LEADING_PUNCTUATION_PATTERN, '')
 }
 
 export function tokenizeShortAnswer(raw: string): string[] {
   const normalized = normalizeShortAnswer(raw)
-  if (normalized === '') return []
+  const symbolicKey = symbolicAnswerKey(normalized)
+  return symbolicKey === null ? tokenizeWords(normalized) : [symbolicKey]
+}
+
+function tokenizeWords(normalized: string): string[] {
   return normalized
     .replace(LETTER_HYPHEN_PATTERN, ' ')
     .split(' ')
@@ -87,7 +100,14 @@ function matchesTokenList(studentTokens: readonly string[], expectedTokens: read
 }
 
 export function isShortAnswerMatch(studentInput: string, acceptedAnswers: readonly string[]): boolean {
-  const studentTokens = tokenizeShortAnswer(studentInput)
+  const normalized = normalizeShortAnswer(studentInput)
+  const studentKey = symbolicAnswerKey(normalized)
+  const studentTokens = studentKey === null ? tokenizeWords(normalized) : [studentKey]
   if (studentTokens.length === 0) return false
-  return acceptedAnswers.some((accepted) => matchesTokenList(studentTokens, tokenizeShortAnswer(accepted)))
+  return acceptedAnswers.some((accepted) => {
+    const acceptedNormalized = normalizeShortAnswer(accepted)
+    const acceptedKey = symbolicAnswerKey(acceptedNormalized)
+    if (studentKey !== null || acceptedKey !== null) return studentKey === acceptedKey
+    return matchesTokenList(studentTokens, tokenizeWords(acceptedNormalized))
+  })
 }

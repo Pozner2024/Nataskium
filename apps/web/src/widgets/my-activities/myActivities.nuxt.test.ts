@@ -3,6 +3,7 @@ import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useAuthStore } from '@/features/auth'
 import { fillBlanksApi } from '@/entities/fill-blanks'
+import { folderApi } from '@/entities/folder'
 import { matchingApi } from '@/entities/matching'
 import { quizApi } from '@/entities/quiz'
 import { trueFalseApi } from '@/entities/true-false'
@@ -14,8 +15,8 @@ mockNuxtImport('navigateTo', () => navigateToMock)
 
 const TEACHER = { id: 't1', email: 'qa-anna@example.test', displayName: 'Анна', hasPassword: true, hasGoogle: false }
 const QUIZZES = [
-  { id: 'q1', type: 'quiz' as const, title: 'Столицы', questionCount: 3, gradingScale: null, shareToken: 'tok-1', introTheme: 'nataskium-night' as const, thumbnail: null },
-  { id: 'q2', type: 'quiz' as const, title: 'Дроби', questionCount: 5, gradingScale: null, shareToken: 'tok-2', introTheme: 'nataskium-night' as const, thumbnail: null },
+  { id: 'q1', type: 'quiz' as const, title: 'Столицы', questionCount: 3, gradingScale: null, shareToken: 'tok-1', joinCode: '1234', folderId: null, introTheme: 'nataskium-night' as const, thumbnail: null },
+  { id: 'q2', type: 'quiz' as const, title: 'Дроби', questionCount: 5, gradingScale: null, shareToken: 'tok-2', joinCode: '1234', folderId: null, introTheme: 'nataskium-night' as const, thumbnail: null },
 ]
 
 beforeEach(() => {
@@ -131,8 +132,98 @@ describe('Мои задания', () => {
   })
 })
 
+describe('Мои задания: перетаскивание', () => {
+  const FOLDER = { id: 'folder-1', name: 'Математика', quizCount: 1 }
+  const TRASH_ACTIVE = 'teacher-activities-page__trash--drop-target'
+
+  beforeEach(() => {
+    vi.spyOn(folderApi, 'list').mockResolvedValue({ folders: [FOLDER] })
+    vi.spyOn(quizApi, 'list').mockResolvedValue({ quizzes: [QUIZZES[0]!, { ...QUIZZES[1]!, folderId: FOLDER.id }] })
+  })
+
+  async function dropOnTrash(wrapper: Awaited<ReturnType<typeof mountPage>>, selector: string) {
+    const source = wrapper.get(selector)
+    const trash = wrapper.get('.teacher-activities-page__trash')
+    expect(source.element.closest('[draggable="true"]')).not.toBeNull()
+    await source.trigger('dragstart')
+    const dragOver = new Event('dragover', { bubbles: true, cancelable: true })
+    trash.element.dispatchEvent(dragOver)
+    await wrapper.vm.$nextTick()
+    expect(dragOver.defaultPrevented).toBe(true)
+    expect(trash.classes()).toContain(TRASH_ACTIVE)
+    await trash.trigger('drop')
+    await source.trigger('dragend')
+    expect(trash.classes()).not.toContain(TRASH_ACTIVE)
+    return wrapper.get('dialog[open]')
+  }
+
+  it('удаляет задание из папки только после подтверждения', async () => {
+    const remove = vi.spyOn(quizApi, 'remove').mockResolvedValue(undefined)
+    const wrapper = await mountPage()
+    await wrapper.get('.folder-card__open-area').trigger('click')
+    const dialog = await dropOnTrash(wrapper, '.activity-card')
+    expect(dialog.text()).toContain('Дроби')
+    expect(remove).not.toHaveBeenCalled()
+
+    await dialog.get('.app-confirm-dialog__confirm').trigger('click')
+    await flushPromises()
+    expect(remove).toHaveBeenCalledWith('q2', 'access-1')
+    expect(wrapper.find('.activity-card').exists()).toBe(false)
+  })
+
+  it('после отмены оставляет папку, после подтверждения возвращает её задания в корень', async () => {
+    const removeFolder = vi.spyOn(folderApi, 'remove').mockResolvedValue(undefined)
+    const removeQuiz = vi.spyOn(quizApi, 'remove').mockResolvedValue(undefined)
+    const wrapper = await mountPage()
+    const dialog = await dropOnTrash(wrapper, '.folder-card')
+    expect(dialog.text()).toContain(FOLDER.name)
+    await dialog.get('.app-confirm-dialog__cancel').trigger('click')
+    expect(removeFolder).not.toHaveBeenCalled()
+    expect(wrapper.get('a.teacher-activities-page__trash').attributes('href')).toBe('/teacher/trash')
+    expect(wrapper.findAll('.activity-card')).toHaveLength(1)
+
+    const retry = await dropOnTrash(wrapper, '.folder-card')
+    await retry.get('.app-confirm-dialog__confirm').trigger('click')
+    await flushPromises()
+    expect(removeFolder).toHaveBeenCalledWith(FOLDER.id, 'access-1')
+    expect(removeQuiz).not.toHaveBeenCalled()
+    expect(wrapper.find('.folder-card').exists()).toBe(false)
+    expect(wrapper.findAll('.activity-card')).toHaveLength(2)
+  })
+
+  it('после прерванного перетаскивания игнорирует внешний сброс с id задания', async () => {
+    const wrapper = await mountPage()
+    const source = wrapper.get('.activity-card')
+    const trash = wrapper.get('.teacher-activities-page__trash')
+    await source.trigger('dragstart')
+    await trash.trigger('dragover')
+    await source.trigger('dragend')
+    const dataTransfer = { getData: () => 'q1' }
+    await trash.trigger('dragover', { dataTransfer })
+    expect(trash.classes()).not.toContain(TRASH_ACTIVE)
+    await trash.trigger('drop', { dataTransfer })
+    expect(wrapper.find('dialog[open]').exists()).toBe(false)
+  })
+
+  it('при уходе с корзины на папку переносит задание в неё без диалога удаления', async () => {
+    const move = vi.spyOn(quizApi, 'moveToFolder').mockResolvedValue(undefined)
+    const wrapper = await mountPage()
+    const trash = wrapper.get('.teacher-activities-page__trash')
+    const folder = wrapper.get('.folder-card')
+    await wrapper.get('.activity-card').trigger('dragstart')
+    await trash.trigger('dragover')
+    await trash.trigger('dragleave')
+    expect(trash.classes()).not.toContain(TRASH_ACTIVE)
+    await folder.trigger('dragover')
+    await folder.trigger('drop')
+    await flushPromises()
+    expect(move).toHaveBeenCalledWith('q1', FOLDER.id, 'access-1')
+    expect(wrapper.find('dialog[open]').exists()).toBe(false)
+  })
+})
+
 describe('Мои задания: сопоставление', () => {
-  const MATCHING = { id: 'm1', type: 'matching' as const, title: 'Животные', questionCount: 4, gradingScale: null, shareToken: 'tok-3', introTheme: 'nataskium-night' as const, thumbnail: null }
+  const MATCHING = { id: 'm1', type: 'matching' as const, title: 'Животные', questionCount: 4, gradingScale: null, shareToken: 'tok-3', joinCode: '1234', folderId: null, introTheme: 'nataskium-night' as const, thumbnail: null }
 
   it('карточка подписана типом и числом пар, у викторины — число вопросов', async () => {
     vi.spyOn(quizApi, 'list').mockResolvedValue({ quizzes: [QUIZZES[0]!, MATCHING] })
@@ -171,7 +262,7 @@ describe('Мои задания: сопоставление', () => {
 })
 
 describe('Мои задания: да/нет', () => {
-  const TRUE_FALSE = { id: 't1', type: 'truefalse' as const, title: 'Факты', questionCount: 5, gradingScale: null, shareToken: 'tok-4', introTheme: 'nataskium-night' as const, thumbnail: null }
+  const TRUE_FALSE = { id: 't1', type: 'truefalse' as const, title: 'Факты', questionCount: 5, gradingScale: null, shareToken: 'tok-4', joinCode: '1234', folderId: null, introTheme: 'nataskium-night' as const, thumbnail: null }
 
   it('карточка подписана типом и числом утверждений', async () => {
     vi.spyOn(quizApi, 'list').mockResolvedValue({ quizzes: [TRUE_FALSE] })
@@ -213,7 +304,7 @@ describe('Мои задания: да/нет', () => {
 })
 
 describe('Мои задания: заполнение пропусков', () => {
-  const FILL_BLANKS = { id: 'f1', type: 'fillblanks' as const, title: 'Реки', questionCount: 4, gradingScale: null, shareToken: 'tok-5', introTheme: 'nataskium-night' as const, thumbnail: null }
+  const FILL_BLANKS = { id: 'f1', type: 'fillblanks' as const, title: 'Реки', questionCount: 4, gradingScale: null, shareToken: 'tok-5', joinCode: '1234', folderId: null, introTheme: 'nataskium-night' as const, thumbnail: null }
 
   it('карточка подписана типом и числом пропусков', async () => {
     vi.spyOn(quizApi, 'list').mockResolvedValue({ quizzes: [FILL_BLANKS] })
@@ -294,7 +385,18 @@ describe('Мои задания: SWR-кэш', () => {
     expect(wrapper.text()).not.toContain('Столицы')
   })
 
-  it('сбрасывает кэш при смене sessionVersion', async () => {
+  it('сохраняет список после обновления токена текущего учителя', async () => {
+    vi.spyOn(quizApi, 'list').mockResolvedValueOnce({ quizzes: QUIZZES })
+    const wrapper = await mountPage()
+
+    useAuthStore().setSession({ accessToken: 'access-2', teacher: TEACHER }, 'refresh')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Столицы')
+    wrapper.unmount()
+  })
+
+  it('сбрасывает кэш при новом входе того же учителя', async () => {
     const list = vi.spyOn(quizApi, 'list').mockResolvedValueOnce({ quizzes: QUIZZES })
     const first = await mountPage()
     first.unmount()

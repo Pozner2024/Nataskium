@@ -8,6 +8,7 @@ import {
   quizListResponseSchema,
   quizResponseSchema,
   trashedQuizListResponseSchema,
+  type TrashCursor,
 } from '@nataskium/shared/schemas'
 import { apiRequest, apiRequestWithoutBody } from '@/shared'
 import type {
@@ -32,14 +33,16 @@ export const quizApi = {
   create: (input: QuizInput, accessToken: string): Promise<QuizResponse> =>
     apiRequest('/quizzes', quizResponseSchema, { method: 'POST', body: input, accessToken }),
 
-  update: (id: string, input: QuizInput, accessToken: string): Promise<QuizResponse> =>
-    apiRequest(`/quizzes/${encodeURIComponent(id)}`, quizResponseSchema, { method: 'PATCH', body: input, accessToken }),
+  update: (id: string, input: QuizInput, accessToken: string, updatedAt?: string): Promise<QuizResponse> =>
+    apiRequest(`/quizzes/${encodeURIComponent(id)}`, quizResponseSchema, { method: 'PATCH', body: input, accessToken, ifMatch: updatedAt === undefined ? undefined : `"${id}:${updatedAt}"` }),
 
   remove: (id: string, accessToken: string): Promise<void> =>
     apiRequestWithoutBody(`/quizzes/${encodeURIComponent(id)}`, { method: 'DELETE', accessToken }),
 
-  listTrash: (accessToken: string): Promise<TrashedQuizListResponse> =>
-    apiRequest('/quizzes/trash', trashedQuizListResponseSchema, { method: 'GET', accessToken }),
+  listTrash: (accessToken: string, cursor?: TrashCursor): Promise<TrashedQuizListResponse> => {
+    const query = cursor ? `?${new URLSearchParams(cursor)}` : ''
+    return apiRequest(`/quizzes/trash${query}`, trashedQuizListResponseSchema, { method: 'GET', accessToken })
+  },
 
   restore: (id: string, accessToken: string): Promise<void> =>
     apiRequestWithoutBody(`/quizzes/${encodeURIComponent(id)}/restore`, { method: 'POST', accessToken }),

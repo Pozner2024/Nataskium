@@ -9,6 +9,7 @@ import type {
   TeacherRepository,
   TokenService,
 } from '../types'
+import type { EmailDelivery } from './emailDelivery'
 import { sendInBackground } from './sendInBackground'
 
 const MS_PER_HOUR = 60 * 60 * 1000
@@ -21,6 +22,7 @@ export type RegisterDeps = {
   hasher: PasswordHasher
   tokens: TokenService
   emailSender: EmailSender
+  emailDelivery?: EmailDelivery
   registrationEmailQuota: EmailQuota
   now: Clock
 }
@@ -46,14 +48,36 @@ export function makeRegister(deps: RegisterDeps) {
     // Новый адрес отвечает на INSERT дольше (единицы мс), чем существующий. Это допустимо: каждый замер тратит
     // бюджет писем этого адреса, а замер «есть ли аккаунт» на чужом адресе к тому же шлёт письмо его владельцу.
     // Сырой токен — только в письмо, в базе — его HMAC
-    const rawToken = deps.tokens.generateOpaqueToken()
-    await deps.pendingRegistrations.create({
+    const now = deps.now()
+    const registration = {
       email: input.email,
       passwordHash,
       displayName: input.displayName ?? null,
-      tokenHash: deps.tokens.hashOpaqueToken(rawToken),
-      expiresAt: new Date(deps.now().getTime() + PENDING_REGISTRATION_TTL_MS),
+      expiresAt: new Date(now.getTime() + PENDING_REGISTRATION_TTL_MS),
+    }
+    if (deps.emailDelivery && 'prepare' in deps.emailDelivery) {
+      const ticket = deps.emailDelivery.prepare('register.verification', locale, now)
+      await deps.pendingRegistrations.create({ ...registration, ...ticket })
+      return
+    }
+
+    const rawToken = deps.tokens.generateOpaqueToken()
+    const tokenHash = deps.tokens.hashOpaqueToken(rawToken)
+    await deps.pendingRegistrations.create({ ...registration, tokenHash })
+    const send = () => deps.emailSender.sendVerificationEmail(input.email, rawToken, locale)
+    if (!deps.emailDelivery) {
+      sendInBackground('register.verification', send)
+      return
+    }
+
+    deps.emailDelivery.enqueue({
+      operation: 'register.verification',
+      tokenHash,
+      send,
+      async isCurrent() {
+        const record = await deps.pendingRegistrations.findByTokenHash(tokenHash)
+        return record !== null && record.expiresAt > deps.now()
+      },
     })
-    sendInBackground('register.verification', () => deps.emailSender.sendVerificationEmail(input.email, rawToken, locale))
   }
 }

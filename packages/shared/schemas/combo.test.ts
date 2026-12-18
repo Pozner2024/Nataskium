@@ -6,6 +6,7 @@ import {
   aiGenerateInputSchema,
   aiGenerateResponseSchema,
   comboInputSchema,
+  comboWriteInputSchema,
   customGradingScaleSchema,
   playComboAnswerSchema,
   playComboResponseSchema,
@@ -82,6 +83,31 @@ describe('customGradingScaleSchema & summarizeQuiz', () => {
 })
 
 describe('combo schemas', () => {
+  it('проверяет одинаковые текстовые варианты при записи, сохраняя чтение старых блоков', () => {
+    const input = {
+      title: 'Микс',
+      showAnswers: true,
+      blocks: [
+        {
+          kind: 'quiz',
+          question: {
+            text: 'Столица Франции?',
+            options: [
+              { text: 'Париж', isCorrect: true },
+              { text: 'Париж', isCorrect: false },
+            ],
+          },
+        },
+        VALID_BLOCKS[1],
+      ],
+    }
+
+    expect(comboInputSchema.safeParse(input).success).toBe(true)
+    expect(comboWriteInputSchema.safeParse(input).error?.issues).toMatchObject([
+      { path: ['blocks', 0, 'question', 'options', 1, 'text'] },
+    ])
+  })
+
   it('принимает валидный combo без оценки и со своей шкалой', () => {
     expect(
       comboInputSchema.safeParse({

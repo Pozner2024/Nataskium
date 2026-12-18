@@ -1,7 +1,7 @@
-import { assistantAskResponseSchema, type AssistantAskInput, type AssistantAskResponse } from '@nataskium/shared/schemas'
+import { AI_CLIENT_NETWORK_MARGIN_MS, ASSISTANT_MAX_BUDGET_MS, assistantAskResponseSchema, type AssistantAskInput, type AssistantAskResponse } from '@nataskium/shared/schemas'
 import { apiRequest } from '@/shared'
 
-const ASSISTANT_TIMEOUT_MS = 20_000
+const ASSISTANT_TIMEOUT_MS = ASSISTANT_MAX_BUDGET_MS + AI_CLIENT_NETWORK_MARGIN_MS
 
 interface AskRequestOptions {
   accessToken?: string | null

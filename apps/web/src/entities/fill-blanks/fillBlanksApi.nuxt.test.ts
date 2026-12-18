@@ -7,6 +7,7 @@ const SHARE_TOKEN = 'abcdefghijklmnopqrstuv'
 const FILL_BLANKS = {
   id: ID,
   shareToken: SHARE_TOKEN,
+  joinCode: '1234',
   title: 'Столицы',
   showAnswers: true,
   gradingScale: null,

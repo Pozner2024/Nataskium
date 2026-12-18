@@ -266,6 +266,7 @@ let layoutTimer: ReturnType<typeof setTimeout> | null = null
 
 const errorMessage = computed(() => {
   if (store.saveStatus === 'limitReached') return t('teacher.crosswordEditor.limitReached', { max: MAX_ACTIVITIES_PER_TEACHER })
+  if (store.saveStatus === 'conflict') return t('teacher.editorSaveConflict')
   if (store.saveStatus === 'failed') return t('teacher.crosswordEditor.saveFailed')
   if (store.saveStatus !== 'invalid') return ''
   if (store.invalidWords.length === 0) return t('teacher.crosswordEditor.invalid')

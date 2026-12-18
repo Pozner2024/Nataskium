@@ -10,6 +10,7 @@ const RATE_LIMITED_STATUS = 429
 const NOT_IMPLEMENTED_STATUS = 501
 const BAD_GATEWAY_STATUS = 502
 const SERVICE_UNAVAILABLE_STATUS = 503
+const TIMEOUT_STATUS = 504
 
 export function useAiGenerate(runAuthorized: AiAuthorizedRunner) {
   const { t } = useI18n()
@@ -26,6 +27,7 @@ export function useAiGenerate(runAuthorized: AiAuthorizedRunner) {
     if (error.status === BAD_REQUEST_STATUS) return t('aiForm.errors.invalidInput')
     if (error.status === RATE_LIMITED_STATUS) return t('aiForm.errors.rateLimited')
     if (error.status === NOT_IMPLEMENTED_STATUS) return t('aiForm.errors.unsupportedKind')
+    if (error.status === TIMEOUT_STATUS) return t('aiForm.errors.timedOut')
     if (error.status === BAD_GATEWAY_STATUS) return t('aiForm.errors.invalidOutput')
     if (error.status === SERVICE_UNAVAILABLE_STATUS) {
       return error.retryAfterSeconds !== null ? t('aiForm.errors.busy') : t('aiForm.errors.unavailable')

@@ -3,7 +3,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { createQuizCleanup } from '../../src/app'
 import type { PrismaClient } from '../../src/generated/prisma/client'
 import { createTeacher, days, fromNow } from './authFixtures'
-import { createTestPrisma, truncateAll } from './testDatabase'
+import { createTestPrisma, truncateAll, nextTestJoinCode } from './testDatabase'
 
 const SHARE_TOKEN_BYTES = 16
 const QUIZ_TITLE = 'Контрольная по алгебре'
@@ -16,6 +16,7 @@ async function createQuiz(teacherId: string, deletedAt: Date | null) {
       teacherId,
       title: QUIZ_TITLE,
       shareToken: randomBytes(SHARE_TOKEN_BYTES).toString('base64url'),
+      joinCode: nextTestJoinCode(),
       questions: [],
       createdAt: fromNow(-days(90)),
       deletedAt,
@@ -59,7 +60,7 @@ describe('createQuizCleanup на настоящей базе', () => {
     expect(JSON.stringify(log.mock.calls)).not.toContain(QUIZ_TITLE)
   })
 
-  it('картинка, всё ещё привязанная к удаляемой викторине, остаётся строкой без викторины (её добьёт очистка картинок)', async () => {
+  it('при очистке корзины файлы попадают в очередь', async () => {
     vi.spyOn(console, 'log').mockImplementation(() => {})
     const teacher = await createTeacher(prisma)
     const expired = await createQuiz(teacher.id, fromNow(-days(31)))
@@ -69,7 +70,8 @@ describe('createQuizCleanup на настоящей базе', () => {
     await createQuizCleanup(prisma)()
 
     expect(await prisma.quiz.count()).toBe(0)
-    expect(await prisma.quizImage.findUnique({ where: { id: imageId }, select: { quizId: true } })).toEqual({ quizId: null })
+    expect(await prisma.quizImage.count()).toBe(0)
+    expect(await prisma.pendingImageDeletion.count({ where: { id: imageId } })).toBe(1)
   })
 
   it('удалённые викторины других учителей удаляются тем же запуском', async () => {

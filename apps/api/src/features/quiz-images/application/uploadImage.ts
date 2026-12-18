@@ -6,7 +6,7 @@ import { quizImageKey } from './imageKey'
 import type { ImageProcessor, QuizImageRepository, QuizImageStorage, UploadedImage } from '../types'
 
 export type UploadImageDeps = {
-  images: QuizImageRepository
+  images: Pick<QuizImageRepository, 'create'> & { reserve?(id: string): Promise<void> }
   // null — хранилище не настроено (только вне production)
   storage: QuizImageStorage | null
   processImage: ImageProcessor
@@ -23,8 +23,7 @@ async function putOrUnavailable(storage: QuizImageStorage, key: string, body: Ui
   }
 }
 
-// Строки без файла не бывает: файл пишется первым. Файл без строки (сбой записи строки) удаляем сразу,
-// не вышло — его найдёт сверка хранилища с базой
+// При сбое немедленной очистки отложенное удаление остаётся в БД.
 async function removeQuietly(storage: QuizImageStorage, key: string): Promise<void> {
   try {
     await storage.remove([key])
@@ -45,6 +44,7 @@ export function makeUploadImage(deps: UploadImageDeps) {
     const webp = await deps.processImage(bytes)
     const id = generateId()
     const key = quizImageKey(id)
+    await deps.images.reserve?.(id)
     await putOrUnavailable(storage, key, webp)
     let row: { id: string } | null
     try {

@@ -1,5 +1,5 @@
 import type { AuthSessionResponse } from '@nataskium/shared/schemas'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@/shared'
 import { type SessionStore, createSessionSync } from '@/features/auth'
 
@@ -16,20 +16,23 @@ function session(accessToken: string): AuthSessionResponse {
 }
 
 // Изменяемый фейк: в SessionStore поля readonly только для модуля синхронизации
-type FakeStore = { accessToken: string | null; sessionVersion: number; status: string } & Pick<SessionStore, 'setSession' | 'clearSession'>
+type FakeStore = { -readonly [Key in keyof SessionStore]: SessionStore[Key] }
 
 function makeStore(): FakeStore {
   return {
     accessToken: null,
+    teacher: null,
     sessionVersion: 0,
     status: 'unknown',
     setSession(next) {
       this.accessToken = next.accessToken
+      this.teacher = next.teacher
       this.status = 'authenticated'
       this.sessionVersion++
     },
     clearSession() {
       this.accessToken = null
+      this.teacher = null
       this.status = 'anonymous'
       this.sessionVersion++
     },
@@ -140,6 +143,85 @@ describe('sessionSync: один refresh', () => {
   })
 })
 
+describe('sessionSync: очередь операций с cookie', () => {
+  it.each([
+    { mode: 'две вкладки с Web Locks', locks: makeLocks() },
+    { mode: 'локальная очередь', locks: undefined },
+  ])('$mode: завершает обновление перед выходом', async ({ locks }) => {
+    const hub = makeChannelHub()
+    const store = makeStore()
+    const otherStore = locks ? makeStore() : store
+    const pending = deferred<AuthSessionResponse>()
+    const started = deferred<undefined>()
+    const order: string[] = []
+    const sync = createSessionSync(store, {
+      locks,
+      createChannel: hub.createChannel,
+      async refresh() {
+        order.push('refresh-start')
+        started.resolve(undefined)
+        const result = await pending.promise
+        order.push('refresh-end')
+        return result
+      },
+    })
+    const otherSync = locks ? createSessionSync(otherStore, { locks, createChannel: hub.createChannel }) : sync
+    sync.publishSession(session('old'))
+
+    const refresh = sync.refreshSession()
+    await started.promise
+    const logout = otherSync.withSessionLock(async () => {
+      order.push('logout')
+      otherSync.publishLogout()
+      return true
+    })
+    pending.resolve(session('rotated'))
+
+    expect(await Promise.all([refresh, logout])).toEqual([true, true])
+    expect(order).toEqual(['refresh-start', 'refresh-end', 'logout'])
+    expect([store.status, otherStore.status]).toEqual(['anonymous', 'anonymous'])
+    expect([store.accessToken, otherStore.accessToken]).toEqual([null, null])
+  })
+
+  it('локальная очередь не обновляет завершённую сессию', async () => {
+    const store = makeStore()
+    const pending = deferred<undefined>()
+    const refresh = vi.fn(async () => session('rotated'))
+    const sync = createSessionSync(store, { refresh })
+    sync.publishSession(session('old'))
+
+    const logout = sync.withSessionLock(async () => {
+      await pending.promise
+      sync.publishLogout()
+      return true
+    })
+    const queued = sync.refreshSession()
+    pending.resolve(undefined)
+
+    expect(await Promise.all([logout, queued])).toEqual([true, false])
+    expect(refresh).not.toHaveBeenCalled()
+  })
+
+  it('локальная очередь продолжает работу после ошибки операции', async () => {
+    const store = makeStore()
+    const pending = deferred<undefined>()
+    const sync = createSessionSync(store, { refresh: async () => session('rotated') })
+    sync.publishSession(session('old'))
+
+    const logout = sync.withSessionLock(async () => {
+      await pending.promise
+      return true
+    })
+    const queued = sync.refreshSession()
+    const failure = new ApiError(503)
+    pending.reject(failure)
+
+    await expect(logout).rejects.toBe(failure)
+    await expect(queued).resolves.toBe(true)
+    expect(store.accessToken).toBe('rotated')
+  })
+})
+
 describe('sessionSync: ошибки refresh', () => {
   it('401 — сессия сброшена, false, повторного запроса нет', async () => {
     const store = makeStore()
@@ -192,6 +274,45 @@ describe('sessionSync: ошибки refresh', () => {
 })
 
 describe('sessionSync: сообщения между вкладками', () => {
+  it('поздняя ротация другого учителя не заменяет новый вход', () => {
+    const hub = makeChannelHub()
+    const store = makeStore()
+    const sync = createSessionSync(store, { createChannel: hub.createChannel })
+    sync.publishSession({ ...session('new'), teacher: { ...TEACHER, id: 'other' } })
+    hub.deliver({ type: 'refresh', session: session('old') })
+
+    expect(store.accessToken).toBe('new')
+  })
+
+  it('ответ refresh после выхода не восстанавливает сессию ни в одной вкладке', async () => {
+    const hub = makeChannelHub()
+    const first = makeStore()
+    const second = makeStore()
+    const pending = deferred<AuthSessionResponse>()
+    const sync = createSessionSync(first, { createChannel: hub.createChannel, refresh: () => pending.promise })
+    const other = createSessionSync(second, { createChannel: hub.createChannel })
+    sync.publishSession(session('old'))
+    const result = sync.refreshSession()
+    other.publishLogout()
+    pending.resolve(session('late'))
+
+    expect(await result).toBe(false)
+    hub.deliver({ type: 'refresh', session: session('late-broadcast') })
+    expect([first.accessToken, second.accessToken]).toEqual([null, null])
+  })
+
+  it('запоздалый отказ refresh не сбрасывает новый вход', async () => {
+    const store = makeStore()
+    const pending = deferred<AuthSessionResponse>()
+    const sync = createSessionSync(store, { refresh: () => pending.promise })
+    const result = sync.refreshSession()
+    sync.publishSession(session('new'))
+    pending.reject(new ApiError(401))
+
+    expect(await result).toBe(true)
+    expect(store.accessToken).toBe('new')
+  })
+
   it('успешный refresh рассылает сессию другим вкладкам', async () => {
     const hub = makeChannelHub()
     const otherStore = makeStore()

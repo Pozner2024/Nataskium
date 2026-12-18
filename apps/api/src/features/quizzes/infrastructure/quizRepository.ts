@@ -1,16 +1,9 @@
+import { activityRevisionFilter } from '../../../shared/infrastructure/activityRevisionFilter'
+import { activitySummaryProjection } from '../../../shared/infrastructure/activitySummaryProjection'
 import {
-  CROSSWORD_ACTIVITY,
   DEFAULT_INTRO_THEME_KEY,
-  FILL_BLANKS_ACTIVITY,
-  GROUP_SORT_ACTIVITY,
-  LIBRARY_THUMBNAIL_DEFINITIONS,
-  LIBRARY_THUMBNAIL_GROUPS,
-  LIBRARY_THUMBNAIL_SEGMENTS,
-  LIBRARY_THUMBNAIL_WORD_SEARCH_SIZE,
-  MISSING_LETTERS_ACTIVITY,
   QUIZ_ACTIVITY,
-  RANK_ORDER_ACTIVITY,
-  WORD_SEARCH_ACTIVITY,
+  TRASH_PAGE_SIZE,
   introThemeKeySchema,
   quizInputSchema,
   quizSummarySchema,
@@ -113,90 +106,11 @@ export function makeQuizRepository(prisma: Prisma.TransactionClient): QuizReposi
     // Не массив — NULL, и строка не пройдёт схему (500), как и прежде при рассинхроне.
     // Для превью — только первые элементы содержимого (как в библиотеке), а не все вопросы
     async listByTeacher(teacherId) {
-      const headPath = `$[0 to ${LIBRARY_THUMBNAIL_DEFINITIONS - 1}]`
-      const segmentsPath = `$[0 to ${LIBRARY_THUMBNAIL_SEGMENTS - 1}]`
-      const groupsPath = `$[0 to ${LIBRARY_THUMBNAIL_GROUPS - 1}]`
-      const wordSearchRowsPath = `$[0 to ${LIBRARY_THUMBNAIL_WORD_SEARCH_SIZE - 1}]`
       const rows = await prisma.$queryRaw<unknown[]>`
         SELECT id::text AS id, type, title, share_token AS "shareToken", join_code AS "joinCode", public_number AS "publicNumber", grading_scale AS "gradingScale",
           folder_id::text AS "folderId",
-          CASE
-            WHEN type = ${FILL_BLANKS_ACTIVITY}
-              AND jsonb_typeof(questions) = 'object'
-              AND jsonb_typeof(questions->'blanks') = 'array'
-              THEN jsonb_array_length(questions->'blanks')
-            WHEN type IN (${CROSSWORD_ACTIVITY}, ${WORD_SEARCH_ACTIVITY})
-              AND jsonb_typeof(questions) = 'object'
-              AND jsonb_typeof(questions->'words') = 'array'
-              THEN jsonb_array_length(questions->'words')
-            WHEN type = ${RANK_ORDER_ACTIVITY}
-              AND jsonb_typeof(questions) = 'object'
-              AND jsonb_typeof(questions->'items') = 'array'
-              THEN jsonb_array_length(questions->'items')
-            WHEN type = ${MISSING_LETTERS_ACTIVITY}
-              AND jsonb_typeof(questions) = 'object'
-              AND questions->>'format' = 'text'
-              AND jsonb_typeof(questions->'gaps') = 'array'
-              THEN jsonb_array_length(questions->'gaps')
-            WHEN type = ${MISSING_LETTERS_ACTIVITY}
-              AND jsonb_typeof(questions) = 'object'
-              AND questions->>'format' = 'words'
-              AND jsonb_typeof(questions->'items') = 'array'
-              THEN jsonb_array_length(jsonb_path_query_array(questions, '$.items[*].gaps[*]'))
-            WHEN type = ${GROUP_SORT_ACTIVITY}
-              AND jsonb_typeof(questions) = 'array'
-              THEN jsonb_array_length(jsonb_path_query_array(questions, '$[*].items[*]'))
-            WHEN type NOT IN (${FILL_BLANKS_ACTIVITY}, ${CROSSWORD_ACTIVITY}, ${WORD_SEARCH_ACTIVITY}, ${RANK_ORDER_ACTIVITY}, ${MISSING_LETTERS_ACTIVITY})
-              AND jsonb_typeof(questions) = 'array'
-              THEN jsonb_array_length(questions)
-          END AS "questionCount",
           intro_theme AS "introTheme",
-          CASE
-            WHEN type = ${FILL_BLANKS_ACTIVITY}
-              AND jsonb_typeof(questions) = 'object'
-              AND jsonb_typeof(questions->'segments') = 'array'
-              THEN jsonb_path_query_array(questions->'segments', ${segmentsPath}::jsonpath)
-            WHEN type = ${CROSSWORD_ACTIVITY}
-              AND jsonb_typeof(questions) = 'object'
-              AND jsonb_typeof(questions->'words') = 'array'
-              THEN jsonb_path_query_array(questions->'words', '$[0]'::jsonpath)
-            WHEN type = ${WORD_SEARCH_ACTIVITY}
-              AND jsonb_typeof(questions) = 'object'
-              AND jsonb_typeof(questions->'grid') = 'array'
-              THEN jsonb_path_query_array(questions->'grid', ${wordSearchRowsPath}::jsonpath)
-            WHEN type = ${RANK_ORDER_ACTIVITY}
-              AND jsonb_typeof(questions) = 'object'
-              THEN jsonb_build_array(
-                jsonb_build_object(
-                  'prompt', COALESCE(questions->'prompt', '""'::jsonb),
-                  'startLabel', COALESCE(questions->'startLabel', '""'::jsonb),
-                  'endLabel', COALESCE(questions->'endLabel', '""'::jsonb)
-                )
-              )
-            WHEN type = ${MISSING_LETTERS_ACTIVITY}
-              AND jsonb_typeof(questions) = 'object'
-              AND questions->>'format' = 'words'
-              AND jsonb_typeof(questions->'items') = 'array'
-              THEN jsonb_build_array(
-                jsonb_build_object('format', 'words', 'item', questions->'items'->0)
-              )
-            WHEN type = ${MISSING_LETTERS_ACTIVITY}
-              AND jsonb_typeof(questions) = 'object'
-              AND questions->>'format' = 'text'
-              THEN jsonb_build_array(
-                jsonb_build_object(
-                  'format', 'text',
-                  'text', COALESCE(questions->'text', '""'::jsonb),
-                  'gaps', COALESCE(questions->'gaps', '[]'::jsonb)
-                )
-              )
-            WHEN type = ${GROUP_SORT_ACTIVITY}
-              AND jsonb_typeof(questions) = 'array'
-              THEN jsonb_path_query_array(questions, ${groupsPath}::jsonpath)
-            WHEN type NOT IN (${FILL_BLANKS_ACTIVITY}, ${CROSSWORD_ACTIVITY}, ${WORD_SEARCH_ACTIVITY}, ${RANK_ORDER_ACTIVITY}, ${MISSING_LETTERS_ACTIVITY})
-              AND jsonb_typeof(questions) = 'array'
-              THEN jsonb_path_query_array(questions, ${headPath}::jsonpath)
-          END AS head
+          ${activitySummaryProjection}
         FROM quizzes
         WHERE teacher_id = ${teacherId}::uuid AND deleted_at IS NULL
         ORDER BY created_at DESC
@@ -204,95 +118,24 @@ export function makeQuizRepository(prisma: Prisma.TransactionClient): QuizReposi
       return rows.map(toQuizListRow)
     },
 
-    async listTrashedByTeacher(teacherId) {
-      const headPath = `$[0 to ${LIBRARY_THUMBNAIL_DEFINITIONS - 1}]`
-      const segmentsPath = `$[0 to ${LIBRARY_THUMBNAIL_SEGMENTS - 1}]`
-      const groupsPath = `$[0 to ${LIBRARY_THUMBNAIL_GROUPS - 1}]`
-      const wordSearchRowsPath = `$[0 to ${LIBRARY_THUMBNAIL_WORD_SEARCH_SIZE - 1}]`
+    async listTrashedByTeacher(teacherId, cursor) {
+      const before = cursor === undefined
+        ? Prisma.empty
+        : Prisma.sql`AND (deleted_at, id) < (${cursor.deletedAt}::timestamptz, ${cursor.id}::uuid)`
       const rows = await prisma.$queryRaw<unknown[]>`
         SELECT id::text AS id, type, title, share_token AS "shareToken", join_code AS "joinCode", public_number AS "publicNumber", grading_scale AS "gradingScale",
           folder_id::text AS "folderId",
           deleted_at AS "deletedAt",
-          CASE
-            WHEN type = ${FILL_BLANKS_ACTIVITY}
-              AND jsonb_typeof(questions) = 'object'
-              AND jsonb_typeof(questions->'blanks') = 'array'
-              THEN jsonb_array_length(questions->'blanks')
-            WHEN type IN (${CROSSWORD_ACTIVITY}, ${WORD_SEARCH_ACTIVITY})
-              AND jsonb_typeof(questions) = 'object'
-              AND jsonb_typeof(questions->'words') = 'array'
-              THEN jsonb_array_length(questions->'words')
-            WHEN type = ${RANK_ORDER_ACTIVITY}
-              AND jsonb_typeof(questions) = 'object'
-              AND jsonb_typeof(questions->'items') = 'array'
-              THEN jsonb_array_length(questions->'items')
-            WHEN type = ${MISSING_LETTERS_ACTIVITY}
-              AND jsonb_typeof(questions) = 'object'
-              AND questions->>'format' = 'text'
-              AND jsonb_typeof(questions->'gaps') = 'array'
-              THEN jsonb_array_length(questions->'gaps')
-            WHEN type = ${MISSING_LETTERS_ACTIVITY}
-              AND jsonb_typeof(questions) = 'object'
-              AND questions->>'format' = 'words'
-              AND jsonb_typeof(questions->'items') = 'array'
-              THEN jsonb_array_length(jsonb_path_query_array(questions, '$.items[*].gaps[*]'))
-            WHEN type = ${GROUP_SORT_ACTIVITY}
-              AND jsonb_typeof(questions) = 'array'
-              THEN jsonb_array_length(jsonb_path_query_array(questions, '$[*].items[*]'))
-            WHEN type NOT IN (${FILL_BLANKS_ACTIVITY}, ${CROSSWORD_ACTIVITY}, ${WORD_SEARCH_ACTIVITY}, ${RANK_ORDER_ACTIVITY}, ${MISSING_LETTERS_ACTIVITY})
-              AND jsonb_typeof(questions) = 'array'
-              THEN jsonb_array_length(questions)
-          END AS "questionCount",
           intro_theme AS "introTheme",
-          CASE
-            WHEN type = ${FILL_BLANKS_ACTIVITY}
-              AND jsonb_typeof(questions) = 'object'
-              AND jsonb_typeof(questions->'segments') = 'array'
-              THEN jsonb_path_query_array(questions->'segments', ${segmentsPath}::jsonpath)
-            WHEN type = ${CROSSWORD_ACTIVITY}
-              AND jsonb_typeof(questions) = 'object'
-              AND jsonb_typeof(questions->'words') = 'array'
-              THEN jsonb_path_query_array(questions->'words', '$[0]'::jsonpath)
-            WHEN type = ${WORD_SEARCH_ACTIVITY}
-              AND jsonb_typeof(questions) = 'object'
-              AND jsonb_typeof(questions->'grid') = 'array'
-              THEN jsonb_path_query_array(questions->'grid', ${wordSearchRowsPath}::jsonpath)
-            WHEN type = ${RANK_ORDER_ACTIVITY}
-              AND jsonb_typeof(questions) = 'object'
-              THEN jsonb_build_array(
-                jsonb_build_object(
-                  'prompt', COALESCE(questions->'prompt', '""'::jsonb),
-                  'startLabel', COALESCE(questions->'startLabel', '""'::jsonb),
-                  'endLabel', COALESCE(questions->'endLabel', '""'::jsonb)
-                )
-              )
-            WHEN type = ${MISSING_LETTERS_ACTIVITY}
-              AND jsonb_typeof(questions) = 'object'
-              AND questions->>'format' = 'words'
-              AND jsonb_typeof(questions->'items') = 'array'
-              THEN jsonb_build_array(
-                jsonb_build_object('format', 'words', 'item', questions->'items'->0)
-              )
-            WHEN type = ${MISSING_LETTERS_ACTIVITY}
-              AND jsonb_typeof(questions) = 'object'
-              AND questions->>'format' = 'text'
-              THEN jsonb_build_array(
-                jsonb_build_object(
-                  'format', 'text',
-                  'text', COALESCE(questions->'text', '""'::jsonb),
-                  'gaps', COALESCE(questions->'gaps', '[]'::jsonb)
-                )
-              )
-            WHEN type = ${GROUP_SORT_ACTIVITY}
-              AND jsonb_typeof(questions) = 'array'
-              THEN jsonb_path_query_array(questions, ${groupsPath}::jsonpath)
-            WHEN type NOT IN (${FILL_BLANKS_ACTIVITY}, ${CROSSWORD_ACTIVITY}, ${WORD_SEARCH_ACTIVITY}, ${RANK_ORDER_ACTIVITY}, ${MISSING_LETTERS_ACTIVITY})
-              AND jsonb_typeof(questions) = 'array'
-              THEN jsonb_path_query_array(questions, ${headPath}::jsonpath)
-          END AS head
-        FROM quizzes
-        WHERE teacher_id = ${teacherId}::uuid AND deleted_at IS NOT NULL
-        ORDER BY deleted_at DESC
+          ${activitySummaryProjection}
+        FROM (
+          SELECT id, type, title, share_token, join_code, public_number, grading_scale, folder_id, deleted_at, intro_theme, questions
+          FROM quizzes
+          WHERE teacher_id = ${teacherId}::uuid AND deleted_at IS NOT NULL ${before}
+          ORDER BY deleted_at DESC, id DESC
+          LIMIT ${TRASH_PAGE_SIZE + 1}
+        ) AS page
+        ORDER BY deleted_at DESC, id DESC
       `
       return rows.map(toTrashedQuizListRow)
     },
@@ -310,7 +153,7 @@ export function makeQuizRepository(prisma: Prisma.TransactionClient): QuizReposi
       return prisma.quiz.findFirst({ where: { id, teacherId, deletedAt: null }, select: ANY_ACTIVITY_SELECT })
     },
 
-    async create(teacherId, input, shareToken, joinCode, isPublic = true) {
+    async create(teacherId, input, shareToken, joinCode, isPublic = true, folderId) {
       try {
         const row = await prisma.quiz.create({
           data: {
@@ -319,6 +162,7 @@ export function makeQuizRepository(prisma: Prisma.TransactionClient): QuizReposi
             shareToken,
             joinCode,
             isPublic,
+            folderId,
             title: input.title,
             showAnswers: input.showAnswers,
             shuffleQuestions: input.shuffleQuestions,
@@ -339,9 +183,9 @@ export function makeQuizRepository(prisma: Prisma.TransactionClient): QuizReposi
       }
     },
 
-    async updateOwned(id, teacherId, input) {
-      const { count } = await prisma.quiz.updateMany({
-        where: { id, teacherId, type: QUIZ_ACTIVITY, deletedAt: null },
+    async updateOwned(id, teacherId, input, expectedRevision) {
+      const [row] = await prisma.quiz.updateManyAndReturn({
+        where: { id, teacherId, type: QUIZ_ACTIVITY, deletedAt: null, updatedAt: activityRevisionFilter(expectedRevision) },
         data: {
           title: input.title,
           showAnswers: input.showAnswers,
@@ -353,8 +197,9 @@ export function makeQuizRepository(prisma: Prisma.TransactionClient): QuizReposi
           introTheme: input.introTheme,
           questions: input.questions,
         },
+        select: QUIZ_SELECT,
       })
-      return count === 1
+      return row === undefined ? null : toStoredQuiz(row)
     },
 
     async softDeleteOwned(id, teacherId) {
@@ -385,10 +230,14 @@ export function makeQuizRepository(prisma: Prisma.TransactionClient): QuizReposi
     },
 
     async setFolderOwned(id, teacherId, folderId) {
-      const { count } = await prisma.quiz.updateMany({
-        where: { id, teacherId, deletedAt: null },
-        data: { folderId },
-      })
+      // Перенос не меняет содержимое, игровую версию и seed переключения шаблонов.
+      const count = await prisma.$executeRaw`
+        UPDATE quizzes SET folder_id = ${folderId}::uuid
+        WHERE id = ${id}::uuid AND teacher_id = ${teacherId}::uuid AND deleted_at IS NULL
+          AND (${folderId}::uuid IS NULL OR EXISTS (
+            SELECT 1 FROM folders WHERE id = ${folderId}::uuid AND teacher_id = ${teacherId}::uuid
+          ))
+      `
       return count === 1
     },
 

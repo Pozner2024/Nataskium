@@ -1,6 +1,7 @@
-import { ASSISTANT_ANSWER_MAX_LENGTH, type AssistantAskInput, type AssistantAskResponse } from '@nataskium/shared/schemas'
+import { ASSISTANT_ANSWER_MAX_LENGTH, ASSISTANT_MAX_BUDGET_MS, type AssistantAskInput, type AssistantAskResponse } from '@nataskium/shared/schemas'
 import { ExternalServiceError } from '../../../shared/errors'
-import type { AiProvider } from '../../../shared/infrastructure/aiProvider'
+import { createAiOperation } from '../../../shared/application/aiOperation'
+import type { AiProvider } from '../../../shared/application/aiProvider'
 import type { AskAssistantUseCase } from '../types'
 import { assistantInvalidOutput, assistantUnavailable } from './assistantErrors'
 import { buildAssistantPrompt } from './buildAssistantPrompt'
@@ -17,8 +18,13 @@ function cleanAssistantOutput(raw: string): string {
   return normalized.slice(0, ASSISTANT_ANSWER_MAX_LENGTH).trimEnd()
 }
 
-export function makeAskAssistant({ provider }: { provider: AiProvider | null }): AskAssistantUseCase {
-  return async (input: AssistantAskInput): Promise<AssistantAskResponse> => {
+export function makeAskAssistant({
+  provider,
+  timeoutMs = ASSISTANT_MAX_BUDGET_MS,
+}: { provider: AiProvider | null; timeoutMs?: number }): AskAssistantUseCase {
+  return async (input: AssistantAskInput, requestSignal?: AbortSignal): Promise<AssistantAskResponse> => {
+    const operation = createAiOperation(timeoutMs, requestSignal)
+    operation.ensureActive()
     if (provider === null) {
       throw assistantUnavailable()
     }
@@ -27,10 +33,12 @@ export function makeAskAssistant({ provider }: { provider: AiProvider | null }):
     try {
       raw = await provider.complete({
         messages: buildAssistantPrompt(input),
+        signal: operation.signal,
         temperature: ASSISTANT_TEMPERATURE,
         maxTokens: ASSISTANT_MAX_TOKENS,
       })
     } catch (error) {
+      operation.ensureActive()
       if (error instanceof ExternalServiceError) {
         console.error('ExternalServiceError', error.service, error.status)
         throw assistantUnavailable()
@@ -39,6 +47,7 @@ export function makeAskAssistant({ provider }: { provider: AiProvider | null }):
     }
 
     const answer = cleanAssistantOutput(raw)
+    operation.ensureActive()
     if (!answer) {
       throw assistantInvalidOutput()
     }

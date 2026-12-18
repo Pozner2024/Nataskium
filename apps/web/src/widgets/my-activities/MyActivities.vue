@@ -1,4 +1,5 @@
 <template>
+  <slot name="header" :trash-events="trashEvents" :is-trash-active="dragOverTarget === TRASH_DROP_TARGET" />
   <div class="my-activities">
     <div v-if="status === 'loading'" class="my-activities__loading">
       <p class="my-activities__status" role="status">{{ t('teacher.activities.loading') }}</p>
@@ -90,9 +91,9 @@
           :class="{ 'my-activities__back-btn--drop-target': dragOverTarget === ROOT_DROP_TARGET }"
           type="button"
           @click="foldersStore.selectFolder(null)"
-          @dragover.prevent="onTargetDragOver(ROOT_DROP_TARGET)"
+          @dragover="onTargetDragOver($event, ROOT_DROP_TARGET)"
           @dragleave="onTargetDragLeave(ROOT_DROP_TARGET)"
-          @drop.prevent="onTargetDrop($event, null)"
+          @drop.prevent="onTargetDrop(ROOT_DROP_TARGET)"
         >
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
           <span>{{ t('teacher.sidebar.activities') }}</span>
@@ -114,9 +115,14 @@
         <li
           v-for="folder in visibleFolders"
           :key="`folder-${folder.id}`"
-          @dragover.prevent="onTargetDragOver(folder.id)"
+          class="my-activities__item"
+          :class="{ 'my-activities__item--dragging': draggingFolderId === folder.id }"
+          draggable="true"
+          @dragstart="onDragStart($event, folder)"
+          @dragend="onDragEnd"
+          @dragover="onTargetDragOver($event, folder.id)"
           @dragleave="onTargetDragLeave(folder.id)"
-          @drop.prevent="onTargetDrop($event, folder.id)"
+          @drop.prevent="onTargetDrop(folder.id)"
         >
           <FolderCard
             :folder="folder"
@@ -132,7 +138,7 @@
           v-for="activity in filteredActivities"
           :key="activity.id"
           class="my-activities__item"
-          :class="{ 'my-activities__item--dragging': draggingId === activity.id }"
+          :class="{ 'my-activities__item--dragging': foldersStore.draggingActivity?.id === activity.id }"
           draggable="true"
           @dragstart="onDragStart($event, activity)"
           @dragend="onDragEnd"
@@ -206,7 +212,7 @@
 
 <script setup lang="ts">
 import { isStatsSupportedActivity } from '@nataskium/shared/schemas'
-import { computed, ref, useId } from 'vue'
+import { computed, onBeforeUnmount, ref, useId } from 'vue'
 import { NuxtLink } from '#components'
 import { useI18n, useLocalePath } from '#imports'
 import { ShareActivityDialog } from '@/features/share-activity'
@@ -241,6 +247,7 @@ const emit = defineEmits<{
 // Свой ключ, не библиотечный: вид в кабинете и в библиотеке выбирается отдельно
 const VIEW_STORAGE_KEY = 'nataskium.activities-view'
 const ROOT_DROP_TARGET = '__root__'
+const TRASH_DROP_TARGET = '__trash__'
 
 const SKELETON_COUNT = 4
 
@@ -254,7 +261,7 @@ const searchQuery = ref('')
 const isShareOpen = ref(false)
 const sharedActivity = ref<Activity | null>(null)
 const sharedUrl = computed(() => (sharedActivity.value ? playUrl(sharedActivity.value.shareToken) : ''))
-const draggingId = ref<string | null>(null)
+const draggingFolderId = ref<string | null>(null)
 const dragOverTarget = ref<string | null>(null)
 
 const activeFolder = computed(() => {
@@ -294,25 +301,36 @@ function openShare(activity: Activity) {
   isShareOpen.value = true
 }
 
-function onDragStart(event: DragEvent, activity: Activity) {
-  draggingId.value = activity.id
-  foldersStore.startDragging(activity.id, activity.folderId ?? null)
+function onDragStart(event: DragEvent, item: Activity | FolderSummary) {
+  if ('type' in item) {
+    foldersStore.startDragging(item.id, item.folderId ?? null, item.type)
+  } else {
+    draggingFolderId.value = item.id
+  }
   if (event.dataTransfer) {
     event.dataTransfer.effectAllowed = 'move'
-    event.dataTransfer.setData('text/plain', activity.id)
+    event.dataTransfer.setData('text/plain', item.id)
   }
 }
 
 function onDragEnd() {
-  draggingId.value = null
+  draggingFolderId.value = null
   dragOverTarget.value = null
   foldersStore.stopDragging()
 }
 
-function onTargetDragOver(targetId: string) {
-  if (!foldersStore.draggingActivity) return
-  const nextFolderId = targetId === ROOT_DROP_TARGET ? null : targetId
-  if (foldersStore.draggingActivity.folderId === nextFolderId) return
+onBeforeUnmount(onDragEnd)
+
+function onTargetDragOver(event: DragEvent, targetId: string) {
+  const activity = foldersStore.draggingActivity
+  if (targetId === TRASH_DROP_TARGET) {
+    if (!activity && !draggingFolderId.value) return
+  } else {
+    const nextFolderId = targetId === ROOT_DROP_TARGET ? null : targetId
+    if (!activity || activity.folderId === nextFolderId) return
+  }
+  event.preventDefault()
+  if (event.dataTransfer) event.dataTransfer.dropEffect = 'move'
   dragOverTarget.value = targetId
 }
 
@@ -320,13 +338,37 @@ function onTargetDragLeave(targetId: string) {
   if (dragOverTarget.value === targetId) dragOverTarget.value = null
 }
 
-function onTargetDrop(event: DragEvent, folderId: string | null) {
-  dragOverTarget.value = null
-  const activityId = foldersStore.draggingActivity?.id ?? event.dataTransfer?.getData('text/plain') ?? ''
-  const activity = props.activities.find((item) => item.id === activityId)
+function onTargetDrop(targetId: string) {
+  const activityId = foldersStore.draggingActivity?.id
+  const folderId = draggingFolderId.value
   onDragEnd()
-  if (!activity || (activity.folderId ?? null) === folderId) return
-  emit('dropToFolder', { activity, folderId })
+
+  if (folderId !== null) {
+    if (targetId !== TRASH_DROP_TARGET) return
+    const folder = visibleFolders.value.find((item) => item.id === folderId)
+    if (folder) emit('deleteFolder', folder)
+    return
+  }
+
+  const activity = filteredActivities.value.find((item) => item.id === activityId)
+  if (!activity) return
+  if (targetId === TRASH_DROP_TARGET) {
+    emit('delete', activity)
+    return
+  }
+
+  const nextFolderId = targetId === ROOT_DROP_TARGET ? null : targetId
+  if ((activity.folderId ?? null) === nextFolderId) return
+  emit('dropToFolder', { activity, folderId: nextFolderId })
+}
+
+const trashEvents = {
+  dragover: (event: DragEvent) => onTargetDragOver(event, TRASH_DROP_TARGET),
+  dragleave: () => onTargetDragLeave(TRASH_DROP_TARGET),
+  drop(event: DragEvent) {
+    event.preventDefault()
+    onTargetDrop(TRASH_DROP_TARGET)
+  },
 }
 </script>
 

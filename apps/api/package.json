@@ -4,10 +4,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "NODE_ENV=development tsx watch --env-file=../../.env src/index.ts",
+    "dev": "NODE_ENV=development node --import ./scripts/api-instance.mjs --import tsx/esm --watch --env-file=../../.env src/index.ts",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev --config prisma7.config.ts",
-    "db:deploy": "prisma migrate deploy --config prisma7.config.ts",
+    "db:deploy": "node ../../scripts/check-join-code.mjs && prisma migrate deploy --config prisma7.config.ts",
     "postinstall": "prisma generate",
     "test": "vitest run",
     "test:integration": "vitest run --config vitest.integration.config.ts",

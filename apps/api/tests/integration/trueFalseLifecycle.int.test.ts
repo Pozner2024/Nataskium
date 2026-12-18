@@ -4,8 +4,9 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { makeTeacherRepository, makeTokenService } from '../../src/features/auth'
 import type { PrismaClient } from '../../src/generated/prisma/client'
 import { TEST_ENV, TEST_WEB_ORIGIN, createTestApp, fromIp } from '../fakes/testApp'
+import { activityEtag } from './activityRevisionFixtures'
 import { createTeacher } from './authFixtures'
-import { createTestPrisma, truncateAll } from './testDatabase'
+import { createTestPrisma, truncateAll, nextTestJoinCode } from './testDatabase'
 
 const tokens = makeTokenService({ jwtSecret: TEST_ENV.JWT_SECRET, hmacSecret: TEST_ENV.HMAC_SECRET })
 const MAX_ITEMS = 30
@@ -30,12 +31,19 @@ const inputOf = (items: { statement: string; answer: boolean }[], overrides: Par
 
 let prisma: PrismaClient
 
-async function request(method: string, path: string, options: { body?: unknown; teacherId?: string } = {}) {
+async function request(method: string, path: string, options: { body?: unknown; teacherId?: string; ifMatch?: string } = {}) {
   const headers: Record<string, string> = { origin: TEST_WEB_ORIGIN }
   if (options.body !== undefined) headers['content-type'] = 'application/json'
+  if (options.ifMatch !== undefined) headers['if-match'] = options.ifMatch
   if (options.teacherId !== undefined) headers.authorization = 'Bearer ' + (await tokens.signAccessToken(options.teacherId))
   const init = { method, headers, body: options.body === undefined ? undefined : JSON.stringify(options.body) }
   return createTestApp({ prisma }).request(path, init, fromIp())
+}
+
+async function patchTrueFalse(id: string, teacherId: string, body: unknown) {
+  const path = '/api/true-false/' + id
+  const etag = activityEtag(await request('GET', path, { teacherId }))
+  return request('PATCH', path, { teacherId, body, ifMatch: etag })
 }
 
 async function create(teacherId: string, input: TrueFalseInput) {
@@ -104,7 +112,7 @@ describe('да/нет: границы числа утверждений чере
   it('граничные 2 и 30 утверждений проходят и через PATCH; 1 и 31 — 400, содержимое не меняется', async () => {
     const teacher = await createTeacher(prisma)
     const created = await createOk(teacher.id, inputOf(itemsOf(3)))
-    const patch = (items: { statement: string; answer: boolean }[]) => request('PATCH', '/api/true-false/' + created.id, { teacherId: teacher.id, body: inputOf(items) })
+    const patch = (items: { statement: string; answer: boolean }[]) => patchTrueFalse(created.id, teacher.id, inputOf(items))
 
     expect((await patch(itemsOf(MAX_ITEMS))).status).toBe(200)
     expect((await patch(itemsOf(2))).status).toBe(200)
@@ -121,7 +129,7 @@ describe('да/нет: изменение и удаление во время и
     const oldVersion = await playVersion(created.shareToken)
 
     await new Promise((resolve) => setTimeout(resolve, VERSION_TICK_MS))
-    const patched = await request('PATCH', '/api/true-false/' + created.id, { teacherId: teacher.id, body: inputOf(itemsOf(3), { title: 'Новое' }) })
+    const patched = await patchTrueFalse(created.id, teacher.id, inputOf(itemsOf(3), { title: 'Новое' }))
     expect(patched.status).toBe(200)
 
     const newVersion = await playVersion(created.shareToken)
@@ -138,7 +146,7 @@ describe('да/нет: изменение и удаление во время и
     const oldVersion = await playVersion(created.shareToken)
 
     await new Promise((resolve) => setTimeout(resolve, VERSION_TICK_MS))
-    await request('PATCH', '/api/true-false/' + created.id, { teacherId: teacher.id, body: inputOf(itemsOf(4)) })
+    await patchTrueFalse(created.id, teacher.id, inputOf(itemsOf(4)))
 
     expect((await finish(created.shareToken, { version: oldVersion, answers: [true, false, true] })).status).toBe(409)
   })
@@ -205,6 +213,7 @@ describe('да/нет: поиск в библиотеке', () => {
         type,
         title,
         shareToken: randomBytes(SHARE_TOKEN_BYTES).toString('base64url'),
+        joinCode: nextTestJoinCode(),
         questions: type === 'truefalse' ? itemsOf(2) : [{ term: 'кот', definition: 'мяукает' }, { term: 'пёс', definition: 'лает' }],
       },
     })

@@ -22,6 +22,19 @@ beforeEach(async () => {
 })
 
 describe('logout', () => {
+  it('сдерживает двойное нажатие и не завершает новый вход из другой вкладки', async () => {
+    const request = vi.spyOn(authApi, 'logout').mockResolvedValue()
+    const pending = logout()
+    expect(useAuthStore().isLoggingOut).toBe(true)
+    const duplicate = logout()
+    useAuthStore().setSession({ ...SESSION, accessToken: 'new-access' })
+
+    expect(await Promise.all([pending, duplicate])).toEqual([false, false])
+    expect(request).toHaveBeenCalledOnce()
+    expect(useAuthStore().accessToken).toBe('new-access')
+    expect(useAuthStore().isLoggingOut).toBe(false)
+  })
+
   it('сервер подтвердил выход — true, сессия очищена', async () => {
     vi.spyOn(authApi, 'logout').mockResolvedValue()
 

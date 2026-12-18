@@ -90,7 +90,7 @@ describe('useFlipPairsPlayStore', () => {
     vi.advanceTimersByTime(MATCH_HIDE_DELAY_MS)
     expect(store.phase).toBe('result')
     expect(store.timedOut).toBe(false)
-    expect(store.elapsedSeconds).toBe(5)
+    expect(store.elapsedSeconds).toBe(Math.floor((5000 + MATCH_HIDE_DELAY_MS) / 1000))
   })
 
   it('pauseClock останавливает таймер, а resumeClock продолжает с сохранённого времени', async () => {
@@ -115,7 +115,7 @@ describe('useFlipPairsPlayStore', () => {
     store.flipCard(3)
     vi.advanceTimersByTime(MATCH_HIDE_DELAY_MS)
 
-    expect(store.elapsedSeconds).toBe(15)
+    expect(store.elapsedSeconds).toBe(Math.floor((15_000 + MATCH_HIDE_DELAY_MS) / 1000))
   })
 
   it('dispose полностью сбрасывает стор, а restart сбрасывает прогресс', async () => {

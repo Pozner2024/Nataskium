@@ -1,3 +1,4 @@
+import { readActivityRevision, setActivityRevision } from '../../../shared/utils/activityRevision'
 // Кабинет учителя, задания да/нет: все маршруты под requireAuth и общими с викторинами лимитами на учителя.
 // Список — общий GET /api/quizzes. Владелец проверяется в каждом use-case
 import { type TrueFalseInput, type TrueFalseResponse, trueFalseInputSchema, quizIdSchema } from '@nataskium/shared/schemas'
@@ -15,14 +16,14 @@ const NO_CONTENT_STATUS = 204
 export type TrueFalseRouterDeps = {
   getTrueFalse: (teacherId: string, id: string) => Promise<StoredTrueFalse>
   createTrueFalse: (teacherId: string, input: TrueFalseInput) => Promise<StoredTrueFalse>
-  updateTrueFalse: (teacherId: string, id: string, input: TrueFalseInput) => Promise<StoredTrueFalse>
+  updateTrueFalse: (teacherId: string, id: string, input: TrueFalseInput, expectedRevision?: Date) => Promise<StoredTrueFalse>
   deleteTrueFalse: (teacherId: string, id: string) => Promise<void>
   requireAuth: MiddlewareHandler
   // Те же экземпляры, что у викторин: квота учителя общая. write — на POST, PATCH и DELETE; create — дополнительно на POST
   limiters: { read: RateLimiter; write: RateLimiter; create: RateLimiter }
 }
 
-// Явная сборка: updatedAt и прочие служебные поля в ответ не попадают
+// Явная сборка ответа редактора
 function toTrueFalseResponse(activity: StoredTrueFalse): TrueFalseResponse {
   return {
     trueFalse: {
@@ -38,6 +39,7 @@ function toTrueFalseResponse(activity: StoredTrueFalse): TrueFalseResponse {
       items: activity.items.map(({ statement, answer }) => ({ statement, answer })),
       shareToken: activity.shareToken,
       joinCode: activity.joinCode,
+      updatedAt: activity.updatedAt.toISOString(),
     },
   }
 }
@@ -61,18 +63,21 @@ export function makeTrueFalseRouter(deps: TrueFalseRouterDeps) {
   router.post('/', writeLimit, createLimit, async (c) => {
     const input = await readJsonBody(c, trueFalseInputSchema)
     const activity = await deps.createTrueFalse(c.get('teacherId'), input)
+    setActivityRevision(c, activity)
     return c.json(toTrueFalseResponse(activity), CREATED_STATUS)
   })
 
   router.get('/:id', readLimit, async (c) => {
     const activity = await deps.getTrueFalse(c.get('teacherId'), parseId(c.req.param('id')))
+    setActivityRevision(c, activity)
     return c.json(toTrueFalseResponse(activity))
   })
 
   router.patch('/:id', writeLimit, async (c) => {
     const id = parseId(c.req.param('id'))
     const input = await readJsonBody(c, trueFalseInputSchema)
-    const activity = await deps.updateTrueFalse(c.get('teacherId'), id, input)
+    const activity = await deps.updateTrueFalse(c.get('teacherId'), id, input, readActivityRevision(c, id))
+    setActivityRevision(c, activity)
     return c.json(toTrueFalseResponse(activity))
   })
 

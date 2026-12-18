@@ -166,9 +166,10 @@ defineExpose({ rejoice, calm })
 <style scoped lang="scss">
 .nat-figure {
   --nat-eye: #cfeaff;
+  --nat-body-shadow: drop-shadow(0 0 18px rgb(170 200 255 / 0.45)) drop-shadow(0 18px 22px rgb(40 70 120 / 0.28));
 
   &__body {
-    filter: drop-shadow(0 0 18px rgb(170 200 255 / 0.45)) drop-shadow(0 18px 22px rgb(40 70 120 / 0.28));
+    filter: var(--nat-body-shadow);
   }
 
   &__face {

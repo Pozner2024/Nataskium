@@ -18,8 +18,9 @@ export type TrueFalseRepository = {
     shareToken: string,
     joinCode: string,
     isPublic?: boolean,
+    folderId?: string,
   ): Promise<StoredTrueFalse | null | 'referenceMissing'>
-  updateOwned(id: string, teacherId: string, input: TrueFalseInput): Promise<boolean>
+  updateOwned(id: string, teacherId: string, input: TrueFalseInput, expectedRevision?: Date): Promise<StoredTrueFalse | null>
   softDeleteOwned(id: string, teacherId: string): Promise<boolean>
   // Для ученика: без владельца, но удалённое и задание другого типа не находятся
   findByShareToken(token: string): Promise<StoredTrueFalse | null>

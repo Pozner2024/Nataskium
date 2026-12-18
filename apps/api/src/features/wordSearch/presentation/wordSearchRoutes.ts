@@ -1,3 +1,4 @@
+import { readActivityRevision, setActivityRevision } from '../../../shared/utils/activityRevision'
 import {
   type WordSearchInput,
   type WordSearchResponse,
@@ -18,7 +19,7 @@ const NO_CONTENT_STATUS = 204
 export type WordSearchRouterDeps = {
   getWordSearch: (teacherId: string, id: string) => Promise<StoredWordSearch>
   createWordSearch: (teacherId: string, input: WordSearchInput) => Promise<StoredWordSearch>
-  updateWordSearch: (teacherId: string, id: string, input: WordSearchInput) => Promise<StoredWordSearch>
+  updateWordSearch: (teacherId: string, id: string, input: WordSearchInput, expectedRevision?: Date) => Promise<StoredWordSearch>
   deleteWordSearch: (teacherId: string, id: string) => Promise<void>
   requireAuth: MiddlewareHandler
   limiters: { read: RateLimiter; write: RateLimiter; create: RateLimiter }
@@ -59,18 +60,21 @@ export function makeWordSearchRouter(deps: WordSearchRouterDeps) {
   router.post('/', writeLimit, createLimit, async (c) => {
     const input = await readJsonBody(c, wordSearchInputSchema)
     const activity = await deps.createWordSearch(c.get('teacherId'), input)
+    setActivityRevision(c, activity)
     return c.json(toWordSearchResponse(activity), CREATED_STATUS)
   })
 
   router.get('/:id', readLimit, async (c) => {
     const activity = await deps.getWordSearch(c.get('teacherId'), parseId(c.req.param('id')))
+    setActivityRevision(c, activity)
     return c.json(toWordSearchResponse(activity))
   })
 
   router.patch('/:id', writeLimit, async (c) => {
     const id = parseId(c.req.param('id'))
     const input = await readJsonBody(c, wordSearchInputSchema)
-    const activity = await deps.updateWordSearch(c.get('teacherId'), id, input)
+    const activity = await deps.updateWordSearch(c.get('teacherId'), id, input, readActivityRevision(c, id))
+    setActivityRevision(c, activity)
     return c.json(toWordSearchResponse(activity))
   })
 

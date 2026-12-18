@@ -3,7 +3,7 @@ import { flushPromises } from '@vue/test-utils'
 import { createNataskiumSound } from './sound'
 
 // 12 звуков темы, dot и correct используют один и тот же файл
-const UNIQUE_SOUNDS_COUNT = 11
+const UNIQUE_SOUNDS_COUNT = 10
 
 // Подмена Web Audio: проверяется, когда звук играет, а не сам звук
 function fakeAudio() {

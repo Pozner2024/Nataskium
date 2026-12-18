@@ -4,6 +4,7 @@ import { quizApi } from './quizApi'
 
 const ID = '6f1c2a4e-8d3b-4f5a-9c7e-1b2d3e4f5a6b'
 const SHARE_TOKEN = 'abcdefghijklmnopqrstuv'
+const REVISION = '2026-12-16T08:00:00.000Z'
 
 type FetchCall = { url: string; init: RequestInit }
 let calls: FetchCall[]
@@ -15,6 +16,7 @@ beforeEach(() => {
     const quiz = {
       id: ID,
       shareToken: SHARE_TOKEN,
+      joinCode: '1234',
       title: 'T',
       showAnswers: true,
       gradingScale: null,
@@ -39,13 +41,13 @@ afterEach(() => {
 })
 
 describe('quizApi', () => {
-  it('update шлёт PATCH /api/quizzes/<id> с Bearer и телом', async () => {
+  it('update шлёт PATCH /api/quizzes/<id> с Bearer, If-Match и телом', async () => {
     const input = newQuiz()
-    await quizApi.update(ID, input, 'qa-token')
+    await quizApi.update(ID, input, 'qa-token', REVISION)
 
     expect(calls[0]?.url).toBe(`/api/quizzes/${ID}`)
     expect(calls[0]?.init.method).toBe('PATCH')
-    expect((calls[0]?.init.headers as Record<string, string>).Authorization).toBe('Bearer qa-token')
+    expect(calls[0]?.init.headers).toMatchObject({ Authorization: 'Bearer qa-token', 'If-Match': `"${ID}:${REVISION}"` })
     expect(calls[0]?.init.body).toBe(JSON.stringify(input))
   })
 

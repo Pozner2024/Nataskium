@@ -278,6 +278,7 @@ const isLeaveOpen = ref(false)
 
 const errorMessage = computed(() => {
   if (store.saveStatus === 'limitReached') return t('teacher.groupSortEditor.limitReached', { max: MAX_ACTIVITIES_PER_TEACHER })
+  if (store.saveStatus === 'conflict') return t('teacher.editorSaveConflict')
   if (store.saveStatus === 'failed') return t('teacher.groupSortEditor.saveFailed')
   if (store.saveStatus !== 'invalid') return ''
   if (store.invalidGroups.length === 0) return t('teacher.groupSortEditor.invalid')

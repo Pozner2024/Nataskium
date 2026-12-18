@@ -1,3 +1,4 @@
+import { activityRevisionFilter } from '../../../shared/infrastructure/activityRevisionFilter'
 import {
   DEFAULT_INTRO_THEME_KEY,
   SHORT_ANSWER_ACTIVITY,
@@ -93,10 +94,10 @@ export function makeShortAnswerRepository(prisma: Prisma.TransactionClient): Sho
       return row === null ? null : toStoredShortAnswer(row)
     },
 
-    async create(teacherId, input, shareToken, joinCode, isPublic = true) {
+    async create(teacherId, input, shareToken, joinCode, isPublic = true, folderId) {
       try {
         const row = await prisma.quiz.create({
-          data: { teacherId, type: SHORT_ANSWER_ACTIVITY, shareToken, joinCode, isPublic, ...toColumns(input) },
+          data: { teacherId, type: SHORT_ANSWER_ACTIVITY, shareToken, joinCode, isPublic, folderId, ...toColumns(input) },
           select: SHORT_ANSWER_SELECT,
         })
         return toStoredShortAnswer(row)
@@ -107,12 +108,13 @@ export function makeShortAnswerRepository(prisma: Prisma.TransactionClient): Sho
       }
     },
 
-    async updateOwned(id, teacherId, input) {
-      const { count } = await prisma.quiz.updateMany({
-        where: { id, teacherId, type: SHORT_ANSWER_ACTIVITY, deletedAt: null },
+    async updateOwned(id, teacherId, input, expectedRevision) {
+      const [row] = await prisma.quiz.updateManyAndReturn({
+        where: { id, teacherId, type: SHORT_ANSWER_ACTIVITY, deletedAt: null, updatedAt: activityRevisionFilter(expectedRevision) },
         data: toColumns(input),
+        select: SHORT_ANSWER_SELECT,
       })
-      return count === 1
+      return row === undefined ? null : toStoredShortAnswer(row)
     },
 
     async softDeleteOwned(id, teacherId) {

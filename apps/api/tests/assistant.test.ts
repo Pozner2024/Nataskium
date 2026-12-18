@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { setTimeout as wait } from 'node:timers/promises'
 import { ASSISTANT_ANSWER_MAX_LENGTH, ASSISTANT_QUESTION_MAX_LENGTH } from '@nataskium/shared/schemas'
 import { Hono } from 'hono'
 import { describe, expect, it, vi } from 'vitest'
@@ -6,7 +7,7 @@ import { makeAskAssistant, makeAssistantRouter } from '../src/features/assistant
 import { buildAssistantPrompt } from '../src/features/assistant/application/buildAssistantPrompt'
 import { makeTokenService } from '../src/features/auth'
 import { AppError, ExternalServiceError } from '../src/shared/errors'
-import type { AiProvider } from '../src/shared/infrastructure'
+import type { AiProvider } from '../src/shared/application/aiProvider'
 import { createRateLimiter, makeErrorHandler, makeOptionalAuth } from '../src/shared/middleware'
 import { TEST_ENV } from './fakes/testApp'
 
@@ -24,6 +25,7 @@ function makeProvider(complete: AiProvider['complete']): AiProvider {
 
 function buildTestApp(options: {
   askAssistant?: ReturnType<typeof makeAskAssistant>
+  guestAiEnabled?: boolean
   perGuestMinute?: number
   perGuestHour?: number
   guestGlobalDay?: number
@@ -39,6 +41,7 @@ function buildTestApp(options: {
   app.route(
     '/api/assistant',
     makeAssistantRouter({
+      guestAiEnabled: options.guestAiEnabled,
       askAssistant:
         options.askAssistant ??
         makeAskAssistant({
@@ -107,6 +110,45 @@ describe('buildAssistantPrompt', () => {
 })
 
 describe('makeAskAssistant', () => {
+  it('отправляет провайдеру только контекст страницы, язык и вопрос без контактных данных', async () => {
+    const complete = vi.fn<AiProvider['complete']>().mockResolvedValue('Проверь настройки.')
+    const app = buildTestApp({ askAssistant: makeAskAssistant({ provider: { complete } }) })
+    const contacts = ['test@example.org', '+375 (29) 123-45-67', 'https://example.org/account#token=test']
+
+    const response = await postAsk(app, { ...VALID_BODY, question: `Где настройки? ${contacts.join(' ')}` })
+
+    expect(response.status).toBe(200)
+    const messages = complete.mock.calls[0]?.[0].messages
+    expect(messages?.map(({ role }) => role)).toEqual(['system', 'user'])
+    expect(messages?.[1]?.content).toContain('Где настройки?')
+    for (const contact of contacts) {
+      expect(JSON.stringify(messages)).not.toContain(contact)
+    }
+  })
+
+  it('останавливает ожидание ответа провайдера по общему бюджету', async () => {
+    const ask = makeAskAssistant({
+      timeoutMs: 5,
+      provider: makeProvider(async ({ signal }) => {
+        await wait(1000, undefined, { signal })
+        return 'Слишком поздно'
+      }),
+    })
+
+    await expect(ask(VALID_BODY)).rejects.toMatchObject({ status: 504 })
+  })
+
+  it('оставляет серверный ответ ИИ только авторизованным учителям при выключенном гостевом режиме', async () => {
+    const askAssistant = vi.fn().mockResolvedValue({ answer: 'Открой настройки' })
+    const app = buildTestApp({ guestAiEnabled: false, askAssistant })
+    expect((await postAsk(app)).status).toBe(403)
+    expect(askAssistant).not.toHaveBeenCalled()
+
+    const authorization = `Bearer ${await tokens.signAccessToken(randomUUID())}`
+    expect((await postAsk(app, VALID_BODY, { authorization })).status).toBe(200)
+    expect(askAssistant).toHaveBeenCalledTimes(1)
+  })
+
   it('бросает 503, если провайдер не настроен', async () => {
     const ask = makeAskAssistant({ provider: null })
     await expect(ask(VALID_BODY)).rejects.toMatchObject({ status: 503 })

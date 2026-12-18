@@ -85,7 +85,11 @@ describe('Resend: запрос', () => {
     const [{ url, init }] = requests as [SentRequest]
     expect(url).toBe(RESEND_URL)
     expect(init.method).toBe('POST')
-    expect(init.headers).toEqual({ Authorization: `Bearer ${API_KEY}`, 'Content-Type': 'application/json' })
+    expect(init.headers).toEqual({
+      Authorization: `Bearer ${API_KEY}`,
+      'Content-Type': 'application/json',
+      'Idempotency-Key': expect.stringMatching(/^verification\/en\/[0-9a-f]{64}$/),
+    })
     expect(init.signal).toBeInstanceOf(AbortSignal)
     expect(init.signal?.aborted).toBe(false)
   })

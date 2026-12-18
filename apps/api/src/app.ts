@@ -1,3 +1,4 @@
+import { ASSISTANT_MAX_BUDGET_MS } from '@nataskium/shared/schemas'
 import { type Context, Hono, type MiddlewareHandler } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { cors } from 'hono/cors'
@@ -18,11 +19,13 @@ import {
 import {
   AUTH_ROUTES_BASE_PATH,
   type AuthLimits,
+  type EmailDelivery,
   type EmailSender,
   type GoogleIdentityProvider,
   type PasswordHasher,
   type TeacherImageFiles,
   makeAuthLimiters,
+  makeAuthMailOutbox,
   makeAuthRouter,
   makeCancelGoogleReauth,
   makeCleanupExpiredAuthRecords,
@@ -30,6 +33,7 @@ import {
   makeDeleteAccount,
   makeDeleteAccountWithGoogle,
   makeDeviceTrust,
+  makeDurableEmailDelivery,
   makeGetMe,
   GOOGLE_LINK_TTL_MS,
   makeGoogleLink,
@@ -72,7 +76,6 @@ import {
   makeListLibraryGroups,
   makeListLibraryQuizzes,
   makeTakeLibraryQuiz,
-  type LibraryImageCopier,
 } from './features/library'
 import {
   PLAY_LIMITS,
@@ -113,6 +116,8 @@ import {
   listTeacherImageIds,
   makeImageRouter,
   makeQuizImageRepository,
+  makeImageDeletionQueue,
+  makeImageWrites,
   makeUploadImage,
   quizImageKey,
 } from './features/quiz-images'
@@ -257,7 +262,10 @@ import {
 } from './features/stats'
 import type { Env } from './shared/config'
 import { AppError } from './shared/errors'
-import type { AiProvider, ImageStorage } from './shared/infrastructure'
+import type { ActivityImageCopier } from './shared/application'
+import type { ReserveAiBudget } from './shared/application/aiBudget'
+import type { AiProvider } from './shared/application/aiProvider'
+import { isSchemaReady, makeAiBudget, type ImageStorage } from './shared/infrastructure'
 import { secureShuffle } from './shared/utils'
 import {
   createRateLimiter,
@@ -277,7 +285,7 @@ const MAX_IMAGE_UPLOAD_BODY_SIZE_BYTES = 16 * 1024 * 1024
 const MS_PER_SECOND = 1000
 const PAYLOAD_TOO_LARGE_STATUS = 413
 const CORS_ALLOWED_METHODS = ['GET', 'POST', 'PATCH', 'DELETE']
-const CORS_ALLOWED_HEADERS = ['Content-Type', 'Authorization']
+const CORS_ALLOWED_HEADERS = ['Content-Type', 'Authorization', 'If-Match']
 
 export type AppDeps = {
   env: Env
@@ -287,12 +295,16 @@ export type AppDeps = {
   passwordHasher: PasswordHasher
   // Параметром, а не из env здесь: тесты передают фейк и читают из него токен подтверждения
   emailSender: EmailSender
+  emailDelivery?: EmailDelivery
   // null — Google не настроен; параметром, чтобы тесты подставляли фейк вместо Google
   googleIdentity: GoogleIdentityProvider | null
   // null — хранилище картинок не настроено (только вне production); параметром, чтобы тесты подставляли фейк
   imageStorage: ImageStorage | null
+  imageWrites?: ReturnType<typeof makeImageWrites>
   // null / не передано — ИИ-провайдер не настроен (/api/ai/generate отвечает 503); параметром, чтобы тесты подставляли фейк
   aiProvider?: AiProvider | null
+  // В изолированных тестах без PostgreSQL остаются настоящие лимиты в памяти.
+  aiBudgets?: { generation: ReserveAiBudget; assistant: ReserveAiBudget } | 'memory'
 }
 
 function limitBody(maxSize: number) {
@@ -320,6 +332,11 @@ function bodyLimitFor(c: Context): MiddlewareHandler {
   return defaultBodyLimit
 }
 
+export function createEmailDelivery(prisma: PrismaClient, env: Env, emailSender: EmailSender) {
+  const tokens = makeTokenService({ jwtSecret: env.JWT_SECRET, hmacSecret: env.HMAC_SECRET })
+  return makeDurableEmailDelivery(makeAuthMailOutbox(prisma, tokens), emailSender)
+}
+
 // Отдельно от createApp: расписание запускает только index.ts, тесты очистку не стартуют
 export function createAuthCleanup(prisma: PrismaClient): () => Promise<void> {
   return makeCleanupExpiredAuthRecords({
@@ -336,9 +353,15 @@ export function createAuthCleanup(prisma: PrismaClient): () => Promise<void> {
 export function createImageCleanup(
   prisma: PrismaClient,
   imageStorage: ImageStorage | null,
-  { reconcileStorage }: { reconcileStorage: boolean },
+  { reconcileStorage }: { reconcileStorage: Env['IMAGE_STORAGE_RECONCILE'] },
 ): () => Promise<void> {
-  return makeCleanupImages({ images: makeQuizImageRepository(prisma), storage: imageStorage, reconcileStorage, now: () => new Date() })
+  return makeCleanupImages({
+    images: makeQuizImageRepository(prisma),
+    deletions: makeImageDeletionQueue(prisma),
+    storage: imageStorage,
+    reconcileStorage,
+    now: () => new Date(),
+  })
 }
 
 // Отдельно от createApp, как и очистка картинок: своё суточное расписание в index.ts
@@ -347,7 +370,10 @@ export function createQuizCleanup(prisma: PrismaClient): () => Promise<void> {
 }
 
 // Composition root: единственное место, где application связывается с infrastructure
-export function createApp({ env, prisma, limits, passwordHasher, emailSender, googleIdentity, imageStorage, aiProvider = null }: AppDeps) {
+export function createApp({
+  env, prisma, limits, passwordHasher, emailSender, emailDelivery, googleIdentity,
+  imageStorage, imageWrites = makeImageWrites(prisma), aiProvider = null, aiBudgets,
+}: AppDeps) {
   const app = new Hono()
 
   // Первым: ответ на preflight и заголовки CORS нужны даже на ошибках. Только origin фронтенда, без '*'
@@ -357,6 +383,7 @@ export function createApp({ env, prisma, limits, passwordHasher, emailSender, go
       credentials: true,
       allowMethods: CORS_ALLOWED_METHODS,
       allowHeaders: CORS_ALLOWED_HEADERS,
+      exposeHeaders: ['ETag'],
     }),
   )
   app.use(secureHeaders())
@@ -368,6 +395,16 @@ export function createApp({ env, prisma, limits, passwordHasher, emailSender, go
   app.notFound(notFoundHandler)
 
   app.get('/health', (c) => c.json({ status: 'ok' }))
+  app.get('/ready', async (c) => {
+    const unavailable = 503
+    c.header('Cache-Control', 'no-store')
+    try {
+      if (await isSchemaReady(prisma)) return c.json({ status: 'ready' })
+    } catch {
+      // Диагностика БД не должна попадать в ответ.
+    }
+    return c.json({ status: 'unavailable' }, unavailable)
+  })
 
   // Auth
   const teachers = makeTeacherRepository(prisma)
@@ -399,6 +436,7 @@ export function createApp({ env, prisma, limits, passwordHasher, emailSender, go
         hasher: passwordHasher,
         tokens,
         emailSender,
+        emailDelivery,
         registrationEmailQuota: limiters.registrationEmailQuota,
         now,
       }),
@@ -426,6 +464,7 @@ export function createApp({ env, prisma, limits, passwordHasher, emailSender, go
         passwordResets,
         tokens,
         emailSender,
+        emailDelivery,
         resetEmailQuota: limiters.resetEmailQuota,
         now,
       }),
@@ -715,7 +754,7 @@ export function createApp({ env, prisma, limits, passwordHasher, emailSender, go
     QUIZ_IMAGE_ROUTES_BASE_PATH,
     makeImageRouter({
       uploadImage: makeUploadImage({
-        images: quizImages,
+        images: imageWrites,
         storage: imageStorage,
         processImage: makeImageProcessor(),
       }),
@@ -802,14 +841,16 @@ export function createApp({ env, prisma, limits, passwordHasher, emailSender, go
     }),
   )
 
-  // Библиотека: чтение публичное, только лимиты по IP; «Взять себе» — под Bearer
-  const libraryImageCopier: LibraryImageCopier | null =
+  const activityImageCopier: ActivityImageCopier | null =
     imageStorage === null
       ? null
       : {
-          copyFile: (fromImageId, toImageId) => imageStorage.copy(quizImageKey(fromImageId), quizImageKey(toImageId)),
-          createRow: async (imageId, teacherId) => (await quizImages.create(imageId, teacherId)) !== null,
-          deleteRows: (imageIds) => quizImages.deleteRows(imageIds),
+          async copyFile(fromImageId, toImageId) {
+            await imageWrites.reserve(toImageId)
+            await imageStorage.copy(quizImageKey(fromImageId), quizImageKey(toImageId))
+          },
+          createRow: async (imageId, teacherId) => (await imageWrites.create(imageId, teacherId)) !== null,
+          deleteRows: (imageIds) => quizImages.deleteDetached(imageIds),
           removeFiles: (imageIds) => imageStorage.remove(imageIds.map(quizImageKey)),
         }
   const activityCopyCreators = {
@@ -830,8 +871,7 @@ export function createApp({ env, prisma, limits, passwordHasher, emailSender, go
   const quizAnyActivities = {
     findOwnedAny: (id: string, teacherId: string) => quizzes.findOwnedAny!(id, teacherId),
     countByTeacher: (teacherId: string) => quizzes.countByTeacher(teacherId),
-    setFolderOwned: (id: string, teacherId: string, folderId: string | null) =>
-      quizzes.setFolderOwned(id, teacherId, folderId),
+    folderOwnedByTeacher: (folderId: string, teacherId: string) => quizzes.folderOwnedByTeacher(folderId, teacherId),
   }
   app.route(
     QUIZ_ROUTES_BASE_PATH,
@@ -847,10 +887,13 @@ export function createApp({ env, prisma, limits, passwordHasher, emailSender, go
       moveQuizToFolder: makeMoveQuizToFolder({ quizzes }),
       getQuizStats: makeGetActivityStats({ stats }),
       resetQuizStats: makeResetActivityStats({ stats }),
-      getCompatibleTemplates: makeGetCompatibleTemplates({ activities: quizAnyActivities }),
+      getCompatibleTemplates: makeGetCompatibleTemplates({
+        activities: quizAnyActivities,
+        getCompatible: (source, key) => switchCache.getCompatible(key, source),
+      }),
       convertQuiz: makeConvertQuiz({
         activities: quizAnyActivities,
-        imageCopier: libraryImageCopier,
+        imageCopier: activityImageCopier,
         ...activityCopyCreators,
       }),
       imageUrl,
@@ -859,6 +902,7 @@ export function createApp({ env, prisma, limits, passwordHasher, emailSender, go
     }),
   )
 
+  // Библиотека: чтение публичное, «Взять себе» — под Bearer
   const libraryLimiter = (limit: { max: number; windowMs: number }) =>
     createRateLimiter({ ...limit, maxTrackedKeys: LIBRARY_LIMITS.maxTrackedKeys })
   app.route(
@@ -869,7 +913,7 @@ export function createApp({ env, prisma, limits, passwordHasher, emailSender, go
       takeLibraryQuiz: makeTakeLibraryQuiz({
         library,
         countQuizzes: (teacherId) => quizzes.countByTeacher(teacherId),
-        imageCopier: libraryImageCopier,
+        imageCopier: activityImageCopier,
         ...activityCopyCreators,
         createRankOrder: makeCreateRankOrder(rankOrderWriteDeps),
         createCombo: makeCreateCombo(comboWriteDeps),
@@ -886,12 +930,19 @@ export function createApp({ env, prisma, limits, passwordHasher, emailSender, go
     }),
   )
 
+  const budgets = aiProvider && aiBudgets !== 'memory'
+    ? aiBudgets ?? {
+        generation: makeAiBudget(prisma, 'generation', AI_LIMITS),
+        assistant: makeAiBudget(prisma, 'assistant', ASSISTANT_LIMITS),
+      }
+    : undefined
   const aiLimiter = (limit: { max: number; windowMs: number }) =>
     createRateLimiter({ ...limit, maxTrackedKeys: AI_LIMITS.maxTrackedKeys })
   app.route(
     AI_ROUTES_BASE_PATH,
     makeAiRouter({
-      generateActivity: makeGenerateActivity({ provider: aiProvider }),
+      reserveBudget: budgets?.generation,
+      generateActivity: makeGenerateActivity({ provider: aiProvider, timeoutMs: env.AI_TIMEOUT_MS }),
       requireAuth: makeRequireAuth(tokens.verifyAccessToken),
       limiters: {
         perTeacherMinute: aiLimiter(AI_LIMITS.perTeacherMinute),
@@ -908,7 +959,9 @@ export function createApp({ env, prisma, limits, passwordHasher, emailSender, go
   app.route(
     ASSISTANT_ROUTES_BASE_PATH,
     makeAssistantRouter({
-      askAssistant: makeAskAssistant({ provider: aiProvider }),
+      reserveBudget: budgets?.assistant,
+      guestAiEnabled: env.ASSISTANT_GUEST_AI_ENABLED,
+      askAssistant: makeAskAssistant({ provider: aiProvider, timeoutMs: Math.min(env.AI_TIMEOUT_MS, ASSISTANT_MAX_BUDGET_MS) }),
       optionalAuth: makeOptionalAuth(tokens.verifyAccessToken),
       clientIp: makeClientIpResolver(env.TRUSTED_PROXY_IPS),
       limiters: {

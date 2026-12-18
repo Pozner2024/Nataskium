@@ -297,8 +297,9 @@ describe('Интеграция: /api/play/:shareToken с ?template= (ADR-0023)',
     const statsRes = await send(app, 'GET', `/api/quizzes/${quiz.id}/stats`, { headers: ownerAuth })
     expect(statsRes.status).toBe(200)
     const stats = activityStatsResponseSchema.parse(await statsRes.json())
-    expect(stats.completions).toBe(1)
-    expect(stats.averagePercent).toBe(100)
+    expect(stats).toMatchObject({ completions: 0, averagePercent: null, items: [] })
+    expect(await prisma.quizStats.findUnique({ where: { quizId: quiz.id }, select: { completions: true } }))
+      .toEqual({ completions: 1 })
   })
 
   it('невалидный ?template= → 400; несовместимый шаблон или несоответствие эндпоинта check/finish → 404', async () => {
@@ -499,6 +500,58 @@ describe('Интеграция: /api/quizzes/:id/compatible-templates и /api/qu
       body: { targetType: 'matching' },
     })
     expect(limitRes.status).toBe(409)
+  })
+
+  it.each([
+    ['flippairs', 'flip-pairs'],
+    ['missingletters', 'missing-letters'],
+    ['quiz', 'quizzes'],
+  ] as const)('оба пути конвертации в %s привязывают новые изображения к владельцу копии', async (targetType, route) => {
+    const owner = await createTeacher(prisma)
+    const taker = await createTeacher(prisma)
+    const memory = makeMemoryImageStorage()
+    const { quiz, imageIds } = await seedQuizWithImages(memory, owner.id)
+    const app = createTestApp({ prisma, imageStorage: memory.storage })
+    if (targetType === 'quiz') {
+      await prisma.quiz.update({ where: { id: quiz.id }, data: {
+        type: 'shortanswer',
+        questions: QUIZ_INPUT.questions.map((question, index) => ({
+          text: question.text,
+          imageId: imageIds[index] ?? null,
+          answers: question.options.filter((option) => option.isCorrect).map((option) => option.text),
+        })),
+      } })
+    }
+    const original = await prisma.quiz.findUniqueOrThrow({ where: { id: quiz.id }, select: { questions: true } })
+    const copiedImageIds = new Set<string>()
+    const paths = [
+      { path: `/api/quizzes/${quiz.id}/convert`, teacherId: owner.id },
+      { path: `/api/library/${quiz.publicNumber}/take`, teacherId: taker.id },
+    ]
+    for (const { path, teacherId } of paths) {
+      const headers = await authHeaders(teacherId)
+      const result = await send(app, 'POST', path, { headers, body: { targetType } })
+      expect(result.status).toBe(201)
+      const { quizId, type } = convertActivityResponseSchema.parse(await result.json())
+      expect(type).toBe(targetType)
+      const copy = await prisma.quiz.findUniqueOrThrow({ where: { id: quizId } })
+      const rows = await prisma.quizImage.findMany({ where: { quizId }, select: { id: true, teacherId: true } })
+      expect(copy).toMatchObject({ type: targetType, teacherId, isPublic: false })
+      expect(rows).toHaveLength(imageIds.length)
+      const editor = await send(app, 'GET', `/api/${route}/${quizId}`, { headers })
+      expect(editor.status).toBe(200)
+      const body = await editor.text()
+      for (const row of rows) {
+        expect(row.teacherId).toBe(teacherId)
+        expect(imageIds).not.toContain(row.id)
+        expect(copiedImageIds.has(row.id)).toBe(false)
+        copiedImageIds.add(row.id)
+        expect(body).toContain(memory.storage.publicUrl(imageKey(row.id)))
+        expect(memory.objects.get(imageKey(row.id))?.body).toEqual(IMAGE_BODY)
+      }
+    }
+    expect(await prisma.quiz.findUniqueOrThrow({ where: { id: quiz.id }, select: { questions: true } })).toEqual(original)
+    for (const id of imageIds) expect(memory.objects.has(imageKey(id))).toBe(true)
   })
 
   it('глубокое копирование картинок, 503 при imageStorage=null и откат + 503 при ошибке S3', async () => {

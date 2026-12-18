@@ -1,8 +1,9 @@
+import { readActivityRevision, setActivityRevision } from '../../../shared/utils/activityRevision'
 import {
   type ComboInput,
   type ComboResponse,
   type ComboResponseBlock,
-  comboInputSchema,
+  comboWriteInputSchema,
   quizIdSchema,
 } from '@nataskium/shared/schemas'
 import { type Context, Hono, type MiddlewareHandler } from 'hono'
@@ -19,7 +20,7 @@ const NO_CONTENT_STATUS = 204
 export type ComboRouterDeps = {
   getCombo: (teacherId: string, id: string) => Promise<StoredCombo>
   createCombo: (teacherId: string, input: ComboInput) => Promise<StoredCombo>
-  updateCombo: (teacherId: string, id: string, input: ComboInput) => Promise<StoredCombo>
+  updateCombo: (teacherId: string, id: string, input: ComboInput, expectedRevision?: Date) => Promise<StoredCombo>
   deleteCombo: (teacherId: string, id: string) => Promise<void>
   imageUrl: (imageId: string) => string | null
   requireAuth: MiddlewareHandler
@@ -99,20 +100,23 @@ export function makeComboRouter(deps: ComboRouterDeps) {
   router.use(deps.requireAuth)
 
   router.post('/', writeLimit, createLimit, async (c) => {
-    const input = await readJsonBody(c, comboInputSchema)
+    const input = await readJsonBody(c, comboWriteInputSchema)
     const activity = await deps.createCombo(c.get('teacherId'), input)
+    setActivityRevision(c, activity)
     return c.json(toComboResponse(activity, deps.imageUrl), CREATED_STATUS)
   })
 
   router.get('/:id', readLimit, async (c) => {
     const activity = await deps.getCombo(c.get('teacherId'), parseId(c.req.param('id')))
+    setActivityRevision(c, activity)
     return c.json(toComboResponse(activity, deps.imageUrl))
   })
 
   router.patch('/:id', writeLimit, async (c) => {
     const id = parseId(c.req.param('id'))
-    const input = await readJsonBody(c, comboInputSchema)
-    const activity = await deps.updateCombo(c.get('teacherId'), id, input)
+    const input = await readJsonBody(c, comboWriteInputSchema)
+    const activity = await deps.updateCombo(c.get('teacherId'), id, input, readActivityRevision(c, id))
+    setActivityRevision(c, activity)
     return c.json(toComboResponse(activity, deps.imageUrl))
   })
 

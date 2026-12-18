@@ -10,18 +10,30 @@
   ],
   "scripts": {
     "dev": "docker compose up -d db && (npm run dev -w apps/api & npm run dev -w apps/web & wait)",
-    "build": "npm run build -w apps/web",
+    "build": "npm run build:api && npm run build -w apps/web",
+    "build:api": "esbuild apps/api/src/index.ts --bundle --platform=node --format=esm --target=node26 --packages=external --alias:@nataskium/shared=./packages/shared --outfile=apps/api/dist/index.mjs",
+    "start:api": "node apps/api/dist/index.mjs",
     "lint": "npm run lint -w apps/web && eslint apps/api packages/shared",
     "typecheck": "npm run typecheck --workspaces",
     "test": "npm run test --workspaces",
     "sync:agents": "node scripts/sync-agents.mjs"
   },
   "overrides": {
-    "typescript": "$typescript"
+    "typescript": "$typescript",
+    "prisma": {
+      "@prisma/config@7.10.1": {
+        "effect": "3.22.6"
+      }
+    },
+    "nuxt": {
+      "@mapbox/node-pre-gyp@2.0.3": {
+        "tar": "8.1.9"
+      }
+    }
   },
   "devDependencies": {
     "@types/node": "^26.6.5",
-    "@typescript-eslint/parser": "8.72.1",
+    "@typescript-eslint/parser": "8.76.0",
     "typescript": "^6.0.3"
   }
 }

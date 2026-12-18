@@ -47,14 +47,14 @@ describe('корзина заданий (trash / restore / permanent delete)', (
     const listTrashed = makeListTrashedQuizzes({ quizzes, imageUrl: () => null })
     const restore = makeRestoreQuiz({ quizzes })
 
-    const trashedA = await listTrashed(teacherA)
+    const { quizzes: trashedA } = await listTrashed(teacherA)
     expect(trashedA).toHaveLength(1)
     expect(trashedA[0]!.id).toBe(quizA.id)
 
     await expect(restore(teacherA, quizB.id)).rejects.toMatchObject({ status: 404 })
 
     await restore(teacherA, quizA.id)
-    expect(await listTrashed(teacherA)).toHaveLength(0)
+    await expect(listTrashed(teacherA)).resolves.toEqual({ quizzes: [], nextCursor: null })
     expect(await quizzes.listByTeacher(teacherA)).toHaveLength(1)
   })
 

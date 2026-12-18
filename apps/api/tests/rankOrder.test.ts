@@ -8,7 +8,6 @@ import { describe, expect, it, vi } from 'vitest'
 import { buildActivityPrompt } from '../src/features/ai/application/buildActivityPrompt'
 import { parseActivityOutput } from '../src/features/ai/application/parseActivityOutput'
 import {
-  type LibraryImageCopier,
   type LibraryQuizCopyRow,
   type LibraryRepository,
   makeTakeLibraryQuiz,
@@ -21,7 +20,7 @@ import {
   type RankOrderWriteDeps,
   type StoredRankOrder,
 } from '../src/features/rankOrder'
-import { toActivityThumbnail } from '../src/shared/application'
+import { toActivityThumbnail, type ActivityImageCopier } from '../src/shared/application'
 import { AppError, ExternalServiceError } from '../src/shared/errors'
 
 const TEACHER_ID = '00000000-0000-4000-8000-000000000001'
@@ -168,6 +167,7 @@ describe('play rankorder: getPlayActivity и checkRankOrder', () => {
       wordSearch: empty,
       rankOrder: makeDeps().rankOrder,
       shortAnswer: { findByShareToken: vi.fn().mockResolvedValue(null) } as never,
+      missingLetters: { findByShareToken: async () => null },
       combo: { findByShareToken: vi.fn().mockResolvedValue(null) } as never,
       imageUrl: (id) => `https://cdn.example.com/${id}.webp`,
       // Даже если shuffle вернул исходный порядок, toPlayRankOrderResponse гарантирует сдвиг
@@ -252,7 +252,7 @@ describe('toActivityThumbnail и takeLibraryQuiz для rankorder', () => {
       },
     }
     const library = { findForCopy: vi.fn().mockResolvedValue(source) } as unknown as LibraryRepository
-    const imageCopier: LibraryImageCopier = {
+    const imageCopier: ActivityImageCopier = {
       copyFile,
       createRow: vi.fn().mockResolvedValue(true),
       deleteRows: vi.fn().mockResolvedValue(undefined),
@@ -273,6 +273,7 @@ describe('toActivityThumbnail и takeLibraryQuiz для rankorder', () => {
       createWordSearch: vi.fn() as never,
       createRankOrder: vi.fn() as never,
       createShortAnswer: vi.fn() as never,
+      createMissingLetters: async () => ({ id: 'new-missing-letters-id' }),
       createCombo: vi.fn() as never,
     })
 

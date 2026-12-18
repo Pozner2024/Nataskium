@@ -100,7 +100,7 @@ describe('createNataskiumEntrance: вылет первого вопроса на
     entrance.cancel()
     await running
 
-    expect(sound.played).toEqual(['signal', 'frame', 'answer', 'answer', 'answer'])
+    expect(sound.played).toEqual(['signal', 'frame', 'answer', 'answer', 'answer', 'dot'])
   })
 
   it('GSAP не загрузился: сразу конечное состояние без анимации', async () => {

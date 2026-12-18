@@ -31,10 +31,10 @@ import {
 } from '@/entities/missing-letters'
 import type { UploadedImage } from '@/entities/quiz'
 import { authorizedRequest } from '@/features/auth'
-import { ApiError } from '@/shared'
+import { ApiError, isActivityRevisionConflict } from '@/shared'
 
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'notFound' | 'error'
-export type SaveStatus = 'idle' | 'saving' | 'saved' | 'invalid' | 'limitReached' | 'imageUnavailable' | 'failed'
+export type SaveStatus = 'idle' | 'saving' | 'saved' | 'invalid' | 'limitReached' | 'conflict' | 'imageUnavailable' | 'failed'
 export type FieldError = { message: string }
 
 const BAD_REQUEST_STATUS = 400
@@ -131,6 +131,7 @@ export const useMissingLettersEditorStore = defineStore('missing-letters-editor'
   let textDraft: { text: string; gaps: MissingLettersGap[] } | null = null
   let savedDistractors = new Map<string, string[]>()
   let epoch = 0
+  let revision: string | undefined
   const savedSnapshot = ref(JSON.stringify(activity.value))
 
   const isDirty = computed(() => snapshotOf(activity.value) !== savedSnapshot.value)
@@ -398,6 +399,7 @@ export const useMissingLettersEditorStore = defineStore('missing-letters-editor'
   }
 
   function apply(response: MissingLettersResponse): void {
+    revision = response.updatedAt
     const input = toInput(response)
     activity.value = input
     id.value = response.id
@@ -460,12 +462,14 @@ export const useMissingLettersEditorStore = defineStore('missing-letters-editor'
     const input = cloneInput(parsed.data)
     try {
       const currentId = id.value
+      const expectedRevision = revision
       const response = await authorizedRequest((accessToken) =>
         currentId === null
           ? missingLettersApi.create(input, accessToken)
-          : missingLettersApi.update(currentId, input, accessToken),
+          : missingLettersApi.update(currentId, input, accessToken, expectedRevision),
       )
       if (startedEpoch !== epoch) return false
+      revision = response.updatedAt
       id.value = response.id
       shareToken.value = response.shareToken
       activity.value = cloneInput(input)
@@ -493,6 +497,7 @@ export const useMissingLettersEditorStore = defineStore('missing-letters-editor'
       return
     }
     if (error.status === CONFLICT_STATUS) saveStatus.value = 'limitReached'
+    else if (isActivityRevisionConflict(error.status)) saveStatus.value = 'conflict'
     else if (error.status === BAD_REQUEST_STATUS && error.reason === UNKNOWN_IMAGE_REASON) {
       saveStatus.value = 'imageUnavailable'
     } else if (error.status === BAD_REQUEST_STATUS && error.issues.length > 0) {
@@ -563,6 +568,7 @@ export const useMissingLettersEditorStore = defineStore('missing-letters-editor'
   function reset(): void {
     activity.value = newMissingLetters()
     id.value = null
+    revision = undefined
     shareToken.value = null
     loadStatus.value = 'idle'
     saveStatus.value = 'idle'

@@ -122,6 +122,25 @@ const REVOCATIONS: Revocation[] = [
 ]
 
 describe('выдача и ротация сессии параллельно с отзывом', () => {
+  it('локальный выход во время ротации отзывает преемника, сохраняя другое устройство', async () => {
+    const { teacher, token } = await teacherWithToken()
+    const other = await prisma.refreshToken.create({ data: nextToken(teacher.id) })
+    const pausing = pausingAfterTokenInsert()
+    const rotation = makeRefreshTokenRepository(pausing.client).rotate(token.id, nextToken(teacher.id, token.familyId), new Date())
+    await pausing.inserted
+
+    const revocation = makeRefreshTokenRepository(prisma).deleteFamily(token.familyId, teacher.id)
+    try {
+      await waitUntilBlockedOrSettled(revocation)
+    } finally {
+      pausing.proceed()
+    }
+    await Promise.all([rotation, revocation])
+
+    const remaining = await prisma.refreshToken.findMany({ where: { teacherId: teacher.id }, select: { id: true } })
+    expect(remaining).toEqual([{ id: other.id }])
+  })
+
   it.each(REVOCATIONS)('ротация с незакоммиченным преемником ↔ $name: после обоих токенов учителя нет', async ({ revoke }) => {
     const { teacher, token } = await teacherWithToken()
     const pausing = pausingAfterTokenInsert()

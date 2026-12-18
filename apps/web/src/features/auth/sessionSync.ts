@@ -1,22 +1,25 @@
 import { type AuthSessionResponse, authSessionResponseSchema } from '@nataskium/shared/schemas'
 import { ApiError } from '@/shared'
 import { authApi } from './authApi'
+import type { SessionStatus } from './store'
 
 const CHANNEL_NAME = 'nataskium-auth'
 const REFRESH_LOCK_NAME = 'nataskium-refresh'
 const UNAUTHORIZED_STATUS = 401
 
-type SyncMessage = { type: 'session'; session: AuthSessionResponse } | { type: 'logout' }
+type SyncMessage = { type: 'session' | 'refresh'; session: AuthSessionResponse } | { type: 'logout' }
 
 // Часть store, нужная синхронизации: так модуль проверяется с фейковым store
 export type SessionStore = {
   readonly accessToken: string | null
   readonly sessionVersion: number
-  setSession(session: AuthSessionResponse): void
+  readonly status: SessionStatus
+  readonly teacher: { id: string } | null
+  setSession(session: AuthSessionResponse, source?: 'login' | 'refresh'): void
   clearSession(): void
 }
 
-// Браузерные API подменяются в тестах; без Web Locks (Safari < 15.4) — один refresh за раз только внутри вкладки
+// Без Web Locks (Safari < 15.4) операции с refresh-cookie идут по очереди внутри вкладки
 export type SessionSyncEnvironment = {
   locks?: Pick<LockManager, 'request'>
   createChannel?: (name: string) => Pick<BroadcastChannel, 'postMessage' | 'addEventListener' | 'close'>
@@ -26,10 +29,10 @@ export type SessionSyncEnvironment = {
 function parseMessage(data: unknown): SyncMessage | null {
   if (typeof data !== 'object' || data === null || !('type' in data)) return null
   if (data.type === 'logout') return { type: 'logout' }
-  if (data.type !== 'session' || !('session' in data)) return null
+  if ((data.type !== 'session' && data.type !== 'refresh') || !('session' in data)) return null
   // Сообщения same-origin, но формат всё равно проверяем: в store попадает только корректная сессия
   const session = authSessionResponseSchema.safeParse(data.session)
-  return session.success ? { type: 'session', session: session.data } : null
+  return session.success ? { type: data.type, session: session.data } : null
 }
 
 function defaultEnvironment(): SessionSyncEnvironment {
@@ -49,23 +52,29 @@ export function createSessionSync(store: SessionStore, environment: SessionSyncE
   const refresh = environment.refresh ?? authApi.refresh
   const channel = environment.createChannel?.(CHANNEL_NAME) ?? null
   let inFlight: Promise<boolean> | null = null
+  let localSessionLock: Promise<void> | null = null
 
   channel?.addEventListener('message', (event: MessageEvent<unknown>) => {
     const message = parseMessage(event.data)
     if (message?.type === 'session') store.setSession(message.session)
+    if (message?.type === 'refresh' && store.status !== 'anonymous') {
+      if (store.teacher && store.teacher.id !== message.session.teacher.id) return
+      store.setSession(message.session, 'refresh')
+    }
     if (message?.type === 'logout') store.clearSession()
   })
 
-  async function refreshOnce(versionBefore: number): Promise<boolean> {
+  async function refreshOnce(versionBefore: number, type: 'session' | 'refresh'): Promise<boolean> {
     // Пока ждали блокировку, другая вкладка уже обновила сессию и прислала её
-    if (store.sessionVersion !== versionBefore && store.accessToken !== null) return true
+    if (store.sessionVersion !== versionBefore) return store.accessToken !== null
 
     try {
       const session = await refresh()
-      store.setSession(session)
-      channel?.postMessage({ type: 'session', session } satisfies SyncMessage)
+      if (store.sessionVersion !== versionBefore) return store.accessToken !== null
+      publishSession(session, type)
       return true
     } catch (error) {
+      if (store.sessionVersion !== versionBefore) return store.accessToken !== null
       // Повторять со старым токеном нельзя (решение пользователя): 401 — сессии нет, нужен вход
       if (error instanceof ApiError && error.status === UNAUTHORIZED_STATUS) {
         store.clearSession()
@@ -75,14 +84,30 @@ export function createSessionSync(store: SessionStore, environment: SessionSyncE
     }
   }
 
-  // true — сессия есть (обновлена здесь или в другой вкладке), false — нужен вход
-  function refreshSession(): Promise<boolean> {
+  // Выход тоже меняет refresh-cookie. Его ответ не должен пересекаться с её ротацией.
+  async function withSessionLock(operation: () => Promise<boolean>): Promise<boolean> {
+    if (environment.locks) return environment.locks.request(REFRESH_LOCK_NAME, operation)
+
+    const previous = localSessionLock
+    let release!: () => void
+    const current = new Promise<void>((resolve) => { release = resolve })
+    localSessionLock = current
+    if (previous !== null) await previous
+
+    try {
+      return await operation()
+    } finally {
+      if (localSessionLock === current) localSessionLock = null
+      release()
+    }
+  }
+
+  // Google возвращает cookie нового входа, хотя access-токен получаем через тот же refresh.
+  function refreshSession(type: 'session' | 'refresh' = 'refresh'): Promise<boolean> {
     if (inFlight !== null) return inFlight
 
     const versionBefore = store.sessionVersion
-    const run = environment.locks
-      ? environment.locks.request(REFRESH_LOCK_NAME, () => refreshOnce(versionBefore))
-      : refreshOnce(versionBefore)
+    const run = withSessionLock(() => refreshOnce(versionBefore, type))
     inFlight = run.finally(() => {
       inFlight = null
     })
@@ -90,9 +115,9 @@ export function createSessionSync(store: SessionStore, environment: SessionSyncE
   }
 
   // После входа, подтверждения email и привязки Google: другие вкладки получают ту же сессию
-  function publishSession(session: AuthSessionResponse): void {
-    store.setSession(session)
-    channel?.postMessage({ type: 'session', session } satisfies SyncMessage)
+  function publishSession(session: AuthSessionResponse, type: 'session' | 'refresh' = 'session'): void {
+    store.setSession(session, type === 'refresh' ? 'refresh' : 'login')
+    channel?.postMessage({ type, session } satisfies SyncMessage)
   }
 
   function publishLogout(): void {
@@ -100,7 +125,7 @@ export function createSessionSync(store: SessionStore, environment: SessionSyncE
     channel?.postMessage({ type: 'logout' } satisfies SyncMessage)
   }
 
-  return { refreshSession, publishSession, publishLogout, close: () => channel?.close() }
+  return { refreshSession, publishSession, publishLogout, withSessionLock, close: () => channel?.close() }
 }
 
 export type SessionSync = ReturnType<typeof createSessionSync>

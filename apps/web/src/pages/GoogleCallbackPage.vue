@@ -24,7 +24,7 @@ const formError = ref<string | undefined>()
 // API уже поставил refresh-cookie и вернул сюда. Access-токен в адресе не передаётся — получаем его через refresh
 onMounted(async () => {
   try {
-    const hasSession = await sessionSync.refreshSession()
+    const hasSession = await sessionSync.refreshSession('session')
     if (hasSession) {
       await navigateTo(localePath(AFTER_SIGN_IN_PATH), { replace: true })
       return

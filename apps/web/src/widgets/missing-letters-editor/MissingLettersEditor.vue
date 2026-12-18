@@ -404,6 +404,7 @@ const errorMessage = computed(() => {
     return t('teacher.missingLettersEditor.limitReached', { max: MAX_ACTIVITIES_PER_TEACHER })
   }
   if (store.saveStatus === 'imageUnavailable') return t('teacher.quizEditor.imageUnavailable')
+  if (store.saveStatus === 'conflict') return t('teacher.editorSaveConflict')
   if (store.saveStatus === 'failed') return t('teacher.missingLettersEditor.saveFailed')
   if (store.saveStatus !== 'invalid') return ''
   if (store.format === 'words' && store.invalidWords.length > 0) {

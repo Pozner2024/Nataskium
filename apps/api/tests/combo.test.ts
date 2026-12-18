@@ -60,6 +60,29 @@ async function errorOf(promise: Promise<unknown>): Promise<unknown> {
 }
 
 describe('play combo use-cases', () => {
+  it('одинаково проверяет значимые символы коротких ответов в игре и в итогах', async () => {
+    const combo = {
+      findByShareToken: vi.fn(async () => makePlayable({
+        blocks: [
+          { kind: 'shortanswer', question: { text: 'Результат?', imageId: null, answers: ['5'] } },
+          { kind: 'shortanswer', question: { text: 'Язык?', imageId: null, answers: ['C++'] } },
+        ],
+      })),
+    }
+    const check = makeCheckCombo({ combo })
+    const finish = makeFinishCombo({ combo })
+    const answers = [
+      { kind: 'shortanswer', answer: '(-5)' },
+      { kind: 'shortanswer', answer: 'C' },
+    ] as const
+
+    for (const [blockIndex, answer] of answers.entries()) {
+      expect(await check(TOKEN, { version: VERSION, blockIndex, answer })).toMatchObject({ correct: false })
+    }
+    const { result } = await finish(TOKEN, { version: VERSION, answers: [...answers] })
+    expect(result.correctCount).toBe(0)
+  })
+
   it('checkCombo: проверяет все 4 типа блоков, допускает опечатку в shortanswer и 404 при showAnswers = false', async () => {
     const check = makeCheckCombo({
       combo: { findByShareToken: vi.fn(async () => makePlayable()) },
@@ -221,7 +244,7 @@ describe('combo CRUD use-cases', () => {
       groupExists: vi.fn(async () => true),
       findOwned: vi.fn(async () => stored),
       create: vi.fn(async () => stored),
-      updateOwned: vi.fn(async () => true),
+      updateOwned: vi.fn(async () => stored),
       softDeleteOwned: vi.fn(async () => true),
       findByShareToken: vi.fn(async () => stored),
       ...overrides,
@@ -258,7 +281,7 @@ describe('combo CRUD use-cases', () => {
     const images = makeImages()
     const repo = makeRepo({
       findOwned: vi.fn(async () => null),
-      updateOwned: vi.fn(async () => false),
+      updateOwned: vi.fn(async () => null),
       softDeleteOwned: vi.fn(async () => false),
     })
 

@@ -10,7 +10,7 @@ export type CreateFlipPairsDeps = FlipPairsWriteDeps & {
   generateJoinCode?: (length: number) => string
 }
 
-export type CreateFlipPairsOptions = { isPublic?: boolean }
+export type CreateFlipPairsOptions = { isPublic?: boolean; folderId?: string }
 
 class ShareTokenTaken extends Error {}
 class ReferenceMissing extends Error {}
@@ -25,10 +25,11 @@ export function makeCreateFlipPairs(deps: CreateFlipPairsDeps) {
     imageIds: string[],
     isPublic: boolean,
     codeLength: number,
+    folderId?: string,
   ): Promise<StoredFlipPairs | null | 'referenceMissing'> {
     try {
       return await deps.transaction(async ({ flipPairs, images }) => {
-        const created = await flipPairs.create(teacherId, input, generateShareToken(), generateJoinCode(codeLength), isPublic)
+        const created = await flipPairs.create(teacherId, input, generateShareToken(), generateJoinCode(codeLength), isPublic, folderId)
         if (created === null) throw new ShareTokenTaken()
         if (created === 'referenceMissing') throw new ReferenceMissing()
         await syncFlipPairsImages(images, created.id, teacherId, imageIds)
@@ -56,7 +57,7 @@ export function makeCreateFlipPairs(deps: CreateFlipPairsDeps) {
     if (!(await deps.flipPairs.groupExists(input.group))) throw unknownGroup()
     if ((await deps.flipPairs.countByTeacher(teacherId)) >= MAX_ACTIVITIES_PER_TEACHER) throw flipPairsLimitReached()
     for (const codeLength of JOIN_CODE_LENGTH_SCHEDULE) {
-      const created = await createOnce(teacherId, input, imageIds, isPublic, codeLength)
+      const created = await createOnce(teacherId, input, imageIds, isPublic, codeLength, options.folderId)
       if (created === 'referenceMissing') throw await referenceMissingError(input)
       if (created !== null) return created
     }

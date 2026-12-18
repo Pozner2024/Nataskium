@@ -49,6 +49,7 @@ export const matchingResponseSchema = z.object({
     id: quizIdSchema,
     shareToken: shareTokenSchema,
     joinCode: joinCodeSchema,
+    updatedAt: z.iso.datetime().optional(),
     customGradingScale: customGradingScaleResponseSchema,
     timer: quizTimerSchema,
     introTheme: introThemeKeySchema,

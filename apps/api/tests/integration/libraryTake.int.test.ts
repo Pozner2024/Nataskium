@@ -1,5 +1,5 @@
 import { randomBytes, randomUUID } from 'node:crypto'
-import { MAX_QUIZZES_PER_TEACHER, quizListResponseSchema, quizResponseSchema } from '@nataskium/shared/schemas'
+import { MAX_QUIZZES_PER_TEACHER, libraryTakeResponseSchema, quizListResponseSchema, quizResponseSchema } from '@nataskium/shared/schemas'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { makeTokenService } from '../../src/features/auth'
 import type { PrismaClient } from '../../src/generated/prisma/client'
@@ -8,7 +8,7 @@ import type { ImageStorage } from '../../src/shared/infrastructure'
 import { MEMORY_IMAGES_BASE_URL, makeMemoryImageStorage } from '../fakes/memoryImageStorage'
 import { TEST_ENV, TEST_WEB_ORIGIN, createTestApp, fromIp } from '../fakes/testApp'
 import { createTeacher } from './authFixtures'
-import { createTestPrisma, truncateAll } from './testDatabase'
+import { createTestPrisma, truncateAll, nextTestJoinCode } from './testDatabase'
 
 const tokens = makeTokenService({ jwtSecret: TEST_ENV.JWT_SECRET, hmacSecret: TEST_ENV.HMAC_SECRET })
 const LIBRARY = '/api/library'
@@ -49,6 +49,7 @@ async function seedSource(storage: ReturnType<typeof makeMemoryImageStorage> | n
     data: {
       teacherId: authorId,
       shareToken: randomBytes(16).toString('base64url'),
+      joinCode: nextTestJoinCode(),
       title: 'Столицы',
       showAnswers: false,
       gradingScale: 'five',
@@ -82,6 +83,7 @@ async function fillQuizzes(teacherId: string, count: number) {
     data: Array.from({ length: count }, () => ({
       teacherId,
       shareToken: randomBytes(16).toString('base64url'),
+      joinCode: nextTestJoinCode(),
       title: 'Тест',
       showAnswers: true,
       gradingScale: null,
@@ -106,6 +108,35 @@ afterAll(async () => {
   await truncateAll(prisma)
   await prisma.$disconnect()
 })
+
+function otherImageActivities(first: string, second: string, third: string) {
+  return {
+    flippairs: [{ text: 'Кот', imageId: first }, { text: 'Пёс', imageId: null }],
+    rankorder: {
+      prompt: 'По удалённости от Солнца', startLabel: 'Ближе', endLabel: 'Дальше',
+      items: [{ text: 'Меркурий', imageId: first }, { text: 'Венера', imageId: null }, { text: 'Земля', imageId: null }],
+    },
+    shortanswer: [{ text: 'Сладкий продукт?', imageId: first, answers: ['сахар'] }],
+    missingletters: {
+      format: 'words', answerMode: 'choices',
+      items: [
+        { word: 'молоко', hint: 'Белый напиток', imageId: first, gaps: [{ start: 1, end: 2, distractors: ['а', 'е'] }] },
+        { word: 'берёза', hint: '', imageId: null, gaps: [{ start: 3, end: 4, distractors: ['е', 'о'] }] },
+      ],
+    },
+    combo: [
+      {
+        kind: 'quiz',
+        question: { text: 'Кто это?', imageId: first, options: [
+          { text: 'Кот', imageId: second, isCorrect: true },
+          { text: 'Пёс', imageId: null, isCorrect: false },
+        ] },
+      },
+      { kind: 'shortanswer', question: { text: 'Сладкий продукт?', imageId: third, answers: ['сахар'] } },
+      { kind: 'truefalse', item: { statement: 'Земля круглая', answer: true } },
+    ],
+  }
+}
 
 describe('POST /api/library/:number/take', () => {
   it('без токена и с мусорным токеном — 401, копии нет', async () => {
@@ -208,6 +239,65 @@ describe('POST /api/library/:number/take', () => {
   it.each(['abc', '0', '-1', '1.5', '99999999999999999999999999'])('невалидный номер %s → 404, не 400 и не 500', async (raw) => {
     const taker = await createTeacher(prisma)
     expect((await take(raw, await auth(taker.id))).status).toBe(404)
+  })
+
+  it.each([
+    ['flippairs', 'flip-pairs'],
+    ['rankorder', 'rank-order'],
+    ['shortanswer', 'short-answer'],
+    ['missingletters', 'missing-letters'],
+    ['combo', 'combo'],
+  ] as const)('«Взять себе»: %s сохраняет структуру и привязывает отдельные файлы к копии', async (type, route) => {
+    const author = await createTeacher(prisma)
+    const taker = await createTeacher(prisma)
+    const storage = makeMemoryImageStorage()
+    const copyFile = vi.spyOn(storage.storage, 'copy')
+    imageStorage = storage.storage
+    const [first, second, third] = [randomUUID(), randomUUID(), randomUUID()]
+    const original = otherImageActivities(first, second, third)[type]
+    const source = await prisma.quiz.create({
+      data: {
+        type, teacherId: author.id, title: 'Публичное задание', isPublic: true, showAnswers: false, gradingScale: null,
+        shareToken: randomBytes(16).toString('base64url'), joinCode: nextTestJoinCode(), questions: original,
+      },
+    })
+    const originals: string[] = type === 'combo' ? [first, second, third] : [first]
+    for (const id of originals) {
+      await prisma.quizImage.create({ data: { id, teacherId: author.id, quizId: source.id } })
+      await storage.storage.put(imageKey(id), IMAGE_BODY, 'image/webp')
+    }
+
+    const headers = await auth(taker.id)
+    const result = await take(source.publicNumber, headers)
+    expect(result.status).toBe(201)
+    const response = libraryTakeResponseSchema.parse(await result.json())
+    expect(response.type).toBe(type)
+    const { quizId } = response
+    const copy = await prisma.quiz.findUniqueOrThrow({ where: { id: quizId } })
+    const rows = await prisma.quizImage.findMany({ where: { quizId }, select: { id: true, teacherId: true } })
+    expect(rows).toHaveLength(originals.length)
+    expect(rows.every((row) => row.teacherId === taker.id && !originals.includes(row.id))).toBe(true)
+    expect(copy).toMatchObject({ type, isPublic: false, teacherId: taker.id })
+    expect(copyFile.mock.calls.map(([from]) => from)).toEqual(originals.map(imageKey))
+    let remapped = JSON.stringify(source.questions)
+    for (const [fromKey, toKey] of copyFile.mock.calls) {
+      const row = rows.find(({ id }) => imageKey(id) === toKey)
+      const from = originals.find((id) => imageKey(id) === fromKey)
+      expect(row).toBeDefined()
+      expect(from).toBeDefined()
+      remapped = remapped.replaceAll(from!, row!.id)
+    }
+    expect(copy.questions).toEqual(JSON.parse(remapped))
+    expect(await prisma.quiz.findUniqueOrThrow({ where: { id: source.id }, select: { questions: true } }))
+      .toEqual({ questions: source.questions })
+    const editor = await get(`/api/${route}/${quizId}`, headers)
+    expect(editor.status).toBe(200)
+    const body = await editor.text()
+    for (const row of rows) {
+      expect(body).toContain(storage.storage.publicUrl(imageKey(row.id)))
+      expect(storage.objects.get(imageKey(row.id))?.body).toEqual(IMAGE_BODY)
+    }
+    for (const id of originals) expect(storage.objects.has(imageKey(id))).toBe(true)
   })
 
   it('с картинками: все imageId новые, строки у взявшего и привязаны к копии, файлы скопированы, источник цел', async () => {

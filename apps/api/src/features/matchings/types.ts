@@ -18,8 +18,9 @@ export type MatchingRepository = {
     shareToken: string,
     joinCode: string,
     isPublic?: boolean,
+    folderId?: string,
   ): Promise<StoredMatching | null | 'referenceMissing'>
-  updateOwned(id: string, teacherId: string, input: MatchingInput): Promise<boolean>
+  updateOwned(id: string, teacherId: string, input: MatchingInput, expectedRevision?: Date): Promise<StoredMatching | null>
   softDeleteOwned(id: string, teacherId: string): Promise<boolean>
   // Для ученика: без владельца, но удалённое и задание другого типа не находятся
   findByShareToken(token: string): Promise<StoredMatching | null>

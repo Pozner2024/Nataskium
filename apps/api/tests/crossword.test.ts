@@ -56,7 +56,7 @@ function makeRepo(overrides: Partial<CrosswordRepository> = {}): CrosswordReposi
     groupExists: vi.fn().mockResolvedValue(true),
     findOwned: vi.fn().mockResolvedValue(STORED),
     create: vi.fn().mockResolvedValue(STORED),
-    updateOwned: vi.fn().mockResolvedValue(true),
+    updateOwned: vi.fn().mockResolvedValue(STORED),
     softDeleteOwned: vi.fn().mockResolvedValue(true),
     findByShareToken: vi.fn().mockResolvedValue(STORED),
     ...overrides,
@@ -76,7 +76,7 @@ describe('crossword CRUD', () => {
     await expect(makeGetCrossword(foreignRepo)('other', QUIZ_ID)).rejects.toMatchObject({ status: 404 })
 
     await makeUpdateCrossword({ crossword: repo })(TEACHER_ID, QUIZ_ID, INPUT)
-    expect(repo.updateOwned).toHaveBeenCalledWith(QUIZ_ID, TEACHER_ID, INPUT)
+    expect(repo.updateOwned).toHaveBeenCalledWith(QUIZ_ID, TEACHER_ID, INPUT, undefined)
 
     await makeDeleteCrossword({ crossword: repo })(TEACHER_ID, QUIZ_ID)
     expect(repo.softDeleteOwned).toHaveBeenCalledWith(QUIZ_ID, TEACHER_ID)
@@ -98,6 +98,7 @@ describe('crossword play (get / check / finish)', () => {
       wordSearch: empty,
       rankOrder: empty,
       shortAnswer: empty,
+      missingLetters: { findByShareToken: async () => null },
       combo: empty,
       imageUrl: () => null,
       shuffle: (items) => [...items],

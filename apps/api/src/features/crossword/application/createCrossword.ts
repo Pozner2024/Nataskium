@@ -10,7 +10,7 @@ export type CreateCrosswordDeps = {
   generateJoinCode?: (length: number) => string
 }
 
-export type CreateCrosswordOptions = { isPublic?: boolean }
+export type CreateCrosswordOptions = { isPublic?: boolean; folderId?: string }
 
 export function makeCreateCrossword(deps: CreateCrosswordDeps) {
   const generateShareToken = deps.generateShareToken ?? randomShareToken
@@ -28,7 +28,7 @@ export function makeCreateCrossword(deps: CreateCrosswordDeps) {
       throw unknownGroup()
     }
     for (const codeLength of JOIN_CODE_LENGTH_SCHEDULE) {
-      const created = await deps.crossword.create(teacherId, input, generateShareToken(), generateJoinCode(codeLength), options?.isPublic)
+      const created = await deps.crossword.create(teacherId, input, generateShareToken(), generateJoinCode(codeLength), options?.isPublic, options?.folderId)
       if (created === 'referenceMissing') {
         if (!(await deps.crossword.groupExists(input.group))) throw unknownGroup()
         throw new UnauthorizedError()

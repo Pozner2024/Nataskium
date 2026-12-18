@@ -6,7 +6,7 @@ import {
   suggestDistractors,
   toCodePoints,
 } from '../missing-letters'
-import { shortAnswerKey } from '../short-answer'
+import { isShortAnswerMatch, shortAnswerKey } from '../short-answer'
 import { generateWordSearchLayout, splitWordSearchCells, wordSearchKey } from '../word-search'
 import {
   ANAGRAM_HINT_MAX_LENGTH,
@@ -55,7 +55,7 @@ import {
   matchingKey,
   missingLettersInputSchema,
   missingLettersOptionSchema,
-  quizInputSchema,
+  quizWriteInputSchema,
   shortAnswerInputSchema,
   shortAnswerVariantSchema,
   trueFalseInputSchema,
@@ -68,7 +68,7 @@ import {
   type ShortAnswerQuestion,
   type TrueFalseItem,
 } from '../schemas'
-import { clipText, meetsRetention, normalizeInlineText } from './extractors'
+import { clipText, hasAlternativeInBank, meetsRetention, normalizeInlineText } from './extractors'
 import { seededShuffle } from './seed'
 import type { ActivityBaseSettings, ConvertedActivity, TermEntry } from './types'
 
@@ -101,7 +101,7 @@ export function buildQuizFromQuestions(
   keptCount: number,
 ): ConvertedActivity | null {
   const sliced = questions.slice(0, MAX_QUESTIONS)
-  const parsed = quizInputSchema.safeParse({
+  const parsed = quizWriteInputSchema.safeParse({
     ...gradedSettings(settings),
     shuffleQuestions: settings.shuffleQuestions,
     questions: sliced,
@@ -120,6 +120,7 @@ export function buildQuizFromEntries(
   entries: readonly TermEntry[],
   sourceCount: number,
   random: () => number,
+  sourceIsShortAnswer = false,
 ): ConvertedActivity | null {
   const validEntries = entries.filter(
     (entry) =>
@@ -144,6 +145,7 @@ export function buildQuizFromEntries(
     const distractorPool = [...uniqueTerms.entries()]
       .filter(([key]) => key !== ownKey)
       .map(([, term]) => term)
+      .filter((term) => !sourceIsShortAnswer || !isShortAnswerMatch(term, [entry.term, ...entry.altTerms]))
     if (distractorPool.length === 0) continue
 
     const distractors = seededShuffle(distractorPool, random).slice(0, MAX_QUIZ_DISTRACTORS)
@@ -177,6 +179,7 @@ export function buildMatchingFromEntries(
   entries: readonly TermEntry[],
   sourceCount: number,
 ): ConvertedActivity | null {
+  const kept: TermEntry[] = []
   const seenTerms = new Set<string>()
   const seenDefinitions = new Set<string>()
   const pairs: Array<{ term: string; definition: string }> = []
@@ -194,10 +197,12 @@ export function buildMatchingFromEntries(
 
     seenTerms.add(tKey)
     seenDefinitions.add(dKey)
+    kept.push(entry)
     pairs.push({ term, definition })
   }
 
   if (!meetsRetention(pairs.length, sourceCount, MAX_MATCHING_PAIRS, MIN_MATCHING_PAIRS)) return null
+  if (hasAlternativeInBank(kept)) return null
 
   const parsed = matchingInputSchema.safeParse({
     ...gradedSettings(settings),

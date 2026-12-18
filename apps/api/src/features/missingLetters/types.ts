@@ -28,8 +28,9 @@ export type MissingLettersRepository = {
     shareToken: string,
     joinCode: string,
     isPublic?: boolean,
+    folderId?: string,
   ): Promise<StoredMissingLetters | null | 'referenceMissing'>
-  updateOwned(id: string, teacherId: string, input: MissingLettersInput): Promise<boolean>
+  updateOwned(id: string, teacherId: string, input: MissingLettersInput, expectedRevision?: Date): Promise<StoredMissingLetters | null>
   softDeleteOwned(id: string, teacherId: string): Promise<boolean>
   findByShareToken(token: string): Promise<StoredMissingLetters | null>
 }

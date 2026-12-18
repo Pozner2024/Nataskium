@@ -19,7 +19,7 @@
       <svg class="question-card__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
     </button>
 
-    <div v-else class="question-card__body">
+    <div v-show="expanded" class="question-card__body">
       <div class="question-card__head">
         <label class="question-card__label" :for="`${idPrefix}-text`">
           {{ t('teacher.quizEditor.questionLabel', { n: index + 1 }) }}
@@ -62,6 +62,7 @@
         :image-url="store.questionImageUrl(index)"
         :source-file="store.questionImageSource(index)"
         :label="t('teacher.quizEditor.image.questionLabel', { n: index + 1 })"
+        @uploading="(key, active) => emit('uploading', key, active)"
         @change="(image, source) => store.setQuestionImage(index, image, source)"
       />
 
@@ -70,7 +71,8 @@
         <li v-for="(option, optionIndex) in question.options" :key="optionKey(option)" class="question-card__option">
           <input
             class="question-card__correct"
-            type="checkbox"
+            :type="question.options.length === MIN_OPTIONS ? 'radio' : 'checkbox'"
+            :name="question.options.length === MIN_OPTIONS ? `${idPrefix}-correct` : undefined"
             :checked="option.isCorrect"
             :disabled="isLocked(optionIndex)"
             :title="isLocked(optionIndex) ? t('teacher.quizEditor.correctLocked') : undefined"
@@ -93,7 +95,7 @@
           <button
             class="question-card__remove-option"
             type="button"
-            :disabled="question.options.length <= MIN_OPTIONS"
+            :disabled="!store.canRemoveOption(index, optionIndex)"
             :aria-label="t('teacher.quizEditor.removeOption', { n: optionIndex + 1 })"
             @click="store.removeOption(index, optionIndex)"
           >
@@ -105,6 +107,7 @@
             :image-url="store.optionImageUrl(index, optionIndex)"
             :source-file="store.optionImageSource(index, optionIndex)"
             :label="t('teacher.quizEditor.image.optionLabel', { n: optionIndex + 1 })"
+            @uploading="(key, active) => emit('uploading', key, active)"
             @change="(image, source) => store.setOptionImage(index, optionIndex, image, source)"
           />
           <p v-if="errorOf(`options.${optionIndex}.text`)" class="question-card__error" role="alert">
@@ -149,6 +152,8 @@ const props = defineProps<{
   expanded: boolean
 }>()
 
+const emit = defineEmits<{ uploading: [key: symbol, active: boolean] }>()
+
 const { t } = useI18n()
 const store = useQuizEditorStore()
 
@@ -161,7 +166,7 @@ const idPrefix = computed(() => `question-${props.index}`)
 // Последний верный нельзя снять, последний неверный нельзя отметить: вопрос всегда имеет оба вида вариантов
 function isLocked(optionIndex: number): boolean {
   const option = question.value.options[optionIndex]
-  if (!option) return false
+  if (!option || question.value.options.length === MIN_OPTIONS) return false
   return option.isCorrect ? correctCount.value === 1 : correctCount.value === question.value.options.length - 1
 }
 

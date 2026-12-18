@@ -11,8 +11,9 @@ import { createQuizCleanup } from '../../src/app'
 import { makeTokenService } from '../../src/features/auth'
 import type { PrismaClient } from '../../src/generated/prisma/client'
 import { TEST_ENV, TEST_WEB_ORIGIN, createTestApp, fromIp } from '../fakes/testApp'
+import { fixtureActivityEtag } from './activityRevisionFixtures'
 import { createTeacher, days, fromNow } from './authFixtures'
-import { createTestPrisma, truncateAll } from './testDatabase'
+import { createTestPrisma, truncateAll, nextTestJoinCode } from './testDatabase'
 
 // Строка сопоставления (ADR-0013) появляется до его API: маршруты викторин не должны ни видеть её, ни падать на ней
 const tokens = makeTokenService({ jwtSecret: TEST_ENV.JWT_SECRET, hmacSecret: TEST_ENV.HMAC_SECRET })
@@ -64,6 +65,7 @@ async function seedMatching(teacherId: string, deletedAt: Date | null = null) {
       type: 'matching',
       title: 'Животные',
       shareToken: randomBytes(SHARE_TOKEN_BYTES).toString('base64url'),
+      joinCode: nextTestJoinCode(),
       questions: PAIRS,
       deletedAt,
     },
@@ -78,6 +80,7 @@ async function fillActivities(teacherId: string, count: number, type: 'quiz' | '
       type,
       title: 'Тест',
       shareToken: randomBytes(SHARE_TOKEN_BYTES).toString('base64url'),
+      joinCode: nextTestJoinCode(),
       questions: type === 'quiz' ? [] : PAIRS,
       isPublic: type === 'matching' ? true : false,
       deletedAt,
@@ -87,14 +90,15 @@ async function fillActivities(teacherId: string, count: number, type: 'quiz' | '
 
 async function seedQuiz(teacherId: string, deletedAt: Date | null) {
   return prisma.quiz.create({
-    data: { teacherId, title: 'Старая', shareToken: randomBytes(SHARE_TOKEN_BYTES).toString('base64url'), questions: [], deletedAt },
+    data: { teacherId, title: 'Старая', shareToken: randomBytes(SHARE_TOKEN_BYTES).toString('base64url'), joinCode: nextTestJoinCode(), questions: [], deletedAt },
   })
 }
 
 // Новое приложение на каждый запрос: счётчики лимитов не копятся между вызовами
-async function request(method: string, path: string, options: { body?: unknown; teacherId?: string } = {}) {
+async function request(method: string, path: string, options: { body?: unknown; teacherId?: string; ifMatch?: string } = {}) {
   const headers: Record<string, string> = { origin: TEST_WEB_ORIGIN }
   if (options.body !== undefined) headers['content-type'] = 'application/json'
+  if (options.ifMatch !== undefined) headers['if-match'] = options.ifMatch
   if (options.teacherId !== undefined) headers.authorization = `Bearer ${await tokens.signAccessToken(options.teacherId)}`
   const init = { method, headers, body: options.body === undefined ? undefined : JSON.stringify(options.body) }
   return createTestApp({ prisma }).request(path, init, fromIp())
@@ -124,6 +128,7 @@ async function seedTrueFalse(teacherId: string) {
       type: 'truefalse',
       title: 'Факты',
       shareToken: randomBytes(SHARE_TOKEN_BYTES).toString('base64url'),
+      joinCode: nextTestJoinCode(),
       questions: [{ statement: 'Земля круглая', answer: true }, { statement: 'Солнце холодное', answer: false }],
     },
   })
@@ -136,6 +141,7 @@ async function seedFillBlanks(teacherId: string, deletedAt: Date | null = null) 
       type: 'fillblanks',
       title: 'Франция',
       shareToken: randomBytes(SHARE_TOKEN_BYTES).toString('base64url'),
+      joinCode: nextTestJoinCode(),
       questions: { segments: FILL_BLANKS_INPUT.segments, blanks: FILL_BLANKS_INPUT.blanks },
       deletedAt,
     },
@@ -154,7 +160,7 @@ describe('строка fillblanks и взаимная изоляция с дру
     ] as const
     for (const [base, input] of routes) {
       for (const [method, body] of [['GET', undefined], ['PATCH', input], ['DELETE', undefined]] as const) {
-        expect((await request(method, `${base}/${fillBlanks.id}`, { teacherId: teacher.id, body })).status, `${method} ${base}`).toBe(404)
+        expect((await request(method, `${base}/${fillBlanks.id}`, { teacherId: teacher.id, body, ifMatch: fixtureActivityEtag(fillBlanks.id, fillBlanks.updatedAt) })).status, `${method} ${base}`).toBe(404)
       }
     }
     expect(await prisma.quiz.findUniqueOrThrow({ where: { id: fillBlanks.id } })).toMatchObject({
@@ -170,9 +176,9 @@ describe('строка fillblanks и взаимная изоляция с дру
     const matching = await seedMatching(teacher.id)
     const trueFalse = await seedTrueFalse(teacher.id)
 
-    for (const id of [quiz.id, matching.id, trueFalse.id]) {
+    for (const { id, updatedAt } of [quiz, matching, trueFalse]) {
       for (const [method, body] of [['GET', undefined], ['PATCH', FILL_BLANKS_INPUT], ['DELETE', undefined]] as const) {
-        expect((await request(method, `/api/fill-blanks/${id}`, { teacherId: teacher.id, body })).status, `${method} ${id}`).toBe(404)
+        expect((await request(method, `/api/fill-blanks/${id}`, { teacherId: teacher.id, body, ifMatch: fixtureActivityEtag(id, updatedAt) })).status, `${method} ${id}`).toBe(404)
       }
     }
     expect(await prisma.quiz.count({ where: { teacherId: teacher.id, deletedAt: null } })).toBe(3)
@@ -218,7 +224,7 @@ describe('строка truefalse и маршруты других типов', (
     ] as const
     for (const [base, input] of routes) {
       for (const [method, body] of [['GET', undefined], ['PATCH', input], ['DELETE', undefined]] as const) {
-        expect((await request(method, `${base}/${trueFalse.id}`, { teacherId: teacher.id, body })).status, `${method} ${base}`).toBe(404)
+        expect((await request(method, `${base}/${trueFalse.id}`, { teacherId: teacher.id, body, ifMatch: fixtureActivityEtag(trueFalse.id, trueFalse.updatedAt) })).status, `${method} ${base}`).toBe(404)
       }
     }
     expect(await prisma.quiz.findUniqueOrThrow({ where: { id: trueFalse.id } })).toMatchObject({ type: 'truefalse', title: 'Факты', deletedAt: null })
@@ -231,9 +237,9 @@ describe('строка truefalse и маршруты других типов', (
     const select = { title: true, questions: true } as const
     const before = [await prisma.quiz.findUniqueOrThrow({ where: { id: quiz.id }, select }), await prisma.quiz.findUniqueOrThrow({ where: { id: matching.id }, select })]
 
-    for (const id of [quiz.id, matching.id]) {
+    for (const { id, updatedAt } of [quiz, matching]) {
       for (const [method, body] of [['GET', undefined], ['PATCH', TRUE_FALSE_INPUT], ['DELETE', undefined]] as const) {
-        expect((await request(method, `/api/true-false/${id}`, { teacherId: teacher.id, body })).status, `${method} ${id}`).toBe(404)
+        expect((await request(method, `/api/true-false/${id}`, { teacherId: teacher.id, body, ifMatch: fixtureActivityEtag(id, updatedAt) })).status, `${method} ${id}`).toBe(404)
       }
     }
     expect(await prisma.quiz.count({ where: { teacherId: teacher.id, deletedAt: null } })).toBe(2)
@@ -249,7 +255,7 @@ describe('строка matching и маршруты викторин', () => {
     const path = `/api/quizzes/${matching.id}`
 
     expect((await request('GET', path, { teacherId: teacher.id })).status).toBe(404)
-    expect((await request('PATCH', path, { teacherId: teacher.id, body: QUIZ_INPUT })).status).toBe(404)
+    expect((await request('PATCH', path, { teacherId: teacher.id, body: QUIZ_INPUT, ifMatch: fixtureActivityEtag(matching.id, matching.updatedAt) })).status).toBe(404)
     expect((await request('DELETE', path, { teacherId: teacher.id })).status).toBe(404)
 
     const row = await prisma.quiz.findUniqueOrThrow({ where: { id: matching.id } })
@@ -359,7 +365,7 @@ describe('строка matching и маршруты викторин', () => {
   it('библиотека: игры викторины и matching открываются, у каждой свой type', async () => {
     const author = await createTeacher(prisma)
     const quiz = await prisma.quiz.create({
-      data: { teacherId: author.id, title: 'Квиз', shareToken: randomBytes(SHARE_TOKEN_BYTES).toString('base64url'), showAnswers: true, questions: QUIZ_INPUT.questions, isPublic: true },
+      data: { teacherId: author.id, title: 'Квиз', shareToken: randomBytes(SHARE_TOKEN_BYTES).toString('base64url'), joinCode: nextTestJoinCode(), showAnswers: true, questions: QUIZ_INPUT.questions, isPublic: true },
     })
     const matching = await seedMatching(author.id)
 

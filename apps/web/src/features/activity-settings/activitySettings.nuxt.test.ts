@@ -70,11 +70,11 @@ describe('ActivitySettings: события update и валидация', () => 
 
     await switchOf(wrapper, 'quiz-grading').setValue(true)
     await wrapper.find('input[name="quiz-scale"][value="five"]').setValue(true)
-    expect(lastUpdate(wrapper)).toEqual({ gradingScale: 'five' })
+    expect(lastUpdate(wrapper)).toEqual({ gradingScale: 'five', customGradingScale: null })
 
     await wrapper.setProps({ settings: { ...BASE, gradingScale: 'five' } })
     await switchOf(wrapper, 'quiz-grading').setValue(false)
-    expect(lastUpdate(wrapper)).toEqual({ gradingScale: null })
+    expect(lastUpdate(wrapper)).toEqual({ gradingScale: null, customGradingScale: null })
   })
 
   it('оценка: внешняя смена props.settings.gradingScale синхронизирует состояние свитча', async () => {

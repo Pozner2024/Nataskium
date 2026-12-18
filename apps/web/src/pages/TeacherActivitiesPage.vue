@@ -1,15 +1,23 @@
 <template>
   <div class="teacher-activities-page">
-    <div class="teacher-activities-page__head">
-      <h1 class="teacher-activities-page__title">{{ t('teacher.activities.title') }}</h1>
-      <NuxtLink class="teacher-activities-page__trash" :to="localePath(TEACHER_PATHS.trash)">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />
-        </svg>
-        <span>{{ t('teacher.trash.title') }}</span>
-      </NuxtLink>
-    </div>
-    <ManageActivities />
+    <ManageActivities>
+      <template #header="{ trashEvents, isTrashActive }">
+        <div class="teacher-activities-page__head">
+          <h1 class="teacher-activities-page__title">{{ t('teacher.activities.title') }}</h1>
+          <NuxtLink
+            class="teacher-activities-page__trash"
+            :class="{ 'teacher-activities-page__trash--drop-target': isTrashActive }"
+            :to="localePath(TEACHER_PATHS.trash)"
+            v-on="trashEvents"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />
+            </svg>
+            <span>{{ t('teacher.trash.title') }}</span>
+          </NuxtLink>
+        </div>
+      </template>
+    </ManageActivities>
   </div>
 </template>
 
@@ -73,6 +81,10 @@ useSeoMeta({ title: () => t('teacher.activities.title'), robots: 'noindex, nofol
   text-decoration: none;
   transition: background-color 0.2s ease, color 0.2s ease;
 
+  > * {
+    pointer-events: none;
+  }
+
   svg {
     flex: none;
     width: 20px;
@@ -89,6 +101,14 @@ useSeoMeta({ title: () => t('teacher.activities.title'), robots: 'noindex, nofol
       background: rgb(var(--rgb-blue) / 0.08);
       color: var(--color-blue-dark);
     }
+  }
+
+  &--drop-target,
+  &--drop-target:hover {
+    border-color: var(--color-white);
+    outline: 2px solid #c73a3a;
+    background: #c73a3a;
+    color: var(--color-white);
   }
 }
 

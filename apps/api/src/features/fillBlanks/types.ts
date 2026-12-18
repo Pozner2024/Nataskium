@@ -24,8 +24,9 @@ export type FillBlanksRepository = {
     shareToken: string,
     joinCode: string,
     isPublic?: boolean,
+    folderId?: string,
   ): Promise<StoredFillBlanks | null | 'referenceMissing'>
-  updateOwned(id: string, teacherId: string, input: FillBlanksInput): Promise<boolean>
+  updateOwned(id: string, teacherId: string, input: FillBlanksInput, expectedRevision?: Date): Promise<StoredFillBlanks | null>
   softDeleteOwned(id: string, teacherId: string): Promise<boolean>
   // Для ученика: без владельца, но удалённое и задание другого типа не находятся
   findByShareToken(token: string): Promise<StoredFillBlanks | null>

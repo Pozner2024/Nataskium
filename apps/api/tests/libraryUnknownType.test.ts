@@ -58,6 +58,7 @@ describe('библиотека: строка с неизвестным type', ()
       createWordSearch: vi.fn(async () => ({ id: 'new-wordsearch-id' })),
       createRankOrder: vi.fn(async () => ({ id: 'new-rankorder-id' })),
       createShortAnswer: vi.fn(async () => ({ id: 'new-shortanswer-id' })),
+      createMissingLetters: async () => ({ id: 'new-missing-letters-id' }),
       createCombo: vi.fn(async () => ({ id: 'new-combo-id' })),
     })
 

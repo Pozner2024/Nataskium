@@ -15,7 +15,7 @@ export type QuizImageRepository = {
   // Удаляет из ids только строки без викторины; возвращает id удалённых
   deleteDetached(ids: readonly string[]): Promise<string[]>
   // Не привязанные к викторине и созданные раньше olderThan
-  listOrphans(olderThan: Date): Promise<string[]>
+  listOrphans(olderThan: Date, limit?: number, afterId?: string): Promise<string[]>
   // Какие из ids есть в базе (сверка с хранилищем)
   existingIds(ids: readonly string[]): Promise<string[]>
   // Число всех строк: предохранитель сверки от пустой или чужой базы
@@ -34,6 +34,7 @@ export type StoredImageObject = { key: string; lastModified: Date | null }
 export type QuizImageStorage = {
   put(key: string, body: Uint8Array, contentType: 'image/webp'): Promise<void>
   remove(keys: readonly string[]): Promise<void>
-  listObjects(prefix: string): Promise<StoredImageObject[]>
+  removeWithFailures?(keys: readonly string[]): Promise<string[]>
+  listObjects(prefix: string, onPage?: (page: StoredImageObject[]) => Promise<void>): Promise<StoredImageObject[]>
   publicUrl(key: string): string
 }

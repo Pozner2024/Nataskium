@@ -16,7 +16,7 @@ const NOW = '2026-11-28T10:00:00.000Z'
 let store: ReturnType<typeof useFillBlanksEditorStore>
 
 function respond(input: FillBlanksInput): FillBlanksResponse {
-  return { ...input, id: ID, shareToken: SHARE_TOKEN, createdAt: NOW, updatedAt: NOW }
+  return { ...input, id: ID, shareToken: SHARE_TOKEN, joinCode: '1234', createdAt: NOW, updatedAt: NOW }
 }
 
 function setupValid(text: string): void {

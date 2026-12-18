@@ -5,7 +5,7 @@ import { PLAY_LIMITS } from '../../src/features/play'
 import type { PrismaClient } from '../../src/generated/prisma/client'
 import { TEST_WEB_ORIGIN, createTestApp, fromIp } from '../fakes/testApp'
 import { createTeacher } from './authFixtures'
-import { createTestPrisma, truncateAll } from './testDatabase'
+import { createTestPrisma, truncateAll, nextTestJoinCode } from './testDatabase'
 
 const SHARE_TOKEN_BYTES = 16
 const ITEMS = [
@@ -27,6 +27,7 @@ async function seedTrueFalse(options: { deletedAt?: Date | null; showAnswers?: b
       type: 'truefalse',
       title: 'Факты',
       shareToken: newToken(),
+      joinCode: nextTestJoinCode(),
       showAnswers: options.showAnswers ?? false,
       gradingScale: options.gradingScale === undefined ? 'five' : options.gradingScale,
       timerMode: 'limit',
@@ -45,6 +46,7 @@ async function seedQuiz() {
       teacherId: teacher.id,
       title: 'Викторина',
       shareToken: newToken(),
+      joinCode: nextTestJoinCode(),
       showAnswers: true,
       questions: [{ text: 'Q', options: [{ text: 'a', isCorrect: true }, { text: 'b', isCorrect: false }] }],
     },
@@ -59,6 +61,7 @@ async function seedMatching() {
       type: 'matching',
       title: 'Животные',
       shareToken: newToken(),
+      joinCode: nextTestJoinCode(),
       questions: [{ term: 'кот', definition: 'мяукает' }, { term: 'пёс', definition: 'лает' }],
     },
   })
@@ -116,7 +119,7 @@ describe('GET /api/play/:token — да/нет', () => {
     const text = await (await request('GET', `/api/play/${row.shareToken}`)).text()
 
     for (const leak of ['answer', 'items', 'correct', 'gradingScale', row.id, row.teacherId, row.shareToken]) expect(text).not.toContain(leak)
-    expect(Object.keys(JSON.parse(text).trueFalse).sort()).toEqual(['introTheme', 'showAnswers', 'statements', 'timer', 'title', 'version'])
+    expect(Object.keys(JSON.parse(text).trueFalse).sort()).toEqual(['introTheme', 'showAnswers', 'shuffleQuestions', 'statements', 'timer', 'title', 'version'])
   })
 
   it('удалённое задание — 404', async () => {

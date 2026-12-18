@@ -25,6 +25,33 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+describe('libraryApi.list', () => {
+  it('первый запрос остаётся обычным GET с номером страницы и фильтрами', async () => {
+    const calls = stubFetch(json({ quizzes: [], page: 1, hasNext: false, nextCursor: null }))
+
+    const response = await libraryApi.list({ group: 'geography', q: null, page: 1 })
+
+    expect(calls).toHaveLength(1)
+    expect(calls[0]?.url).toBe('/api/library?page=1&group=geography')
+    expect(calls[0]?.init.method).toBe('GET')
+    expect(response.nextCursor).toBeNull()
+  })
+
+  it('передаёт полученный курсор без page, сохраняя Unicode-запрос, группу и тип', async () => {
+    const cursor = 'v1~2026-11-15T10:00:00.123456Z~24'
+    const nextCursor = 'v1~2026-11-15T09:00:00.654321Z~48'
+    const calls = stubFetch(json({ quizzes: [], page: 1, hasNext: true, nextCursor }))
+
+    const response = await libraryApi.list({ group: 'geography', q: 'реки + горы', type: 'quiz', cursor })
+
+    expect(calls).toHaveLength(1)
+    const request = new URL(calls[0]!.url, 'http://localhost')
+    expect(request.pathname).toBe('/api/library')
+    expect(Object.fromEntries(request.searchParams)).toEqual({ cursor, group: 'geography', q: 'реки + горы', type: 'quiz' })
+    expect(response.nextCursor).toBe(nextCursor)
+  })
+})
+
 describe('libraryApi.take', () => {
   it('отправляет POST с токеном учителя и без тела, возвращает id копии', async () => {
     const calls = stubFetch(json({ quizId: QUIZ_ID, type: 'quiz' }, 201))

@@ -44,6 +44,42 @@ function keyOf(index: number): string {
 }
 
 describe('makeS3ImageStorage: put', () => {
+  it('передаёт в SDK отдельный сигнал отмены с общим бюджетом попыток каждой команды', async () => {
+    const { storage, send } = setup(() => ({ IsTruncated: false }))
+    const timeout = vi.spyOn(AbortSignal, 'timeout')
+    try {
+      await storage.put(KEY_A, BODY, 'image/webp')
+      await storage.copy(KEY_A, KEY_B)
+      await storage.listObjects('quiz-images/')
+      await storage.remove([KEY_A])
+      expect(timeout.mock.calls).toEqual([[30_000], [30_000], [30_000], [30_000]])
+      for (const [index, call] of send.mock.calls.entries()) {
+        expect(call[1]).toEqual({ abortSignal: timeout.mock.results[index]?.value })
+      }
+    } finally {
+      timeout.mockRestore()
+    }
+  })
+
+  it('при отмене зависшего запроса не ждёт ответа хранилища и не раскрывает детали ошибки', async () => {
+    const { storage, send } = setup()
+    const controller = new AbortController()
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(controller.signal)
+    send.mockImplementation((_command: unknown, { abortSignal }: { abortSignal: AbortSignal }) =>
+      new Promise<never>((_, reject) => {
+        abortSignal.addEventListener('abort', () => reject(abortSignal.reason), { once: true })
+      }),
+    )
+    try {
+      const pending = storage.put(KEY_A, BODY, 'image/webp')
+      controller.abort(new Error(KEY_A))
+      await expect(pending).rejects.toBeInstanceOf(ExternalServiceError)
+      await expect(pending).rejects.not.toThrow(KEY_A)
+    } finally {
+      timeout.mockRestore()
+    }
+  })
+
   it('кладёт объект с типом, кэшем и без ACL', async () => {
     const { storage, send } = setup()
 
@@ -57,7 +93,7 @@ describe('makeS3ImageStorage: put', () => {
       Key: KEY_A,
       Body: BODY,
       ContentType: 'image/webp',
-      CacheControl: 'public, max-age=31536000, immutable',
+      CacheControl: 'private, no-store',
     })
   })
 
@@ -148,6 +184,34 @@ describe('makeS3ImageStorage: remove', () => {
 })
 
 describe('makeS3ImageStorage: listObjects', () => {
+  it('передаёт страницы по очереди и не возвращает их повторно в массиве', async () => {
+    const { storage, send } = setup()
+    send.mockResolvedValueOnce({ IsTruncated: true, NextContinuationToken: 'next', Contents: [{ Key: KEY_A }] })
+      .mockResolvedValueOnce({ IsTruncated: false, Contents: [{ Key: KEY_B }] })
+    const pages: string[][] = []
+    const remaining = await storage.listObjects('quiz-images/', async (objects) => {
+      await Promise.resolve()
+      expect(send).toHaveBeenCalledTimes(pages.length + 1)
+      pages.push(objects.map(({ key }) => key))
+    })
+    expect(remaining).toEqual([])
+    expect(pages).toEqual([[KEY_A], [KEY_B]])
+  })
+
+  it.each([
+    {},
+    { IsTruncated: true },
+    { IsTruncated: true, NextContinuationToken: 'next' },
+  ])('не считает оборванную выдачу полной: %j', async (lastPage) => {
+    const { storage, send } = setup(() => ({ IsTruncated: false }))
+    send.mockResolvedValueOnce({ IsTruncated: true, NextContinuationToken: 'next', Contents: [{ Key: KEY_A }] })
+      .mockResolvedValueOnce(lastPage)
+    const page = vi.fn(async () => {})
+    await expect(storage.listObjects('quiz-images/', page)).rejects.toBeInstanceOf(ExternalServiceError)
+    expect(send).toHaveBeenCalledTimes(2)
+    expect(page).toHaveBeenCalledTimes(1)
+  })
+
   it('собирает ключи со всех страниц', async () => {
     const { storage, send } = setup((command) => {
       const token = (command as ListObjectsV2Command).input.ContinuationToken

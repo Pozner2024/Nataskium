@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto'
 import {
   type ActivityKind,
   ANAGRAM_ACTIVITY,
@@ -29,6 +28,7 @@ import {
   type TrueFalseInput,
   anagramInputSchema,
   comboInputSchema,
+  comboWriteInputSchema,
   crosswordInputSchema,
   fillBlanksContentSchema,
   fillBlanksInputSchema,
@@ -37,6 +37,7 @@ import {
   matchingInputSchema,
   missingLettersInputSchema,
   quizInputSchema,
+  quizWriteInputSchema,
   rankOrderContentSchema,
   rankOrderInputSchema,
   shortAnswerInputSchema,
@@ -45,8 +46,8 @@ import {
   wordSearchInputSchema,
 } from '@nataskium/shared/schemas'
 import { convertActivity } from '@nataskium/shared/template-switch'
-import { createConvertedActivityCopy, parseStoredActivityRow, type RawActivityRow } from '../../../shared/application'
-import { AppError, ExternalServiceError, UnauthorizedError } from '../../../shared/errors'
+import { createCopyWithImages, createConvertedActivityCopy, parseStoredActivityRow, type ActivityImageCopyDeps, type RawActivityRow } from '../../../shared/application'
+import { AppError } from '../../../shared/errors'
 import { assertNever } from '../../../shared/utils'
 import type {
   LibraryCreateAnagramCopy,
@@ -62,21 +63,17 @@ import type {
   LibraryCreateShortAnswerCopy,
   LibraryCreateTrueFalseCopy,
   LibraryCreateWordSearchCopy,
-  LibraryImageCopier,
   LibraryQuizCopyRow,
   LibraryRepository,
 } from '../types'
-import { imageStorageUnavailable, libraryNotFound, quizLimitReached } from './libraryErrors'
+import { libraryNotFound, quizLimitReached } from './libraryErrors'
 
-// Не открываем сотни запросов к хранилищу разом: у задания бывает до ~350 картинок
-const COPY_CONCURRENCY = 4
 const BAD_REQUEST_STATUS = 400
+const UNPROCESSABLE_ENTITY_STATUS = 422
 
-export type TakeLibraryQuizDeps = {
+export type TakeLibraryQuizDeps = ActivityImageCopyDeps & {
   library: LibraryRepository
   countQuizzes: (teacherId: string) => Promise<number>
-  // null — хранилище не настроено
-  imageCopier: LibraryImageCopier | null
   createQuiz: LibraryCreateCopy
   createMatching: LibraryCreateMatchingCopy
   createTrueFalse: LibraryCreateTrueFalseCopy
@@ -90,10 +87,7 @@ export type TakeLibraryQuizDeps = {
   createShortAnswer: LibraryCreateShortAnswerCopy
   createMissingLetters: LibraryCreateMissingLettersCopy
   createCombo: LibraryCreateComboCopy
-  generateId?: () => string
 }
-
-type ImagePair = { from: string; to: string }
 
 // Строка, не прошедшая схему, — рассинхрон данных и кода: внутренняя ошибка (500), а не ошибка клиента
 function parseCopySource(number: number, row: LibraryQuizCopyRow): QuizInput {
@@ -110,6 +104,13 @@ function parseCopySource(number: number, row: LibraryQuizCopyRow): QuizInput {
   })
   if (!parsed.success) throw new Error(`Library quiz ${number} does not match the quiz schema`)
   return parsed.data
+}
+
+function assertCopySourceIsWritable(number: number, type: typeof QUIZ_ACTIVITY | typeof COMBO_ACTIVITY, source: QuizInput | ComboInput): void {
+  const parsed = type === QUIZ_ACTIVITY
+    ? quizWriteInputSchema.safeParse(source)
+    : comboWriteInputSchema.safeParse(source)
+  if (!parsed.success) throw new AppError(UNPROCESSABLE_ENTITY_STATUS, `Library activity ${number} contains duplicate answer options`)
 }
 
 function parseMatchingCopySource(number: number, row: LibraryQuizCopyRow): MatchingInput {
@@ -207,17 +208,6 @@ function parseFlipPairsCopySource(number: number, row: LibraryQuizCopyRow): Flip
   return parsed.data
 }
 
-function remapFlipPairsImages(input: FlipPairsInput, newId: () => string): { input: FlipPairsInput; pairs: ImagePair[] } {
-  const pairs: ImagePair[] = []
-  const cards = input.cards.map((card) => {
-    if (card.imageId === null) return card
-    const to = newId()
-    pairs.push({ from: card.imageId, to })
-    return { ...card, imageId: to }
-  })
-  return { input: { ...input, cards }, pairs }
-}
-
 function parseRankOrderCopySource(number: number, row: LibraryQuizCopyRow): RankOrderInput {
   const content = rankOrderContentSchema.safeParse(row.questions)
   if (!content.success) throw new Error(`Library rank order #${number} does not match the rank order content schema`)
@@ -237,17 +227,6 @@ function parseRankOrderCopySource(number: number, row: LibraryQuizCopyRow): Rank
   return parsed.data
 }
 
-function remapRankOrderImages(input: RankOrderInput, newId: () => string): { input: RankOrderInput; pairs: ImagePair[] } {
-  const pairs: ImagePair[] = []
-  const items = input.items.map((item) => {
-    if (item.imageId === null) return item
-    const to = newId()
-    pairs.push({ from: item.imageId, to })
-    return { ...item, imageId: to }
-  })
-  return { input: { ...input, items }, pairs }
-}
-
 function parseShortAnswerCopySource(number: number, row: LibraryQuizCopyRow): ShortAnswerInput {
   const parsed = shortAnswerInputSchema.safeParse({
     title: row.title,
@@ -262,17 +241,6 @@ function parseShortAnswerCopySource(number: number, row: LibraryQuizCopyRow): Sh
   })
   if (!parsed.success) throw new Error(`Library short answer #${number} does not match the short answer schema`)
   return parsed.data
-}
-
-function remapShortAnswerImages(input: ShortAnswerInput, newId: () => string): { input: ShortAnswerInput; pairs: ImagePair[] } {
-  const pairs: ImagePair[] = []
-  const questions = input.questions.map((question) => {
-    if (question.imageId === null) return question
-    const to = newId()
-    pairs.push({ from: question.imageId, to })
-    return { ...question, imageId: to }
-  })
-  return { input: { ...input, questions }, pairs }
 }
 
 function parseMissingLettersCopySource(number: number, row: LibraryQuizCopyRow): MissingLettersInput {
@@ -291,21 +259,6 @@ function parseMissingLettersCopySource(number: number, row: LibraryQuizCopyRow):
   return parsed.data
 }
 
-function remapMissingLettersImages(
-  input: MissingLettersInput,
-  newId: () => string,
-): { input: MissingLettersInput; pairs: ImagePair[] } {
-  if (input.content.format !== 'words') return { input, pairs: [] }
-  const pairs: ImagePair[] = []
-  const items = input.content.items.map((item) => {
-    if (item.imageId === null) return item
-    const to = newId()
-    pairs.push({ from: item.imageId, to })
-    return { ...item, imageId: to }
-  })
-  return { input: { ...input, content: { ...input.content, items } }, pairs }
-}
-
 function parseComboCopySource(number: number, row: LibraryQuizCopyRow): ComboInput {
   const parsed = comboInputSchema.safeParse({
     title: row.title,
@@ -322,113 +275,7 @@ function parseComboCopySource(number: number, row: LibraryQuizCopyRow): ComboInp
   return parsed.data
 }
 
-function remapComboImages(input: ComboInput, newId: () => string): { input: ComboInput; pairs: ImagePair[] } {
-  const pairs: ImagePair[] = []
-  const remap = (imageId: string | null): string | null => {
-    if (imageId === null) return null
-    const to = newId()
-    pairs.push({ from: imageId, to })
-    return to
-  }
-  const blocks = input.blocks.map((block) => {
-    if (block.kind === 'quiz') {
-      return {
-        ...block,
-        question: {
-          ...block.question,
-          imageId: remap(block.question.imageId),
-          options: block.question.options.map((option) => ({ ...option, imageId: remap(option.imageId) })),
-        },
-      }
-    }
-    if (block.kind === 'shortanswer') {
-      return {
-        ...block,
-        question: { ...block.question, imageId: remap(block.question.imageId) },
-      }
-    }
-    return block
-  })
-  return { input: { ...input, blocks }, pairs }
-}
-
-// Каждой картинке — новый id: общие id нарушили бы «одна картинка — одно место», а удаление аккаунта автора
-// удалило бы файлы у тех, кто взял копию
-function remapImages(input: QuizInput, newId: () => string): { input: QuizInput; pairs: ImagePair[] } {
-  const pairs: ImagePair[] = []
-  const remap = (imageId: string | null): string | null => {
-    if (imageId === null) return null
-    const to = newId()
-    pairs.push({ from: imageId, to })
-    return to
-  }
-  const questions = input.questions.map((question) => ({
-    ...question,
-    imageId: remap(question.imageId),
-    options: question.options.map((option) => ({ ...option, imageId: remap(option.imageId) })),
-  }))
-  return { input: { ...input, questions }, pairs }
-}
-
-// После первой ошибки новые элементы не берутся, но уже начатые дожидаются: иначе чистка шла бы параллельно с копированием
-async function forEachLimited<T>(items: readonly T[], limit: number, work: (item: T) => Promise<void>): Promise<void> {
-  let next = 0
-  const failures: unknown[] = []
-  const worker = async () => {
-    while (failures.length === 0 && next < items.length) {
-      const item = items[next]
-      next += 1
-      if (item === undefined) return
-      try {
-        await work(item)
-      } catch (error) {
-        failures.push(error)
-      }
-    }
-  }
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker))
-  if (failures.length > 0) throw failures[0]
-}
-
-async function attemptCleanup(step: () => Promise<void>): Promise<void> {
-  try {
-    await step()
-  } catch (error) {
-    console.error('Library copy cleanup failed', error instanceof Error ? error.name : 'unknown')
-  }
-}
-
-// Строки удаляются раньше файлов: строка без файла хуже файла без строки (его найдёт сверка хранилища).
-// Шаги независимы: сбой удаления строк не должен оставлять файлы
-async function discardCopies(copier: LibraryImageCopier, imageIds: readonly string[]): Promise<void> {
-  if (imageIds.length === 0) return
-  await attemptCleanup(() => copier.deleteRows(imageIds))
-  await attemptCleanup(() => copier.removeFiles(imageIds))
-}
-
-async function copyImages(copier: LibraryImageCopier, teacherId: string, pairs: readonly ImagePair[]): Promise<void> {
-  try {
-    await forEachLimited(pairs, COPY_CONCURRENCY, async ({ from, to }) => {
-      await copier.copyFile(from, to)
-      // Сразу, а не на createQuiz: иначе для удалённого аккаунта скопировались бы все файлы задания
-      if (!(await copier.createRow(to, teacherId))) throw new UnauthorizedError()
-    })
-  } catch (error) {
-    if (!(error instanceof ExternalServiceError)) throw error
-    console.error('ExternalServiceError', error.service, error.status)
-    throw imageStorageUnavailable()
-  }
-}
-
 export function makeTakeLibraryQuiz(deps: TakeLibraryQuizDeps) {
-  const generateId = deps.generateId ?? randomUUID
-
-  // Копия не публикуется в библиотеку: системное исключение из автопубликации (ADR-0005)
-  async function createCopy(teacherId: string, input: QuizInput): Promise<LibraryTakeResponse> {
-    const quiz = await deps.createQuiz(teacherId, input, { isPublic: false })
-    return { quizId: quiz.id, type: 'quiz' }
-  }
-
   // Картинок у сопоставления нет: копируется только содержимое. Лимит общий и проверяется ещё раз в createMatching
   async function takeMatching(teacherId: string, number: number, row: LibraryQuizCopyRow): Promise<LibraryTakeResponse> {
     const source = parseMatchingCopySource(number, row)
@@ -471,43 +318,22 @@ export function makeTakeLibraryQuiz(deps: TakeLibraryQuizDeps) {
     const source = parseFlipPairsCopySource(number, row)
     if ((await deps.countQuizzes(teacherId)) >= MAX_QUIZZES_PER_TEACHER) throw quizLimitReached()
 
-    const { input, pairs } = remapFlipPairsImages(source, generateId)
-    const { imageCopier } = deps
-    if (pairs.length > 0 && imageCopier === null) throw imageStorageUnavailable()
-    if (imageCopier === null || pairs.length === 0) {
-      const created = await deps.createFlipPairs(teacherId, input, { isPublic: false })
-      return { quizId: created.id, type: FLIP_PAIRS_ACTIVITY }
-    }
-
-    const newIds = pairs.map((pair) => pair.to)
-    try {
-      await copyImages(imageCopier, teacherId, pairs)
-      const created = await deps.createFlipPairs(teacherId, input, { isPublic: false })
-      return { quizId: created.id, type: FLIP_PAIRS_ACTIVITY }
-    } catch (error) {
-      await discardCopies(imageCopier, newIds)
-      throw error
-    }
+    const created = await createCopyWithImages(deps, teacherId, FLIP_PAIRS_ACTIVITY, source, (input) =>
+      deps.createFlipPairs(teacherId, input, { isPublic: false }),
+    )
+    return { quizId: created.id, type: FLIP_PAIRS_ACTIVITY }
   }
 
   async function takeQuiz(teacherId: string, number: number, row: LibraryQuizCopyRow): Promise<LibraryTakeResponse> {
     const source = parseCopySource(number, row)
+    assertCopySourceIsWritable(number, QUIZ_ACTIVITY, source)
     // Раньше копирования файлов: сверх лимита копировать незачем. createQuiz проверит лимит ещё раз
     if ((await deps.countQuizzes(teacherId)) >= MAX_QUIZZES_PER_TEACHER) throw quizLimitReached()
 
-    const { input, pairs } = remapImages(source, generateId)
-    const { imageCopier } = deps
-    if (pairs.length > 0 && imageCopier === null) throw imageStorageUnavailable()
-    if (imageCopier === null) return createCopy(teacherId, input)
-
-    const newIds = pairs.map((pair) => pair.to)
-    try {
-      await copyImages(imageCopier, teacherId, pairs)
-      return await createCopy(teacherId, input)
-    } catch (error) {
-      await discardCopies(imageCopier, newIds)
-      throw error
-    }
+    const created = await createCopyWithImages(deps, teacherId, QUIZ_ACTIVITY, source, (input) =>
+      deps.createQuiz(teacherId, input, { isPublic: false }),
+    )
+    return { quizId: created.id, type: QUIZ_ACTIVITY }
   }
 
   async function takeCrossword(teacherId: string, number: number, row: LibraryQuizCopyRow): Promise<LibraryTakeResponse> {
@@ -548,92 +374,41 @@ export function makeTakeLibraryQuiz(deps: TakeLibraryQuizDeps) {
     const source = parseRankOrderCopySource(number, row)
     if ((await deps.countQuizzes(teacherId)) >= MAX_QUIZZES_PER_TEACHER) throw quizLimitReached()
 
-    const { input, pairs } = remapRankOrderImages(source, generateId)
-    const { imageCopier } = deps
-    if (pairs.length > 0 && imageCopier === null) throw imageStorageUnavailable()
-    if (imageCopier === null || pairs.length === 0) {
-      const created = await deps.createRankOrder(teacherId, input, { isPublic: false })
-      return { quizId: created.id, type: RANK_ORDER_ACTIVITY }
-    }
-
-    const newIds = pairs.map((pair) => pair.to)
-    try {
-      await copyImages(imageCopier, teacherId, pairs)
-      const created = await deps.createRankOrder(teacherId, input, { isPublic: false })
-      return { quizId: created.id, type: RANK_ORDER_ACTIVITY }
-    } catch (error) {
-      await discardCopies(imageCopier, newIds)
-      throw error
-    }
+    const created = await createCopyWithImages(deps, teacherId, RANK_ORDER_ACTIVITY, source, (input) =>
+      deps.createRankOrder(teacherId, input, { isPublic: false }),
+    )
+    return { quizId: created.id, type: RANK_ORDER_ACTIVITY }
   }
 
   async function takeShortAnswer(teacherId: string, number: number, row: LibraryQuizCopyRow): Promise<LibraryTakeResponse> {
     const source = parseShortAnswerCopySource(number, row)
     if ((await deps.countQuizzes(teacherId)) >= MAX_QUIZZES_PER_TEACHER) throw quizLimitReached()
 
-    const { input, pairs } = remapShortAnswerImages(source, generateId)
-    const { imageCopier } = deps
-    if (pairs.length > 0 && imageCopier === null) throw imageStorageUnavailable()
-    if (imageCopier === null || pairs.length === 0) {
-      const created = await deps.createShortAnswer(teacherId, input, { isPublic: false })
-      return { quizId: created.id, type: SHORT_ANSWER_ACTIVITY }
-    }
-
-    const newIds = pairs.map((pair) => pair.to)
-    try {
-      await copyImages(imageCopier, teacherId, pairs)
-      const created = await deps.createShortAnswer(teacherId, input, { isPublic: false })
-      return { quizId: created.id, type: SHORT_ANSWER_ACTIVITY }
-    } catch (error) {
-      await discardCopies(imageCopier, newIds)
-      throw error
-    }
+    const created = await createCopyWithImages(deps, teacherId, SHORT_ANSWER_ACTIVITY, source, (input) =>
+      deps.createShortAnswer(teacherId, input, { isPublic: false }),
+    )
+    return { quizId: created.id, type: SHORT_ANSWER_ACTIVITY }
   }
 
   async function takeMissingLetters(teacherId: string, number: number, row: LibraryQuizCopyRow): Promise<LibraryTakeResponse> {
     const source = parseMissingLettersCopySource(number, row)
     if ((await deps.countQuizzes(teacherId)) >= MAX_QUIZZES_PER_TEACHER) throw quizLimitReached()
 
-    const { input, pairs } = remapMissingLettersImages(source, generateId)
-    const { imageCopier } = deps
-    if (pairs.length > 0 && imageCopier === null) throw imageStorageUnavailable()
-    if (imageCopier === null || pairs.length === 0) {
-      const created = await deps.createMissingLetters(teacherId, input, { isPublic: false })
-      return { quizId: created.id, type: MISSING_LETTERS_ACTIVITY }
-    }
-
-    const newIds = pairs.map((pair) => pair.to)
-    try {
-      await copyImages(imageCopier, teacherId, pairs)
-      const created = await deps.createMissingLetters(teacherId, input, { isPublic: false })
-      return { quizId: created.id, type: MISSING_LETTERS_ACTIVITY }
-    } catch (error) {
-      await discardCopies(imageCopier, newIds)
-      throw error
-    }
+    const created = await createCopyWithImages(deps, teacherId, MISSING_LETTERS_ACTIVITY, source, (input) =>
+      deps.createMissingLetters(teacherId, input, { isPublic: false }),
+    )
+    return { quizId: created.id, type: MISSING_LETTERS_ACTIVITY }
   }
 
   async function takeCombo(teacherId: string, number: number, row: LibraryQuizCopyRow): Promise<LibraryTakeResponse> {
     const source = parseComboCopySource(number, row)
+    assertCopySourceIsWritable(number, COMBO_ACTIVITY, source)
     if ((await deps.countQuizzes(teacherId)) >= MAX_QUIZZES_PER_TEACHER) throw quizLimitReached()
 
-    const { input, pairs } = remapComboImages(source, generateId)
-    const { imageCopier } = deps
-    if (pairs.length > 0 && imageCopier === null) throw imageStorageUnavailable()
-    if (imageCopier === null || pairs.length === 0) {
-      const created = await deps.createCombo(teacherId, input, { isPublic: false })
-      return { quizId: created.id, type: COMBO_ACTIVITY }
-    }
-
-    const newIds = pairs.map((pair) => pair.to)
-    try {
-      await copyImages(imageCopier, teacherId, pairs)
-      const created = await deps.createCombo(teacherId, input, { isPublic: false })
-      return { quizId: created.id, type: COMBO_ACTIVITY }
-    } catch (error) {
-      await discardCopies(imageCopier, newIds)
-      throw error
-    }
+    const created = await createCopyWithImages(deps, teacherId, COMBO_ACTIVITY, source, (input) =>
+      deps.createCombo(teacherId, input, { isPublic: false }),
+    )
+    return { quizId: created.id, type: COMBO_ACTIVITY }
   }
 
   async function takeConverted(

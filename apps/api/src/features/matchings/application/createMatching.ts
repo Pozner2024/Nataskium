@@ -11,7 +11,7 @@ export type CreateMatchingDeps = {
 }
 
 // По умолчанию задание публикуется в библиотеку (ADR-0002); копия из библиотеки — непубличная (ADR-0005)
-export type CreateMatchingOptions = { isPublic?: boolean }
+export type CreateMatchingOptions = { isPublic?: boolean; folderId?: string }
 
 export function makeCreateMatching(deps: CreateMatchingDeps) {
   const generateShareToken = deps.generateShareToken ?? randomShareToken
@@ -34,7 +34,7 @@ export function makeCreateMatching(deps: CreateMatchingDeps) {
     // Гонку двух параллельных созданий на последнем задании не закрываем: лимит мягкий, как у викторин
     if ((await deps.matchings.countByTeacher(teacherId)) >= MAX_ACTIVITIES_PER_TEACHER) throw activityLimitReached()
     for (const codeLength of JOIN_CODE_LENGTH_SCHEDULE) {
-      const matching = await deps.matchings.create(teacherId, input, generateShareToken(), generateJoinCode(codeLength), isPublic)
+      const matching = await deps.matchings.create(teacherId, input, generateShareToken(), generateJoinCode(codeLength), isPublic, options?.folderId)
       if (matching === 'referenceMissing') throw await referenceMissingError(input)
       if (matching !== null) return matching
     }

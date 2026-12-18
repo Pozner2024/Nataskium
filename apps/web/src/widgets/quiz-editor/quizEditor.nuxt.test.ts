@@ -14,13 +14,16 @@ const TEACHER = { id: 't1', email: 'qa-anna@example.test', displayName: 'Анн�
 const ID = '6f1c2a4e-8d3b-4f5a-9c7e-1b2d3e4f5a6b'
 const SHARE_TOKEN = 'abcdefghijklmnopqrstuv'
 
-function saved(input: Parameters<typeof quizApi.create>[0]) {
+const LOADED_REVISION = '2026-12-16T10:00:00.000Z'
+const SAVED_REVISION = '2026-12-16T10:01:00.000Z'
+
+function saved(input: Parameters<typeof quizApi.create>[0], updatedAt = LOADED_REVISION) {
   const questions = input.questions.map((question) => ({
     ...question,
     imageUrl: null,
     options: question.options.map((option) => ({ ...option, imageUrl: null })),
   }))
-  return { quiz: { ...input, id: ID, shareToken: SHARE_TOKEN, questions } }
+  return { quiz: { ...input, id: ID, shareToken: SHARE_TOKEN, joinCode: '1234', updatedAt, questions } }
 }
 
 const mounted: { unmount: () => void }[] = []
@@ -209,11 +212,25 @@ describe('Редактор викторины: состояние между з�
 })
 
 describe('Редактор викторины: переключатель «правильный»', () => {
+  it('выбирает другой правильный ответ в вопросе из двух вариантов', async () => {
+    const wrapper = await mountNew()
+    const question = useQuizEditorStore().quiz.questions[0]!
+    question.options.splice(2)
+    await flushPromises()
+
+    const choices = wrapper.findAll<HTMLInputElement>('.question-card__correct')
+    expect(choices.map((choice) => choice.element.type)).toEqual(['radio', 'radio'])
+    expect(choices.map((choice) => choice.element.checked)).toEqual([true, false])
+    await choices[1]!.setValue(true)
+    expect(question.options.map((option) => option.isCorrect)).toEqual([false, true])
+  })
+
   it('последний верный и последний неверный варианты заблокированы с пояснением', async () => {
     const wrapper = await mountNew()
     const boxes = wrapper.findAll('.question-card__correct')
 
     expect(boxes[0]?.attributes('disabled')).toBeDefined()
+    expect(wrapper.findAll('.question-card__remove-option')[0]?.attributes('disabled')).toBeDefined()
     expect(boxes[0]?.attributes('title')).toContain('Нельзя изменить')
     expect(boxes[1]?.attributes('disabled')).toBeUndefined()
 
@@ -268,7 +285,7 @@ describe('Редактор викторины: встроенные настро
     await wrapper.find('.quiz-editor__form').trigger('submit')
     await flushPromises()
 
-    expect(update).toHaveBeenCalledWith(ID, expect.objectContaining({ showAnswers: false }), 'access-1')
+    expect(update).toHaveBeenCalledWith(ID, expect.objectContaining({ showAnswers: false }), 'access-1', LOADED_REVISION)
     expect(useQuizEditorStore().isDirty).toBe(false)
   })
 })
@@ -291,7 +308,7 @@ describe('Редактор викторины: таймер в настройк�
   async function mountLoaded(timer: Parameters<typeof saved>[0]['timer'], attachTo?: HTMLElement) {
     const quiz = withTimer(timer)
     vi.spyOn(quizApi, 'get').mockResolvedValue(quiz)
-    const update = vi.spyOn(quizApi, 'update').mockImplementation(async (_id, input) => saved(input))
+    const update = vi.spyOn(quizApi, 'update').mockImplementation(async (_id, input) => saved(input, SAVED_REVISION))
     const wrapper = await mountSuspended(QuizEditorPage, { props: { quizId: ID }, attachTo })
     mounted.push(wrapper)
     await flushPromises()
@@ -334,7 +351,7 @@ describe('Редактор викторины: таймер в настройк�
     expect(minutesInput(wrapper).exists()).toBe(false)
 
     await submit(wrapper)
-    expect(update).toHaveBeenCalledWith(ID, expect.objectContaining({ timer: { mode: 'stopwatch' } }), 'access-1')
+    expect(update).toHaveBeenCalledWith(ID, expect.objectContaining({ timer: { mode: 'stopwatch' } }), 'access-1', LOADED_REVISION)
   })
 
   it('«Лимит» ставит 600 с по умолчанию, показывает поле с 10 минутами и сохраняется по «Сохранить»', async () => {
@@ -345,7 +362,7 @@ describe('Редактор викторины: таймер в настройк�
     expect(minutesInput(wrapper).element.value).toBe('10')
 
     await submit(wrapper)
-    expect(update).toHaveBeenCalledWith(ID, expect.objectContaining({ timer: { mode: 'limit', seconds: 600 } }), 'access-1')
+    expect(update).toHaveBeenCalledWith(ID, expect.objectContaining({ timer: { mode: 'limit', seconds: 600 } }), 'access-1', LOADED_REVISION)
   })
 
   it('возврат на «Без таймера» прячет поле и сохраняет { mode: "none" } без seconds', async () => {
@@ -356,7 +373,7 @@ describe('Редактор викторины: таймер в настройк�
     expect(minutesInput(wrapper).exists()).toBe(false)
 
     await submit(wrapper)
-    expect(update).toHaveBeenCalledWith(ID, expect.objectContaining({ timer: { mode: 'none' } }), 'access-1')
+    expect(update).toHaveBeenCalledWith(ID, expect.objectContaining({ timer: { mode: 'none' } }), 'access-1', LOADED_REVISION)
   })
 
   it('загруженный лимит 900 с показан как «15» минут', async () => {
@@ -399,7 +416,7 @@ describe('Редактор викторины: таймер в настройк�
 
     await submit(wrapper)
     expect(update).toHaveBeenCalledTimes(1)
-    expect(update).toHaveBeenCalledWith(ID, expect.objectContaining({ timer: { mode: 'limit', seconds: 1200 } }), 'access-1')
+    expect(update).toHaveBeenCalledWith(ID, expect.objectContaining({ timer: { mode: 'limit', seconds: 1200 } }), 'access-1', LOADED_REVISION)
   })
 
   it('границы 1 и 180 минут допустимы', async () => {
@@ -408,8 +425,8 @@ describe('Редактор викторины: таймер в настройк�
     await submit(wrapper)
     await typeMinutes(wrapper, '180')
     await submit(wrapper)
-    expect(update).toHaveBeenNthCalledWith(1, ID, expect.objectContaining({ timer: { mode: 'limit', seconds: 60 } }), 'access-1')
-    expect(update).toHaveBeenNthCalledWith(2, ID, expect.objectContaining({ timer: { mode: 'limit', seconds: 10800 } }), 'access-1')
+    expect(update).toHaveBeenNthCalledWith(1, ID, expect.objectContaining({ timer: { mode: 'limit', seconds: 60 } }), 'access-1', LOADED_REVISION)
+    expect(update).toHaveBeenNthCalledWith(2, ID, expect.objectContaining({ timer: { mode: 'limit', seconds: 10800 } }), 'access-1', SAVED_REVISION)
   })
 
   it('совместная валидация: показывает ошибки контента и минут вместе, а после исправления контента снимает старые fieldErrors и фокусирует минуты', async () => {
@@ -439,6 +456,6 @@ describe('Редактор викторины: таймер в настройк�
     expect(store.isDirty).toBe(false)
     const update = vi.spyOn(quizApi, 'update').mockImplementation(async (_id, input) => saved(input))
     await store.save()
-    expect(update).toHaveBeenCalledWith(ID, expect.objectContaining({ timer: { mode: 'limit', seconds: 1800 } }), 'access-1')
+    expect(update).toHaveBeenCalledWith(ID, expect.objectContaining({ timer: { mode: 'limit', seconds: 1800 } }), 'access-1', LOADED_REVISION)
   })
 })

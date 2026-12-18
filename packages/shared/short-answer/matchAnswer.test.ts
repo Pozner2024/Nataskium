@@ -98,3 +98,21 @@ describe('isShortAnswerMatch', () => {
     expect(isShortAnswerMatch('cafe\u0301', ['café'])).toBe(true)
   })
 })
+
+describe('значимые знаки короткого ответа', () => {
+  it.each([
+    ['(-5)', '5', false],
+    ['(−5)', '(-5)', true],
+    ['+5', '5', false],
+    ['C++', 'C', false],
+    ['C#', 'C', false],
+    ['x = −y', 'x = y', false],
+    ['(-x)', 'x', false],
+    ['x-y', 'x y', false],
+    ['f(x)', 'f(x', false],
+    ['5%', '5', false],
+    ['C++', 'c++', true],
+  ] as const)('сравнивает %s с эталоном %s', (answer, expected, matches) => {
+    expect(isShortAnswerMatch(answer, [expected])).toBe(matches)
+  })
+})

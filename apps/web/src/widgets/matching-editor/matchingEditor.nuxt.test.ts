@@ -35,7 +35,7 @@ const VALID_PAIRS = [
 ]
 
 function saved(input: Parameters<typeof matchingApi.create>[0]) {
-  return { matching: { ...input, id: ID, shareToken: SHARE_TOKEN, group: input.group, timer: input.timer } }
+  return { matching: { ...input, id: ID, shareToken: SHARE_TOKEN, joinCode: '1234', group: input.group, timer: input.timer } }
 }
 
 async function mountEditor(matchingId?: string) {
@@ -258,7 +258,7 @@ describe('Редактор сопоставления: встроенные на
 
     await submit(wrapper)
 
-    expect(update).toHaveBeenCalledWith(ID, expect.objectContaining({ showAnswers: false }), 'access-1')
+    expect(update).toHaveBeenCalledWith(ID, expect.objectContaining({ showAnswers: false }), 'access-1', undefined)
     expect(store.isDirty).toBe(false)
   })
 

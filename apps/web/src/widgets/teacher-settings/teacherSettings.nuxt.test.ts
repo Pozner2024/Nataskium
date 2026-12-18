@@ -35,6 +35,20 @@ beforeEach(async () => {
   await nextTick()
 })
 
+describe('выход из настроек', () => {
+  it('после ошибки показывает предупреждение и разрешает повторить выход', async () => {
+    vi.spyOn(authApi, 'logout').mockRejectedValueOnce(new ApiError(503)).mockResolvedValueOnce()
+    const settings = await useSettings()
+    await settings.logout()
+    expect(settings.logoutFailed.value).toBe(true)
+    expect(useAuthStore().isAuthenticated).toBe(true)
+
+    await settings.logout()
+    expect(settings.logoutFailed.value).toBe(false)
+    expect(useAuthStore().isAuthenticated).toBe(false)
+  })
+})
+
 describe('смена пароля', () => {
   it('успех: новая сессия из ответа заменяет токен, форма показывает «готово»', async () => {
     const change = vi.spyOn(authApi, 'changePassword').mockResolvedValue(NEW_SESSION)

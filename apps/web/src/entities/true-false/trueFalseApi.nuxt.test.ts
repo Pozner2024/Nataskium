@@ -8,6 +8,7 @@ const SHARE_TOKEN = 'abcdefghijklmnopqrstuv'
 const TRUE_FALSE = {
   id: ID,
   shareToken: SHARE_TOKEN,
+  joinCode: '1234',
   title: 'T',
   showAnswers: true,
   gradingScale: null,

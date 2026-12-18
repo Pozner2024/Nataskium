@@ -43,6 +43,7 @@ export const trueFalseResponseSchema = z.object({
     id: quizIdSchema,
     shareToken: shareTokenSchema,
     joinCode: joinCodeSchema,
+    updatedAt: z.iso.datetime().optional(),
     shuffleQuestions: z.boolean().optional(),
     customGradingScale: customGradingScaleResponseSchema,
     timer: quizTimerSchema,

@@ -1,3 +1,4 @@
+import { AI_GENERATION_DEFAULT_BUDGET_MS, AI_GENERATION_MAX_BUDGET_MS } from '@nataskium/shared/schemas'
 import { BlockList, isIPv4 } from 'node:net'
 import { z } from 'zod'
 
@@ -76,10 +77,8 @@ function isImageStorageUnset(env: ImageStorageSettings): boolean {
 
 const IMAGE_STORAGE_NAMES = 'YANDEX_S3_ENDPOINT, YANDEX_S3_BUCKET, YANDEX_S3_ACCESS_KEY, YANDEX_S3_SECRET_KEY and IMAGES_PUBLIC_BASE_URL'
 const AI_PROVIDER_NAMES = 'AI_BASE_URL, AI_API_KEY and AI_MODEL'
-const DEFAULT_AI_TIMEOUT_MS = 60_000
 const MIN_AI_TIMEOUT_MS = 5_000
-const MAX_AI_TIMEOUT_MS = 180_000
-const AI_TIMEOUT_ERROR = `must be an integer from ${MIN_AI_TIMEOUT_MS} to ${MAX_AI_TIMEOUT_MS}`
+const AI_TIMEOUT_ERROR = `must be an integer from ${MIN_AI_TIMEOUT_MS} to ${AI_GENERATION_MAX_BUDGET_MS}`
 
 type AiSettings = { AI_BASE_URL?: string; AI_API_KEY?: string; AI_MODEL?: string }
 
@@ -279,8 +278,8 @@ const envFieldsSchema = z.object({
   // ТОЛЬКО этой базе: dev с прод-бакетом или пустая база иначе удалили бы чужие файлы.
   // undefined — не задано: в production это ошибка, вне production — false (в конце envSchema)
   IMAGE_STORAGE_RECONCILE: z
-    .preprocess(emptyAsUndefined, z.enum(['true', 'false'], { error: "must be 'true' or 'false'" }).optional())
-    .transform((value) => (value === undefined ? undefined : value === 'true')),
+    .preprocess(emptyAsUndefined, z.enum(['true', 'false', 'preview'], { error: "must be 'true', 'false' or 'preview'" }).optional())
+    .transform((value) => (value === 'preview' || value === undefined ? value : value === 'true')),
   // OpenAI-совместимый ИИ-провайдер (LM Studio в dev, Alibaba DashScope / OpenRouter в prod). Необязателен: без него /api/ai/generate отвечает 503
   AI_BASE_URL: z.preprocess(
     emptyAsUndefined,
@@ -294,6 +293,9 @@ const envFieldsSchema = z.object({
       .refine(isPublicBaseUrl, { error: 'must be an http:// or https:// URL without trailing slash, query or credentials' })
       .optional(),
   ),
+  ASSISTANT_GUEST_AI_ENABLED: z
+    .preprocess(emptyAsUndefined, z.enum(['true', 'false'], { error: "must be 'true' or 'false'" }).optional())
+    .transform((value) => value === undefined ? undefined : value === 'true'),
   AI_API_KEY: trimmedOptionalSchema,
   AI_MODEL: trimmedOptionalSchema,
   AI_TIMEOUT_MS: z.preprocess(
@@ -302,8 +304,8 @@ const envFieldsSchema = z.object({
       .string()
       .regex(/^\d+$/, { error: AI_TIMEOUT_ERROR })
       .transform(Number)
-      .pipe(z.number().min(MIN_AI_TIMEOUT_MS, { error: AI_TIMEOUT_ERROR }).max(MAX_AI_TIMEOUT_MS, { error: AI_TIMEOUT_ERROR }))
-      .default(DEFAULT_AI_TIMEOUT_MS),
+      .pipe(z.number().min(MIN_AI_TIMEOUT_MS, { error: AI_TIMEOUT_ERROR }).max(AI_GENERATION_MAX_BUDGET_MS, { error: AI_TIMEOUT_ERROR }))
+      .default(AI_GENERATION_DEFAULT_BUDGET_MS),
   ),
 })
 
@@ -391,7 +393,7 @@ const envSchema = envFieldsSchema
     error: `${IMAGE_STORAGE_NAMES} must be set together`,
     ...onlyIfValid,
   })
-  // Решение о сверке в production — только явное: молчаливое false оставляло бы файлы удалённых аккаунтов без страховки
+  // Сверку в production включают только явно, после проверки пары БД и бакета.
   .refine((env) => env.NODE_ENV !== 'production' || env.IMAGE_STORAGE_RECONCILE !== undefined, {
     path: ['IMAGE_STORAGE_RECONCILE'],
     error: 'is required in production',
@@ -407,7 +409,11 @@ const envSchema = envFieldsSchema
     error: 'must use https:// in production',
     ...onlyIfValid,
   })
-  .transform((env) => ({ ...env, IMAGE_STORAGE_RECONCILE: env.IMAGE_STORAGE_RECONCILE ?? false }))
+  .transform((env) => ({
+    ...env,
+    IMAGE_STORAGE_RECONCILE: env.IMAGE_STORAGE_RECONCILE ?? false,
+    ASSISTANT_GUEST_AI_ENABLED: env.ASSISTANT_GUEST_AI_ENABLED ?? env.NODE_ENV !== 'production',
+  }))
 
 export type Env = z.infer<typeof envSchema>
 

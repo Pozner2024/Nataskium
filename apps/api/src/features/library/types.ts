@@ -1,4 +1,4 @@
-import type { ActivityKind, AnagramInput, ComboInput, CrosswordInput, FillBlanksInput, FlipPairsInput, GroupSortInput, IntroThemeKey, MatchingInput, MissingLettersInput, QuizInput, RankOrderInput, ShortAnswerInput, TrueFalseInput, WordSearchInput } from '@nataskium/shared/schemas'
+import type { ActivityKind, AnagramInput, ComboInput, CrosswordInput, FillBlanksInput, FlipPairsInput, GroupSortInput, IntroThemeKey, LibraryCursor, MatchingInput, MissingLettersInput, QuizInput, RankOrderInput, ShortAnswerInput, TrueFalseInput, WordSearchInput } from '@nataskium/shared/schemas'
 
 export type LibraryGroupRow = { slug: string; names: unknown }
 
@@ -14,7 +14,12 @@ export type LibraryQuizMeta = {
 
 // Строка списка: вопросы не загружаются, их количество считает база. head — первые элементы содержимого для превью,
 // introTheme уже приведён к ключу каталога
-export type LibraryQuizListRow = LibraryQuizMeta & { questionCount: number; introTheme: IntroThemeKey; head: unknown[] }
+export type LibraryQuizListRow = LibraryQuizMeta & {
+  cursorCreatedAt: string
+  questionCount: number
+  introTheme: IntroThemeKey
+  head: unknown[]
+}
 
 // Публичное задание целиком, с правильными ответами: только для «Взять себе», в публичные ответы не попадает
 export type LibraryQuizCopyRow = {
@@ -34,7 +39,7 @@ export type LibraryQuizCopyRow = {
   updatedAt?: Date
 }
 
-export type LibraryListFilter = { group?: string; q?: string; type?: ActivityKind; offset: number; limit: number }
+export type LibraryListFilter = { group?: string; q?: string; type?: ActivityKind; offset: number; limit: number; after?: LibraryCursor }
 
 export type LibraryRepository = {
   // По порядку sort_order
@@ -50,16 +55,6 @@ export type LibraryRepository = {
 
 // Адрес картинки по id; null — хранилище не настроено. Связывание с хранилищем — в app.ts
 export type LibraryImageUrl = (imageId: string) => string | null
-
-// Копии картинок для «Взять себе»: файл копируется внутри хранилища, строка картинки создаётся только после файла.
-// Связывание с хранилищем и репозиторием картинок — в app.ts
-export type LibraryImageCopier = {
-  copyFile(fromImageId: string, toImageId: string): Promise<void>
-  // false — учителя уже нет (аккаунт удалён при ещё действующем access-токене)
-  createRow(imageId: string, teacherId: string): Promise<boolean>
-  deleteRows(imageIds: readonly string[]): Promise<void>
-  removeFiles(imageIds: readonly string[]): Promise<void>
-}
 
 // Создание задания учителя без публикации в библиотеку; в app.ts — createQuiz из features/quizzes
 export type LibraryCreateCopy = (teacherId: string, input: QuizInput, options: { isPublic: boolean }) => Promise<{ id: string }>

@@ -22,6 +22,7 @@ function respond(input: FillBlanksInput): FillBlanksResponse {
     ...input,
     id: ID,
     shareToken: SHARE_TOKEN,
+    joinCode: '1234',
     createdAt: NOW,
     updatedAt: NOW,
   }
@@ -148,7 +149,7 @@ describe('useFillBlanksEditorStore: сохранение и загрузка', (
     store.fillBlanks.title = 'Новое название'
     expect(store.isDirty).toBe(true)
     expect(await store.save()).toBe(true)
-    expect(update).toHaveBeenCalledWith(ID, expect.objectContaining({ title: 'Новое название' }), 'access-1')
+    expect(update).toHaveBeenCalledWith(ID, expect.objectContaining({ title: 'Новое название' }), 'access-1', NOW)
   })
 
   it('409 → limitReached, 400 с issues → invalid, сеть → failed', async () => {
@@ -173,6 +174,7 @@ describe('useFillBlanksEditorStore: сохранение и загрузка', (
     const response: FillBlanksResponse = {
       id: ID,
       shareToken: SHARE_TOKEN,
+      joinCode: '1234',
       title: 'Столицы',
       showAnswers: true,
       gradingScale: 'five',

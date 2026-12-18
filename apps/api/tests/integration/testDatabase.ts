@@ -51,3 +51,9 @@ export async function truncateAll(prisma: PrismaClient): Promise<void> {
     END $$
   `
 }
+
+let testJoinCode = 70_000_000
+
+export function nextTestJoinCode(): string {
+  return String(testJoinCode++)
+}

@@ -84,6 +84,7 @@ export const useWordSearchPlayStore = defineStore('word-search-play', () => {
   let wrongTimeout: ReturnType<typeof setTimeout> | null = null
   let completeTimeout: ReturnType<typeof setTimeout> | null = null
   let epoch = 0
+  let unconfirmedSegment: PlayWordSearchSegment | null = null
 
   const foundCount = computed(() => foundWords.value.length)
 
@@ -134,6 +135,8 @@ export const useWordSearchPlayStore = defineStore('word-search-play', () => {
   }
 
   function resetPlayState(): void {
+    epoch++
+    unconfirmedSegment = null
     clearTimeouts()
     phase.value = 'playing'
     foundWords.value = []
@@ -167,6 +170,8 @@ export const useWordSearchPlayStore = defineStore('word-search-play', () => {
   }
 
   async function load(nextSource?: PlaySource, initial?: PlayWordSearchResponse): Promise<void> {
+    const startedEpoch = ++epoch
+    unconfirmedSegment = null
     if (nextSource !== undefined) source.value = nextSource
     const currentSource = source.value
     if (!isPlaySourceValid(currentSource)) {
@@ -178,7 +183,6 @@ export const useWordSearchPlayStore = defineStore('word-search-play', () => {
       return
     }
 
-    const startedEpoch = ++epoch
     status.value = 'loading'
     try {
       const response = await playApi.get(currentSource)
@@ -195,7 +199,7 @@ export const useWordSearchPlayStore = defineStore('word-search-play', () => {
   }
 
   async function checkSelection(segment: PlayWordSearchSegment): Promise<WordSearchCheckOutcome> {
-    if (phase.value !== 'playing' || isChecking.value || isFinishing.value || isCompleting.value || timedOut.value) {
+    if (status.value !== 'ready' || phase.value !== 'playing' || isChecking.value || isFinishing.value || isCompleting.value || timedOut.value) {
       return null
     }
     if (source.value === null) return null
@@ -204,16 +208,19 @@ export const useWordSearchPlayStore = defineStore('word-search-play', () => {
       return 'duplicate'
     }
 
+    const currentSource = source.value
+    unconfirmedSegment = segment
     isChecking.value = true
     actionError.value = null
     const startedEpoch = epoch
 
     try {
-      const response = await wordSearchPlayApi.check(source.value, {
+      const response = await wordSearchPlayApi.check(currentSource, {
         version: version.value,
         ...segment,
       })
-      if (startedEpoch !== epoch) return null
+      if (startedEpoch !== epoch || phase.value !== 'playing') return null
+      unconfirmedSegment = null
 
       if (!response.matched || response.wordIndex === undefined || response.word === undefined) {
         wrongCells.value = segmentCellKeys(segment)
@@ -243,7 +250,7 @@ export const useWordSearchPlayStore = defineStore('word-search-play', () => {
       ]
       justFoundCells.value = cells
 
-      if (foundWords.value.length >= wordCount.value) {
+      if (!isFinishing.value && foundWords.value.length >= wordCount.value) {
         isCompleting.value = true
         freezeClock()
         completeTimeout = setTimeout(() => {
@@ -253,7 +260,7 @@ export const useWordSearchPlayStore = defineStore('word-search-play', () => {
       }
       return 'correct'
     } catch (error) {
-      if (startedEpoch !== epoch) return null
+      if (startedEpoch !== epoch || phase.value !== 'playing' || isFinishing.value) return null
       actionError.value = error instanceof ApiError && error.status === CONFLICT_STATUS ? 'conflict' : 'failed'
       return null
     } finally {
@@ -262,18 +269,23 @@ export const useWordSearchPlayStore = defineStore('word-search-play', () => {
   }
 
   async function finish(): Promise<void> {
-    if (phase.value === 'result' || isFinishing.value || source.value === null) return
+    const currentSource = source.value
+    if (status.value !== 'ready' || phase.value === 'result' || isFinishing.value || currentSource === null) return
     clearTimeouts()
     isFinishing.value = true
     actionError.value = null
     const startedEpoch = epoch
 
+    const found = foundWords.value.map((entry) => entry.segment)
+    if (unconfirmedSegment !== null) found.push(unconfirmedSegment)
+
     try {
-      const response = await wordSearchPlayApi.finish(source.value, {
+      const response = await wordSearchPlayApi.finish(currentSource, {
         version: version.value,
-        found: foundWords.value.map((entry) => entry.segment),
+        found,
       })
       if (startedEpoch !== epoch) return
+      unconfirmedSegment = null
       if (elapsedSeconds.value === null) freezeClock()
       result.value = response.result
       review.value = response.review
@@ -311,6 +323,7 @@ export const useWordSearchPlayStore = defineStore('word-search-play', () => {
 
   function dispose(): void {
     epoch++
+    unconfirmedSegment = null
     clearTimeouts()
     source.value = null
     status.value = 'loading'

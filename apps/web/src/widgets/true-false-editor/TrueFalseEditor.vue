@@ -173,6 +173,7 @@ const isLeaveOpen = ref(false)
 
 const errorMessage = computed(() => {
   if (store.saveStatus === 'limitReached') return t('teacher.trueFalseEditor.limitReached', { max: MAX_ACTIVITIES_PER_TEACHER })
+  if (store.saveStatus === 'conflict') return t('teacher.editorSaveConflict')
   if (store.saveStatus === 'failed') return t('teacher.trueFalseEditor.saveFailed')
   if (store.saveStatus !== 'invalid') return ''
   if (store.invalidItems.length === 0) return t('teacher.trueFalseEditor.invalid')

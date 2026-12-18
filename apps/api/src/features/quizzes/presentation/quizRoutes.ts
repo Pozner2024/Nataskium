@@ -1,3 +1,4 @@
+import { readActivityRevision, setActivityRevision } from '../../../shared/utils/activityRevision'
 // Кабинет учителя: все маршруты под requireAuth и лимитами на учителя, владелец проверяется в каждом use-case
 import {
   type ActivityStatsResponse,
@@ -10,13 +11,15 @@ import {
   type QuizResponse,
   type QuizSummary,
   type TrashedQuizListResponse,
-  type TrashedQuizSummary,
+  type TrashCursor,
+  trashCursorSchema,
   convertActivityInputSchema,
   moveQuizToFolderSchema,
   quizIdSchema,
-  quizInputSchema,
+  quizWriteInputSchema,
 } from '@nataskium/shared/schemas'
 import { type Context, Hono, type MiddlewareHandler } from 'hono'
+import { ValidationError } from '../../../shared/errors'
 import type { RateLimiter } from '../../../shared/middleware'
 import { readJsonBody } from '../../../shared/utils'
 import { quizNotFound } from '../application/quizErrors'
@@ -29,10 +32,10 @@ const NO_CONTENT_STATUS = 204
 
 export type QuizRouterDeps = {
   listQuizzes: (teacherId: string) => Promise<QuizSummary[]>
-  listTrashedQuizzes: (teacherId: string) => Promise<TrashedQuizSummary[]>
+  listTrashedQuizzes: (teacherId: string, cursor?: TrashCursor) => Promise<TrashedQuizListResponse>
   getQuiz: (teacherId: string, id: string) => Promise<StoredQuiz>
   createQuiz: (teacherId: string, input: QuizInput) => Promise<StoredQuiz>
-  updateQuiz: (teacherId: string, id: string, input: QuizInput) => Promise<StoredQuiz>
+  updateQuiz: (teacherId: string, id: string, input: QuizInput, expectedRevision?: Date) => Promise<StoredQuiz>
   deleteQuiz: (teacherId: string, id: string) => Promise<void>
   restoreQuiz: (teacherId: string, id: string) => Promise<void>
   permanentDeleteQuiz: (teacherId: string, id: string) => Promise<void>
@@ -72,6 +75,7 @@ function toQuizResponse(quiz: StoredQuiz, imageUrl: ImageUrl): QuizResponse {
       })),
       shareToken: quiz.shareToken,
       joinCode: quiz.joinCode,
+      updatedAt: quiz.updatedAt.toISOString(),
     },
   }
 }
@@ -98,15 +102,23 @@ export function makeQuizRouter(deps: QuizRouterDeps) {
   })
 
   router.post('/', writeLimit, createLimit, async (c) => {
-    const input = await readJsonBody(c, quizInputSchema)
+    const input = await readJsonBody(c, quizWriteInputSchema)
     const quiz = await deps.createQuiz(c.get('teacherId'), input)
+    setActivityRevision(c, quiz)
     return c.json(toQuizResponse(quiz, deps.imageUrl), CREATED_STATUS)
   })
 
   // Регистрируется до /:id, чтобы «trash» не перехватывался как id
   router.get('/trash', readLimit, async (c) => {
-    const response: TrashedQuizListResponse = { quizzes: await deps.listTrashedQuizzes(c.get('teacherId')) }
-    return c.json(response)
+    const { deletedAt, id } = c.req.query()
+    if (deletedAt === undefined && id === undefined) {
+      return c.json(await deps.listTrashedQuizzes(c.get('teacherId')))
+    }
+    const cursor = trashCursorSchema.safeParse({ deletedAt, id })
+    if (!cursor.success) {
+      throw new ValidationError(cursor.error.issues.map((issue) => ({ path: issue.path.map(String), message: issue.message })))
+    }
+    return c.json(await deps.listTrashedQuizzes(c.get('teacherId'), cursor.data))
   })
 
   router.post('/:id/restore', writeLimit, async (c) => {
@@ -129,6 +141,7 @@ export function makeQuizRouter(deps: QuizRouterDeps) {
   router.get('/:id/stats', readLimit, async (c) => {
     if (!deps.getQuizStats) throw quizNotFound()
     const stats = await deps.getQuizStats(c.get('teacherId'), parseId(c.req.param('id')))
+    c.header('Cache-Control', 'private, no-store')
     return c.json(stats)
   })
 
@@ -154,13 +167,15 @@ export function makeQuizRouter(deps: QuizRouterDeps) {
 
   router.get('/:id', readLimit, async (c) => {
     const quiz = await deps.getQuiz(c.get('teacherId'), parseId(c.req.param('id')))
+    setActivityRevision(c, quiz)
     return c.json(toQuizResponse(quiz, deps.imageUrl))
   })
 
   router.patch('/:id', writeLimit, async (c) => {
     const id = parseId(c.req.param('id'))
-    const input = await readJsonBody(c, quizInputSchema)
-    const quiz = await deps.updateQuiz(c.get('teacherId'), id, input)
+    const input = await readJsonBody(c, quizWriteInputSchema)
+    const quiz = await deps.updateQuiz(c.get('teacherId'), id, input, readActivityRevision(c, id))
+    setActivityRevision(c, quiz)
     return c.json(toQuizResponse(quiz, deps.imageUrl))
   })
 

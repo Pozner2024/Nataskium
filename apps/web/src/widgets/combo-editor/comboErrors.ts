@@ -10,6 +10,7 @@ const FIELD_MESSAGES: IssueMessage[] = [
   { prefix: 'Text must be at most', key: 'teacher.comboEditor.errors.tooLong' },
   { prefix: 'Text contains invalid characters', key: 'teacher.comboEditor.errors.invalidChars' },
   { prefix: 'Text or image is required', key: 'teacher.comboEditor.errors.textOrImage' },
+  { prefix: 'Duplicate text option', key: 'teacher.quizEditor.errors.duplicateOption' },
   { prefix: 'At least one option must be correct', key: 'teacher.comboEditor.errors.needCorrectOption' },
   { prefix: 'At least one option must be incorrect', key: 'teacher.comboEditor.errors.needIncorrectOption' },
   { prefix: 'Answer must be at most', key: 'teacher.shortAnswerEditor.errors.tooManyWords', params: { max: SHORT_ANSWER_MAX_WORDS } },

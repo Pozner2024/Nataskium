@@ -11,10 +11,10 @@ import { computed, ref } from 'vue'
 import type { UploadedImage } from '@/entities/quiz'
 import { newRankOrder, rankOrderApi, type RankOrderInput, type RankOrderResponse } from '@/entities/rank-order'
 import { authorizedRequest } from '@/features/auth'
-import { ApiError } from '@/shared'
+import { ApiError, isActivityRevisionConflict } from '@/shared'
 
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'notFound' | 'error'
-export type SaveStatus = 'idle' | 'saving' | 'saved' | 'invalid' | 'limitReached' | 'imageUnavailable' | 'failed'
+export type SaveStatus = 'idle' | 'saving' | 'saved' | 'invalid' | 'limitReached' | 'conflict' | 'imageUnavailable' | 'failed'
 export type FieldError = { message: string }
 
 const BAD_REQUEST_STATUS = 400
@@ -84,6 +84,7 @@ export const useRankOrderEditorStore = defineStore('rank-order-editor', () => {
   const imageUrls = ref<Record<string, string>>({})
   const sourceFiles = ref<Record<string, File>>({})
   let epoch = 0
+  let revision: string | undefined
   const savedSnapshot = ref(JSON.stringify(activity.value))
 
   const isDirty = computed(() => snapshotOf(activity.value) !== savedSnapshot.value)
@@ -150,6 +151,7 @@ export const useRankOrderEditorStore = defineStore('rank-order-editor', () => {
   }
 
   function apply(response: RankOrderResponse): void {
+    revision = response.updatedAt
     const input = toRankOrderInput(response)
     activity.value = input
     id.value = response.id
@@ -207,10 +209,12 @@ export const useRankOrderEditorStore = defineStore('rank-order-editor', () => {
     const input = cloneRankOrder(parsed.data)
     try {
       const currentId = id.value
+      const expectedRevision = revision
       const response = await authorizedRequest((accessToken) =>
-        currentId === null ? rankOrderApi.create(input, accessToken) : rankOrderApi.update(currentId, input, accessToken),
+        currentId === null ? rankOrderApi.create(input, accessToken) : rankOrderApi.update(currentId, input, accessToken, expectedRevision),
       )
       if (startedEpoch !== epoch) return false
+      revision = response.updatedAt
       id.value = response.id
       shareToken.value = response.shareToken
       for (const item of response.items) {
@@ -235,6 +239,7 @@ export const useRankOrderEditorStore = defineStore('rank-order-editor', () => {
       return
     }
     if (error.status === CONFLICT_STATUS) saveStatus.value = 'limitReached'
+    else if (isActivityRevisionConflict(error.status)) saveStatus.value = 'conflict'
     else if (error.status === BAD_REQUEST_STATUS && error.reason === UNKNOWN_IMAGE_REASON) saveStatus.value = 'imageUnavailable'
     else if (error.status === BAD_REQUEST_STATUS && error.issues.length > 0) showFieldErrors(issuesToFieldErrors(error.issues))
     else saveStatus.value = 'failed'
@@ -271,6 +276,7 @@ export const useRankOrderEditorStore = defineStore('rank-order-editor', () => {
   function reset(): void {
     activity.value = newRankOrder()
     id.value = null
+    revision = undefined
     shareToken.value = null
     loadStatus.value = 'idle'
     saveStatus.value = 'idle'

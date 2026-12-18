@@ -12,6 +12,6 @@ export type {
   OwnedActivityForStats,
   StatItemDescriptor,
   StatsRepository,
-  StoredActivityStats,
+  PublishedActivityStats,
   StoredItemStat,
 } from './types'

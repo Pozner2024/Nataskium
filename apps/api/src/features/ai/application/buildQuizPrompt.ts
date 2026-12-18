@@ -6,7 +6,7 @@ import {
   type AiAgeRange,
   type AiGenerateInput,
 } from '@nataskium/shared/schemas'
-import type { AiMessage } from '../../../shared/infrastructure'
+import type { AiMessage } from '../../../shared/application/aiProvider'
 
 const LANGUAGE_NAMES: Record<Locale, string> = {
   ru: 'Russian',

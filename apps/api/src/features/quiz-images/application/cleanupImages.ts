@@ -11,10 +11,14 @@ const IMAGE_FILE_NAME_PATTERN = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 
 export type CleanupImagesDeps = {
   images: QuizImageRepository
+  deletions?: {
+    pending(limit: number, afterId?: string): Promise<string[]>
+    acknowledge(ids: string[]): Promise<void>
+  }
   // null — хранилище не настроено: файлов нет, чистятся только строки
   storage: QuizImageStorage | null
   // Сверка удаляет файлы без строки в базе — только если бакет принадлежит ТОЛЬКО этой базе (IMAGE_STORAGE_RECONCILE)
-  reconcileStorage: boolean
+  reconcileStorage: boolean | 'preview'
   now: () => Date
 }
 
@@ -35,69 +39,131 @@ function imageIdFromKey(key: string): string | null {
   return IMAGE_FILE_NAME_PATTERN.exec(key.slice(QUIZ_IMAGE_KEY_PREFIX.length))?.[1] ?? null
 }
 
-// Шаг 1: неприкреплённые строки старше срока. Удаляются только через deleteDetached (quiz_id IS NULL в той же
-// команде) — картинку могли привязать после listOrphans. Файлы — только реально удалённых строк;
-// не удалось — их найдёт сверка следующего запуска
+// Привязка могла измениться после выборки, поэтому удаляем только через атомарный deleteDetached.
+// Проходим по id без смещения: уже обработанные строки могут исчезнуть из следующей выборки.
 async function removeOrphans(deps: CleanupImagesDeps, olderThan: Date): Promise<void> {
-  const orphanIds = await deps.images.listOrphans(olderThan)
-  const deletedIds: string[] = []
-  for (const batch of batches(orphanIds)) deletedIds.push(...(await deps.images.deleteDetached(batch)))
-  if (deletedIds.length === 0) return
-  console.log('[image-cleanup] orphan images removed', { rows: deletedIds.length })
-  if (deps.storage === null) return
-  await deps.storage.remove(deletedIds.map(quizImageKey))
+  let afterId: string | undefined
+  let removed = 0
+  for (;;) {
+    const ids = await deps.images.listOrphans(olderThan, ID_BATCH_SIZE, afterId)
+    if (!ids.length) break
+    const deleted = await deps.images.deleteDetached(ids)
+    removed += deleted.length
+    if (deps.storage && deleted.length) await removeBatch(deps.storage, deps.deletions, deleted)
+    if (ids.length < ID_BATCH_SIZE) break
+    afterId = ids.at(-1)
+  }
+  if (removed) console.log('[image-cleanup] orphan images removed', { rows: removed })
 }
 
-// Id файлов старше срока; объекты без даты не трогаем — неизвестно, не идёт ли к ним загрузка
-async function listOldImageIds(storage: QuizImageStorage, olderThan: Date): Promise<string[]> {
-  const objects = await storage.listObjects(QUIZ_IMAGE_KEY_PREFIX)
-  const ids: string[] = []
-  let withoutDate = 0
-  for (const object of objects) {
-    if (object.lastModified === null) {
-      withoutDate++
-      continue
+async function missingIds(images: QuizImageRepository, ids: string[]): Promise<string[]> {
+  const existing = new Set(await images.existingIds(ids))
+  return ids.filter((id) => !existing.has(id))
+}
+
+async function removeBatch(
+  storage: QuizImageStorage,
+  deletions: CleanupImagesDeps['deletions'],
+  ids: string[],
+  missing = ids,
+): Promise<void> {
+  const keys = missing.map(quizImageKey)
+  try {
+    const failed = new Set<string>()
+    if (keys.length && storage.removeWithFailures) {
+      for (const key of await storage.removeWithFailures(keys)) failed.add(key)
+    } else if (keys.length) {
+      await storage.remove(keys)
     }
-    if (object.lastModified >= olderThan) continue
-    const id = imageIdFromKey(object.key)
-    if (id !== null) ids.push(id)
+    if (failed.size) console.error('[image-cleanup] pending deletions deferred', { count: failed.size })
+    const confirmed = ids.filter((id) => !failed.has(quizImageKey(id)))
+    if (confirmed.length) await deletions?.acknowledge(confirmed)
+  } catch (error) {
+    logFailure('deletion batch', error)
   }
-  if (withoutDate > 0) console.log('[image-cleanup] objects without modification date skipped', { withoutDate })
-  return ids
 }
 
-// Шаг 2: файлы старше срока, для которых нет строки (например, строки удалены каскадом вместе с аккаунтом учителя)
-async function removeStrayFiles(deps: CleanupImagesDeps, storage: QuizImageStorage, olderThan: Date): Promise<void> {
-  const candidateIds = await listOldImageIds(storage, olderThan)
-  const strayIds: string[] = []
-  for (const batch of batches(candidateIds)) {
-    const existing = new Set(await deps.images.existingIds(batch))
-    strayIds.push(...batch.filter((id) => !existing.has(id)))
+// Только подтверждённые удаления. Они безопасны даже после удаления последнего учителя.
+async function drainDeletions({ images, deletions, storage }: CleanupImagesDeps): Promise<void> {
+  if (!deletions || !storage) return
+  let afterId: string | undefined
+  for (;;) {
+    const ids = await deletions.pending(ID_BATCH_SIZE, afterId)
+    if (!ids.length) return
+    // Снимок мог вернуть привязку файла, который ранее попал в очередь.
+    const missing = await missingIds(images, ids)
+    await removeBatch(storage, deletions, ids, missing)
+    if (ids.length < ID_BATCH_SIZE) return
+    afterId = ids.at(-1)
   }
-  if (strayIds.length === 0) return
-  // Пустая таблица при файлах в бакете — почти наверняка не та база (восстановленная, пустая, чужой бакет в .env)
-  if ((await deps.images.countAll()) === 0) {
-    console.error('[image-cleanup] stray files kept: quiz_images is empty', { candidates: strayIds.length })
+}
+
+// До конца обхода ничего не удаляем. Массовое расхождение требует проверки снимка БД и бакета.
+const MAX_STRAY_FILES = 100
+async function reconcileFiles(deps: CleanupImagesDeps, storage: QuizImageStorage, olderThan: Date): Promise<void> {
+  const strayIds: string[] = []
+  let candidates = 0
+  let withoutDate = 0
+  const inspectPage = async (objects: Awaited<ReturnType<QuizImageStorage['listObjects']>>) => {
+    const ids: string[] = []
+    for (const object of objects) {
+      if (object.lastModified === null || !Number.isFinite(object.lastModified.getTime())) {
+        withoutDate++
+        continue
+      }
+      if (object.lastModified >= olderThan) continue
+      const id = imageIdFromKey(object.key)
+      if (id !== null) ids.push(id)
+    }
+    for (const batch of batches(ids)) {
+      const missing = await missingIds(deps.images, batch)
+      candidates += missing.length
+      if (deps.reconcileStorage === 'preview') continue
+      if (candidates > MAX_STRAY_FILES) throw new Error('Storage reconciliation limit exceeded')
+      strayIds.push(...missing)
+    }
+  }
+  const remaining = await storage.listObjects(QUIZ_IMAGE_KEY_PREFIX, inspectPage)
+  if (remaining.length) await inspectPage(remaining)
+  if (withoutDate > 0) console.log('[image-cleanup] objects without modification date skipped', { withoutDate })
+  if (deps.reconcileStorage === 'preview') {
+    const emptyDatabase = (await deps.images.countAll()) === 0
+    console.log('[image-cleanup] reconciliation preview', { candidates, emptyDatabase, exceedsLimit: candidates > MAX_STRAY_FILES })
     return
   }
-  await storage.remove(strayIds.map(quizImageKey))
-  console.log('[image-cleanup] stray files removed', { files: strayIds.length })
+  if (!strayIds.length) return
+  if ((await deps.images.countAll()) === 0) {
+    console.error('[image-cleanup] stray files kept: quiz_images is empty', { candidates })
+    return
+  }
+  // Между первой страницей и концом обхода строка могла появиться снова.
+  const confirmed = await missingIds(deps.images, strayIds)
+  if (!confirmed.length) return
+  await storage.remove(confirmed.map(quizImageKey))
+  console.log('[image-cleanup] stray files removed', { files: confirmed.length })
 }
 
 // Сбой одного шага не мешает другому и не роняет процесс — следующий запуск повторит
 export function makeCleanupImages(deps: CleanupImagesDeps) {
   return async function cleanupImages(): Promise<void> {
     const olderThan = new Date(deps.now().getTime() - ORPHAN_IMAGE_TTL_MS)
-    try {
-      await removeOrphans(deps, olderThan)
-    } catch (error) {
-      logFailure('orphan images', error)
+    if (deps.reconcileStorage !== 'preview') {
+      try {
+        await drainDeletions(deps)
+      } catch (error) {
+        logFailure('pending deletions', error)
+      }
+      try {
+        await removeOrphans(deps, olderThan)
+      } catch (error) {
+        logFailure('orphan images', error)
+      }
     }
 
     const { storage } = deps
     if (storage === null || !deps.reconcileStorage) return
     try {
-      await removeStrayFiles(deps, storage, olderThan)
+      await reconcileFiles(deps, storage, olderThan)
     } catch (error) {
       logFailure('stray files', error)
     }

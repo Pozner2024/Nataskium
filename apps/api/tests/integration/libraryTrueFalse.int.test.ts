@@ -11,7 +11,7 @@ import { makeTokenService } from '../../src/features/auth'
 import type { PrismaClient } from '../../src/generated/prisma/client'
 import { TEST_ENV, TEST_WEB_ORIGIN, createTestApp, fromIp } from '../fakes/testApp'
 import { createTeacher } from './authFixtures'
-import { createTestPrisma, truncateAll } from './testDatabase'
+import { createTestPrisma, truncateAll, nextTestJoinCode } from './testDatabase'
 
 const tokens = makeTokenService({ jwtSecret: TEST_ENV.JWT_SECRET, hmacSecret: TEST_ENV.HMAC_SECRET })
 const SHARE_TOKEN_BYTES = 16
@@ -30,6 +30,7 @@ async function seedTrueFalse(teacherId: string, overrides: { title?: string; isP
       type: 'truefalse',
       title: overrides.title ?? 'Факты',
       shareToken: randomBytes(SHARE_TOKEN_BYTES).toString('base64url'),
+      joinCode: nextTestJoinCode(),
       showAnswers: true,
       gradingScale: 'five',
       timerMode: 'stopwatch',
@@ -45,6 +46,7 @@ async function seedQuizzes(teacherId: string, count: number) {
       teacherId,
       title: 'Викторина',
       shareToken: randomBytes(SHARE_TOKEN_BYTES).toString('base64url'),
+      joinCode: nextTestJoinCode(),
       questions: [{ text: 'Q', imageId: null, options: [{ text: 'a', isCorrect: true, imageId: null }, { text: 'b', isCorrect: false, imageId: null }] }],
     })),
   })
@@ -89,7 +91,7 @@ describe('библиотека: да/нет', () => {
 
     if (activity.type !== 'truefalse') throw new Error('expected truefalse')
     expect(activity.trueFalse.statements).toEqual(ITEMS.map((item) => item.statement))
-    expect(Object.keys(activity.trueFalse).sort()).toEqual(['introTheme', 'showAnswers', 'statements', 'timer', 'title', 'version'])
+    expect(Object.keys(activity.trueFalse).sort()).toEqual(['introTheme', 'showAnswers', 'shuffleQuestions', 'statements', 'timer', 'title', 'version'])
     for (const leak of ['answer', 'correct', 'shareToken', row.id, row.shareToken, author.id]) expect(text).not.toContain(leak)
   })
 

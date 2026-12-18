@@ -1,6 +1,7 @@
 import { DEFAULT_LOCALE } from '@nataskium/shared/locales'
 import type { ForgotPasswordInput } from '@nataskium/shared/schemas'
 import type { Clock, EmailQuota, EmailSender, PasswordResetRepository, TeacherRepository, TokenService } from '../types'
+import type { EmailDelivery } from './emailDelivery'
 import { sendInBackground } from './sendInBackground'
 
 const MS_PER_HOUR = 60 * 60 * 1000
@@ -12,6 +13,7 @@ export type RequestPasswordResetDeps = {
   passwordResets: PasswordResetRepository
   tokens: TokenService
   emailSender: EmailSender
+  emailDelivery?: EmailDelivery
   // Отдельно от бюджета писем регистрации: спам регистрациями не должен блокировать учителю сброс
   resetEmailQuota: EmailQuota
   now: Clock
@@ -30,16 +32,33 @@ export function makeRequestPasswordReset(deps: RequestPasswordResetDeps) {
 
     // Существующий адрес отвечает на транзакцию дольше. Допустимо, как и в register: каждый замер тратит бюджет
     // писем этого адреса и шлёт письмо его владельцу. Сырой токен — только в письмо, в базе — его HMAC
+    const now = deps.now()
+    const reset = { teacherId: teacher.id, expiresAt: new Date(now.getTime() + PASSWORD_RESET_TTL_MS) }
+    if (deps.emailDelivery && 'prepare' in deps.emailDelivery) {
+      const ticket = deps.emailDelivery.prepare('passwordReset.request', input.locale ?? DEFAULT_LOCALE, now)
+      await deps.passwordResets.replaceForTeacher({ ...reset, ...ticket })
+      return
+    }
+
     const rawToken = deps.tokens.generateOpaqueToken()
-    const saved = await deps.passwordResets.replaceForTeacher({
-      teacherId: teacher.id,
-      tokenHash: deps.tokens.hashOpaqueToken(rawToken),
-      expiresAt: new Date(deps.now().getTime() + PASSWORD_RESET_TTL_MS),
-    })
+    const tokenHash = deps.tokens.hashOpaqueToken(rawToken)
+    const saved = await deps.passwordResets.replaceForTeacher({ ...reset, tokenHash })
     // Учителя удалили между поиском и записью: письма нет, ответ тот же, что для любого email
     if (!saved) return
-    sendInBackground('passwordReset.request', () =>
-      deps.emailSender.sendPasswordResetEmail(teacher.email, rawToken, teacher.displayName, input.locale ?? DEFAULT_LOCALE),
-    )
+    const send = () => deps.emailSender.sendPasswordResetEmail(teacher.email, rawToken, teacher.displayName, input.locale ?? DEFAULT_LOCALE)
+    if (!deps.emailDelivery) {
+      sendInBackground('passwordReset.request', send)
+      return
+    }
+
+    deps.emailDelivery.enqueue({
+      operation: 'passwordReset.request',
+      tokenHash,
+      send,
+      async isCurrent() {
+        const record = await deps.passwordResets.findByTokenHash(tokenHash)
+        return record !== null && record.expiresAt > deps.now()
+      },
+    })
   }
 }

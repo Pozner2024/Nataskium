@@ -1,3 +1,4 @@
+import { readActivityRevision, setActivityRevision } from '../../../shared/utils/activityRevision'
 import {
   type FlipPairsInput,
   type FlipPairsResponse,
@@ -18,7 +19,7 @@ const NO_CONTENT_STATUS = 204
 export type FlipPairsRouterDeps = {
   getFlipPairs: (teacherId: string, id: string) => Promise<StoredFlipPairs>
   createFlipPairs: (teacherId: string, input: FlipPairsInput) => Promise<StoredFlipPairs>
-  updateFlipPairs: (teacherId: string, id: string, input: FlipPairsInput) => Promise<StoredFlipPairs>
+  updateFlipPairs: (teacherId: string, id: string, input: FlipPairsInput, expectedRevision?: Date) => Promise<StoredFlipPairs>
   deleteFlipPairs: (teacherId: string, id: string) => Promise<void>
   imageUrl: (imageId: string) => string | null
   requireAuth: MiddlewareHandler
@@ -66,18 +67,21 @@ export function makeFlipPairsRouter(deps: FlipPairsRouterDeps) {
   router.post('/', writeLimit, createLimit, async (c) => {
     const input = await readJsonBody(c, flipPairsInputSchema)
     const activity = await deps.createFlipPairs(c.get('teacherId'), input)
+    setActivityRevision(c, activity)
     return c.json(toFlipPairsResponse(activity, deps.imageUrl), CREATED_STATUS)
   })
 
   router.get('/:id', readLimit, async (c) => {
     const activity = await deps.getFlipPairs(c.get('teacherId'), parseId(c.req.param('id')))
+    setActivityRevision(c, activity)
     return c.json(toFlipPairsResponse(activity, deps.imageUrl))
   })
 
   router.patch('/:id', writeLimit, async (c) => {
     const id = parseId(c.req.param('id'))
     const input = await readJsonBody(c, flipPairsInputSchema)
-    const activity = await deps.updateFlipPairs(c.get('teacherId'), id, input)
+    const activity = await deps.updateFlipPairs(c.get('teacherId'), id, input, readActivityRevision(c, id))
+    setActivityRevision(c, activity)
     return c.json(toFlipPairsResponse(activity, deps.imageUrl))
   })
 

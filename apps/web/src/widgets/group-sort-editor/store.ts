@@ -12,10 +12,10 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { groupSortApi, newGroupSort, type GroupSortInput, type GroupSortResponse } from '@/entities/group-sort'
 import { authorizedRequest } from '@/features/auth'
-import { ApiError } from '@/shared'
+import { ApiError, isActivityRevisionConflict } from '@/shared'
 
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'notFound' | 'error'
-export type SaveStatus = 'idle' | 'saving' | 'saved' | 'invalid' | 'limitReached' | 'failed'
+export type SaveStatus = 'idle' | 'saving' | 'saved' | 'invalid' | 'limitReached' | 'conflict' | 'failed'
 export type FieldError = { message: string }
 
 const BAD_REQUEST_STATUS = 400
@@ -103,6 +103,7 @@ export const useGroupSortEditorStore = defineStore('group-sort-editor', () => {
   const fieldErrors = ref<Record<string, FieldError>>({})
   const handoverId = ref<string | null>(null)
   let epoch = 0
+  let revision: string | undefined
   const savedSnapshot = ref(JSON.stringify(activity.value))
 
   const isDirty = computed(() => snapshotOf(activity.value) !== savedSnapshot.value)
@@ -160,6 +161,7 @@ export const useGroupSortEditorStore = defineStore('group-sort-editor', () => {
   }
 
   function apply(response: GroupSortResponse): void {
+    revision = response.updatedAt
     const input = toGroupSortInput(response)
     activity.value = input
     id.value = response.id
@@ -209,10 +211,12 @@ export const useGroupSortEditorStore = defineStore('group-sort-editor', () => {
     const input = cloneGroupSort(parsed.data)
     try {
       const currentId = id.value
+      const expectedRevision = revision
       const response = await authorizedRequest((accessToken) =>
-        currentId === null ? groupSortApi.create(input, accessToken) : groupSortApi.update(currentId, input, accessToken),
+        currentId === null ? groupSortApi.create(input, accessToken) : groupSortApi.update(currentId, input, accessToken, expectedRevision),
       )
       if (startedEpoch !== epoch) return false
+      revision = response.updatedAt
       id.value = response.id
       shareToken.value = response.shareToken
       savedSnapshot.value = JSON.stringify(input)
@@ -232,6 +236,7 @@ export const useGroupSortEditorStore = defineStore('group-sort-editor', () => {
       return
     }
     if (error.status === CONFLICT_STATUS) saveStatus.value = 'limitReached'
+    else if (isActivityRevisionConflict(error.status)) saveStatus.value = 'conflict'
     else if (error.status === BAD_REQUEST_STATUS && error.issues.length > 0) showFieldErrors(issuesToFieldErrors(error.issues))
     else saveStatus.value = 'failed'
   }
@@ -253,6 +258,7 @@ export const useGroupSortEditorStore = defineStore('group-sort-editor', () => {
   function reset(): void {
     activity.value = newGroupSort()
     id.value = null
+    revision = undefined
     shareToken.value = null
     loadStatus.value = 'idle'
     saveStatus.value = 'idle'

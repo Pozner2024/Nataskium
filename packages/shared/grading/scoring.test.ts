@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { scoreQuestion, summarizeQuiz } from './index'
+import { QUESTION_POINTS, scoreQuestion, summarizeQuiz } from './index'
 
 describe('scoreQuestion', () => {
   it('полный балл за единственный правильный ответ', () => {
@@ -34,5 +34,20 @@ describe('summarizeQuiz', () => {
     const result = summarizeQuiz([60, 60, 40], null)
     expect(result.grade).toBeNull()
     expect(result.percent).toBe(88)
+  })
+})
+
+describe('перевод метки оценки', () => {
+  it.each([
+    [QUESTION_POINTS, 'pass'],
+    [0, 'fail'],
+  ] as const)('передаёт ключ %s только для встроенной шкалы', (points, label) => {
+    expect(summarizeQuiz([points], 'passfail')).toMatchObject({ grade: label, gradeTranslation: label })
+    const custom = summarizeQuiz([points], 'custom', [
+      { minPercent: 60, label: 'pass' },
+      { minPercent: 0, label: 'fail' },
+    ])
+    expect(custom.grade).toBe(label)
+    expect(custom).not.toHaveProperty('gradeTranslation')
   })
 })

@@ -1,6 +1,7 @@
-import type { AiGenerateInput, AiGenerateResponse } from '@nataskium/shared/schemas'
+import { AI_GENERATION_DEFAULT_BUDGET_MS, type AiGenerateInput, type AiGenerateResponse } from '@nataskium/shared/schemas'
 import { ExternalServiceError } from '../../../shared/errors'
-import type { AiProvider } from '../../../shared/infrastructure'
+import { createAiOperation } from '../../../shared/application/aiOperation'
+import type { AiProvider } from '../../../shared/application/aiProvider'
 import type { AiGenerateUseCase } from '../types'
 import { aiInvalidOutput, aiUnavailable } from './aiErrors'
 import { buildActivityPrompt } from './buildActivityPrompt'
@@ -16,8 +17,13 @@ function maxTokensFor(count: number): number {
   return Math.min(MAX_COMPLETION_TOKENS, BASE_MAX_TOKENS + count * TOKENS_PER_ITEM)
 }
 
-export function makeGenerateActivity({ provider }: { provider: AiProvider | null }): AiGenerateUseCase {
-  return async (input: AiGenerateInput): Promise<AiGenerateResponse> => {
+export function makeGenerateActivity({
+  provider,
+  timeoutMs = AI_GENERATION_DEFAULT_BUDGET_MS,
+}: { provider: AiProvider | null; timeoutMs?: number }): AiGenerateUseCase {
+  return async (input: AiGenerateInput, requestSignal?: AbortSignal): Promise<AiGenerateResponse> => {
+    const operation = createAiOperation(timeoutMs, requestSignal)
+    operation.ensureActive()
     if (provider === null) {
       throw aiUnavailable()
     }
@@ -29,14 +35,17 @@ export function makeGenerateActivity({ provider }: { provider: AiProvider | null
     ] as const
 
     for (const attempt of attempts) {
+      operation.ensureActive()
       let raw: string
       try {
         raw = await provider.complete({
           messages: buildActivityPrompt(input, attempt.isRetry),
+          signal: operation.signal,
           temperature: attempt.temperature,
           maxTokens,
         })
       } catch (error) {
+        operation.ensureActive()
         if (error instanceof ExternalServiceError) {
           console.error('ExternalServiceError', error.service, error.status)
           throw aiUnavailable()
@@ -45,6 +54,7 @@ export function makeGenerateActivity({ provider }: { provider: AiProvider | null
       }
 
       const parsed = parseActivityOutput(raw, input)
+      operation.ensureActive()
       if (parsed.ok) return parsed.data
     }
 

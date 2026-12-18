@@ -18,6 +18,7 @@ function listRow(overrides: Partial<LibraryQuizListRow>): LibraryQuizListRow {
     groupSlug: 'other',
     graded: false,
     createdAt: new Date('2026-11-23T10:00:00.000Z'),
+    cursorCreatedAt: '2026-11-23T10:00:00.000000Z',
     questionCount: 1,
     introTheme: 'nataskium-day',
     head: [],

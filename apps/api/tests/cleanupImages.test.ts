@@ -51,9 +51,13 @@ function makeImageRows() {
       for (const id of detached) rows.delete(id)
       return detached
     },
-    async listOrphans(olderThan) {
+    async listOrphans(olderThan, limit, afterId) {
       if (failing.listOrphans) throw new Error(`orphans failed for ${SECRET_ID}`)
-      return [...rows].filter(([, row]) => row.quizId === null && row.createdAt < olderThan).map(([id]) => id)
+      return [...rows]
+        .filter(([id, row]) => row.quizId === null && row.createdAt < olderThan && (afterId === undefined || id > afterId))
+        .map(([id]) => id)
+        .sort()
+        .slice(0, limit)
     },
     async existingIds(ids) {
       calls.existingIds.push(ids.length)
@@ -67,7 +71,7 @@ function makeImageRows() {
   return { repository, rows, calls, failing }
 }
 
-type SetupOptions = { withStorage?: boolean; reconcileStorage?: boolean; emptyDatabase?: boolean }
+type SetupOptions = { withStorage?: boolean; reconcileStorage?: boolean | 'preview'; emptyDatabase?: boolean }
 
 function setup(options: SetupOptions = {}) {
   const images = makeImageRows()
@@ -259,15 +263,110 @@ describe('makeCleanupImages: сверка хранилища с базой', () 
     expect(memory.objects.has(quizImageKey(freshDetached))).toBe(true)
   })
 
-  it('existingIds запрашивается пачками по 1000', async () => {
+  it('existingIds запрашивается пачками, массовое удаление блокируется', async () => {
     const { cleanup, images, memory, storeFile, seeded } = await setupWithRow()
+    vi.spyOn(console, 'error').mockImplementation(() => {})
     const strayCount = EXISTING_IDS_BATCH_SIZE * 2
     for (let index = 0; index < strayCount; index++) await storeFile(quizImageKey(randomUUID()), 25 * HOUR_MS)
 
     await cleanup()
 
-    expect(images.calls.existingIds).toEqual([EXISTING_IDS_BATCH_SIZE, EXISTING_IDS_BATCH_SIZE, 1])
-    expect([...memory.objects.keys()]).toEqual([quizImageKey(seeded)])
+    expect(images.calls.existingIds).toEqual([EXISTING_IDS_BATCH_SIZE])
+    expect(memory.objects.size).toBe(strayCount + 1)
+    expect(memory.objects.has(quizImageKey(seeded))).toBe(true)
+  })
+})
+
+describe('makeCleanupImages: восстановление и ограниченные пачки', () => {
+  it('preview: старые строки, очередь и файлы остаются нетронутыми, в журнале нет ключей', async () => {
+    const { images, memory, addImage, storeFile } = await setupWithRow()
+    const old = await addImage(null, 25 * HOUR_MS)
+    const stray = randomUUID()
+    await storeFile(quizImageKey(stray), 25 * HOUR_MS)
+    const deletions = { pending: vi.fn(async () => [stray]), acknowledge: vi.fn(async () => {}) }
+    const remove = vi.spyOn(memory.storage, 'remove')
+    const deleteDetached = vi.spyOn(images.repository, 'deleteDetached')
+
+    await makeCleanupImages({ images: images.repository, storage: memory.storage, deletions, reconcileStorage: 'preview', now: () => NOW })()
+
+    expect(deleteDetached).not.toHaveBeenCalled()
+    expect(deletions.acknowledge).not.toHaveBeenCalled()
+    expect(remove).not.toHaveBeenCalled()
+    expect(images.rows.has(old)).toBe(true)
+    expect(logs).toContainEqual(['[image-cleanup] reconciliation preview', expect.objectContaining({ candidates: 1, emptyDatabase: false })])
+    expect(inspect([logs, errors])).not.toContain(stray)
+  })
+
+  it('предпросмотр большой разницы продолжает считать после предела, ничего не удаляя', async () => {
+    const { cleanup, memory, storeFile } = setup({ reconcileStorage: 'preview' })
+    const count = EXISTING_IDS_BATCH_SIZE + 1
+    for (let index = 0; index < count; index++) await storeFile(quizImageKey(randomUUID()), 25 * HOUR_MS)
+
+    await cleanup()
+
+    expect(memory.objects.size).toBe(count)
+    expect(logs).toContainEqual(['[image-cleanup] reconciliation preview', { candidates: count, emptyDatabase: true, exceedsLimit: true }])
+  })
+
+  it('устаревшая запись очереди не удаляет файл, который снова есть в базе', async () => {
+    const { images, memory, seeded, storeFile } = await setupWithRow()
+    const gone = randomUUID()
+    await storeFile(quizImageKey(gone), HOUR_MS)
+    const deletions = { pending: vi.fn(async () => [seeded, gone]), acknowledge: vi.fn(async () => {}) }
+
+    await makeCleanupImages({ images: images.repository, storage: memory.storage, deletions, reconcileStorage: false, now: () => NOW })()
+
+    expect(memory.objects.has(quizImageKey(seeded))).toBe(true)
+    expect(memory.objects.has(quizImageKey(gone))).toBe(false)
+    expect(deletions.acknowledge).toHaveBeenCalledWith([seeded, gone])
+  })
+
+  it('не удаляет объекты по неполной сверке при обрыве между страницами', async () => {
+    const { cleanup, memory, storeFile } = await setupWithRow()
+    const key = quizImageKey(randomUUID())
+    await storeFile(key, 25 * HOUR_MS)
+    vi.spyOn(memory.storage, 'listObjects').mockImplementationOnce(async (_prefix, onPage) => {
+      await onPage?.([{ key, lastModified: ago(25 * HOUR_MS) }])
+      throw new Error('page unavailable')
+    })
+
+    await cleanup()
+    expect(memory.objects.has(key)).toBe(true)
+    expect(errors).toHaveLength(1)
+
+    await cleanup()
+    expect(memory.objects.has(key)).toBe(false)
+  })
+
+  it('перед удалением повторно проверяет кандидатов, восстановленных во время обхода', async () => {
+    const { cleanup, images, memory, storeFile } = await setupWithRow()
+    const id = randomUUID()
+    const key = quizImageKey(id)
+    await storeFile(key, 25 * HOUR_MS)
+    vi.spyOn(memory.storage, 'listObjects').mockImplementationOnce(async (_prefix, onPage) => {
+      await onPage?.([{ key, lastModified: ago(25 * HOUR_MS) }])
+      images.rows.set(id, { quizId: randomUUID(), createdAt: ago(25 * HOUR_MS) })
+      return []
+    })
+
+    await cleanup()
+
+    expect(memory.objects.has(key)).toBe(true)
+  })
+
+  it('передаёт старые строки и соответствующие файлы порциями, не накапливая весь список', async () => {
+    const { cleanup, images, memory, addImage } = setup({ reconcileStorage: false })
+    const count = EXISTING_IDS_BATCH_SIZE + 1
+    for (let index = 0; index < count; index++) await addImage(null, 25 * HOUR_MS)
+    const list = vi.spyOn(images.repository, 'listOrphans')
+    const remove = vi.spyOn(memory.storage, 'remove')
+
+    await cleanup()
+
+    expect(list).toHaveBeenCalledTimes(2)
+    expect(remove.mock.calls.map(([keys]) => keys.length)).toEqual([EXISTING_IDS_BATCH_SIZE, 1])
+    expect(images.rows.size).toBe(0)
+    expect(memory.objects.size).toBe(0)
   })
 })
 

@@ -1,3 +1,4 @@
+import { requireActivityUpdate } from '../../../shared/application/requireActivityUpdate'
 import type { WordSearchInput } from '@nataskium/shared/schemas'
 import type { StoredWordSearch, WordSearchRepository } from '../types'
 import { unknownGroup, wordSearchNotFound } from './wordSearchErrors'
@@ -7,14 +8,16 @@ export function makeUpdateWordSearch(deps: { wordSearch: WordSearchRepository })
     teacherId: string,
     id: string,
     input: WordSearchInput,
+    expectedRevision?: Date,
   ): Promise<StoredWordSearch> {
     if (!(await deps.wordSearch.groupExists(input.group))) {
       throw unknownGroup()
     }
-    const updated = await deps.wordSearch.updateOwned(id, teacherId, input)
-    if (!updated) throw wordSearchNotFound()
-    const fresh = await deps.wordSearch.findOwned(id, teacherId)
-    if (fresh === null) throw wordSearchNotFound()
-    return fresh
+    return requireActivityUpdate(
+      await deps.wordSearch.updateOwned(id, teacherId, input, expectedRevision),
+      expectedRevision,
+      () => deps.wordSearch.findOwned(id, teacherId),
+      wordSearchNotFound,
+    )
   }
 }

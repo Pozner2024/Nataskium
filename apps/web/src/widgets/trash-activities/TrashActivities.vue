@@ -18,7 +18,7 @@
       <button class="trash-activities__retry" type="button" @click="load">{{ t('teacher.trash.retry') }}</button>
     </div>
 
-    <template v-else-if="items.length > 0">
+    <template v-else-if="items.length > 0 || nextCursor">
       <p class="trash-activities__notice">{{ t('teacher.trash.retentionNotice') }}</p>
 
       <p v-if="actionError !== null" class="trash-activities__alert" role="alert">
@@ -70,6 +70,10 @@
           </div>
         </li>
       </ul>
+      <p v-if="pageError" role="alert">{{ t('teacher.trash.loadError') }}</p>
+      <AppButton v-if="nextCursor" :disabled="loadingMore || busyId !== null" @click="loadMore">
+        {{ loadingMore ? t('teacher.trash.loading') : t('library.more') }}
+      </AppButton>
     </template>
 
     <AppEmptyState v-else :title="t('teacher.trash.emptyTitle')" :text="t('teacher.trash.emptyText')">
@@ -90,6 +94,7 @@
 </template>
 
 <script setup lang="ts">
+import type { TrashCursor } from '@nataskium/shared/schemas'
 import { onMounted, ref } from 'vue'
 import { useI18n, useLocalePath } from '#imports'
 import { ActivityThumbnail } from '@/entities/activity'
@@ -108,6 +113,9 @@ const { t, locale } = useI18n()
 const localePath = useLocalePath()
 
 const items = ref<TrashedQuizSummary[]>([])
+const nextCursor = ref<TrashCursor | null>(null)
+const loadingMore = ref(false)
+const pageError = ref(false)
 const status = ref<LoadStatus>('loading')
 const busyId = ref<string | null>(null)
 const actionError = ref<ActionErrorKey | null>(null)
@@ -128,11 +136,28 @@ async function load(): Promise<void> {
   status.value = 'loading'
   actionError.value = null
   try {
-    const { quizzes } = await authorizedRequest((accessToken) => quizApi.listTrash(accessToken))
+    const { quizzes, nextCursor: cursor } = await authorizedRequest((accessToken) => quizApi.listTrash(accessToken))
     items.value = quizzes
+    nextCursor.value = cursor
     status.value = 'ready'
   } catch {
     status.value = 'error'
+  }
+}
+
+async function loadMore(): Promise<void> {
+  const cursor = nextCursor.value
+  if (!cursor || loadingMore.value) return
+  loadingMore.value = true
+  pageError.value = false
+  try {
+    const page = await authorizedRequest((accessToken) => quizApi.listTrash(accessToken, cursor))
+    items.value.push(...page.quizzes)
+    nextCursor.value = page.nextCursor
+  } catch {
+    pageError.value = true
+  } finally {
+    loadingMore.value = false
   }
 }
 
@@ -143,6 +168,7 @@ async function restore(item: TrashedQuizSummary): Promise<void> {
   try {
     await authorizedRequest((accessToken) => quizApi.restore(item.id, accessToken))
     items.value = items.value.filter((entry) => entry.id !== item.id)
+    if (items.value.length === 0) await loadMore()
   } catch (error) {
     actionError.value = error instanceof ApiError && error.status === CONFLICT_STATUS ? 'limitReached' : 'restoreFailed'
   } finally {
@@ -163,6 +189,7 @@ async function confirmPermanentDelete(): Promise<void> {
   try {
     await authorizedRequest((accessToken) => quizApi.removePermanent(target.id, accessToken))
     items.value = items.value.filter((entry) => entry.id !== target.id)
+    if (items.value.length === 0) await loadMore()
   } catch {
     actionError.value = 'deleteFailed'
   } finally {

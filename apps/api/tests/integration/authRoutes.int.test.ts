@@ -167,7 +167,7 @@ describe('POST /api/auth/verify-email', () => {
     expect(response.status).toBe(200)
     const body = await response.json()
     expect(Object.keys(body).sort()).toEqual(['accessToken', 'teacher'])
-    expect(body.teacher).toEqual({ id: expect.any(String), email: EMAIL, displayName: 'Анна', hasPassword: true, hasGoogle: false })
+    expect(body.teacher).toEqual({ id: expect.any(String), createdAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/), email: EMAIL, displayName: 'Анна', hasPassword: true, hasGoogle: false })
 
     const attributes = attributesOf(response)
     expect(attributes[0]).toMatch(new RegExp(`^${REFRESH_COOKIE}=[A-Za-z0-9_-]{43}$`))
@@ -539,7 +539,7 @@ describe('GET /api/auth/me', () => {
 
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual({
-      teacher: { id: expect.any(String), email: EMAIL, displayName: 'Анна', hasPassword: true, hasGoogle: false },
+      teacher: { id: expect.any(String), createdAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/), email: EMAIL, displayName: 'Анна', hasPassword: true, hasGoogle: false },
     })
   })
 

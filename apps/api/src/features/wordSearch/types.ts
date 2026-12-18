@@ -18,8 +18,9 @@ export type WordSearchRepository = {
     shareToken: string,
     joinCode: string,
     isPublic?: boolean,
+    folderId?: string,
   ): Promise<StoredWordSearch | null | 'referenceMissing'>
-  updateOwned(id: string, teacherId: string, input: WordSearchInput): Promise<boolean>
+  updateOwned(id: string, teacherId: string, input: WordSearchInput, expectedRevision?: Date): Promise<StoredWordSearch | null>
   softDeleteOwned(id: string, teacherId: string): Promise<boolean>
   findByShareToken(token: string): Promise<StoredWordSearch | null>
 }

@@ -23,6 +23,7 @@ import {
   type ShortAnswerQuestion,
   type TrueFalseItem,
 } from '../schemas'
+import { isShortAnswerMatch, shortAnswerKey } from '../short-answer'
 import { seededShuffle } from './seed'
 import type { ParsedActivity, TermEntry } from './types'
 
@@ -232,10 +233,17 @@ export function extractTermEntries(source: ParsedActivity): TermEntry[] {
   }
 }
 
+// В банке каждый ответ можно использовать только один раз.
+export function hasAlternativeInBank(entries: readonly TermEntry[]): boolean {
+  const keys = new Set(entries.map(({ term }) => shortAnswerKey(term)))
+  return entries.some(({ altTerms }) => altTerms.some((answer) => keys.has(shortAnswerKey(answer))))
+}
+
 export function extractFillBlanksFromEntries(
   entries: readonly TermEntry[],
   sourceCount: number,
 ): { content: FillBlanksContent; keptCount: number } | null {
+  const kept: TermEntry[] = []
   const seenBlanks = new Set<string>()
   const parts: Array<{ before: string; after: string; blank: string }> = []
 
@@ -254,10 +262,12 @@ export function extractFillBlanksFromEntries(
     const before = entry.clue.slice(0, start)
     const after = entry.clue.slice(start + match[0].length)
     seenBlanks.add(blankKey)
+    kept.push(entry)
     parts.push({ before, after, blank: entry.term })
   }
 
   if (!meetsRetention(parts.length, sourceCount, MAX_FILL_BLANKS, MIN_FILL_BLANKS)) return null
+  if (hasAlternativeInBank(kept)) return null
 
   const segments: string[] = [parts[0]!.before]
   const blanks: string[] = [parts[0]!.blank]
@@ -396,13 +406,19 @@ export function extractQuizFromCombo(
     return imageId
   }
 
-  const buildSingleAnswerQuestion = (clue: string, term: string, imageId: string | null): QuizQuestion | null => {
+  const buildSingleAnswerQuestion = (
+    clue: string,
+    term: string,
+    imageId: string | null,
+    shortAnswerVariants?: readonly string[],
+  ): QuizQuestion | null => {
     if (clue === '' || clue.length > QUESTION_TEXT_MAX_LENGTH) return null
     if (term === '' || term.length > OPTION_TEXT_MAX_LENGTH) return null
     const ownKey = matchingKey(term)
     const distractorCandidates = [...termPool.entries()]
       .filter(([key]) => key !== ownKey)
       .map(([, value]) => value)
+      .filter((text) => !shortAnswerVariants || !isShortAnswerMatch(text, shortAnswerVariants))
     if (distractorCandidates.length < MIN_QUIZ_DISTRACTORS) return null
     const distractors = seededShuffle(distractorCandidates, random).slice(0, MAX_QUIZ_DISTRACTORS)
     const options = seededShuffle(
@@ -431,6 +447,7 @@ export function extractQuizFromCombo(
         normalizeInlineText(block.question.text),
         normalizeInlineText(block.question.answers[0] ?? ''),
         block.question.imageId,
+        block.question.answers,
       )
       if (built) questions.push(built)
     } else if (block.kind === 'anagram') {

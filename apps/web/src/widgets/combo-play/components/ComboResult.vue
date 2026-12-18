@@ -6,9 +6,7 @@
       </h1>
       <p v-if="store.timedOut" class="combo-result__note">{{ t('play.combo.timedOutNote') }}</p>
       <p class="combo-result__percent">{{ t('play.percent', { percent: store.result.percent }) }}</p>
-      <p v-if="store.result.grade !== null" class="combo-result__grade">
-        {{ t('play.grade', { grade: formatGradeLabel(store.result.grade, t) }) }}
-      </p>
+      <PlayResultGrade :result="store.result" class="combo-result__grade" />
       <p class="combo-result__stat">
         {{ t('play.correctOf', { correct: store.result.correctCount, total: store.result.totalCount }) }}
       </p>
@@ -47,7 +45,7 @@ import { onMounted, useTemplateRef } from 'vue'
 import { useI18n } from '#imports'
 import type { PlayComboReviewItem } from '@/entities/combo'
 import { formatClock } from '@/features/play-session'
-import { focusInPlace, formatGradeLabel } from '@/shared'
+import { focusInPlace, PlayResultGrade } from '@/shared'
 import { useComboPlayStore } from '../store'
 
 const { t } = useI18n()

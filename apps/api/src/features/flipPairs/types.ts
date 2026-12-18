@@ -28,8 +28,9 @@ export type FlipPairsRepository = {
     shareToken: string,
     joinCode: string,
     isPublic?: boolean,
+    folderId?: string,
   ): Promise<StoredFlipPairs | null | 'referenceMissing'>
-  updateOwned(id: string, teacherId: string, input: FlipPairsInput): Promise<boolean>
+  updateOwned(id: string, teacherId: string, input: FlipPairsInput, expectedRevision?: Date): Promise<StoredFlipPairs | null>
   softDeleteOwned(id: string, teacherId: string): Promise<boolean>
   findByShareToken(token: string): Promise<StoredFlipPairs | null>
 }

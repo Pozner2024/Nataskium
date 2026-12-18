@@ -27,7 +27,7 @@ function fillTitleAndGroup(): void {
 }
 
 function saved(input: FillBlanksInput): FillBlanksResponse {
-  return { ...input, id: ID, shareToken: SHARE_TOKEN, createdAt: NOW, updatedAt: NOW }
+  return { ...input, id: ID, shareToken: SHARE_TOKEN, joinCode: '1234', createdAt: NOW, updatedAt: NOW }
 }
 
 async function mountEditor(fillBlanksId?: string, attachTo?: HTMLElement) {
@@ -132,6 +132,7 @@ describe('Редактор «Заполнение пропусков»: ошиб
     })
     const wrapper = await mountEditor(undefined, document.body)
 
+    useFillBlanksEditorStore().fillBlanks.group = 'неверный раздел'
     await submit(wrapper)
     expect(document.activeElement?.id).toBe('fill-blanks-title')
 
@@ -237,7 +238,7 @@ describe('Редактор «Заполнение пропусков»: сохр
 
     await submit(wrapper)
 
-    expect(update).toHaveBeenCalledWith(ID, expect.objectContaining({ showAnswers: false }), 'access-1')
+    expect(update).toHaveBeenCalledWith(ID, expect.objectContaining({ showAnswers: false }), 'access-1', NOW)
     expect(store.isDirty).toBe(false)
   })
 

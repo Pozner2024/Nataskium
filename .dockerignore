@@ -6,6 +6,10 @@
 !**/.env.test.example
 **/.nuxt
 **/.output
+**/dist
+**/.npmrc
+**/*.key
+**/*.pem
 **/.data
 apps/api/src/generated
 coverage

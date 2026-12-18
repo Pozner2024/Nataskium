@@ -507,10 +507,9 @@ export function makePlayActivityResolver(deps: {
     // Учащийся или чужой учитель не может запрашивать ?template=
     if (requestedTemplate !== undefined && !canSwitch) return null
 
+    if (expectedType !== undefined && (requestedTemplate ?? row.type) !== expectedType) return null
     const parsed = parseStoredActivityRow(row)
     const effectiveType = requestedTemplate ?? parsed.type
-
-    if (expectedType !== undefined && effectiveType !== expectedType) return null
 
     const seedKey = seedKeyOf(row)
     const meta = { id: row.id, updatedAt: row.updatedAt }

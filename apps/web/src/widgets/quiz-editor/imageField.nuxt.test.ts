@@ -62,7 +62,7 @@ function saved(input: QuizInput) {
     imageUrl: null,
     options: question.options.map((option) => ({ ...option, imageUrl: null })),
   }))
-  return { quiz: { ...input, id: QUIZ_ID, shareToken: SHARE_TOKEN, questions } }
+  return { quiz: { ...input, id: QUIZ_ID, shareToken: SHARE_TOKEN, joinCode: '1234', questions } }
 }
 
 function imageFile(type = 'image/png', size = 3): File {
@@ -130,7 +130,7 @@ describe('ImageField: загрузка', () => {
 
     await dropOn(wrapper, [file])
 
-    expect(upload).toHaveBeenCalledWith(file, 'access-1')
+    expect(upload).toHaveBeenCalledWith(file, 'access-1', expect.any(AbortSignal))
     expect(questionField(wrapper).find('.image-field__frame-img').attributes('src')).toBe(IMAGE.url)
   })
 
@@ -143,7 +143,7 @@ describe('ImageField: загрузка', () => {
     await flushPromises()
     await skipCrop(questionField(wrapper))
 
-    expect(upload).toHaveBeenCalledWith(file, 'access-1')
+    expect(upload).toHaveBeenCalledWith(file, 'access-1', expect.any(AbortSignal))
     expect(questionField(wrapper).find('.image-field__frame-img').attributes('src')).toBe(IMAGE.url)
   })
 
@@ -207,16 +207,17 @@ describe('ImageField: загрузка', () => {
     expect(questionField(wrapper).find('.image-field__error').text()).toBe('Файл слишком большой, максимум 15 МБ')
   })
 
-  it('поле вопроса убрали во время загрузки — результат не применяется', async () => {
+  it('вопрос удалили во время загрузки — результат не применяется', async () => {
     let finish: (image: typeof IMAGE) => void = () => undefined
     vi.spyOn(imageApi, 'upload').mockReturnValue(new Promise((resolve) => { finish = resolve }))
     const wrapper = await mountEditor()
     await openCrop(wrapper, [imageFile()])
     await cropButton(questionField(wrapper), 'Не обрезать').trigger('click')
 
-    useQuizEditorStore().toggleExpanded(0)
+    const store = useQuizEditorStore()
+    store.addQuestion()
+    store.removeQuestion(0)
     await flushPromises()
-    expect(questionField(wrapper).exists()).toBe(false)
     finish(IMAGE)
     await flushPromises()
 
@@ -309,15 +310,57 @@ describe('ImageField: в викторине', () => {
     expect(option().attributes('placeholder')).toBe('Текст (необязательно)')
   })
 
-  it('вариант удалили во время загрузки — картинка не достаётся соседу', async () => {
+  it('пока идёт загрузка, редактор предупреждает о выходе и не принимает второе перетаскивание', async () => {
+    let finish: (image: typeof IMAGE) => void = () => undefined
+    const upload = vi.spyOn(imageApi, 'upload').mockReturnValue(new Promise((resolve) => { finish = resolve }))
+    const wrapper = await mountEditor()
+    const canLeave = () => window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
+    expect(canLeave()).toBe(true)
+
+    await dropOn(wrapper, [imageFile()])
+    expect(canLeave()).toBe(false)
+    await openCrop(wrapper, [new File(['%PDF'], 'qa.pdf', { type: 'application/pdf' })])
+    await openCrop(wrapper, [imageFile()])
+    expect(questionField(wrapper).attributes('aria-busy')).toBe('true')
+    expect(questionField(wrapper).find('.image-field__error').exists()).toBe(false)
+    expect(questionField(wrapper).find('.image-crop').exists()).toBe(false)
+    expect(wrapper.get('.quiz-editor__save').attributes('disabled')).toBeDefined()
+
+    finish(IMAGE)
+    await flushPromises()
+    expect(upload).toHaveBeenCalledTimes(1)
+    expect(questionField(wrapper).get('.image-field__frame-img').attributes('src')).toBe(IMAGE.url)
+    expect(wrapper.get('.quiz-editor__save').attributes('disabled')).toBeUndefined()
+  })
+
+  it('сохраняет загрузку при добавлении вопроса и ждёт её перед сохранением', async () => {
     let finish: (image: typeof IMAGE) => void = () => undefined
     vi.spyOn(imageApi, 'upload').mockReturnValue(new Promise((resolve) => { finish = resolve }))
+    const wrapper = await mountEditor()
+    await openCrop(wrapper, [imageFile()])
+    await cropButton(questionField(wrapper), 'Не обрезать').trigger('click')
+
+    await wrapper.get('.quiz-editor__add').trigger('click')
+    expect(wrapper.get('.quiz-editor__save').attributes('disabled')).toBeDefined()
+    await wrapper.get('.quiz-editor__form').trigger('submit')
+    finish(IMAGE)
+    await flushPromises()
+
+    expect(wrapper.get('.quiz-editor__save').attributes('disabled')).toBeUndefined()
+    await wrapper.get('.question-card__summary').trigger('click')
+    expect(questionField(wrapper).get('.image-field__frame-img').attributes('src')).toBe(IMAGE.url)
+  })
+
+  it('вариант удалили во время загрузки — картинка не достаётся соседу', async () => {
+    let finish: (image: typeof IMAGE) => void = () => undefined
+    const upload = vi.spyOn(imageApi, 'upload').mockReturnValue(new Promise((resolve) => { finish = resolve }))
     const wrapper = await mountEditor()
     await optionField(wrapper, 1).trigger('drop', { dataTransfer: transferOf([imageFile()]) })
     await flushPromises()
     await cropButton(optionField(wrapper, 1), 'Не обрезать').trigger('click')
 
     await wrapper.findAll('.question-card__remove-option')[1]!.trigger('click')
+    expect(upload.mock.calls[0]?.[2]?.aborted).toBe(true)
     finish(IMAGE)
     await flushPromises()
 
@@ -426,7 +469,7 @@ describe('ImageField: окно обрезки', () => {
     await dropOn(wrapper, [file])
 
     expect(upload).toHaveBeenCalledOnce()
-    expect(upload).toHaveBeenCalledWith(file, 'access-1')
+    expect(upload).toHaveBeenCalledWith(file, 'access-1', expect.any(AbortSignal))
     expect(renderCrop).not.toHaveBeenCalled()
     expect(toRaw(useQuizEditorStore().questionImageSource(0))).toBe(file)
   })
@@ -476,7 +519,7 @@ describe('ImageField: окно обрезки', () => {
 
     await skipCrop(field)
     expect(upload).toHaveBeenCalledOnce()
-    expect(upload).toHaveBeenCalledWith(first, 'access-1')
+    expect(upload).toHaveBeenCalledWith(first, 'access-1', expect.any(AbortSignal))
   })
 })
 
@@ -533,6 +576,7 @@ describe('ImageField: «Изменить обрезку»', () => {
       quiz: {
         id: QUIZ_ID,
         shareToken: SHARE_TOKEN,
+        joinCode: '1234',
         title: 'Животные',
         showAnswers: true,
         gradingScale: null,

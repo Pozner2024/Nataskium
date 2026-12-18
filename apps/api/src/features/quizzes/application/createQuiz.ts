@@ -11,7 +11,7 @@ export type CreateQuizDeps = QuizWriteDeps & {
 }
 
 // По умолчанию задание публикуется в библиотеку; копия из библиотеки создаётся непубличной
-export type CreateQuizOptions = { isPublic?: boolean }
+export type CreateQuizOptions = { isPublic?: boolean; folderId?: string }
 
 // Занятый shareToken и отсутствующая ссылка обрывают транзакцию в Postgres: попытка откатывается целиком,
 // следующая — в новой транзакции, а причину отсутствующей ссылки можно выяснить только после отката
@@ -28,10 +28,11 @@ export function makeCreateQuiz(deps: CreateQuizDeps) {
     imageIds: string[],
     isPublic: boolean,
     codeLength: number,
+    folderId?: string,
   ): Promise<StoredQuiz | null | 'referenceMissing'> {
     try {
       return await deps.transaction(async ({ quizzes, images }) => {
-        const quiz = await quizzes.create(teacherId, input, generateShareToken(), generateJoinCode(codeLength), isPublic)
+        const quiz = await quizzes.create(teacherId, input, generateShareToken(), generateJoinCode(codeLength), isPublic, folderId)
         if (quiz === null) throw new ShareTokenTaken()
         if (quiz === 'referenceMissing') throw new ReferenceMissing()
         // У новой викторины отвязывать нечего
@@ -59,7 +60,7 @@ export function makeCreateQuiz(deps: CreateQuizDeps) {
     // Гонку двух параллельных созданий на последней викторине не закрываем: лимит мягкий
     if ((await deps.quizzes.countByTeacher(teacherId)) >= MAX_QUIZZES_PER_TEACHER) throw quizLimitReached()
     for (const codeLength of JOIN_CODE_LENGTH_SCHEDULE) {
-      const quiz = await createOnce(teacherId, input, imageIds, isPublic, codeLength)
+      const quiz = await createOnce(teacherId, input, imageIds, isPublic, codeLength, options.folderId)
       if (quiz === 'referenceMissing') throw await referenceMissingError(input)
       if (quiz !== null) return quiz
     }

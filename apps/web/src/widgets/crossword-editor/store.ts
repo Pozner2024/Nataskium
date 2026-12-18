@@ -17,10 +17,10 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { crosswordApi, newCrosswordDraft, type CrosswordEditorDraft } from '@/entities/crossword'
 import { authorizedRequest } from '@/features/auth'
-import { ApiError } from '@/shared'
+import { ApiError, isActivityRevisionConflict } from '@/shared'
 
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'notFound' | 'error'
-export type SaveStatus = 'idle' | 'saving' | 'saved' | 'invalid' | 'limitReached' | 'failed'
+export type SaveStatus = 'idle' | 'saving' | 'saved' | 'invalid' | 'limitReached' | 'conflict' | 'failed'
 export type FieldError = { message: string }
 
 const BAD_REQUEST_STATUS = 400
@@ -101,6 +101,7 @@ export const useCrosswordEditorStore = defineStore('crossword-editor', () => {
   const handoverId = ref<string | null>(null)
 
   let epoch = 0
+  let revision: string | undefined
   let layoutWordsSig = ''
 
   function currentSnapshot(): string {
@@ -215,6 +216,7 @@ export const useCrosswordEditorStore = defineStore('crossword-editor', () => {
   }
 
   function apply(response: CrosswordResponse): void {
+    revision = response.updatedAt
     activity.value = {
       title: response.title,
       showAnswers: response.showAnswers,
@@ -305,10 +307,12 @@ export const useCrosswordEditorStore = defineStore('crossword-editor', () => {
     const startedEpoch = epoch
     try {
       const currentId = id.value
+      const expectedRevision = revision
       const response = await authorizedRequest((accessToken) =>
-        currentId === null ? crosswordApi.create(input, accessToken) : crosswordApi.update(currentId, input, accessToken),
+        currentId === null ? crosswordApi.create(input, accessToken) : crosswordApi.update(currentId, input, accessToken, expectedRevision),
       )
       if (startedEpoch !== epoch) return false
+      revision = response.updatedAt
       id.value = response.id
       shareToken.value = response.shareToken
       layout.value = response.content
@@ -330,6 +334,7 @@ export const useCrosswordEditorStore = defineStore('crossword-editor', () => {
       return
     }
     if (error.status === CONFLICT_STATUS) saveStatus.value = 'limitReached'
+    else if (isActivityRevisionConflict(error.status)) saveStatus.value = 'conflict'
     else if (error.status === BAD_REQUEST_STATUS && error.issues.length > 0) showFieldErrors(issuesToFieldErrors(error.issues))
     else saveStatus.value = 'failed'
   }
@@ -382,6 +387,7 @@ export const useCrosswordEditorStore = defineStore('crossword-editor', () => {
     seed.value = 1
     layoutWordsSig = ''
     id.value = null
+    revision = undefined
     shareToken.value = null
     loadStatus.value = 'idle'
     saveStatus.value = 'idle'

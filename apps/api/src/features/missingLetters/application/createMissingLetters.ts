@@ -10,7 +10,7 @@ export type CreateMissingLettersDeps = MissingLettersWriteDeps & {
   generateJoinCode?: (length: number) => string
 }
 
-export type CreateMissingLettersOptions = { isPublic?: boolean }
+export type CreateMissingLettersOptions = { isPublic?: boolean; folderId?: string }
 
 class ShareTokenTaken extends Error {}
 class ReferenceMissing extends Error {}
@@ -25,6 +25,7 @@ export function makeCreateMissingLetters(deps: CreateMissingLettersDeps) {
     imageIds: string[],
     isPublic: boolean,
     codeLength: number,
+    folderId?: string,
   ): Promise<StoredMissingLetters | null | 'referenceMissing'> {
     try {
       return await deps.transaction(async ({ missingLetters, images }) => {
@@ -34,6 +35,7 @@ export function makeCreateMissingLetters(deps: CreateMissingLettersDeps) {
           generateShareToken(),
           generateJoinCode(codeLength),
           isPublic,
+          folderId,
         )
         if (created === null) throw new ShareTokenTaken()
         if (created === 'referenceMissing') throw new ReferenceMissing()
@@ -64,7 +66,7 @@ export function makeCreateMissingLetters(deps: CreateMissingLettersDeps) {
       throw missingLettersLimitReached()
     }
     for (const codeLength of JOIN_CODE_LENGTH_SCHEDULE) {
-      const created = await createOnce(teacherId, input, imageIds, isPublic, codeLength)
+      const created = await createOnce(teacherId, input, imageIds, isPublic, codeLength, options.folderId)
       if (created === 'referenceMissing') throw await referenceMissingError(input)
       if (created !== null) return created
     }

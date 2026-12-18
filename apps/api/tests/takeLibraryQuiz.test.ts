@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import { MAX_QUIZZES_PER_TEACHER, type QuizInput } from '@nataskium/shared/schemas'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { type LibraryCreateCopy, type LibraryCreateMatchingCopy, type LibraryImageCopier, type LibraryQuizCopyRow, type LibraryRepository, makeTakeLibraryQuiz } from '../src/features/library'
+import { type LibraryCreateCopy, type LibraryCreateMatchingCopy, type LibraryQuizCopyRow, type LibraryRepository, makeTakeLibraryQuiz } from '../src/features/library'
+import type { ActivityImageCopier } from '../src/shared/application'
 import { AppError, ExternalServiceError } from '../src/shared/errors'
 
 const NUMBER = 7
@@ -68,7 +69,7 @@ function setup({ source = row(), count = 0, withCopier = true, failCopyOn, teach
     findForCopy: vi.fn(async (): Promise<LibraryQuizCopyRow | null> => source),
   } as unknown as LibraryRepository
 
-  const imageCopier: LibraryImageCopier = {
+  const imageCopier: ActivityImageCopier = {
     async copyFile(from, to) {
       active++
       maxActive = Math.max(maxActive, active)
@@ -116,6 +117,7 @@ function setup({ source = row(), count = 0, withCopier = true, failCopyOn, teach
     createWordSearch: async () => ({ id: 'new-wordsearch-id' }),
     createRankOrder: async () => ({ id: 'new-rankorder-id' }),
     createShortAnswer: async () => ({ id: 'new-shortanswer-id' }),
+    createMissingLetters: async () => ({ id: 'new-missing-letters-id' }),
     createCombo: async () => ({ id: 'new-combo-id' }),
   })
   return { take, library, createQuiz, createMatching, copies, rows, removedFiles, deletedRows, created, log, maxActive: () => maxActive }
@@ -305,6 +307,7 @@ describe('takeLibraryQuiz (use-case)', () => {
     createWordSearch: async () => ({ id: 'new-wordsearch-id' }),
     createRankOrder: async () => ({ id: 'new-rankorder-id' }),
     createShortAnswer: async () => ({ id: 'new-shortanswer-id' }),
+    createMissingLetters: async () => ({ id: 'new-missing-letters-id' }),
     createCombo: async () => ({ id: 'new-combo-id' }),
     })
     expect(await rejection(s.take(TEACHER, NUMBER))).toBe(crash)
@@ -336,6 +339,7 @@ describe('takeLibraryQuiz (use-case)', () => {
     createWordSearch: async () => ({ id: 'new-wordsearch-id' }),
     createRankOrder: async () => ({ id: 'new-rankorder-id' }),
     createShortAnswer: async () => ({ id: 'new-shortanswer-id' }),
+    createMissingLetters: async () => ({ id: 'new-missing-letters-id' }),
     createCombo: async () => ({ id: 'new-combo-id' }),
       createQuiz: async () => {
         throw failure

@@ -19,7 +19,14 @@ export function makePasswordResetRepository(prisma: PrismaClient): PasswordReset
         await prisma.passwordReset.upsert({
           where: { teacherId: reset.teacherId },
           create: reset,
-          update: { tokenHash: reset.tokenHash, expiresAt: reset.expiresAt },
+          update: {
+            tokenHash: reset.tokenHash,
+            expiresAt: reset.expiresAt,
+            deliveryAt: reset.deliveryAt ?? null,
+            deliveryNonce: reset.deliveryNonce ?? null,
+            deliveryLocale: reset.deliveryLocale ?? null,
+            deliveryAttempts: 0,
+          },
         })
         return true
       } catch (error) {

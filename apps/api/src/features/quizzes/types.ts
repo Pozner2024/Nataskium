@@ -1,4 +1,4 @@
-import type { QuizInput, QuizSummary, TrashedQuizSummary } from '@nataskium/shared/schemas'
+import type { QuizInput, QuizSummary, TrashCursor, TrashedQuizSummary } from '@nataskium/shared/schemas'
 import type { RawActivityRow, ThumbnailSource } from '../../shared/application'
 
 export type StoredQuiz = QuizInput & { id: string; shareToken: string; joinCode: string; updatedAt: Date }
@@ -12,7 +12,7 @@ export type QuizRepository = {
   // Без вопросов: список показывает только их количество, его считает база
   listByTeacher(teacherId: string): Promise<QuizListRow[]>
   // Удалённые задания всех типов, в корзине (deletedAt IS NOT NULL)
-  listTrashedByTeacher(teacherId: string): Promise<TrashedQuizListRow[]>
+  listTrashedByTeacher(teacherId: string, cursor?: TrashCursor): Promise<TrashedQuizListRow[]>
   // Только неудалённые
   countByTeacher(teacherId: string): Promise<number>
   findOwned(id: string, teacherId: string): Promise<StoredQuiz | null>
@@ -26,8 +26,9 @@ export type QuizRepository = {
     shareToken: string,
     joinCode: string,
     isPublic?: boolean,
+    folderId?: string,
   ): Promise<StoredQuiz | null | 'referenceMissing'>
-  updateOwned(id: string, teacherId: string, input: QuizInput): Promise<boolean>
+  updateOwned(id: string, teacherId: string, input: QuizInput, expectedRevision?: Date): Promise<StoredQuiz | null>
   softDeleteOwned(id: string, teacherId: string): Promise<boolean>
   // Восстановление, окончательное удаление и перенос в папку работают по всем типам заданий учителя
   restoreOwned(id: string, teacherId: string): Promise<boolean>

@@ -67,7 +67,7 @@ describe('useAuthStore', () => {
 
     store.setSession({ ...SESSION, refreshToken: 'qa-raw-refresh' } as typeof SESSION)
 
-    expect(Object.keys(store.$state).sort()).toEqual(['accessToken', 'sessionVersion', 'status', 'teacher'])
+    expect(Object.keys(store.$state).sort()).toEqual(['accessToken', 'isLoggingOut', 'loginVersion', 'sessionVersion', 'status', 'teacher'])
     expect(JSON.stringify(store.$state)).not.toContain('qa-raw-refresh')
   })
 

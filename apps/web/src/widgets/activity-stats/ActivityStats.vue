@@ -40,6 +40,9 @@
           <span class="activity-stats__type">{{ t(`gameTypes.${stats.type}.name`) }}</span>
           <h1 class="activity-stats__title">{{ stats.title }}</h1>
           <p class="activity-stats__privacy">{{ t('teacher.stats.privacyNote') }}</p>
+          <p v-if="stats.supported && stats.completions > 0" class="activity-stats__privacy">
+            {{ t('teacher.stats.batchNote', { size: ACTIVITY_STATS_BATCH_SIZE }) }}
+          </p>
         </header>
 
         <div v-if="stats.supported" class="activity-stats__actions">
@@ -57,7 +60,6 @@
           </button>
 
           <button
-            v-if="stats.completions > 0"
             class="activity-stats__action-btn activity-stats__action-btn--reset"
             type="button"
             :disabled="isResetting || isRefreshing"
@@ -93,8 +95,8 @@
 
         <AppEmptyState
           v-if="stats.completions === 0"
-          :title="t('teacher.stats.emptyTitle')"
-          :text="t('teacher.stats.emptyText')"
+          :title="t('teacher.stats.pendingTitle')"
+          :text="t('teacher.stats.pendingText', { size: ACTIVITY_STATS_BATCH_SIZE })"
         >
           <template #actions>
             <AppButton :to="localePath(TEACHER_PATHS.activities)">{{ t('teacher.stats.toActivities') }}</AppButton>
@@ -155,6 +157,7 @@
 </template>
 
 <script setup lang="ts">
+import { ACTIVITY_STATS_BATCH_SIZE } from '@nataskium/shared/schemas'
 import { ref, toRef } from 'vue'
 import { useI18n, useLocalePath } from '#imports'
 import { AppButton, AppConfirmDialog, AppEmptyState, AppSkeleton, TEACHER_PATHS } from '@/shared'

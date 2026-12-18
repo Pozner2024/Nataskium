@@ -14,7 +14,7 @@
       </h1>
 
       <div class="home-hero__nat">
-        <NatStudy />
+        <NatExplorer />
       </div>
 
       <ul class="home-hero__points">
@@ -79,7 +79,7 @@
 import { onBeforeUnmount } from 'vue'
 import { NuxtLink } from '#components'
 import { useI18n, useLocalePath } from '#imports'
-import { NatStudy, PcbGlow, TEACHER_PATHS, useNatAssistantControl } from '@/shared'
+import { NatExplorer, PcbGlow, TEACHER_PATHS, useNatAssistantControl } from '@/shared'
 
 const { t } = useI18n()
 const localePath = useLocalePath()
