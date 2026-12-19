@@ -2,10 +2,14 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import type { VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick } from 'vue'
+import { preparePainterDipSound, preparePainterStrokeSound } from '../lib/natSounds'
 import { provideNatStill } from '../lib/natStill'
 import NatPainter from './NatPainter.vue'
 
+vi.mock('../lib/natSounds', () => ({ preparePainterDipSound: vi.fn(), preparePainterStrokeSound: vi.fn() }))
+
 const FIRST_PAINT_MS = 1700
+const FIRST_DRAW_FRAME_MS = 20
 const BETWEEN_PAINTS_MS = 6500
 const DRAW_FRAME_MS = 850
 const DIP_CONTACT_MS = 500
@@ -40,6 +44,8 @@ beforeEach(() => {
   frames = new Map()
   observers = []
   disconnect.mockClear()
+  vi.mocked(preparePainterDipSound).mockReset()
+  vi.mocked(preparePainterStrokeSound).mockReset()
   vi.spyOn(document, 'hidden', 'get').mockImplementation(() => hidden)
   vi.spyOn(performance, 'now').mockImplementation(() => now)
   vi.stubGlobal('matchMedia', () => Object.defineProperty(media, 'matches', { get: () => reduceMotion, configurable: true }))
@@ -218,6 +224,99 @@ describe('NatPainter', () => {
     expect(brushPaint(scene)).toMatch(/-ember\)$/)
   })
 
+  it('плюх звучит один раз на контакте кисти с краской и затихает при выходе', async () => {
+    const stopDip = vi.fn()
+    const playDip = vi.fn(() => stopDip)
+    vi.mocked(preparePainterDipSound).mockReturnValue(playDip)
+    const scene = await mountPainter()
+
+    await scene.get('button').trigger('click')
+    expect(preparePainterDipSound).toHaveBeenCalledOnce()
+    await advance(449)
+    expect(playDip).not.toHaveBeenCalled()
+    await advance(1)
+    expect(playDip).toHaveBeenCalledOnce()
+    await advance(100)
+    expect(playDip).toHaveBeenCalledOnce()
+    setHidden(true)
+    expect(stopDip).toHaveBeenCalledWith(true)
+  })
+
+  it('шорох звучит только на первом мазке после нажатия, не при окунании', async () => {
+    const stopStroke = vi.fn()
+    const playStroke = vi.fn(() => stopStroke)
+    vi.mocked(preparePainterStrokeSound).mockReturnValue(playStroke)
+    const scene = await mountPainter()
+
+    await advance(FIRST_PAINT_MS)
+    await advance(DRAW_FRAME_MS)
+    expect(preparePainterStrokeSound).not.toHaveBeenCalled()
+    expect(playStroke).not.toHaveBeenCalled()
+
+    await scene.get('button').trigger('click')
+    expect(preparePainterStrokeSound).toHaveBeenCalledOnce()
+    await advance(DIP_CONTACT_MS)
+    expect(getPhase(scene)).toBe('dip')
+    expect(playStroke).not.toHaveBeenCalled()
+    await advance(MOTION_END_MS)
+    await advance(FIRST_PAINT_MS - 1)
+    expect(getPhase(scene)).toBe('rest')
+    await advance(1)
+    expect(playStroke).not.toHaveBeenCalled()
+    await advance(FIRST_DRAW_FRAME_MS)
+    expect(scene.find('.nat-painter__arc').exists()).toBe(true)
+    expect(playStroke).toHaveBeenCalledExactlyOnceWith(1.23)
+    await advance(DRAW_FRAME_MS)
+    expect(playStroke).toHaveBeenCalledOnce()
+
+    await advance(MOTION_END_MS)
+    await advance(BETWEEN_PAINTS_MS)
+    await advance(DRAW_FRAME_MS)
+    expect(getPhase(scene)).toBe('draw')
+    expect(playStroke).toHaveBeenCalledOnce()
+  })
+
+  it('переход в скрытую вкладку до мазка сбрасывает звуковой отклик', async () => {
+    const playStroke = vi.fn()
+    vi.mocked(preparePainterStrokeSound).mockReturnValue(playStroke)
+    const scene = await mountPainter()
+
+    await scene.get('button').trigger('click')
+    expect(preparePainterStrokeSound).toHaveBeenCalledOnce()
+    setHidden(true)
+    setHidden(false)
+    await advance(FIRST_PAINT_MS)
+    await advance(DRAW_FRAME_MS)
+
+    expect(getPhase(scene)).toBe('draw')
+    expect(playStroke).not.toHaveBeenCalled()
+  })
+
+  it.each(['hidden', 'offscreen', 'unmount'] as const)('немедленно останавливает начавшийся мазок: %s', async (interruption) => {
+    const stopStroke = vi.fn()
+    const playStroke = vi.fn(() => stopStroke)
+    vi.mocked(preparePainterStrokeSound).mockReturnValue(playStroke)
+    const scene = await mountPainter()
+
+    await scene.get('button').trigger('click')
+    await advance(MOTION_END_MS)
+    await advance(FIRST_PAINT_MS)
+    await advance(FIRST_DRAW_FRAME_MS)
+    expect(playStroke).toHaveBeenCalledOnce()
+
+    if (interruption === 'hidden') setHidden(true)
+    else if (interruption === 'offscreen') setVisible(false)
+    else {
+      scene.unmount()
+      wrapper = undefined
+    }
+    await nextTick()
+
+    expect(stopStroke).toHaveBeenCalledExactlyOnceWith(true)
+    expect(frames.size).toBe(0)
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
   it('не запускает кадры и таймер рисования за экраном или в скрытой вкладке', async () => {
     const scene = await mountPainter()
     expect(vi.getTimerCount()).toBe(1)
@@ -261,6 +360,7 @@ describe('NatPainter', () => {
     expect(vi.getTimerCount()).toBe(0)
 
     await scene.get('button').trigger('click')
+    expect(preparePainterStrokeSound).not.toHaveBeenCalled()
     expect(scene.find('.nat-painter__arc').exists()).toBe(false)
     expect(brushTip(scene)).toBe(paletteContact(scene, 2))
     expect(hasHappyEyes(scene)).toBe(true)

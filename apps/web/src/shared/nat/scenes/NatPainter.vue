@@ -153,6 +153,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, shallowRef, useId, watch } from 'vue'
 import NatRobot from '../NatRobot.vue'
+import { preparePainterDipSound, preparePainterStrokeSound } from '../lib/natSounds'
 
 type Point = { x: number; y: number }
 type Paint = 'blue' | 'green' | 'orange' | 'ember'
@@ -309,12 +310,23 @@ let isMounted = false
 let isOnscreen = false
 let frameId: number | undefined
 let idleTimer: ReturnType<typeof setTimeout> | undefined
+let armedStroke: ReturnType<typeof preparePainterStrokeSound>
+let stopStrokeSound: ((immediately?: boolean) => void) | undefined
+let stopDipSound: ((immediately?: boolean) => void) | undefined
 
 function mayAnimate() {
   return isMounted && isOnscreen && !document.hidden && !media?.matches
 }
 
-function cancelMotion() {
+function stopPlayingStroke(immediately = false) {
+  stopStrokeSound?.(immediately)
+  stopStrokeSound = undefined
+}
+
+function cancelMotion(immediately = false) {
+  stopPlayingStroke(immediately)
+  stopDipSound?.(immediately)
+  stopDipSound = undefined
   clearTimeout(idleTimer)
   if (frameId !== undefined) cancelAnimationFrame(frameId)
   idleTimer = undefined
@@ -333,20 +345,31 @@ function schedulePaint(delay: number) {
 function startMotion(next: 'draw' | 'dip', duration: number, render: (elapsed: number, from: Pose) => Pose) {
   if (!mayAnimate()) return
   cancelMotion()
+  let playStroke = next === 'draw' ? armedStroke : undefined
+  if (next === 'draw') armedStroke = undefined
   const from = pose.value
   const started = performance.now()
   phase.value = next
   const tick = (now: number) => {
-    if (!mayAnimate()) return
+    if (!mayAnimate()) {
+      cancelMotion(true)
+      return
+    }
     const elapsed = now - started
     if (elapsed >= duration) {
       frameId = undefined
       phase.value = 'rest'
       pose.value = restingPose()
-      schedulePaint(BETWEEN_PAINTS_MS)
+      stopPlayingStroke()
+      schedulePaint(next === 'dip' && armedStroke ? FIRST_PAINT_MS : BETWEEN_PAINTS_MS)
       return
     }
     pose.value = render(elapsed, from)
+    if (playStroke && elapsed > 0) {
+      if (elapsed < PAINT_MS) stopStrokeSound = playStroke((PAINT_MS - elapsed) / 1000)
+      playStroke = undefined
+    }
+    if (next === 'draw' && elapsed >= PAINT_MS) stopPlayingStroke()
     frameId = requestAnimationFrame(tick)
   }
   frameId = requestAnimationFrame(tick)
@@ -356,13 +379,22 @@ function onPress() {
   if (document.hidden) return
   const well = PAINT_ORDER[nextWell]!
   nextWell = (nextWell + 1) % PAINT_ORDER.length
+  const playDipSound = preparePainterDipSound()
   if (mayAnimate()) {
+    let hasTouchedPaint = false
+    armedStroke = preparePainterStrokeSound()
     startMotion('dip', DIP_DOWN_MS + DIP_HOLD_MS + DIP_UP_MS, (elapsed, from) => {
       const current = dippingPose(elapsed, from, well)
-      if (current.touching) loadedPaint.value = well.paint
+      if (current.touching && !hasTouchedPaint) {
+        hasTouchedPaint = true
+        loadedPaint.value = well.paint
+        stopDipSound = playDipSound?.()
+      }
       return current
     })
   } else {
+    stopDipSound?.()
+    stopDipSound = playDipSound?.()
     phase.value = 'dip'
     if (pose.value.smiling) robot.value?.rejoice()
     loadedPaint.value = well.paint
@@ -371,7 +403,8 @@ function onPress() {
 }
 
 function syncActivity() {
-  cancelMotion()
+  armedStroke = undefined
+  cancelMotion(true)
   phase.value = 'rest'
   pose.value = restingPose()
   schedulePaint(FIRST_PAINT_MS)
@@ -395,7 +428,8 @@ onMounted(() => {
 
 onUnmounted(() => {
   isMounted = false
-  cancelMotion()
+  armedStroke = undefined
+  cancelMotion(true)
   observer?.disconnect()
   document.removeEventListener('visibilitychange', syncActivity)
   media?.removeEventListener?.('change', syncActivity)

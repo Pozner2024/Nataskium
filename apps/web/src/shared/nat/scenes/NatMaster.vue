@@ -114,9 +114,10 @@
 </template>
 
 <script setup lang="ts">
-import { shallowRef, useId } from 'vue'
+import { onMounted, onUnmounted, shallowRef, useId } from 'vue'
 import { useI18n } from '#imports'
 import NatRobot from '../NatRobot.vue'
+import { playGearSound } from '../lib/natSounds'
 import { useFrameLoop } from '../lib/useFrameLoop'
 
 const JOY_DURATION_MS = 1500
@@ -133,6 +134,7 @@ const fills = Object.fromEntries(names.map((name) => [name, 'url(#' + ids[name] 
 const rotation = shallowRef('rotate(0)')
 let angle = 0
 let boost = 0
+let stopGearSound: ReturnType<typeof playGearSound>
 
 const loop = useFrameLoop((dt) => {
   const speed = IDLE_DEG_PER_SECOND + BOOST_DEG_PER_SECOND * boost ** 2
@@ -143,7 +145,25 @@ const loop = useFrameLoop((dt) => {
 
 function spinGear() {
   if (!loop.isReducedMotion()) boost = 1
+  if (document.hidden) return
+  stopGear()
+  stopGearSound = playGearSound()
 }
+
+function stopGear(immediately = false) {
+  stopGearSound?.(immediately)
+  stopGearSound = undefined
+}
+
+function onDocumentVisibility() {
+  if (document.hidden) stopGear(true)
+}
+
+onMounted(() => document.addEventListener('visibilitychange', onDocumentVisibility))
+onUnmounted(() => {
+  document.removeEventListener('visibilitychange', onDocumentVisibility)
+  stopGear(true)
+})
 </script>
 
 <style scoped lang="scss">

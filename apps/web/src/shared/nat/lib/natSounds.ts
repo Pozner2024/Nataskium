@@ -9,6 +9,7 @@ const GEAR_FIRST_CLICK_GAP_S = 0.025
 const GEAR_CLICK_GAP_GROWTH = 1.15
 const GEAR_CLICK_FILTER_HZ = 3200
 const GEAR_CLICK_VOLUME = 0.35
+const GEAR_FADE_S = 0.008
 const WHIRR_START_HZ = 150
 const WHIRR_END_HZ = 55
 const WHIRR_FILTER_HZ = 600
@@ -98,6 +99,51 @@ const QUILL_STROKES = [
   { delayS: 0.53, durationS: 0.27 },
   { delayS: 1.49, durationS: 0.23 },
 ]
+
+const BRUSH_MIN_STROKE_S = 0.06
+const BRUSH_TOUCH_HZ = 940
+const BRUSH_SWEEP_HZ = 1480
+const BRUSH_LIFT_HZ = 810
+const BRUSH_FILTER_Q = 0.8
+const BRUSH_VOLUME = 0.11
+const BRUSH_PEAK_RATIO = 0.31
+const BRUSH_FADE_S = 0.008
+const BRUSH_STOP_S = 0.024
+const DIP_DURATION_S = 0.12
+const DIP_SPLASH_VOLUME = 0.075
+
+const CODE_PULSE_NOTES = [
+  { delayS: 0, durationS: 0.11, fromHz: 620, toHz: 710, volume: 0.075 },
+  { delayS: 0.095, durationS: 0.17, fromHz: 790, toHz: 980, volume: 0.065 },
+]
+const CODE_PULSE_FADE_S = 0.008
+
+// Мягкий созвучный блик: основной тон и два лёгких обертона, без отдельной мелодии.
+const SATURN_CHIME_VOICES = [
+  { hz: 392, volume: 0.068, attackS: 0.042, durationS: 0.56 },
+  { hz: 587.33, volume: 0.032, attackS: 0.065, durationS: 0.43 },
+  { hz: 1174.66, volume: 0.014, attackS: 0.09, durationS: 0.31 },
+]
+// Один короткий звон: верхний негармонический призвук уходит быстрее основного.
+const ATOM_SPARK_VOICES = [
+  { hz: 987.77, volume: 0.075, attackS: 0.009, durationS: 0.24 },
+  { hz: 2260, volume: 0.02, attackS: 0.004, durationS: 0.09 },
+]
+// Две негромкие ноты, как короткая музыкальная точка при сборке фразы.
+const LETTERS_CHIME_VOICES = [
+  { hz: 523.25, volume: 0.047, attackS: 0.023, durationS: 0.16 },
+  { hz: 659.25, volume: 0.045, attackS: 0.026, durationS: 0.24, delayS: 0.10 },
+]
+const CHIME_FADE_S = 0.008
+const CHIME_STOP_S = 0.024
+
+interface ChimeVoice {
+  hz: number
+  volume: number
+  attackS: number
+  durationS: number
+  delayS?: number
+}
 
 let context: AudioContext | null = null
 let clickBuffer: AudioBuffer | null = null
@@ -241,13 +287,214 @@ function playWhirr(ctx: AudioContext, output: AudioNode, start: number) {
   oscillator.stop(end)
 }
 
-export function playGearSound() {
+// Аудиоконтекст разблокируется по нажатию, а мазок начинается только после погружения кисти в краску.
+export function preparePainterStrokeSound() {
+  let ctx: AudioContext | null
+  try {
+    ctx = getContext()
+  } catch {
+    return
+  }
+  if (!ctx) return
+
+  return (remainingS: number) => {
+    const durationS = Math.min(remainingS, STUDY_ORBIT_DURATION_S)
+    // Не ставим звук в очередь на случай, когда браузер разрешит его позже.
+    if (ctx.state !== 'running' || !Number.isFinite(durationS) || durationS < BRUSH_MIN_STROKE_S) return
+
+    whooshBuffer ??= createWhooshBuffer(ctx)
+    const start = ctx.currentTime
+    const peak = start + durationS * BRUSH_PEAK_RATIO
+    const end = start + durationS
+    const source = ctx.createBufferSource()
+    source.buffer = whooshBuffer
+    const filter = ctx.createBiquadFilter()
+    filter.type = 'bandpass'
+    filter.Q.value = BRUSH_FILTER_Q
+    filter.frequency.setValueAtTime(BRUSH_TOUCH_HZ, start)
+    filter.frequency.exponentialRampToValueAtTime(BRUSH_SWEEP_HZ, peak)
+    filter.frequency.exponentialRampToValueAtTime(BRUSH_LIFT_HZ, end)
+
+    const pressure = ctx.createGain()
+    pressure.gain.setValueAtTime(SILENCE, start)
+    pressure.gain.exponentialRampToValueAtTime(BRUSH_VOLUME, peak)
+    pressure.gain.exponentialRampToValueAtTime(SILENCE, end)
+
+    const master = createMaster(ctx)
+    source.connect(filter).connect(pressure).connect(master)
+    let ended = false
+    let cancelled = false
+    source.onended = () => {
+      ended = true
+      source.disconnect()
+      filter.disconnect()
+      pressure.disconnect()
+      master.disconnect()
+    }
+    source.start(start)
+    source.stop(end)
+
+    return (immediately = false) => {
+      if (ended || cancelled) return
+      cancelled = true
+      const now = ctx.currentTime
+      if (immediately || ctx.state !== 'running') {
+        source.stop(now)
+        return
+      }
+      master.gain.setTargetAtTime(0, now, BRUSH_FADE_S)
+      source.stop(Math.min(end, now + BRUSH_STOP_S))
+    }
+  }
+}
+
+export function preparePainterDipSound() {
+  try {
+    if (getContext()) return playPainterDipSound
+  } catch {
+    return
+  }
+}
+
+function playPainterDipSound() {
+  // Нажатие уже разблокировало контекст. Не воспроизводим запоздалый звук касания.
+  const ctx = context
+  if (ctx?.state !== 'running') return
+
+  const start = ctx.currentTime
+  const end = start + DIP_DURATION_S
+  const master = createMaster(ctx)
+  // Лёгкая капля без низкого тона, который звучал как удар.
+  whooshBuffer ??= createWhooshBuffer(ctx)
+  const splash = ctx.createBufferSource()
+  splash.buffer = whooshBuffer
+  const wet = ctx.createBiquadFilter()
+  wet.type = 'bandpass'
+  wet.Q.value = 1.2
+  wet.frequency.setValueAtTime(1650, start)
+  wet.frequency.exponentialRampToValueAtTime(950, start + 0.064)
+  const splashGain = ctx.createGain()
+  splashGain.gain.setValueAtTime(SILENCE, start)
+  splashGain.gain.linearRampToValueAtTime(DIP_SPLASH_VOLUME, start + 0.018)
+  splashGain.gain.exponentialRampToValueAtTime(SILENCE, end)
+  splash.connect(wet).connect(splashGain).connect(master)
+
+  let ended = false
+  let cancelled = false
+  splash.onended = () => {
+    ended = true
+    splash.disconnect()
+    wet.disconnect()
+    splashGain.disconnect()
+    master.disconnect()
+  }
+  splash.start(start)
+  splash.stop(end)
+
+  return (immediately = false) => {
+    if (ended || cancelled) return
+    cancelled = true
+    const now = ctx.currentTime
+    const shouldFade = !immediately && ctx.state === 'running'
+    if (shouldFade) master.gain.setTargetAtTime(0, now, BRUSH_FADE_S)
+    splash.stop(Math.min(end, shouldFade ? now + BRUSH_STOP_S : now))
+  }
+}
+
+export function playCodePulseSound() {
   const ctx = getContext()
   if (!ctx) return
 
   const master = createMaster(ctx)
-  playRatchet(ctx, master, ctx.currentTime)
-  playWhirr(ctx, master, ctx.currentTime)
+  const start = ctx.currentTime
+  for (const note of CODE_PULSE_NOTES) {
+    playTone(ctx, master, start + note.delayS, note.durationS, note.fromHz, note.toHz, note.volume)
+  }
+  return () => master.gain.setTargetAtTime(0, ctx.currentTime, CODE_PULSE_FADE_S)
+}
+
+function playChime(voices: readonly ChimeVoice[]) {
+  let ctx: AudioContext | null
+  try {
+    ctx = getContext()
+  } catch {
+    return
+  }
+  if (!ctx) return
+
+  const master = createMaster(ctx)
+  const start = ctx.currentTime
+  const playing = new Map<OscillatorNode, number>()
+  for (const voice of voices) {
+    const noteStart = start + (voice.delayS ?? 0)
+    const end = noteStart + voice.durationS
+    const oscillator = ctx.createOscillator()
+    const envelope = ctx.createGain()
+    oscillator.type = 'sine'
+    oscillator.frequency.value = voice.hz
+    envelope.gain.setValueAtTime(SILENCE, noteStart)
+    envelope.gain.exponentialRampToValueAtTime(voice.volume, noteStart + voice.attackS)
+    envelope.gain.exponentialRampToValueAtTime(SILENCE, end)
+    oscillator.connect(envelope).connect(master)
+
+    playing.set(oscillator, end)
+    oscillator.onended = () => {
+      oscillator.disconnect()
+      envelope.disconnect()
+      playing.delete(oscillator)
+      if (!playing.size) master.disconnect()
+    }
+    oscillator.start(noteStart)
+    oscillator.stop(end)
+  }
+
+  return (immediately = false) => {
+    if (!playing.size) return
+    const now = ctx.currentTime
+    const shouldFade = !immediately && ctx.state === 'running'
+    if (shouldFade) master.gain.setTargetAtTime(0, now, CHIME_FADE_S)
+    for (const [oscillator, end] of playing) {
+      oscillator.stop(Math.min(end, shouldFade ? now + CHIME_STOP_S : now))
+    }
+  }
+}
+
+export function playSaturnChimeSound() {
+  return playChime(SATURN_CHIME_VOICES)
+}
+
+export function playAtomSparkSound() {
+  return playChime(ATOM_SPARK_VOICES)
+}
+
+export function playLettersChimeSound() {
+  return playChime(LETTERS_CHIME_VOICES)
+}
+
+export function playGearSound() {
+  let ctx: AudioContext | null
+  try {
+    ctx = getContext()
+  } catch {
+    return
+  }
+  if (!ctx) return
+
+  const master = createMaster(ctx)
+  const start = ctx.currentTime
+  playRatchet(ctx, master, start)
+  playWhirr(ctx, master, start)
+
+  return (immediately = false) => {
+    const now = ctx.currentTime
+    if (now >= start + GEAR_DURATION_S) return
+    if (immediately || ctx.state !== 'running') {
+      master.gain.cancelScheduledValues(now)
+      master.gain.setValueAtTime(0, now)
+    } else {
+      master.gain.setTargetAtTime(0, now, GEAR_FADE_S)
+    }
+  }
 }
 
 export function playBulbOnSound() {

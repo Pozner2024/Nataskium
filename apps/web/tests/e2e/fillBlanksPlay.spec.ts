@@ -726,6 +726,25 @@ test.describe('F2–F6 граничные и ошибочные сценарии
     await expect(progressCounter(page)).toHaveText('0 / 3')
   })
 
+  for (const [theme, normalColor, warningColor] of [
+    ['nataskium-day', 'rgb(69, 115, 244)', 'rgb(161, 59, 90)'],
+    ['nataskium-night', 'rgb(255, 255, 255)', 'rgb(233, 141, 52)'],
+  ] as const) {
+    test(`цвет кольца таймера ${theme} при обычном и малом остатке`, async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 800 })
+      await page.clock.install()
+      await mockPlayApi(page, { introTheme: theme, timer: { mode: 'limit', seconds: 60 } })
+      await page.goto(`/play/${SHARE_TOKEN}`)
+      await startIntro(page)
+      const ring = page.locator('.play-timer__fill')
+      await expect(ring).toBeVisible()
+      await expect(ring).toHaveCSS('stroke', normalColor)
+      await page.clock.fastForward(46_000)
+      await expect(page.getByRole('timer')).toHaveClass(/play-timer--low/)
+      await expect(ring).toHaveCSS('stroke', warningColor)
+    })
+  }
+
   test('T2-F4-01: частичное заполнение + истечение лимита 60 с отправляет null для пустых пропусков', async ({ page }) => {
     await page.clock.install()
     const calls = await mockPlayApi(page, {

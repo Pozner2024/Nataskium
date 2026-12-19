@@ -93,10 +93,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, shallowRef, useId } from 'vue'
+import { computed, onMounted, onUnmounted, shallowRef, useId } from 'vue'
 import NatRobot from '../NatRobot.vue'
 import NatRadioAntenna from '../parts/NatRadioAntenna.vue'
 import { createSeededRandom } from '../../lib'
+import { playSaturnChimeSound } from '../lib/natSounds'
 import { createSpring, idleSway, kickSpring, MAX_SPRING_DT_S, RAD_TO_DEG, stepSpring } from '../lib/spring'
 import { useFrameLoop } from '../lib/useFrameLoop'
 
@@ -176,6 +177,7 @@ let ringTime = 0
 let clock = 0
 let antennaTime = 0
 let speed = 1
+let stopChime: ReturnType<typeof playSaturnChimeSound>
 
 function calcDots() {
   return dots.map((dot) => {
@@ -232,7 +234,25 @@ function onPress() {
   kickSpring(spring)
   spring.flash = 1
   requestFrame()
+  if (document.hidden) return
+  stopSaturnChime()
+  stopChime = playSaturnChimeSound()
 }
+
+function stopSaturnChime(immediately = false) {
+  stopChime?.(immediately)
+  stopChime = undefined
+}
+
+function onDocumentVisibility() {
+  if (document.hidden) stopSaturnChime(true)
+}
+
+onMounted(() => document.addEventListener('visibilitychange', onDocumentVisibility))
+onUnmounted(() => {
+  document.removeEventListener('visibilitychange', onDocumentVisibility)
+  stopSaturnChime(true)
+})
 </script>
 
 <style scoped lang="scss">

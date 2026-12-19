@@ -15,7 +15,7 @@ describe('GameTypes', () => {
 
     expect(wrapper.get('h2').text()).toBe('Познакомьтесь с шаблонами наших заданий')
     expect(wrapper.get('.game-types__subtitle').text()).toBe(
-      'Нажмите на игру: покажем, как она устроена, и примеры готовых заданий.',
+      'Нажмите на игру: расскажем, как она устроена, и приведём примеры готовых заданий.',
     )
     expect(wrapper.findAll('a').map((link) => link.attributes('href'))).toEqual([
       '/games/quiz',

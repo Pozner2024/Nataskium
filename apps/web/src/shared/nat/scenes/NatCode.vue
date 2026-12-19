@@ -79,6 +79,7 @@
 import { computed, onMounted, onUnmounted, ref, useId, watch } from 'vue'
 import NatFigure from '../NatFigure.vue'
 import { useNatGaze } from '../lib/gaze'
+import { playCodePulseSound } from '../lib/natSounds'
 
 const props = withDefaults(defineProps<{ ariaLabel?: string; followsCursor?: boolean }>(), {
   ariaLabel: 'Нат-информатик. Нажми, чтобы по дорожкам кода пробежала светлая волна',
@@ -157,6 +158,7 @@ let waveTimer: ReturnType<typeof setTimeout> | undefined
 let observer: IntersectionObserver | undefined
 let media: MediaQueryList | undefined
 let isMounted = false
+let stopSound: (() => void) | undefined
 
 function stopWave() {
   clearTimeout(waveTimer)
@@ -174,10 +176,17 @@ function syncMotion() {
 
 function onPress() {
   if (document.hidden) return
+  stopPulseSound()
+  stopSound = playCodePulseSound() ?? undefined
   figure.value?.rejoice(SMILE_MS)
   if (!isRunning.value || isPulsing.value) return
   isPulsing.value = true
   waveTimer = setTimeout(stopWave, WAVE_MS)
+}
+
+function stopPulseSound() {
+  stopSound?.()
+  stopSound = undefined
 }
 
 watch(isRunning, (running) => {
@@ -185,7 +194,10 @@ watch(isRunning, (running) => {
 }, { flush: 'sync' })
 
 watch([isOnscreen, isHidden], ([onscreen, hidden]) => {
-  if (!onscreen || hidden) figure.value?.calm()
+  if (!onscreen || hidden) {
+    stopPulseSound()
+    figure.value?.calm()
+  }
 }, { flush: 'sync' })
 
 onMounted(() => {
@@ -210,6 +222,7 @@ onUnmounted(() => {
   observer?.disconnect()
   document.removeEventListener('visibilitychange', syncDocument)
   media?.removeEventListener?.('change', syncMotion)
+  stopPulseSound()
   stopWave()
 })
 </script>

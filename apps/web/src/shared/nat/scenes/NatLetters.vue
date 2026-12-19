@@ -55,11 +55,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, shallowRef, useId } from 'vue'
+import { computed, onMounted, onUnmounted, shallowRef, useId } from 'vue'
 import NatRobot from '../NatRobot.vue'
 import NatAntennaCap from '../parts/NatAntennaCap.vue'
 import { createSeededRandom } from '../../lib'
 import { createSpring, idleSway, kickSpring, MAX_SPRING_DT_S, RAD_TO_DEG, stepSpring } from '../lib/spring'
+import { playLettersChimeSound } from '../lib/natSounds'
 import { useFrameLoop } from '../lib/useFrameLoop'
 
 const CENTER = { x: 255, y: 280.5 }
@@ -303,12 +304,32 @@ const { requestFrame } = useFrameLoop((rawDt) => {
   antenna.value = calcAntenna()
 })
 
+let stopLettersSound: ReturnType<typeof playLettersChimeSound>
+
 function onPress() {
   speed = JOY_SPEED
   assemble()
   kickSpring(spring, ANTENNA_PUSH, 0)
   requestFrame()
+  if (document.hidden) return
+  stopLettersChime()
+  stopLettersSound = playLettersChimeSound()
 }
+
+function stopLettersChime(immediately = false) {
+  stopLettersSound?.(immediately)
+  stopLettersSound = undefined
+}
+
+function onDocumentVisibility() {
+  if (document.hidden) stopLettersChime(true)
+}
+
+onMounted(() => document.addEventListener('visibilitychange', onDocumentVisibility))
+onUnmounted(() => {
+  document.removeEventListener('visibilitychange', onDocumentVisibility)
+  stopLettersChime(true)
+})
 </script>
 
 <style scoped lang="scss">

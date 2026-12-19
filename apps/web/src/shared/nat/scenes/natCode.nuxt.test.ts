@@ -2,8 +2,11 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import type { VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick } from 'vue'
+import { playCodePulseSound } from '../lib/natSounds'
 import { provideNatStill } from '../lib/natStill'
 import NatCode from './NatCode.vue'
+
+vi.mock('../lib/natSounds', () => ({ playCodePulseSound: vi.fn() }))
 
 const WAVE_MS = 800
 const SMILE_MS = 1000
@@ -28,6 +31,7 @@ beforeEach(() => {
   reduced = false
   media = Object.defineProperty(new EventTarget(), 'matches', { get: () => reduced })
   disconnect.mockClear()
+  vi.mocked(playCodePulseSound).mockReset()
   vi.spyOn(document, 'hidden', 'get').mockImplementation(() => hidden)
   vi.stubGlobal('matchMedia', () => media)
   vi.stubGlobal('IntersectionObserver', class {
@@ -61,6 +65,22 @@ const hasWave = (scene: VueWrapper) => scene.find('.nat-code__rain--pulse').exis
 const hasHappyEyes = (scene: VueWrapper) => scene.find('.nat-figure--happy .nat-figure__eyes-happy').exists()
 
 describe('NatCode', () => {
+  it('подаёт сигнал только по нажатию и гасит его при скрытии вкладки', async () => {
+    const stop = vi.fn()
+    vi.mocked(playCodePulseSound).mockReturnValue(stop)
+    const scene = await mountCode()
+    expect(playCodePulseSound).not.toHaveBeenCalled()
+
+    await scene.get('button').trigger('click')
+    expect(playCodePulseSound).toHaveBeenCalledOnce()
+    hidden = true
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(stop).toHaveBeenCalledOnce()
+
+    await scene.get('button').trigger('click')
+    expect(playCodePulseSound).toHaveBeenCalledOnce()
+  })
+
   it('сохраняет дорожки и расположение Ната из макета; в библиотеке код течёт без наведения', async () => {
     const scene = await mountCode(true)
     expect(scene.get('button').attributes('aria-label')).toBe(LABEL)

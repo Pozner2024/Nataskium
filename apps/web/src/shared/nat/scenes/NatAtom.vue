@@ -95,12 +95,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed, shallowRef, useId } from 'vue'
+import { computed, onMounted, onUnmounted, shallowRef, useId } from 'vue'
 import NatRobot from '../NatRobot.vue'
 import NatAntennaBall from '../parts/NatAntennaBall.vue'
 import ballBlue from '../images/ballB.png'
 import ballGreen from '../images/ballG.png'
 import ballOrange from '../images/ballO.png'
+import { playAtomSparkSound } from '../lib/natSounds'
 import { createSpring, idleSway, kickSpring, MAX_SPRING_DT_S, RAD_TO_DEG, stepSpring, zigzag, type Spring } from '../lib/spring'
 import { useFrameLoop } from '../lib/useFrameLoop'
 
@@ -201,6 +202,7 @@ const antennas: Antenna[] = [
 let orbitTime = 0
 let antennaTime = 0
 let speed = 1
+let stopSpark: ReturnType<typeof playAtomSparkSound>
 
 function calcBalls(): BallView[] {
   return ORBITS.flatMap((orbit, orbitIndex) => {
@@ -273,7 +275,25 @@ function onPress() {
     ant.spring.flash = 1
   }
   requestFrame()
+  if (document.hidden) return
+  stopAtomSpark()
+  stopSpark = playAtomSparkSound()
 }
+
+function stopAtomSpark(immediately = false) {
+  stopSpark?.(immediately)
+  stopSpark = undefined
+}
+
+function onDocumentVisibility() {
+  if (document.hidden) stopAtomSpark(true)
+}
+
+onMounted(() => document.addEventListener('visibilitychange', onDocumentVisibility))
+onUnmounted(() => {
+  document.removeEventListener('visibilitychange', onDocumentVisibility)
+  stopAtomSpark(true)
+})
 </script>
 
 <style scoped lang="scss">

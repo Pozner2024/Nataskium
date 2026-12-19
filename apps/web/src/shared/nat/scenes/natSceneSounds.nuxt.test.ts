@@ -1,8 +1,8 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import type { VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { NatBulb, NatCards, NatGear, NatStudy } from '@/shared'
-import { playBulbOffSound, playBulbOnSound, playGearSound, playGreetingSound, playStudyOrbitSound } from '../lib/natSounds'
+import { NatBulb, NatCards, NatGear, NatLetters, NatMaster, NatSaturn, NatStudy } from '@/shared'
+import { playBulbOffSound, playBulbOnSound, playGearSound, playGreetingSound, playLettersChimeSound, playSaturnChimeSound, playStudyOrbitSound } from '../lib/natSounds'
 
 vi.mock('../lib/natSounds', () => ({
   STUDY_ORBIT_DURATION_S: 1.65,
@@ -10,6 +10,8 @@ vi.mock('../lib/natSounds', () => ({
   playBulbOnSound: vi.fn(),
   playBulbOffSound: vi.fn(),
   playGreetingSound: vi.fn(),
+  playLettersChimeSound: vi.fn(),
+  playSaturnChimeSound: vi.fn(),
   playStudyOrbitSound: vi.fn(),
 }))
 
@@ -37,6 +39,23 @@ async function press() {
 }
 
 describe('звуки сцен Ната', () => {
+  it.each([
+    { scene: NatLetters, sound: playLettersChimeSound },
+    { scene: NatMaster, sound: playGearSound },
+    { scene: NatSaturn, sound: playSaturnChimeSound },
+  ])('звук начинается только по нажатию и не наслаивается', async ({ scene, sound }) => {
+    const stop = vi.fn()
+    vi.mocked(sound).mockReturnValueOnce(stop)
+    wrapper = await mountSuspended(scene)
+    expect(sound).not.toHaveBeenCalled()
+
+    await press()
+    expect(sound).toHaveBeenCalledOnce()
+    await press()
+    expect(stop).toHaveBeenCalledWith(false)
+    expect(sound).toHaveBeenCalledTimes(2)
+  })
+
   it('сцены не играют звук без нажатия', async () => {
     wrapper = await mountSuspended(NatGear)
 
