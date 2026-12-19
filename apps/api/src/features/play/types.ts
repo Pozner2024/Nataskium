@@ -9,6 +9,7 @@ import type {
   GroupSortInput,
   MatchingInput,
   MissingLettersInput,
+  PuzzleInput,
   QuizInput,
   RankOrderInput,
   ShortAnswerInput,
@@ -116,6 +117,14 @@ export type PlayableFlipPairs = Pick<FlipPairsInput, 'title' | 'timer' | 'introT
 export type PlayFlipPairsSource = {
   // Только type = flippairs; удалённые не находятся
   findByShareToken(token: string, context?: PlaySwitchContext): Promise<PlayableFlipPairs | null>
+}
+
+export type PlayablePuzzle = Pick<PuzzleInput, 'title' | 'timer' | 'introTheme' | 'content'> & {
+  updatedAt: Date
+}
+
+export type PlayPuzzleSource = {
+  findByShareToken(token: string, context?: PlaySwitchContext): Promise<PlayablePuzzle | null>
 }
 
 export type PlayableCrossword = Pick<CrosswordInput, 'title' | 'showAnswers' | 'timer' | 'introTheme' | 'content'> & {

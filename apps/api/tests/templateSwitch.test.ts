@@ -689,6 +689,7 @@ describe('makeTakeLibraryQuiz с опциональным targetType', () => {
       countQuizzes: async () => 0,
       imageCopier: null,
       ...creators,
+      createPuzzle: vi.fn(async () => ({ id: 'copy-puzzle' })),
       createRankOrder: vi.fn(async () => ({ id: 'copy-rankorder' })),
       createCombo: vi.fn(async () => ({ id: 'copy-combo' })),
     })
@@ -710,6 +711,7 @@ describe('makeTakeLibraryQuiz с опциональным targetType', () => {
       countQuizzes: async () => count,
       imageCopier: null,
       ...creators,
+      createPuzzle: vi.fn(async () => ({ id: 'copy-puzzle' })),
       createRankOrder: vi.fn(async () => ({ id: 'copy-rankorder' })),
       createCombo: vi.fn(async () => ({ id: 'copy-combo' })),
     })

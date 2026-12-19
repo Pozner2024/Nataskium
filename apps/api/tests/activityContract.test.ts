@@ -25,6 +25,9 @@ const NOT_FOUND_STATUS = 404
 const WORD_SEARCH_SAMPLE = generateWordSearchLayout(['Кот', 'Лес', 'Дом'], { allowDiagonals: false }, 1)
 if (!WORD_SEARCH_SAMPLE.ok) throw new Error('Test word search layout failed')
 
+const PUZZLE = { imageId: '00000000-0000-4000-8000-000000000001', size: 3 } as const
+const PUZZLE_URL = 'https://example.org/picture.jpg'
+
 const TOKENS: Record<ActivityKind, string> = {
   quiz: 'q'.repeat(22),
   matching: 'm'.repeat(22),
@@ -38,6 +41,7 @@ const TOKENS: Record<ActivityKind, string> = {
   rankorder: 'r'.repeat(22),
   shortanswer: 's'.repeat(22),
   missingletters: 'l'.repeat(22),
+  puzzle: 'j'.repeat(22),
   combo: 'b'.repeat(22),
 }
 
@@ -59,6 +63,7 @@ const HEADS: Record<ActivityKind, unknown[]> = {
       item: { word: 'молоко', hint: 'Напиток', imageId: null, gaps: [{ start: 1, end: 2, distractors: ['а', 'е'] }] },
     },
   ],
+  puzzle: [PUZZLE],
   combo: [
     { kind: 'truefalse', item: { statement: 'Земля круглая', answer: true } },
     { kind: 'shortanswer', question: { text: 'Столица Франции?', imageId: null, answers: ['Париж'] } },
@@ -108,15 +113,18 @@ const COPY_QUESTIONS: Record<ActivityKind, unknown> = {
       { word: 'корова', hint: 'Животное', imageId: null, gaps: [{ start: 1, end: 2, distractors: ['а', 'у'] }] },
     ],
   },
+  puzzle: PUZZLE,
   combo: HEADS.combo,
 }
 
 describe('контракт типов заданий (ADR-0017)', () => {
   it.each(ACTIVITY_KINDS)('toActivityThumbnail и libraryThumbnailSchema поддерживают тип %s без утечки ответов', (kind) => {
+    const counts: Partial<Record<ActivityKind, number>> = { crossword: 3, wordsearch: 3, rankorder: 3, puzzle: 9 }
     const thumb = toActivityThumbnail(
-      { type: kind, head: HEADS[kind], questionCount: kind === 'crossword' || kind === 'wordsearch' || kind === 'rankorder' ? 3 : 2 },
-      () => null,
+      { type: kind, head: HEADS[kind], questionCount: counts[kind] ?? 2 },
+      (id) => id === PUZZLE.imageId ? PUZZLE_URL : null,
     )
+    if (kind === 'puzzle') expect(thumb).toEqual({ type: 'puzzle', imageUrl: PUZZLE_URL })
     expect(thumb).not.toBeNull()
     expect(thumb?.type).toBe(kind)
     expect(libraryThumbnailSchema.safeParse(thumb).success).toBe(true)
@@ -129,11 +137,12 @@ describe('контракт типов заданий (ADR-0017)', () => {
   })
 
   it.each(ACTIVITY_KINDS)('takeLibraryQuiz маршрутизирует тип %s в свой create-метод', async (kind) => {
+    const ungraded = kind === 'flippairs' || kind === 'rankorder' || kind === 'puzzle'
     const row: LibraryQuizCopyRow = {
       type: kind,
       title: 'Тест',
-      showAnswers: kind === 'flippairs' || kind === 'rankorder' ? false : true,
-      gradingScale: kind === 'flippairs' || kind === 'rankorder' ? null : 'five',
+      showAnswers: !ungraded,
+      gradingScale: ungraded ? null : 'five',
       groupSlug: 'other',
       timerMode: 'none',
       timeLimitSeconds: null,
@@ -143,7 +152,13 @@ describe('контракт типов заданий (ADR-0017)', () => {
     const take = makeTakeLibraryQuiz({
       library: { findForCopy: vi.fn(async () => row) } as unknown as LibraryRepository,
       countQuizzes: async () => 0,
-      imageCopier: null,
+      imageCopier: kind === 'puzzle' ? {
+        copyFile: vi.fn(),
+        createRow: vi.fn(async () => true),
+        deleteRows: vi.fn(),
+        removeFiles: vi.fn(),
+      } : null,
+      createPuzzle: vi.fn(async () => ({ id: 'id-puzzle' })),
       createQuiz: vi.fn(async () => ({ id: 'id-quiz' })),
       createMatching: vi.fn(async () => ({ id: 'id-matching' })),
       createTrueFalse: vi.fn(async () => ({ id: 'id-truefalse' })),
@@ -396,12 +411,26 @@ describe('контракт типов заданий (ADR-0017)', () => {
       shortAnswer,
       missingLetters,
       combo,
-      imageUrl: () => null,
+      puzzle: {
+        findByShareToken: async (token) => token === TOKENS.puzzle ? {
+          title: 'Пазл',
+          timer: { mode: 'none' },
+          introTheme: 'nataskium-night',
+          updatedAt: UPDATED_AT,
+          content: PUZZLE,
+        } : null,
+      },
+      imageUrl: (id) => id === PUZZLE.imageId ? PUZZLE_URL : null,
       shuffle: (items) => [...items],
     })
 
     const res = await get(TOKENS[kind])
     expect(res.type).toBe(kind)
+    if (kind === 'puzzle') {
+      expect(res).toMatchObject({ size: PUZZLE.size, imageUrl: PUZZLE_URL })
+      expect(res).not.toHaveProperty('imageId')
+      expect(res).not.toHaveProperty('content')
+    }
     expect(playActivityResponseSchema.safeParse(res).success).toBe(true)
 
     const json = JSON.stringify(res)

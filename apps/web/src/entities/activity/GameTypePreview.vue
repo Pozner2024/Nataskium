@@ -151,6 +151,16 @@
       <circle class="game-type-preview__green" cx="125" cy="85" r="8" />
     </svg>
 
+    <svg v-else-if="kind === 'puzzle'" viewBox="0 0 160 120" fill="none">
+      <g transform="translate(24 22) scale(.43)" stroke="#eef3fe" stroke-width="7" stroke-linejoin="round">
+        <path class="game-type-preview__blue" :d="puzzlePiecePath(0, 2)" />
+        <path class="game-type-preview__box" :d="puzzlePiecePath(1, 2)" />
+        <path class="game-type-preview__green" :d="puzzlePiecePath(2, 2)" />
+        <path class="game-type-preview__blue" :d="puzzlePiecePath(3, 2)" />
+        <path class="game-type-preview__orange" :d="puzzlePiecePath(1, 2)" transform="translate(56 -22) rotate(12 150 50)" />
+      </g>
+    </svg>
+
     <svg v-else-if="kind === 'crossword'" viewBox="0 0 160 120" fill="none">
       <rect class="game-type-preview__box" x="19" y="19" width="18" height="18" rx="5" />
       <circle class="game-type-preview__cell-dot" cx="28" cy="28" r="2.5" />
@@ -290,7 +300,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { assertNever } from '@/shared'
+import { assertNever, puzzlePiecePath } from '@/shared'
 import type { ActivityType } from './types'
 
 // Схема игры без визуального стиля и без текста: плашки-заглушки из общего набора фигур. Рядом всегда стоит название типа
@@ -312,6 +322,7 @@ const kind = computed<ActivityType>(() => {
     case 'rankorder':
     case 'shortanswer':
     case 'missingletters':
+    case 'puzzle':
     case 'combo':
       return props.type
     default:

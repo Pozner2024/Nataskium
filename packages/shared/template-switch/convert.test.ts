@@ -22,6 +22,7 @@ import {
   playGroupSortResponseSchema,
   playMatchingResponseSchema,
   playMissingLettersResponseSchema,
+  playPuzzleResponseSchema,
   playQuizResponseSchema,
   playRankOrderResponseSchema,
   playShortAnswerResponseSchema,
@@ -196,6 +197,14 @@ function makeAnagramActivity(withHints: boolean): ParsedActivity {
   }
 }
 
+function makePuzzleActivity(): ParsedActivity {
+  return {
+    type: 'puzzle',
+    settings: { ...BASE_SETTINGS, showAnswers: false, gradingScale: null, shuffleQuestions: false },
+    content: { imageId: IMG_1, size: 3 },
+  }
+}
+
 function makeFlipPairsActivity(): ParsedActivity {
   return {
     type: 'flippairs',
@@ -348,7 +357,7 @@ function validateConvertedInput(converted: ConvertedActivity) {
   }
 }
 
-describe('Матрица совместимости по всем 13 типам (ADR-0023)', () => {
+describe('Матрица совместимости по всем типам (ADR-0023)', () => {
   const fixturesByKind: Record<ActivityKind, ParsedActivity> = {
     quiz: makeQuizActivity(),
     matching: makeMatchingActivity(),
@@ -362,12 +371,15 @@ describe('Матрица совместимости по всем 13 типам 
     rankorder: makeRankOrderActivity(),
     shortanswer: makeShortAnswerActivity(),
     missingletters: makeMissingLettersWordsActivity(true),
+    puzzle: makePuzzleActivity(),
     combo: makeComboActivity(),
   }
 
-  it('ни один из 13 типов не конвертируется в combo, rankorder или в самого себя', () => {
+  it('ни один тип не конвертируется в combo, puzzle, rankorder или в самого себя', () => {
     for (const kind of ACTIVITY_KINDS) {
       const source = fixturesByKind[kind]
+      expect(isCandidateTarget(kind, 'puzzle')).toBe(false)
+      expect(convertActivity(source, 'puzzle', SEED_KEY)).toBeNull()
       expect(isCandidateTarget(kind, 'combo')).toBe(false)
       expect(isCandidateTarget(kind, 'rankorder')).toBe(false)
       expect(isCandidateTarget(kind, kind)).toBe(false)
@@ -380,6 +392,10 @@ describe('Матрица совместимости по всем 13 типам 
       expect(compatibleTemplates).not.toContain('rankorder')
       expect(compatibleTemplates).not.toContain(kind)
     }
+  })
+
+  it('пазл нельзя преобразовать в другой шаблон', () => {
+    expect(getCompatibleTemplates(fixturesByKind.puzzle, SEED_KEY)).toEqual({ compatibleTemplates: [], details: [] })
   })
 
   it('truefalse всегда возвращает пустой список совместимых шаблонов', () => {
@@ -979,8 +995,8 @@ describe('Сброс несовместимых настроек', () => {
   })
 })
 
-describe('Контракт по всем 13 ACTIVITY_KINDS: Zod-схемы конвертации и play*ResponseSchema', () => {
-  it('каждый результат конвертации из всех 13 типов проходит целевую *InputSchema', () => {
+describe('Контракт по всем ACTIVITY_KINDS: Zod-схемы конвертации и play*ResponseSchema', () => {
+  it('каждый результат конвертации из всех типов проходит целевую *InputSchema', () => {
     const sources: ParsedActivity[] = [
       makeQuizActivity(),
       makeMatchingActivity(),
@@ -994,6 +1010,7 @@ describe('Контракт по всем 13 ACTIVITY_KINDS: Zod-схемы ко�
       makeRankOrderActivity(),
       makeShortAnswerActivity(),
       makeMissingLettersWordsActivity(true),
+      makePuzzleActivity(),
       makeComboActivity(),
     ]
     expect(sources.map((s) => s.type).sort()).toEqual([...ACTIVITY_KINDS].sort())
@@ -1012,7 +1029,7 @@ describe('Контракт по всем 13 ACTIVITY_KINDS: Zod-схемы ко�
     expect(totalConversionsChecked).toBeGreaterThan(40)
   })
 
-  it('все 13 play*ResponseSchema принимают originalType и compatibleTemplates и проходят playActivityResponseSchema', () => {
+  it('все play*ResponseSchema принимают originalType и compatibleTemplates и проходят playActivityResponseSchema', () => {
     const common = {
       title: 'Тест',
       version: '2026-12-14T12:00:00.000Z',
@@ -1081,6 +1098,12 @@ describe('Контракт по всем 13 ACTIVITY_KINDS: Zod-схемы ко�
         schema: playAnagramResponseSchema,
         strictOuter: true,
         payload: { type: 'anagram', ...meta, ...common, showAnswers: false, items: [{ letters: ['К', 'О', 'Т'], hint: '' }] },
+      },
+      {
+        kind: 'puzzle',
+        schema: playPuzzleResponseSchema,
+        strictOuter: true,
+        payload: { type: 'puzzle', ...meta, ...common, size: 3, imageUrl: 'https://example.org/picture.jpg' },
       },
       {
         kind: 'flippairs',

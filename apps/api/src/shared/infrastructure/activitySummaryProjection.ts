@@ -7,6 +7,7 @@ import {
   LIBRARY_THUMBNAIL_SEGMENTS,
   LIBRARY_THUMBNAIL_WORD_SEARCH_SIZE,
   MISSING_LETTERS_ACTIVITY,
+  PUZZLE_ACTIVITY,
   RANK_ORDER_ACTIVITY,
   WORD_SEARCH_ACTIVITY,
 } from '@nataskium/shared/schemas'
@@ -19,6 +20,8 @@ const wordSearchRowsPath = `$[0 to ${LIBRARY_THUMBNAIL_WORD_SEARCH_SIZE - 1}]`
 
 export const activitySummaryProjection = Prisma.sql`
   CASE
+    WHEN type = ${PUZZLE_ACTIVITY}
+      THEN (questions->>'size')::int * (questions->>'size')::int
     WHEN type = ${FILL_BLANKS_ACTIVITY}
       AND jsonb_typeof(questions) = 'object'
       AND jsonb_typeof(questions->'blanks') = 'array'
@@ -49,6 +52,8 @@ export const activitySummaryProjection = Prisma.sql`
       THEN jsonb_array_length(questions)
   END AS "questionCount",
   CASE
+    WHEN type = ${PUZZLE_ACTIVITY}
+      THEN jsonb_build_array(questions)
     WHEN type = ${FILL_BLANKS_ACTIVITY}
       AND jsonb_typeof(questions) = 'object'
       AND jsonb_typeof(questions->'segments') = 'array'

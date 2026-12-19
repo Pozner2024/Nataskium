@@ -37,6 +37,7 @@ describe('newActivityPath', () => {
       '/teacher/rank-order/new',
       '/teacher/short-answer/new',
       '/teacher/missing-letters/new',
+      '/teacher/puzzle/new',
       '/teacher/combo/new',
     ])
   })
@@ -57,6 +58,7 @@ describe('editActivityPath', () => {
       '/teacher/rank-order/abc-123',
       '/teacher/short-answer/abc-123',
       '/teacher/missing-letters/abc-123',
+      '/teacher/puzzle/abc-123',
       '/teacher/combo/abc-123',
     ])
   })

@@ -18,6 +18,7 @@ import type {
   MatchingPair,
   MissingLettersContent,
   MissingLettersInput,
+  PuzzleContent,
   QuizInput,
   QuizQuestion,
   QuizTimer,
@@ -55,6 +56,7 @@ export type ParsedActivity =
   | { type: 'rankorder'; settings: ActivityBaseSettings; content: RankOrderContent }
   | { type: 'shortanswer'; settings: ActivityBaseSettings; questions: ShortAnswerQuestion[] }
   | { type: 'missingletters'; settings: ActivityBaseSettings; content: MissingLettersContent }
+  | { type: 'puzzle'; settings: ActivityBaseSettings; content: PuzzleContent }
   | { type: 'combo'; settings: ActivityBaseSettings; blocks: ComboBlock[] }
 
 export type TermEntry = {

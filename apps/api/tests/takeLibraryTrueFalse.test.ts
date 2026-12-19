@@ -49,6 +49,7 @@ function setupTake(options: { row?: LibraryQuizCopyRow | null; count?: number } 
     createGroupSort: async () => ({ id: 'new-groupsort-id' }),
     createAnagram: async () => ({ id: 'new-anagram-id' }),
     createFlipPairs: async () => ({ id: 'new-flippairs-id' }),
+    createPuzzle: async () => ({ id: 'new-puzzle-id' }),
     createCrossword: async () => ({ id: 'new-crossword-id' }),
     createWordSearch: async () => ({ id: 'new-wordsearch-id' }),
     createRankOrder: async () => ({ id: 'new-rankorder-id' }),

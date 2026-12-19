@@ -196,7 +196,7 @@ import {
   COMBO_ACTIVITY,
   COMBO_BLOCK_KINDS,
   MISSING_LETTERS_ACTIVITY,
-  type ActivityKind,
+  type AiGenerateInput,
   type AiGenerateResponse,
   type ComboBlockKind,
   type MissingLettersAnswerMode,
@@ -218,7 +218,7 @@ import { useAiGenerate } from './useAiGenerate'
 
 const props = withDefaults(
   defineProps<{
-    kind: ActivityKind
+    kind: AiGenerateInput['kind']
     disabled?: boolean
     runAuthorized?: AiAuthorizedRunner
     maxCount?: number

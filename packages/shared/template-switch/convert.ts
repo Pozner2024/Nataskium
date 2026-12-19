@@ -40,6 +40,7 @@ const CANDIDATE_TARGETS: Readonly<Record<ActivityKind, readonly ActivityKind[]>>
   rankorder: ['anagram', 'wordsearch', 'missingletters', 'flippairs'],
   shortanswer: ['quiz', 'matching', 'fillblanks', 'anagram', 'crossword', 'wordsearch', 'missingletters', 'flippairs'],
   missingletters: ['quiz', 'matching', 'shortanswer', 'anagram', 'crossword', 'wordsearch', 'flippairs'],
+  puzzle: [],
   combo: ['quiz', 'matching', 'truefalse', 'shortanswer', 'anagram', 'crossword', 'wordsearch', 'missingletters', 'flippairs'],
 }
 
@@ -119,6 +120,7 @@ export function convertActivity(
     case 'missingletters':
       return buildMissingLettersFromEntries(source.settings, entries, sourceCount, random)
     case 'rankorder':
+    case 'puzzle':
     case 'combo':
       return null
   }

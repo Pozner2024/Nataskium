@@ -87,6 +87,18 @@
         </span>
       </template>
 
+      <template v-else-if="thumbnail.type === 'puzzle'">
+        <img
+          v-if="thumbnail.imageUrl && !isImageBroken"
+          class="activity-thumbnail__image"
+          :src="thumbnail.imageUrl"
+          alt=""
+          loading="lazy"
+          @error="isImageBroken = true"
+        >
+        <span v-else class="activity-thumbnail__text">{{ t('gameTypes.puzzle.name') }}</span>
+      </template>
+
       <template v-else-if="thumbnail.type === 'crossword'">
         <span class="activity-thumbnail__crossword">
           <span class="activity-thumbnail__crossword-grid">
@@ -240,6 +252,7 @@ const kind = computed(() => {
     case 'rankorder':
     case 'shortanswer':
     case 'missingletters':
+    case 'puzzle':
     case 'combo':
       return props.thumbnail.type
     default:

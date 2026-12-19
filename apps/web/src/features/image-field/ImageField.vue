@@ -15,7 +15,7 @@
     <p v-else class="image-field__hint">{{ t('teacher.quizEditor.image.hint') }}</p>
 
     <button class="image-field__pick" type="button" :disabled="isDisabled" @click="fileInput?.click()">
-      {{ imageUrl ? t('teacher.quizEditor.image.replace') : t('teacher.quizEditor.image.add') }}
+      {{ imageUrl ? t('teacher.quizEditor.image.replace') : addLabel ?? t('teacher.quizEditor.image.add') }}
     </button>
     <button
       v-if="imageUrl && sourceFile"
@@ -53,6 +53,7 @@
       v-if="cropFile"
       :file="cropFile"
       :aspect="cropAspect"
+      :require-crop="requireCrop"
       @done="onCropped"
       @cancel="cropFile = null"
       @failed="onCropFailed"
@@ -85,6 +86,8 @@ const props = defineProps<{
   sourceFile?: File | null
   variant: 'question' | 'option' | 'card'
   label?: string
+  addLabel?: string
+  requireCrop?: boolean
   disabled?: boolean
   upload: (file: File) => Promise<UploadedImage>
 }>()

@@ -14,6 +14,7 @@ import {
   MATCHING_ACTIVITY,
   MAX_QUIZZES_PER_TEACHER,
   MISSING_LETTERS_ACTIVITY,
+  PUZZLE_ACTIVITY,
   QUIZ_ACTIVITY,
   RANK_ORDER_ACTIVITY,
   SHORT_ANSWER_ACTIVITY,
@@ -22,6 +23,7 @@ import {
   type LibraryTakeResponse,
   type MatchingInput,
   type MissingLettersInput,
+  type PuzzleInput,
   type QuizInput,
   type RankOrderInput,
   type ShortAnswerInput,
@@ -36,6 +38,7 @@ import {
   groupSortInputSchema,
   matchingInputSchema,
   missingLettersInputSchema,
+  puzzleInputSchema,
   quizInputSchema,
   quizWriteInputSchema,
   rankOrderContentSchema,
@@ -59,6 +62,7 @@ import type {
   LibraryCreateGroupSortCopy,
   LibraryCreateMatchingCopy,
   LibraryCreateMissingLettersCopy,
+  LibraryCreatePuzzleCopy,
   LibraryCreateRankOrderCopy,
   LibraryCreateShortAnswerCopy,
   LibraryCreateTrueFalseCopy,
@@ -81,6 +85,7 @@ export type TakeLibraryQuizDeps = ActivityImageCopyDeps & {
   createGroupSort: LibraryCreateGroupSortCopy
   createAnagram: LibraryCreateAnagramCopy
   createFlipPairs: LibraryCreateFlipPairsCopy
+  createPuzzle: LibraryCreatePuzzleCopy
   createCrossword: LibraryCreateCrosswordCopy
   createWordSearch: LibraryCreateWordSearchCopy
   createRankOrder: LibraryCreateRankOrderCopy
@@ -205,6 +210,20 @@ function parseFlipPairsCopySource(number: number, row: LibraryQuizCopyRow): Flip
     cards: row.questions,
   })
   if (!parsed.success) throw new Error(`Library flip-pairs ${number} does not match the flip-pairs schema`)
+  return parsed.data
+}
+
+function parsePuzzleCopySource(number: number, row: LibraryQuizCopyRow): PuzzleInput {
+  const parsed = puzzleInputSchema.safeParse({
+    title: row.title,
+    showAnswers: row.showAnswers,
+    gradingScale: row.gradingScale,
+    group: row.groupSlug,
+    timer: timerFromColumns(row.timerMode, row.timeLimitSeconds),
+    introTheme: row.introTheme,
+    content: row.questions,
+  })
+  if (!parsed.success) throw new Error(`Library puzzle ${number} does not match the puzzle schema`)
   return parsed.data
 }
 
@@ -370,6 +389,16 @@ export function makeTakeLibraryQuiz(deps: TakeLibraryQuizDeps) {
     return { quizId: created.id, type: WORD_SEARCH_ACTIVITY }
   }
 
+  async function takePuzzle(teacherId: string, number: number, row: LibraryQuizCopyRow): Promise<LibraryTakeResponse> {
+    const source = parsePuzzleCopySource(number, row)
+    if ((await deps.countQuizzes(teacherId)) >= MAX_QUIZZES_PER_TEACHER) throw quizLimitReached()
+
+    const created = await createCopyWithImages(deps, teacherId, PUZZLE_ACTIVITY, source, (input) =>
+      deps.createPuzzle(teacherId, input, { isPublic: false }),
+    )
+    return { quizId: created.id, type: PUZZLE_ACTIVITY }
+  }
+
   async function takeRankOrder(teacherId: string, number: number, row: LibraryQuizCopyRow): Promise<LibraryTakeResponse> {
     const source = parseRankOrderCopySource(number, row)
     if ((await deps.countQuizzes(teacherId)) >= MAX_QUIZZES_PER_TEACHER) throw quizLimitReached()
@@ -466,6 +495,8 @@ export function makeTakeLibraryQuiz(deps: TakeLibraryQuizDeps) {
         return takeAnagram(teacherId, number, row)
       case FLIP_PAIRS_ACTIVITY:
         return takeFlipPairs(teacherId, number, row)
+      case PUZZLE_ACTIVITY:
+        return takePuzzle(teacherId, number, row)
       case CROSSWORD_ACTIVITY:
         return takeCrossword(teacherId, number, row)
       case WORD_SEARCH_ACTIVITY:

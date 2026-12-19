@@ -8,6 +8,7 @@ import {
   FLIP_PAIRS_ACTIVITY,
   GROUP_SORT_ACTIVITY,
   MISSING_LETTERS_ACTIVITY,
+  PUZZLE_ACTIVITY,
   type PlayActivityResponse,
   type PlayAnagramResponse,
   type PlayComboBlock,
@@ -18,6 +19,7 @@ import {
   type PlayGroupSortResponse,
   type PlayMatchingResponse,
   type PlayMissingLettersResponse,
+  type PlayPuzzleResponse,
   type PlayRankOrderResponse,
   type PlayShortAnswerResponse,
   type PlayTrueFalseResponse,
@@ -36,6 +38,7 @@ import type {
   PlayImageUrl,
   PlayMatchingSource,
   PlayMissingLettersSource,
+  PlayPuzzleSource,
   PlayQuizSource,
   PlayRankOrderSource,
   PlayShortAnswerSource,
@@ -51,11 +54,13 @@ import type {
   PlayableGroupSort,
   PlayableMatching,
   PlayableMissingLetters,
+  PlayablePuzzle,
   PlayableRankOrder,
   PlayableShortAnswer,
   PlayableTrueFalse,
   PlayableWordSearch,
 } from '../types'
+import { AppError } from '../../../shared/errors'
 import { assertNever } from '../../../shared/utils'
 import { toPlayQuizResponse } from './getPlayQuiz'
 import { isShareTokenFormat } from './loadPlayableQuiz'
@@ -63,6 +68,8 @@ import { playQuizNotFound } from './playErrors'
 import { quizVersion } from './quizVersion'
 import type { PlayActivityResolver, PlayableActivityEntry } from './resolvePlayableActivity'
 import { scrambleWord } from './scrambleWord'
+
+const SERVICE_UNAVAILABLE_STATUS = 503
 
 // Связи пар в ответе нет: определения в порядке учителя, слова перемешаны заново при каждом запросе, без id (ADR-0013)
 function toPlayMatchingResponse(matching: PlayableMatching, shuffle: PlayShuffle): PlayMatchingResponse {
@@ -163,6 +170,20 @@ export function toPlayFlipPairsResponse(
     timer: flipPairs.timer,
     introTheme: flipPairs.introTheme,
     cards: shuffle(deck),
+  }
+}
+
+function toPlayPuzzleResponse(puzzle: PlayablePuzzle, imageUrl: PlayImageUrl): PlayPuzzleResponse {
+  const url = imageUrl(puzzle.content.imageId)
+  if (url === null) throw new AppError(SERVICE_UNAVAILABLE_STATUS, 'Image storage is unavailable')
+  return {
+    type: PUZZLE_ACTIVITY,
+    title: puzzle.title,
+    version: quizVersion(puzzle),
+    timer: puzzle.timer,
+    introTheme: puzzle.introTheme,
+    size: puzzle.content.size,
+    imageUrl: url,
   }
 }
 
@@ -377,6 +398,7 @@ type GetPlayActivityDeps =
       groupSort: PlayGroupSortSource
       anagram: PlayAnagramSource
       flipPairs: PlayFlipPairsSource
+      puzzle?: PlayPuzzleSource
       crossword: PlayCrosswordSource
       wordSearch: PlayWordSearchSource
       rankOrder: PlayRankOrderSource
@@ -407,6 +429,8 @@ function entryToPlayResponse(
       return toPlayAnagramResponse(entry.activity, shuffle)
     case 'flippairs':
       return toPlayFlipPairsResponse(entry.activity, imageUrl, shuffle)
+    case 'puzzle':
+      return toPlayPuzzleResponse(entry.activity, imageUrl)
     case 'crossword':
       return toPlayCrosswordResponse(entry.activity)
     case 'wordsearch':
@@ -457,6 +481,8 @@ export function makeGetPlayActivity(deps: GetPlayActivityDeps) {
     if (anagram !== null) return toPlayAnagramResponse(anagram, deps.shuffle)
     const flipPairs = await deps.flipPairs.findByShareToken(shareToken, context)
     if (flipPairs !== null) return toPlayFlipPairsResponse(flipPairs, deps.imageUrl, deps.shuffle)
+    const puzzle = await deps.puzzle?.findByShareToken(shareToken, context)
+    if (puzzle) return toPlayPuzzleResponse(puzzle, deps.imageUrl)
     const crossword = await deps.crossword.findByShareToken(shareToken, context)
     if (crossword !== null) return toPlayCrosswordResponse(crossword)
     const wordSearch = await deps.wordSearch.findByShareToken(shareToken, context)

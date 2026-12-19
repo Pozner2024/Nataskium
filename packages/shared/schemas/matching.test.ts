@@ -190,6 +190,7 @@ describe('константы', () => {
       'rankorder',
       'shortanswer',
       'missingletters',
+      'puzzle',
       'combo',
     ])
   })

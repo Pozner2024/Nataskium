@@ -5,6 +5,7 @@ import {
   CROSSWORD_ACTIVITY,
   FILL_BLANKS_ACTIVITY,
   FLIP_PAIRS_ACTIVITY,
+  PUZZLE_ACTIVITY,
   GROUP_SORT_ACTIVITY,
   LIBRARY_THUMBNAIL_ANAGRAM_LETTERS,
   LIBRARY_THUMBNAIL_COMBO_KINDS,
@@ -37,6 +38,7 @@ import {
   matchingPairSchema,
   missingLettersGapSchema,
   missingLettersWordItemSchema,
+  puzzleContentSchema,
   quizQuestionSchema,
   shortAnswerQuestionSchema,
   trueFalseItemSchema,
@@ -108,6 +110,11 @@ export function toActivityThumbnail(row: ThumbnailSource, imageUrl: ImageUrl): L
         letters,
         hint: clipText(item.hint),
       }
+    }
+    case PUZZLE_ACTIVITY: {
+      const content = parseHead(row, puzzleContentSchema)?.[0]
+      if (content === undefined) return null
+      return { type: PUZZLE_ACTIVITY, imageUrl: imageUrl(content.imageId) }
     }
     case FLIP_PAIRS_ACTIVITY: {
       const cards = parseHead(row, flipPairsCardSchema)

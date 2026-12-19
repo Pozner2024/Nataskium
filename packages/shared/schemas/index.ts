@@ -186,6 +186,7 @@ export {
   CROSSWORD_ACTIVITY,
   FILL_BLANKS_ACTIVITY,
   FLIP_PAIRS_ACTIVITY,
+  PUZZLE_ACTIVITY,
   GROUP_SORT_ACTIVITY,
   MATCHING_ACTIVITY,
   MISSING_LETTERS_ACTIVITY,
@@ -196,6 +197,15 @@ export {
   WORD_SEARCH_ACTIVITY,
   activityKindSchema,
 } from './activity'
+export {
+  DEFAULT_PUZZLE_SIZE,
+  PUZZLE_SIZES,
+  playPuzzleResponseSchema,
+  puzzleContentSchema,
+  puzzleInputSchema,
+  puzzleResponseSchema,
+} from './puzzle'
+export type { PlayPuzzleResponse, PuzzleContent, PuzzleInput, PuzzleResponse, PuzzleSize } from './puzzle'
 export type { ActivityKind } from './activity'
 export {
   MATCHING_DEFINITION_MAX_LENGTH,

@@ -12,6 +12,7 @@ import type {
   PlayGroupSortSource,
   PlayMatchingSource,
   PlayMissingLettersSource,
+  PlayPuzzleSource,
   PlayQuizSource,
   PlayRankOrderSource,
   PlayShortAnswerSource,
@@ -26,6 +27,7 @@ import type {
   PlayableGroupSort,
   PlayableMatching,
   PlayableMissingLetters,
+  PlayablePuzzle,
   PlayableQuiz,
   PlayableRankOrder,
   PlayableShortAnswer,
@@ -43,6 +45,7 @@ export type PlayableActivityEntry =
   | { type: 'groupsort'; activity: PlayableGroupSort }
   | { type: 'anagram'; activity: PlayableAnagram }
   | { type: 'flippairs'; activity: PlayableFlipPairs }
+  | { type: 'puzzle'; activity: PlayablePuzzle }
   | { type: 'crossword'; activity: PlayableCrossword }
   | { type: 'wordsearch'; activity: PlayableWordSearch }
   | { type: 'rankorder'; activity: PlayableRankOrder }
@@ -64,6 +67,7 @@ export type PlayActivitySources = {
   groupSort: PlayGroupSortSource
   anagram: PlayAnagramSource
   flipPairs: PlayFlipPairsSource
+  puzzle: PlayPuzzleSource
   crossword: PlayCrosswordSource
   wordSearch: PlayWordSearchSource
   rankOrder: PlayRankOrderSource
@@ -189,6 +193,17 @@ function parsedToPlayable(parsed: ParsedActivity, meta: { id: string; updatedAt:
           cards: parsed.cards,
           updatedAt: meta.updatedAt,
           isSwitched: false,
+        },
+      }
+    case 'puzzle':
+      return {
+        type: 'puzzle',
+        activity: {
+          title: settings.title,
+          timer: settings.timer,
+          introTheme: settings.introTheme,
+          content: parsed.content,
+          updatedAt: meta.updatedAt,
         },
       }
     case 'crossword':
@@ -569,6 +584,12 @@ export function makePlayActivityResolver(deps: {
       findByShareToken: async (token, ctx) => {
         const resolved = await resolveCore(token, ctx, 'flippairs')
         return resolved?.entry.type === 'flippairs' ? resolved.entry.activity : null
+      },
+    },
+    puzzle: {
+      findByShareToken: async (token, ctx) => {
+        const resolved = await resolveCore(token, ctx, 'puzzle')
+        return resolved?.entry.type === 'puzzle' ? resolved.entry.activity : null
       },
     },
     crossword: {

@@ -33,6 +33,15 @@ afterEach(() => {
 })
 
 describe('AiActivityForm', () => {
+  it('не предлагает генерацию пазла, для которого нужна картинка учителя', async () => {
+    const wrapper = await mountSuspended(AiActivityForm, { props: { runAuthorized } })
+    mounted.push(wrapper)
+
+    const kinds = wrapper.findAll('input[name="ai-activity-kind"]').map((input) => input.attributes('value'))
+    expect(kinds).toContain('flippairs')
+    expect(kinds).not.toContain('puzzle')
+  })
+
   it('валидирует пустую тему и не отправляет запрос', async () => {
     const generate = vi.spyOn(aiApi, 'generate')
     const wrapper = await mountSuspended(AiActivityForm, { props: { runAuthorized } })

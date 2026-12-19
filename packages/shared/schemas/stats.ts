@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import {
   FLIP_PAIRS_ACTIVITY,
+  PUZZLE_ACTIVITY,
   RANK_ORDER_ACTIVITY,
   activityKindSchema,
   type ActivityKind,
@@ -9,7 +10,7 @@ import { comboBlockKindSchema } from './combo'
 import { quizIdSchema } from './quiz'
 
 export const ACTIVITY_STATS_BATCH_SIZE = 5
-export const STATS_UNSUPPORTED_ACTIVITIES = [FLIP_PAIRS_ACTIVITY, RANK_ORDER_ACTIVITY] as const
+export const STATS_UNSUPPORTED_ACTIVITIES = [FLIP_PAIRS_ACTIVITY, RANK_ORDER_ACTIVITY, PUZZLE_ACTIVITY] as const
 
 const UNSUPPORTED_SET: ReadonlySet<ActivityKind> = new Set(STATS_UNSUPPORTED_ACTIVITIES)
 

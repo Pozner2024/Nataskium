@@ -111,6 +111,7 @@ afterAll(async () => {
 
 function otherImageActivities(first: string, second: string, third: string) {
   return {
+    puzzle: { imageId: first, size: 3 },
     flippairs: [{ text: 'Кот', imageId: first }, { text: 'Пёс', imageId: null }],
     rankorder: {
       prompt: 'По удалённости от Солнца', startLabel: 'Ближе', endLabel: 'Дальше',
@@ -242,6 +243,7 @@ describe('POST /api/library/:number/take', () => {
   })
 
   it.each([
+    ['puzzle', 'puzzles'],
     ['flippairs', 'flip-pairs'],
     ['rankorder', 'rank-order'],
     ['shortanswer', 'short-answer'],
@@ -278,7 +280,8 @@ describe('POST /api/library/:number/take', () => {
     expect(rows).toHaveLength(originals.length)
     expect(rows.every((row) => row.teacherId === taker.id && !originals.includes(row.id))).toBe(true)
     expect(copy).toMatchObject({ type, isPublic: false, teacherId: taker.id })
-    expect(copyFile.mock.calls.map(([from]) => from)).toEqual(originals.map(imageKey))
+    // Файлы копируются параллельно, порядок завершения резервирования ключей не задан.
+    expect(copyFile.mock.calls.map(([from]) => from).sort()).toEqual(originals.map(imageKey).sort())
     let remapped = JSON.stringify(source.questions)
     for (const [fromKey, toKey] of copyFile.mock.calls) {
       const row = rows.find(({ id }) => imageKey(id) === toKey)

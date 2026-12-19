@@ -20,6 +20,7 @@ export const GAME_TYPE_SLUGS: Record<ActivityKind, string> = {
   rankorder: 'rank-order',
   shortanswer: 'short-answer',
   missingletters: 'missing-letters',
+  puzzle: 'puzzle',
   combo: 'combo',
 }
 

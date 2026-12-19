@@ -11,6 +11,7 @@ import {
   introThemeKeySchema,
   matchingInputSchema,
   missingLettersInputSchema,
+  puzzleInputSchema,
   quizInputSchema,
   rankOrderContentSchema,
   rankOrderInputSchema,
@@ -130,6 +131,19 @@ export function parseStoredActivityRow(row: RawActivityRow): ParsedActivity {
       })
       if (!parsed.success) throw new Error(`Stored flip-pairs ${row.id} does not match the flip-pairs schema`)
       return { type: 'flippairs', settings: makeBaseSettings(parsed.data), cards: parsed.data.cards }
+    }
+    case 'puzzle': {
+      const parsed = puzzleInputSchema.safeParse({
+        title: common.title,
+        group: common.group,
+        timer: common.timer,
+        introTheme: common.introTheme,
+        showAnswers: row.showAnswers,
+        gradingScale: row.gradingScale,
+        content: row.questions,
+      })
+      if (!parsed.success) throw new Error(`Stored puzzle ${row.id} does not match the puzzle schema`)
+      return { type: 'puzzle', settings: makeBaseSettings(parsed.data), content: parsed.data.content }
     }
     case 'crossword': {
       const parsed = crosswordInputSchema.safeParse({ ...common, content: row.questions })

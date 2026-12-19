@@ -73,7 +73,7 @@ export const AI_COMBO_MAX_BLOCKS = Math.min(12, MAX_COMBO_BLOCKS)
 export const AI_AGE_RANGES = ['3-5', '6-8', '9-11', '12-14', '15-17', 'university', 'professional', 'other'] as const
 export type AiAgeRange = (typeof AI_AGE_RANGES)[number]
 
-export const AI_ITEM_COUNT_BOUNDS: Record<ActivityKind, { min: number; max: number }> = {
+export const AI_ITEM_COUNT_BOUNDS: Record<Exclude<ActivityKind, 'puzzle'>, { min: number; max: number }> = {
   quiz: { min: MIN_QUESTIONS, max: AI_QUIZ_MAX_QUESTIONS },
   matching: { min: MIN_MATCHING_PAIRS, max: MAX_MATCHING_PAIRS },
   truefalse: { min: MIN_TRUE_FALSE_ITEMS, max: AI_TRUE_FALSE_MAX_ITEMS },
@@ -95,7 +95,7 @@ const commonAiFields = {
   language: localeSchema,
 }
 
-const countField = (kind: ActivityKind) => {
+const countField = (kind: keyof typeof AI_ITEM_COUNT_BOUNDS) => {
   const { min, max } = AI_ITEM_COUNT_BOUNDS[kind]
   return z.number().int().min(min).max(max)
 }

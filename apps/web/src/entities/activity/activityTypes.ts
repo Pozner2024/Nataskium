@@ -28,6 +28,7 @@ export const ACTIVITY_TYPES: Record<ActivityType, { icon: string; color: Activit
   shortanswer: { icon: 'M4 5h16M4 9h10M4 13h16v6H4zM8 15v2', color: 'blue' },
   // Слово из плиток букв с пустым пропуском в центре
   missingletters: { icon: 'M3 8h4v8H3zM9.5 8h5v8h-5zM17 8h4v8h-4zM5 12h0M19 12h0', color: 'orange' },
+  puzzle: { icon: 'M4 5h6a2.5 2.5 0 1 1 4 0h5v6a2.5 2.5 0 1 1 0 4v5h-6a2.5 2.5 0 1 0-4 0H4v-5a2.5 2.5 0 1 0 0-4z', color: 'green' },
   // Микс блоков разных типов (2×2 сетка с разными фигурами)
   combo: { icon: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 16.5h7M16.5 13v7', color: 'night' },
 }
@@ -45,6 +46,7 @@ export const ACTIVITY_COUNT_KEYS: Record<ActivityType, { teacher: string; librar
   rankorder: { teacher: 'teacher.activities.cards', library: 'library.cards' },
   shortanswer: { teacher: 'teacher.activities.questions', library: 'library.questions' },
   missingletters: { teacher: 'teacher.activities.blanks', library: 'library.blanks' },
+  puzzle: { teacher: 'teacher.activities.pieces', library: 'teacher.activities.pieces' },
   combo: { teacher: 'teacher.activities.questions', library: 'library.questions' },
 }
 

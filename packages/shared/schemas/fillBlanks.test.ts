@@ -62,6 +62,7 @@ describe('fillBlanksInputSchema & fillBlanksContentSchema', () => {
       'rankorder',
       'shortanswer',
       'missingletters',
+      'puzzle',
       'combo',
     ])
   })
@@ -306,6 +307,15 @@ describe('response и play схемы fillblanks', () => {
         content: { format: 'text', segments: ['Д', 'м и к', 'т.'] },
       },
       {
+        type: 'puzzle',
+        title: 'Пазл',
+        version: 'v1',
+        timer: { mode: 'none' },
+        introTheme: 'nataskium-night',
+        imageUrl: 'https://example.org/picture.jpg',
+        size: 3,
+      },
+      {
         type: 'combo',
         title: 'География',
         showAnswers: true,
@@ -333,6 +343,7 @@ describe('response и play схемы fillblanks', () => {
       { type: 'rankorder', prompt: 'Расположите числа', startLabel: 'Меньше', endLabel: 'Больше', itemCount: 3 },
       { type: 'shortanswer', text: 'Столица Франции?', imageUrl: null },
       { type: 'missingletters', format: 'text', segments: ['Д', 'м и к', 'т.'], hint: '', imageUrl: null, gapCount: 2 },
+      { type: 'puzzle', imageUrl: 'https://example.org/picture.jpg' },
       { type: 'combo', blockKinds: ['truefalse', 'shortanswer'], blockCount: 2, previewText: 'География' },
     ]
     expect(thumbSamples.map((s) => libraryThumbnailSchema.parse(s).type)).toEqual([...ACTIVITY_KINDS])

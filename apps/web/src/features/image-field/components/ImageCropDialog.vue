@@ -37,7 +37,7 @@
       <button class="image-crop__done" type="button" :disabled="!crop || busy" @click="done">
         {{ t('teacher.quizEditor.crop.done') }}
       </button>
-      <button class="image-crop__secondary" type="button" :disabled="busy" @click="emit('done', file)">
+      <button v-if="!requireCrop" class="image-crop__secondary" type="button" :disabled="busy" @click="emit('done', file)">
         {{ t('teacher.quizEditor.crop.noCrop') }}
       </button>
       <button class="image-crop__secondary" type="button" :disabled="busy" @click="emit('cancel')">
@@ -69,6 +69,7 @@ const MOVE_KEY_STEP = 0.05
 const props = defineProps<{
   file: File
   aspect: number
+  requireCrop?: boolean
 }>()
 
 const emit = defineEmits<{

@@ -15,7 +15,7 @@
             </legend>
             <div class="ai-activity-form__chips">
               <label
-                v-for="kind in ACTIVITY_KINDS"
+                v-for="kind in aiKinds"
                 :key="kind"
                 class="ai-activity-form__option"
               >
@@ -446,7 +446,7 @@ import {
   MISSING_LETTERS_ANSWER_MODES,
   MISSING_LETTERS_FORMATS,
   TIMER_MODES,
-  type ActivityKind,
+  type AiGenerateInput,
   type ComboBlockKind,
   type IntroThemeKey,
   type MissingLettersAnswerMode,
@@ -484,7 +484,8 @@ const MAX_TIME_LIMIT_MINUTES = MAX_TIME_LIMIT_SECONDS / SECONDS_PER_MINUTE
 
 const { t, locale } = useI18n()
 
-const activityKind = ref<ActivityKind>('quiz')
+const aiKinds = ACTIVITY_KINDS.filter((kind) => kind !== 'puzzle')
+const activityKind = ref<AiGenerateInput['kind']>('quiz')
 const comboKinds = ref<ComboBlockKind[]>([...COMBO_BLOCK_KINDS])
 const comboKindsError = ref('')
 const missingLettersFormat = ref<MissingLettersFormat>('words')
@@ -522,7 +523,7 @@ function clearStatus(): void {
   clearError()
 }
 
-function chooseActivityKind(kind: ActivityKind): void {
+function chooseActivityKind(kind: AiGenerateInput['kind']): void {
   activityKind.value = kind
   clearStatus()
   countError.value = ''

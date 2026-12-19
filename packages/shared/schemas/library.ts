@@ -123,6 +123,7 @@ export const libraryThumbnailSchema = z.discriminatedUnion('type', [
     imageUrl: imageUrlSchema,
     options: z.array(z.strictObject({ text: z.string().max(LIBRARY_THUMBNAIL_OPTION_MAX_LENGTH) })).max(LIBRARY_THUMBNAIL_OPTIONS),
   }),
+  z.strictObject({ type: z.literal('puzzle'), imageUrl: imageUrlSchema }),
   z.strictObject({ type: z.literal('truefalse'), statement: thumbnailText }),
   z.strictObject({ type: z.literal('matching'), definitions: z.array(thumbnailText).max(LIBRARY_THUMBNAIL_DEFINITIONS) }),
   z.strictObject({

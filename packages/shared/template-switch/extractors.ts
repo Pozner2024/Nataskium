@@ -88,6 +88,8 @@ export function countSourceItems(source: ParsedActivity): number {
       return source.groups.reduce((sum, group) => sum + group.items.length, 0)
     case 'anagram':
       return source.items.length
+    case 'puzzle':
+      return source.content.size ** 2
     case 'flippairs':
       return source.cards.length
     case 'crossword':
@@ -153,6 +155,8 @@ export function extractTermEntries(source: ParsedActivity): TermEntry[] {
         altTerms: [],
         imageId: null,
       }))
+    case 'puzzle':
+      return []
     case 'flippairs':
       return source.cards.map((card) => ({
         term: normalizeInlineText(card.text),

@@ -8,6 +8,7 @@ import { playFlipPairsResponseSchema } from './flipPairs'
 import { playGroupSortResponseSchema } from './groupSort'
 import { playMatchingResponseSchema } from './matching'
 import { playMissingLettersResponseSchema } from './missingLetters'
+import { playPuzzleResponseSchema } from './puzzle'
 import { playQuizResponseSchema } from './quizResponses'
 import { playRankOrderResponseSchema } from './rankOrder'
 import { playShortAnswerResponseSchema } from './shortAnswer'
@@ -28,6 +29,7 @@ export const playActivityResponseSchema = z.discriminatedUnion('type', [
   playRankOrderResponseSchema,
   playShortAnswerResponseSchema,
   playMissingLettersResponseSchema,
+  playPuzzleResponseSchema,
   playComboResponseSchema,
 ])
 

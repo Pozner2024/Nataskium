@@ -46,6 +46,7 @@ describe('trueFalseInputSchema', () => {
       'rankorder',
       'shortanswer',
       'missingletters',
+      'puzzle',
       'combo',
     ])
   })

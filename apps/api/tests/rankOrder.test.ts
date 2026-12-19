@@ -269,6 +269,7 @@ describe('toActivityThumbnail и takeLibraryQuiz для rankorder', () => {
       createGroupSort: vi.fn() as never,
       createAnagram: vi.fn() as never,
       createFlipPairs: vi.fn() as never,
+      createPuzzle: vi.fn(),
       createCrossword: vi.fn() as never,
       createWordSearch: vi.fn() as never,
       createRankOrder: vi.fn() as never,

@@ -197,6 +197,16 @@ import {
   makeUpdateFlipPairs,
 } from './features/flipPairs'
 import {
+  PUZZLE_ROUTES_BASE_PATH,
+  type PuzzleTransaction,
+  makeCreatePuzzle,
+  makeDeletePuzzle,
+  makeGetPuzzle,
+  makePuzzleRepository,
+  makePuzzleRouter,
+  makeUpdatePuzzle,
+} from './features/puzzle'
+import {
   CROSSWORD_ROUTES_BASE_PATH,
   makeCreateCrossword,
   makeCrosswordRepository,
@@ -645,6 +655,24 @@ export function createApp({
     }),
   )
 
+  const puzzle = makePuzzleRepository(prisma)
+  const puzzleTransaction: PuzzleTransaction = (work) =>
+    prisma.$transaction((tx) => work({ puzzle: makePuzzleRepository(tx), images: makeQuizImageRepository(tx) }))
+  const puzzleWriteDeps = { puzzle, transaction: puzzleTransaction, imageFiles }
+  const createPuzzle = makeCreatePuzzle(puzzleWriteDeps)
+  app.route(
+    PUZZLE_ROUTES_BASE_PATH,
+    makePuzzleRouter({
+      getPuzzle: makeGetPuzzle(puzzle),
+      createPuzzle,
+      updatePuzzle: makeUpdatePuzzle(puzzleWriteDeps),
+      deletePuzzle: makeDeletePuzzle(puzzle),
+      imageUrl,
+      requireAuth: makeRequireAuth(tokens.verifyAccessToken),
+      limiters: teacherActivityLimiters,
+    }),
+  )
+
   // Кроссворд: тот же кабинет, лимит 100 заданий и лимитеры общие с викторинами
   const crossword = makeCrosswordRepository(prisma)
   app.route(
@@ -915,6 +943,7 @@ export function createApp({
         countQuizzes: (teacherId) => quizzes.countByTeacher(teacherId),
         imageCopier: activityImageCopier,
         ...activityCopyCreators,
+        createPuzzle,
         createRankOrder: makeCreateRankOrder(rankOrderWriteDeps),
         createCombo: makeCreateCombo(comboWriteDeps),
       }),

@@ -54,6 +54,10 @@ export const TEACHER_PAGE_PATHS = {
     new: '/teacher/missing-letters/new',
     edit: (id: string) => `/teacher/missing-letters/${id}`,
   },
+  puzzle: {
+    new: '/teacher/puzzle/new',
+    edit: (id: string) => `/teacher/puzzle/${id}`,
+  },
   combo: {
     new: '/teacher/combo/new',
     edit: (id: string) => `/teacher/combo/${id}`,
@@ -73,6 +77,7 @@ const NEW_ACTIVITY_PATHS: Record<ActivityKind, string> = {
   rankorder: TEACHER_PAGE_PATHS.rankorder.new,
   shortanswer: TEACHER_PAGE_PATHS.shortanswer.new,
   missingletters: TEACHER_PAGE_PATHS.missingletters.new,
+  puzzle: TEACHER_PAGE_PATHS.puzzle.new,
   combo: TEACHER_PAGE_PATHS.combo.new,
 }
 
@@ -89,6 +94,7 @@ const EDIT_ACTIVITY_PATHS: Record<ActivityKind, (id: string) => string> = {
   rankorder: TEACHER_PAGE_PATHS.rankorder.edit,
   shortanswer: TEACHER_PAGE_PATHS.shortanswer.edit,
   missingletters: TEACHER_PAGE_PATHS.missingletters.edit,
+  puzzle: TEACHER_PAGE_PATHS.puzzle.edit,
   combo: TEACHER_PAGE_PATHS.combo.edit,
 }
 

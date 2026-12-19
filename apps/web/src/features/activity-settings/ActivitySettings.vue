@@ -110,7 +110,7 @@
           <span class="activity-settings__scale-name">{{ t(`teacher.quizEditor.settings.timer.${mode}`) }}</span>
         </label>
       </fieldset>
-      <p :id="timerHintId" class="activity-settings__hint">{{ t(`teacher.quizEditor.settings.timer.${settings.timer.mode}Hint`) }}</p>
+      <p :id="timerHintId" class="activity-settings__hint">{{ t(timerHintKey) }}</p>
 
       <div v-if="settings.timer.mode === 'limit'" class="activity-settings__minutes">
         <label class="activity-settings__minutes-label" for="quiz-time-limit">{{ t('teacher.quizEditor.settings.timer.minutes') }}</label>
@@ -242,7 +242,12 @@ const hintKeys = computed(
 )
 const SHUFFLE_SUPPORTED_KINDS: ReadonlySet<ActivityKind> = new Set(['quiz', 'truefalse', 'anagram', 'shortanswer', 'missingletters', 'combo'])
 
-const hasGradingAndAnswers = computed(() => props.kind !== 'flippairs' && props.kind !== 'rankorder')
+const hasGradingAndAnswers = computed(() => props.kind !== 'flippairs' && props.kind !== 'rankorder' && props.kind !== 'puzzle')
+const timerHintKey = computed(() => {
+  const mode = props.settings.timer.mode
+  if (props.kind === 'puzzle' && mode !== 'none') return `teacher.puzzleEditor.${mode}Hint`
+  return `teacher.quizEditor.settings.timer.${mode}Hint`
+})
 const supportsShuffleQuestions = computed(() => props.showShuffle && SHUFFLE_SUPPORTED_KINDS.has(props.kind))
 const availableScales = ALL_GRADING_SCALE_TYPES
 const thresholds = computed(() => {

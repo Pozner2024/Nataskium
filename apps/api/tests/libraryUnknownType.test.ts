@@ -54,6 +54,7 @@ describe('библиотека: строка с неизвестным type', ()
       createGroupSort,
       createAnagram: vi.fn(async () => ({ id: 'new-anagram-id' })),
       createFlipPairs: vi.fn(async () => ({ id: 'new-flippairs-id' })),
+      createPuzzle: vi.fn(async () => ({ id: 'new-puzzle-id' })),
       createCrossword: vi.fn(async () => ({ id: 'new-crossword-id' })),
       createWordSearch: vi.fn(async () => ({ id: 'new-wordsearch-id' })),
       createRankOrder: vi.fn(async () => ({ id: 'new-rankorder-id' })),

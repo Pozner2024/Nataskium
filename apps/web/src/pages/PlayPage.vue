@@ -16,7 +16,7 @@
       :unmute-label="t('play.intro.unmute')"
       :mute-label="t('play.intro.mute')"
       :rules="rules"
-      :rules-note="view.kind === 'flippairs' || view.kind === 'rankorder' ? '' : t('play.rules.grading')"
+      :rules-note="view.kind === 'flippairs' || view.kind === 'rankorder' || view.kind === 'puzzle' ? '' : t('play.rules.grading')"
       :rules-label="t('play.rules.open')"
       :rules-close-label="t('play.rules.close')"
     >
@@ -32,6 +32,7 @@
       <RankOrderPlay v-else-if="view.kind === 'rankorder' && activeSource" :source="activeSource" :initial="view.initial" />
       <ShortAnswerPlay v-else-if="view.kind === 'shortanswer' && activeSource" :source="activeSource" :initial="view.initial" />
       <MissingLettersPlay v-else-if="view.kind === 'missingletters' && activeSource" :source="activeSource" :initial="view.initial" />
+      <PuzzlePlay v-else-if="view.kind === 'puzzle'" :initial="view.initial" />
       <ComboPlay v-else-if="view.kind === 'combo' && activeSource" :source="activeSource" :initial="view.initial" />
       <section v-else-if="view.kind === 'notFound'" class="play-page">
         <div class="play-page__status">
@@ -78,6 +79,7 @@ import type { PlayFlipPairsResponse } from '@/entities/flip-pairs'
 import type { PlayGroupSortResponse } from '@/entities/group-sort'
 import type { PlayMatchingResponse } from '@/entities/matching'
 import type { PlayMissingLettersResponse } from '@/entities/missing-letters'
+import type { PlayPuzzleResponse } from '@/entities/puzzle'
 import type { PlayRankOrderResponse } from '@/entities/rank-order'
 import type { PlayShortAnswerResponse } from '@/entities/short-answer'
 import type { PlayTrueFalseResponse } from '@/entities/true-false'
@@ -94,6 +96,7 @@ import { FlipPairsPlay } from '@/widgets/flip-pairs-play'
 import { GroupSortPlay } from '@/widgets/group-sort-play'
 import { MatchingPlay } from '@/widgets/matching-play'
 import { MissingLettersPlay } from '@/widgets/missing-letters-play'
+import { PuzzlePlay } from '@/widgets/puzzle-play'
 import { QuizPlay } from '@/widgets/quiz-play'
 import { RankOrderPlay } from '@/widgets/rank-order-play'
 import { ShortAnswerPlay } from '@/widgets/short-answer-play'
@@ -119,6 +122,7 @@ type PlayView =
   | { kind: 'rankorder'; initial: PlayRankOrderResponse }
   | { kind: 'shortanswer'; initial: PlayShortAnswerResponse }
   | { kind: 'missingletters'; initial: PlayMissingLettersResponse }
+  | { kind: 'puzzle'; initial: PlayPuzzleResponse }
   | { kind: 'combo'; initial: PlayComboResponse }
 
 // Адрес страницы: ссылка учителя /play/<token> или задание библиотеки /library/quiz/<номер>-<slug>
@@ -195,6 +199,8 @@ const intro = computed(() => {
       return { typeLabel: t('play.intro.shortAnswerType'), title: current.initial.title, hint: t('play.intro.shortAnswerHint') }
     case 'missingletters':
       return { typeLabel: t('play.intro.missingLettersType'), title: current.initial.title, hint: t('play.intro.missingLettersHint') }
+    case 'puzzle':
+      return { typeLabel: t('gameTypes.puzzle.name'), title: current.initial.title, hint: t('play.intro.puzzleHint') }
     case 'combo':
       return { typeLabel: t('play.intro.comboType'), title: current.initial.title, hint: t('play.intro.comboHint') }
     default:
@@ -216,6 +222,7 @@ const RULES_KEYS = {
   rankorder: 'rankOrder',
   shortanswer: 'shortAnswer',
   missingletters: 'missingLetters',
+  puzzle: 'puzzle',
   combo: 'combo',
 } as const satisfies Record<ActivityKind, string>
 
@@ -262,6 +269,8 @@ function responseToView(response: PlayActivityResponse): PlayView {
       return { kind: 'shortanswer', initial: response }
     case 'missingletters':
       return { kind: 'missingletters', initial: response }
+    case 'puzzle':
+      return { kind: 'puzzle', initial: response }
     case 'combo':
       return { kind: 'combo', initial: response }
     default:
@@ -389,6 +398,7 @@ function teacherTheme(current: PlayView): IntroThemeKey {
     case 'rankorder':
     case 'shortanswer':
     case 'missingletters':
+    case 'puzzle':
     case 'combo':
       return current.initial.introTheme
     default:

@@ -3,6 +3,7 @@ import type {
   ComboInput,
   FlipPairsInput,
   MissingLettersInput,
+  PuzzleInput,
   QuizInput,
   QuizQuestion,
   RankOrderInput,
@@ -32,6 +33,7 @@ export type ActivityImageCopyDeps = {
 type ImageInputs = {
   quiz: QuizInput
   flippairs: FlipPairsInput
+  puzzle: PuzzleInput
   rankorder: RankOrderInput
   shortanswer: ShortAnswerInput
   missingletters: MissingLettersInput
@@ -51,6 +53,7 @@ function remapQuizQuestion(question: QuizQuestion, remap: RemapImageId): QuizQue
 const remapImages: { [K in keyof ImageInputs]: (input: ImageInputs[K], remap: RemapImageId) => ImageInputs[K] } = {
   quiz: (input, remap) => ({ ...input, questions: input.questions.map((question) => remapQuizQuestion(question, remap)) }),
   flippairs: (input, remap) => ({ ...input, cards: input.cards.map((card) => remapImage(card, remap)) }),
+  puzzle: (input, remap) => ({ ...input, content: remapImage(input.content, remap) }),
   rankorder: (input, remap) => ({ ...input, items: input.items.map((item) => remapImage(item, remap)) }),
   shortanswer: (input, remap) => ({ ...input, questions: input.questions.map((question) => remapImage(question, remap)) }),
   missingletters: (input, remap) => {
@@ -97,7 +100,14 @@ async function copyImages(copier: ActivityImageCopier, teacherId: string, pairs:
     await runWithLimit(pairs, COPY_CONCURRENCY, async (pair) => {
       await copier.copyFile(pair.from, pair.to)
       const created = await copier.createRow(pair.to, teacherId)
-      if (!created) throw new UnauthorizedError()
+      if (created) return
+      // Аккаунт удалён. Строка не создана, поэтому deleteDetached не вернёт этот файл.
+      try {
+        await copier.removeFiles([pair.to])
+      } catch {
+        // Резерв в очереди удалений остаётся до фоновой очистки.
+      }
+      throw new UnauthorizedError()
     })
   } catch (error) {
     if (!(error instanceof ExternalServiceError)) throw error

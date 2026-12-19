@@ -1,0 +1,128 @@
+import { UNKNOWN_IMAGE_REASON, puzzleInputSchema } from '@nataskium/shared/schemas'
+import { defineStore } from 'pinia'
+import { computed, ref, shallowRef } from 'vue'
+import { newPuzzle, puzzleApi, type PuzzleResponse } from '@/entities/puzzle'
+import type { UploadedImage } from '@/entities/quiz'
+import { authorizedRequest } from '@/features/auth'
+import { ApiError, isActivityRevisionConflict } from '@/shared'
+
+type LoadStatus = 'idle' | 'loading' | 'ready' | 'notFound' | 'error'
+type SaveStatus = 'idle' | 'saving' | 'saved' | 'invalid' | 'limitReached' | 'conflict' | 'imageUnavailable' | 'failed'
+
+const BAD_REQUEST_STATUS = 400
+const NOT_FOUND_STATUS = 404
+const CONFLICT_STATUS = 409
+
+export const usePuzzleEditorStore = defineStore('puzzle-editor', () => {
+  const activity = ref(newPuzzle())
+  const revision = shallowRef<Pick<PuzzleResponse, 'id' | 'updatedAt' | 'shareToken'> | null>(null)
+  const id = computed(() => revision.value?.id ?? null)
+  const shareToken = computed(() => revision.value?.shareToken ?? null)
+  const imageUrl = ref<string | null>(null)
+  const sourceFile = shallowRef<File | null>(null)
+  const loadStatus = ref<LoadStatus>('idle')
+  const saveStatus = ref<SaveStatus>('idle')
+  const handoverId = ref<string | null>(null)
+  const fieldErrors = ref<Record<string, string>>({})
+  const savedSnapshot = ref(JSON.stringify(activity.value))
+  const isDirty = computed(() => JSON.stringify(activity.value) !== savedSnapshot.value)
+  let epoch = 0
+
+  function setImage(image: UploadedImage | null, source?: File): void {
+    activity.value.content.imageId = image?.id ?? ''
+    imageUrl.value = image?.url ?? null
+    sourceFile.value = source ?? null
+    delete fieldErrors.value['content.imageId']
+    if (saveStatus.value === 'imageUnavailable') saveStatus.value = 'idle'
+  }
+
+  function apply(response: PuzzleResponse): void {
+    const { id, updatedAt, shareToken, title, group, timer, introTheme, content } = response
+    revision.value = { id, updatedAt, shareToken }
+    activity.value = { title, group, timer, introTheme, content, gradingScale: null, showAnswers: false }
+    imageUrl.value = response.imageUrl
+    savedSnapshot.value = JSON.stringify(activity.value)
+    loadStatus.value = 'ready'
+  }
+
+  async function load(activityId: string): Promise<void> {
+    reset()
+    loadStatus.value = 'loading'
+    const startedEpoch = epoch
+    try {
+      const response = await authorizedRequest((token) => puzzleApi.get(activityId, token))
+      if (startedEpoch !== epoch) return
+      apply(response)
+    } catch (error) {
+      if (startedEpoch !== epoch) return
+      loadStatus.value = error instanceof ApiError && error.status === NOT_FOUND_STATUS ? 'notFound' : 'error'
+    }
+  }
+
+  function showIssues(issues: readonly { path: readonly PropertyKey[]; message: string }[]): void {
+    saveStatus.value = 'invalid'
+    fieldErrors.value = {}
+    for (const issue of issues) {
+      fieldErrors.value[issue.path.join('.')] ??= issue.message
+    }
+  }
+
+  function handleSaveError(error: unknown): void {
+    if (!(error instanceof ApiError)) {
+      saveStatus.value = 'failed'
+      return
+    }
+    if (isActivityRevisionConflict(error.status)) saveStatus.value = 'conflict'
+    else if (error.status === CONFLICT_STATUS) saveStatus.value = 'limitReached'
+    else if (error.status === BAD_REQUEST_STATUS && error.reason === UNKNOWN_IMAGE_REASON) saveStatus.value = 'imageUnavailable'
+    else if (error.status === BAD_REQUEST_STATUS && error.issues.length) showIssues(error.issues)
+    else saveStatus.value = 'failed'
+  }
+
+  async function save(settingsValid = true): Promise<boolean> {
+    if (saveStatus.value === 'saving' || loadStatus.value === 'loading') return false
+    const input = puzzleInputSchema.safeParse(activity.value)
+    if (!input.success || !settingsValid) {
+      showIssues(input.error?.issues ?? [])
+      return false
+    }
+
+    fieldErrors.value = {}
+    saveStatus.value = 'saving'
+    const startedEpoch = epoch
+    const current = revision.value
+    try {
+      const response = await authorizedRequest((token) =>
+        current === null
+          ? puzzleApi.create(input.data, token)
+          : puzzleApi.update(current.id, input.data, token, current.updatedAt),
+      )
+      if (startedEpoch !== epoch) return false
+      apply(response)
+      saveStatus.value = 'saved'
+      return true
+    } catch (error) {
+      if (startedEpoch !== epoch) return false
+      handleSaveError(error)
+      return false
+    }
+  }
+
+  function reset(): void {
+    epoch++
+    activity.value = newPuzzle()
+    revision.value = null
+    imageUrl.value = null
+    sourceFile.value = null
+    loadStatus.value = 'idle'
+    saveStatus.value = 'idle'
+    handoverId.value = null
+    fieldErrors.value = {}
+    savedSnapshot.value = JSON.stringify(activity.value)
+  }
+
+  return {
+    activity, id, shareToken, imageUrl, sourceFile, loadStatus, saveStatus, handoverId,
+    fieldErrors, isDirty, setImage, load, save, reset,
+  }
+})

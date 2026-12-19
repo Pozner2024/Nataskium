@@ -9,6 +9,7 @@ import { folderApi, useFoldersStore } from '@/entities/folder'
 import { groupSortApi } from '@/entities/group-sort'
 import { matchingApi } from '@/entities/matching'
 import { missingLettersApi } from '@/entities/missing-letters'
+import { puzzleApi } from '@/entities/puzzle'
 import { quizApi } from '@/entities/quiz'
 import { rankOrderApi } from '@/entities/rank-order'
 import { shortAnswerApi } from '@/entities/short-answer'
@@ -31,6 +32,7 @@ const REMOVE_APIS: Record<ActivityType, { remove: (id: string, accessToken: stri
   rankorder: rankOrderApi,
   shortanswer: shortAnswerApi,
   missingletters: missingLettersApi,
+  puzzle: puzzleApi,
   combo: comboApi,
 }
 
