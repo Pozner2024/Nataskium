@@ -136,6 +136,7 @@ const LETTERS_CHIME_VOICES = [
 ]
 const CHIME_FADE_S = 0.008
 const CHIME_STOP_S = 0.024
+const STOP_BUFFER_S = 0.024
 
 interface ChimeVoice {
   hz: number
@@ -149,17 +150,28 @@ let context: AudioContext | null = null
 let clickBuffer: AudioBuffer | null = null
 let whooshBuffer: AudioBuffer | null = null
 
+interface SoundGroup {
+  master: GainNode
+  track(source: AudioScheduledSourceNode, end: number, ownedNodes?: AudioNode[]): void
+  addShared(node: AudioNode): void
+  stop(immediately?: boolean): void
+}
+
 function getContext() {
   if (typeof window === 'undefined') return null
   const AudioCtx =
     window.AudioContext ??
     (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
   if (!AudioCtx) return null
-  context ??= new AudioCtx()
-  // Браузер разрешает звук только после действия пользователя — все звуки Ната играют по нажатию.
-  // Кроме suspended бывает interrupted (iOS Safari после звонка); без звука Нат просто молчит
-  if (context.state !== 'running') context.resume().catch(() => {})
-  return context
+  try {
+    context ??= new AudioCtx()
+    // Браузер разрешает звук только после действия пользователя — все звуки Ната играют по нажатию.
+    // Кроме suspended бывает interrupted (iOS Safari после звонка); без звука Нат просто молчит
+    if (context.state !== 'running') context.resume().catch(() => {})
+    return context
+  } catch {
+    return null
+  }
 }
 
 function createMaster(ctx: AudioContext) {
@@ -167,6 +179,53 @@ function createMaster(ctx: AudioContext) {
   master.gain.value = MASTER_VOLUME
   master.connect(ctx.destination)
   return master
+}
+
+function createSoundGroup(ctx: AudioContext, fadeS: number): SoundGroup {
+  const master = createMaster(ctx)
+  const active = new Map<AudioScheduledSourceNode, number>()
+  const sharedNodes: AudioNode[] = [master]
+  let maxEnd = 0
+
+  function track(source: AudioScheduledSourceNode, end: number, ownedNodes: AudioNode[] = []) {
+    active.set(source, end)
+    if (end > maxEnd) maxEnd = end
+    source.onended = () => {
+      source.disconnect()
+      for (const node of ownedNodes) node.disconnect()
+      active.delete(source)
+      if (!active.size) {
+        for (const node of sharedNodes) node.disconnect()
+      }
+    }
+  }
+
+  function addShared(node: AudioNode) {
+    sharedNodes.push(node)
+  }
+
+  function stop(immediately = false) {
+    if (!active.size) return
+    const now = ctx.currentTime
+    if (now >= maxEnd) return
+    const shouldFade = !immediately && ctx.state === 'running'
+    if (shouldFade) {
+      master.gain.setTargetAtTime(0, now, fadeS)
+    } else {
+      master.gain.cancelScheduledValues(now)
+      master.gain.setValueAtTime(0, now)
+    }
+    const stopLimit = shouldFade ? now + STOP_BUFFER_S : now
+    for (const [source, end] of active) {
+      try {
+        source.stop(Math.min(end, stopLimit))
+      } catch {
+        // Узел мог уже завершиться до прихода события onended.
+      }
+    }
+  }
+
+  return { master, track, addShared, stop }
 }
 
 function createClickBuffer(ctx: AudioContext) {
@@ -189,7 +248,7 @@ function createWhooshBuffer(ctx: AudioContext) {
   return buffer
 }
 
-function playWhoosh(ctx: AudioContext, output: AudioNode, start: number) {
+function playWhoosh(ctx: AudioContext, group: SoundGroup, start: number) {
   whooshBuffer ??= createWhooshBuffer(ctx)
   const peak = start + STUDY_ORBIT_DURATION_S * STUDY_WHOOSH_PEAK_RATIO
   const end = start + STUDY_ORBIT_DURATION_S
@@ -211,22 +270,32 @@ function playWhoosh(ctx: AudioContext, output: AudioNode, start: number) {
   gain.gain.exponentialRampToValueAtTime(STUDY_WHOOSH_VOLUME, peak)
   gain.gain.exponentialRampToValueAtTime(SILENCE, end)
 
-  source.connect(filter).connect(gain).connect(output)
+  source.connect(filter).connect(gain).connect(group.master)
+  group.track(source, end, [filter, gain])
   source.start(start)
   source.stop(end)
 }
 
-function playClick(ctx: AudioContext, output: AudioNode, time: number, volume: number) {
+function playClick(ctx: AudioContext, group: SoundGroup, output: AudioNode, time: number, volume: number) {
   clickBuffer ??= createClickBuffer(ctx)
   const source = ctx.createBufferSource()
   source.buffer = clickBuffer
   const gain = ctx.createGain()
   gain.gain.value = volume
   source.connect(gain).connect(output)
+  group.track(source, time + CLICK_LENGTH_S, [gain])
   source.start(time)
 }
 
-function playTone(ctx: AudioContext, output: AudioNode, start: number, duration: number, from: number, to: number, volume: number) {
+function playTone(
+  ctx: AudioContext,
+  group: SoundGroup,
+  start: number,
+  duration: number,
+  from: number,
+  to: number,
+  volume: number,
+) {
   const end = start + duration
   const oscillator = ctx.createOscillator()
   oscillator.type = 'sine'
@@ -239,35 +308,38 @@ function playTone(ctx: AudioContext, output: AudioNode, start: number, duration:
   gain.gain.setValueAtTime(volume, start)
   gain.gain.exponentialRampToValueAtTime(SILENCE, end)
 
-  oscillator.connect(gain).connect(output)
+  oscillator.connect(gain).connect(group.master)
+  group.track(oscillator, end, [gain])
   oscillator.start(start)
   oscillator.stop(end)
 }
 
-function playSwitchClick(ctx: AudioContext, output: AudioNode, time: number) {
+function playSwitchClick(ctx: AudioContext, group: SoundGroup, time: number) {
   const filter = ctx.createBiquadFilter()
   filter.type = 'bandpass'
   filter.frequency.value = SWITCH_FILTER_HZ
-  filter.connect(output)
-  playClick(ctx, filter, time, SWITCH_VOLUME)
+  filter.connect(group.master)
+  group.addShared(filter)
+  playClick(ctx, group, filter, time, SWITCH_VOLUME)
 }
 
-function playRatchet(ctx: AudioContext, output: AudioNode, start: number) {
+function playRatchet(ctx: AudioContext, group: SoundGroup, start: number) {
   const filter = ctx.createBiquadFilter()
   filter.type = 'bandpass'
   filter.frequency.value = GEAR_CLICK_FILTER_HZ
-  filter.connect(output)
+  filter.connect(group.master)
+  group.addShared(filter)
 
   let time = 0
   let gap = GEAR_FIRST_CLICK_GAP_S
   while (time < GEAR_DURATION_S) {
-    playClick(ctx, filter, start + time, GEAR_CLICK_VOLUME * (1 - time / GEAR_DURATION_S))
+    playClick(ctx, group, filter, start + time, GEAR_CLICK_VOLUME * (1 - time / GEAR_DURATION_S))
     time += gap
     gap *= GEAR_CLICK_GAP_GROWTH
   }
 }
 
-function playWhirr(ctx: AudioContext, output: AudioNode, start: number) {
+function playWhirr(ctx: AudioContext, group: SoundGroup, start: number) {
   const end = start + GEAR_DURATION_S
   const oscillator = ctx.createOscillator()
   oscillator.type = 'sawtooth'
@@ -282,19 +354,15 @@ function playWhirr(ctx: AudioContext, output: AudioNode, start: number) {
   gain.gain.setValueAtTime(WHIRR_VOLUME, start)
   gain.gain.exponentialRampToValueAtTime(SILENCE, end)
 
-  oscillator.connect(filter).connect(gain).connect(output)
+  oscillator.connect(filter).connect(gain).connect(group.master)
+  group.track(oscillator, end, [filter, gain])
   oscillator.start(start)
   oscillator.stop(end)
 }
 
 // Аудиоконтекст разблокируется по нажатию, а мазок начинается только после погружения кисти в краску.
 export function preparePainterStrokeSound() {
-  let ctx: AudioContext | null
-  try {
-    ctx = getContext()
-  } catch {
-    return
-  }
+  const ctx = getContext()
   if (!ctx) return
 
   return (remainingS: number) => {
@@ -349,11 +417,7 @@ export function preparePainterStrokeSound() {
 }
 
 export function preparePainterDipSound() {
-  try {
-    if (getContext()) return playPainterDipSound
-  } catch {
-    return
-  }
+  if (getContext()) return playPainterDipSound
 }
 
 function playPainterDipSound() {
@@ -405,21 +469,16 @@ export function playCodePulseSound() {
   const ctx = getContext()
   if (!ctx) return
 
-  const master = createMaster(ctx)
+  const group = createSoundGroup(ctx, CODE_PULSE_FADE_S)
   const start = ctx.currentTime
   for (const note of CODE_PULSE_NOTES) {
-    playTone(ctx, master, start + note.delayS, note.durationS, note.fromHz, note.toHz, note.volume)
+    playTone(ctx, group, start + note.delayS, note.durationS, note.fromHz, note.toHz, note.volume)
   }
-  return () => master.gain.setTargetAtTime(0, ctx.currentTime, CODE_PULSE_FADE_S)
+  return group.stop
 }
 
 function playChime(voices: readonly ChimeVoice[]) {
-  let ctx: AudioContext | null
-  try {
-    ctx = getContext()
-  } catch {
-    return
-  }
+  const ctx = getContext()
   if (!ctx) return
 
   const master = createMaster(ctx)
@@ -472,40 +531,26 @@ export function playLettersChimeSound() {
 }
 
 export function playGearSound() {
-  let ctx: AudioContext | null
-  try {
-    ctx = getContext()
-  } catch {
-    return
-  }
+  const ctx = getContext()
   if (!ctx) return
 
-  const master = createMaster(ctx)
+  const group = createSoundGroup(ctx, GEAR_FADE_S)
   const start = ctx.currentTime
-  playRatchet(ctx, master, start)
-  playWhirr(ctx, master, start)
+  playRatchet(ctx, group, start)
+  playWhirr(ctx, group, start)
 
-  return (immediately = false) => {
-    const now = ctx.currentTime
-    if (now >= start + GEAR_DURATION_S) return
-    if (immediately || ctx.state !== 'running') {
-      master.gain.cancelScheduledValues(now)
-      master.gain.setValueAtTime(0, now)
-    } else {
-      master.gain.setTargetAtTime(0, now, GEAR_FADE_S)
-    }
-  }
+  return group.stop
 }
 
 export function playBulbOnSound() {
   const ctx = getContext()
   if (!ctx) return
 
-  const master = createMaster(ctx)
+  const group = createSoundGroup(ctx, GEAR_FADE_S)
   const start = ctx.currentTime
-  playSwitchClick(ctx, master, start)
+  playSwitchClick(ctx, group, start)
   for (const note of BULB_ON_NOTES) {
-    playTone(ctx, master, start + note.delayS, BULB_NOTE_DURATION_S, note.frequencyHz, note.frequencyHz, BULB_NOTE_VOLUME)
+    playTone(ctx, group, start + note.delayS, BULB_NOTE_DURATION_S, note.frequencyHz, note.frequencyHz, BULB_NOTE_VOLUME)
   }
 }
 
@@ -513,87 +558,91 @@ export function playBulbOffSound() {
   const ctx = getContext()
   if (!ctx) return
 
-  const master = createMaster(ctx)
+  const group = createSoundGroup(ctx, GEAR_FADE_S)
   const start = ctx.currentTime
-  playSwitchClick(ctx, master, start)
-  playTone(ctx, master, start + BULB_OFF_DELAY_S, BULB_OFF_DURATION_S, BULB_OFF_START_HZ, BULB_OFF_END_HZ, BULB_OFF_VOLUME)
+  playSwitchClick(ctx, group, start)
+  playTone(ctx, group, start + BULB_OFF_DELAY_S, BULB_OFF_DURATION_S, BULB_OFF_START_HZ, BULB_OFF_END_HZ, BULB_OFF_VOLUME)
 }
 
 export function playGreetingSound() {
   const ctx = getContext()
   if (!ctx) return
 
-  const master = createMaster(ctx)
+  const group = createSoundGroup(ctx, GEAR_FADE_S)
   const start = ctx.currentTime
-  playTone(ctx, master, start, POP_DURATION_S, POP_START_HZ, POP_END_HZ, POP_VOLUME)
-  playTone(ctx, master, start + CHIRP_DELAY_S, CHIRP_DURATION_S, CHIRP_START_HZ, CHIRP_END_HZ, CHIRP_VOLUME)
+  playTone(ctx, group, start, POP_DURATION_S, POP_START_HZ, POP_END_HZ, POP_VOLUME)
+  playTone(ctx, group, start + CHIRP_DELAY_S, CHIRP_DURATION_S, CHIRP_START_HZ, CHIRP_END_HZ, CHIRP_VOLUME)
 }
 
 export function playStudyOrbitSound(direction: 1 | -1 = 1) {
   const ctx = getContext()
   if (!ctx) return
 
-  const master = createMaster(ctx)
+  const group = createSoundGroup(ctx, GEAR_FADE_S)
   const start = ctx.currentTime
-  playWhoosh(ctx, master, start)
+  playWhoosh(ctx, group, start)
 
   const notes = direction === 1 ? STUDY_CHIME_NOTES_HZ : [...STUDY_CHIME_NOTES_HZ].reverse()
   notes.forEach((frequencyHz, index) => {
     const delayS = STUDY_CHIME_FIRST_DELAY_S + index * STUDY_CHIME_GAP_S
-    playTone(ctx, master, start + delayS, STUDY_CHIME_DURATION_S, frequencyHz, frequencyHz, STUDY_CHIME_VOLUME)
+    playTone(ctx, group, start + delayS, STUDY_CHIME_DURATION_S, frequencyHz, frequencyHz, STUDY_CHIME_VOLUME)
   })
 }
 
 export function playPuzzleSound(delaysS: readonly number[]) {
+  if (!delaysS.length) return
   const ctx = getContext()
   if (!ctx) return
 
-  const master = createMaster(ctx)
+  const group = createSoundGroup(ctx, PUZZLE_FADE_S)
   const start = ctx.currentTime
   const notes = PUZZLE_NOTES_HZ.slice(-delaysS.length)
   notes.forEach((hz, index) => {
     const delay = delaysS[index]
     if (delay === undefined) return
     const duration = index === notes.length - 1 ? PUZZLE_FINISH_S : PUZZLE_NOTE_S
-    playClick(ctx, master, start + delay, PUZZLE_CLICK_VOLUME)
-    playTone(ctx, master, start + delay, duration, hz, hz, PUZZLE_NOTE_VOLUME)
+    playClick(ctx, group, group.master, start + delay, PUZZLE_CLICK_VOLUME)
+    playTone(ctx, group, start + delay, duration, hz, hz, PUZZLE_NOTE_VOLUME)
   })
 
-  return () => master.gain.setTargetAtTime(0, ctx.currentTime, PUZZLE_FADE_S)
+  return group.stop
 }
 
 export function playKaleidoscopeSound(joinS: number) {
   const ctx = getContext()
   if (!ctx) return
 
-  const master = createMaster(ctx)
-  const finish = ctx.currentTime + joinS
+  const group = createSoundGroup(ctx, GLASS_FADE_S)
+  const finish = ctx.currentTime + Math.max(0, joinS)
   if (joinS >= GLASS_GAP_S) {
-    playTone(ctx, master, finish - GLASS_GAP_S, GLASS_NOTE_S, GLASS_LEAD_HZ, GLASS_LEAD_HZ, GLASS_VOLUME)
+    playTone(ctx, group, finish - GLASS_GAP_S, GLASS_NOTE_S, GLASS_LEAD_HZ, GLASS_LEAD_HZ, GLASS_VOLUME)
   }
-  playTone(ctx, master, finish, GLASS_FINISH_S, GLASS_FINISH_HZ, GLASS_FINISH_HZ, GLASS_VOLUME)
+  playTone(ctx, group, finish, GLASS_FINISH_S, GLASS_FINISH_HZ, GLASS_FINISH_HZ, GLASS_VOLUME)
 
-  return () => master.gain.setTargetAtTime(0, ctx.currentTime, GLASS_FADE_S)
+  return group.stop
 }
 
-function playQuill(ctx: AudioContext, output: AudioNode, start: number) {
+function playQuill(ctx: AudioContext, group: SoundGroup, start: number) {
   whooshBuffer ??= createWhooshBuffer(ctx)
   const filter = ctx.createBiquadFilter()
   filter.type = 'bandpass'
   filter.frequency.value = QUILL_FILTER_HZ
-  filter.connect(output)
+  filter.connect(group.master)
+  group.addShared(filter)
 
   for (const { delayS, durationS } of QUILL_STROKES) {
     const time = start + delayS
+    const end = time + durationS
     const source = ctx.createBufferSource()
     source.buffer = whooshBuffer
     const gain = ctx.createGain()
     gain.gain.setValueAtTime(SILENCE, time)
     gain.gain.linearRampToValueAtTime(QUILL_VOLUME, time + durationS / 2)
-    gain.gain.linearRampToValueAtTime(SILENCE, time + durationS)
+    gain.gain.linearRampToValueAtTime(SILENCE, end)
     source.connect(gain).connect(filter)
+    group.track(source, end, [gain])
     source.start(time)
-    source.stop(time + durationS)
+    source.stop(end)
   }
 }
 
@@ -601,17 +650,17 @@ export function playExplorerSound(item: keyof typeof EXPLORER_TONES, flightS: nu
   const ctx = getContext()
   if (!ctx) return
 
-  const master = createMaster(ctx)
+  const group = createSoundGroup(ctx, EXPLORER_FADE_S)
   const now = ctx.currentTime
   const focus = now + flightS
-  playTone(ctx, master, now, flightS, EXPLORER_FOCUS_HZ, EXPLORER_FOCUS_HZ * 2, EXPLORER_FOCUS_VOLUME)
+  playTone(ctx, group, now, flightS, EXPLORER_FOCUS_HZ, EXPLORER_FOCUS_HZ * 2, EXPLORER_FOCUS_VOLUME)
 
-  if (item === 'quill') playQuill(ctx, master, focus)
+  if (item === 'quill') playQuill(ctx, group, focus)
   for (const note of EXPLORER_TONES[item]) {
     const time = focus + note.delayS
-    if (item === 'earth') playClick(ctx, master, time, CLAW_CLICK_VOLUME)
-    playTone(ctx, master, time, note.durationS, note.fromHz, note.toHz, note.volume)
+    if (item === 'earth') playClick(ctx, group, group.master, time, CLAW_CLICK_VOLUME)
+    playTone(ctx, group, time, note.durationS, note.fromHz, note.toHz, note.volume)
   }
 
-  return () => master.gain.setTargetAtTime(0, ctx.currentTime, EXPLORER_FADE_S)
+  return group.stop
 }

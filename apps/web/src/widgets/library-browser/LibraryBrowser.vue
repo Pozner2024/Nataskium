@@ -656,7 +656,7 @@ onMounted(async () => {
     padding: 0 42px 0 32px;
     border: 1.5px solid rgb(var(--rgb-blue) / 0.22);
     border-radius: 16px;
-    font-size: 15px;
+    font-size: 16px;
 
     &:placeholder-shown {
       padding-right: 8px;
@@ -670,7 +670,6 @@ onMounted(async () => {
     @include tablet {
       min-height: 52px;
       padding-left: 40px;
-      font-size: 16px;
 
       &::placeholder {
         font-size: inherit;

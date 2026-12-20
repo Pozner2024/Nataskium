@@ -31,7 +31,7 @@
       </PlayTimerPortal>
       <p class="puzzle-play__sr-only" role="status">{{ clock.announcement.value }}</p>
       <EntranceCard class="puzzle-play__card" items=".puzzle-board__piece" @landed="start">
-        <PuzzleBoard :initial="initial" :active="startedAt !== null" @complete="finish" />
+        <PuzzleBoard :initial="initial" :active="startedAt !== null" @complete="finish()" />
       </EntranceCard>
     </template>
   </section>
@@ -72,7 +72,7 @@ const clock = usePlayTimer({
   elapsedSeconds,
   timedOut,
   isFinished: finished,
-  expire: finish,
+  expire: () => finish(true),
 })
 
 provide(PLAY_TIMER_KEY, clock)
@@ -99,11 +99,11 @@ usePlayerPause(
   },
 )
 
-async function finish() {
+async function finish(isExpired = false) {
   if (startedAt.value === null) return
   const { timer } = props.initial
   const elapsed = Math.max(0, Math.floor((Date.now() - startedAt.value) / MS_PER_SECOND))
-  timedOut.value = timer.mode === 'limit' && elapsed >= timer.seconds
+  timedOut.value = isExpired
   elapsedSeconds.value = timer.mode === 'limit' ? Math.min(elapsed, timer.seconds) : elapsed
   startedAt.value = null
   await nextTick()

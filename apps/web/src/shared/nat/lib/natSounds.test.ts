@@ -32,6 +32,7 @@ class FakeNode {
   gain = new FakeParam()
   frequency = new FakeParam()
   Q = new FakeParam()
+  disconnect = vi.fn()
 
   connect<T>(target: T) {
     return target
@@ -41,8 +42,7 @@ class FakeNode {
 class FakeScheduledNode extends FakeNode {
   startTime: number | null = null
   stopTime: number | null = null
-
-  disconnect() {}
+  onended: (() => void) | null = null
 
   constructor() {
     super()
@@ -151,6 +151,20 @@ describe('natSounds', () => {
       expect(sounds.playLettersChimeSound()).toBeUndefined()
       expect(sounds.preparePainterDipSound()).toBeUndefined()
     })
+
+    it('не бросает, если конструктор AudioContext отклоняет создание контекста', async () => {
+      function ThrowingAudioContext() {
+        throw new Error('AudioContext blocked')
+      }
+      vi.stubGlobal('window', { AudioContext: ThrowingAudioContext })
+      const sounds = await loadSounds()
+
+      for (const name of SOUNDS) expect(() => sounds[name]()).not.toThrow()
+      expect(sounds.playCodePulseSound()).toBeUndefined()
+      expect(sounds.playPuzzleSound([0, 0.1])).toBeUndefined()
+      expect(sounds.playKaleidoscopeSound(0.2)).toBeUndefined()
+      expect(sounds.playExplorerSound('atom', 0.2)).toBeUndefined()
+    })
   })
 
   describe('с Web Audio', () => {
@@ -244,6 +258,23 @@ describe('natSounds', () => {
       expect(oscillators[1]?.stopTime).toBeLessThan(CURRENT_TIME_S + 0.3)
       expect(stopPulse).toEqual(expect.any(Function))
       expect(() => stopPulse?.()).not.toThrow()
+    })
+
+    it('останавливает и отключает узлы калейдоскопа при отмене и завершении', async () => {
+      const sounds = await loadSounds()
+      const stopGlass = sounds.playKaleidoscopeSound(0.2)
+
+      expect(oscillators).toHaveLength(2)
+      const cancelledAt = CURRENT_TIME_S + 0.05
+      createdContexts[0]!.currentTime = cancelledAt
+      stopGlass?.(true)
+      expect(oscillators.every(osc => osc.stopTime === cancelledAt)).toBe(true)
+
+      const master = gains[0]!
+      expect(master.disconnect).not.toHaveBeenCalled()
+      for (const osc of oscillators) osc.onended?.()
+      expect(oscillators.every(osc => osc.disconnect.mock.calls.length === 1)).toBe(true)
+      expect(master.disconnect).toHaveBeenCalledOnce()
     })
 
     it('играет один мягкий аккорд Сатурна тремя одновременными голосами, которые можно остановить', async () => {

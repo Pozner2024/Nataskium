@@ -56,4 +56,28 @@ describe('Пазлы с ограничением времени', () => {
       wrapper.unmount()
     }
   })
+
+  it('засчитывает сборку на границе лимита до срабатывания тайм-аута как победу', async () => {
+    const wrapper = await mountSuspended(PuzzlePlay, {
+      props: { initial: PUZZLE },
+    })
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
+    try {
+      await wrapper.get('img[hidden]').trigger('load')
+      await nextTick()
+
+      // Передвигаем часы ровно на границу лимита без тика интервала таймера.
+      vi.setSystemTime(Date.now() + LIMIT_MS)
+      for (let index = 0; index < 4; index++) {
+        await wrapper.get(`.puzzle-board__piece[data-index="${index}"]`).trigger('click')
+        await wrapper.get(`.puzzle-board__slot[data-index="${index}"]`).trigger('click')
+      }
+      await nextTick()
+
+      expect(wrapper.find('.puzzle-play__result').exists()).toBe(true)
+      expect(wrapper.find('.puzzle-play__picture').exists()).toBe(true)
+    } finally {
+      wrapper.unmount()
+    }
+  })
 })

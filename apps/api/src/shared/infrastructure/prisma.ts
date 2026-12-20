@@ -22,11 +22,19 @@ export async function isSchemaReady(prisma: PrismaClient): Promise<boolean> {
            quiz_stats s, quiz_item_stats i
       LIMIT 0
     )
-    SELECT count(*) = 2 AS ready FROM pg_trigger
-    WHERE tgenabled IN ('O', 'A') AND (
-      (tgrelid = 'quizzes'::regclass AND tgname = 'update_quiz_revision')
-      OR (tgrelid = 'quiz_images'::regclass AND tgname = 'queue_image_deletion')
-    )
+    SELECT (
+      (SELECT count(*) = 2 FROM pg_trigger
+       WHERE tgenabled IN ('O', 'A') AND (
+         (tgrelid = 'quizzes'::regclass AND tgname = 'update_quiz_revision')
+         OR (tgrelid = 'quiz_images'::regclass AND tgname = 'queue_image_deletion')
+       ))
+      AND (SELECT count(*) = 3 FROM pg_constraint
+           WHERE conrelid = 'quizzes'::regclass AND convalidated AND (
+             (conname = 'quizzes_type_check' AND pg_get_constraintdef(oid) LIKE '%''puzzle''%')
+             OR conname = 'quizzes_puzzle_no_grade_check'
+             OR (conname = 'quizzes_puzzle_questions_check' AND pg_get_constraintdef(oid) LIKE '%''5''%')
+           ))
+    ) AS ready
   `
   return row?.ready === true
 }

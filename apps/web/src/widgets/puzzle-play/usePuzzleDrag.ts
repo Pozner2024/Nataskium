@@ -17,6 +17,7 @@ export function usePuzzleDrag(
   const over = ref<number | null>(null)
   let press: Press | null = null
   let frame = 0
+  let scrollEdgeY: number | null = null
   let dragged = false
 
   function targetAt(x: number, y: number) {
@@ -25,23 +26,46 @@ export function usePuzzleDrag(
     return target.dataset.index === undefined ? null : Number(target.dataset.index)
   }
 
-  function scroll() {
+  function canAutoScroll() {
     const container = scroller?.value
     const point = ghost.value
-    if (!container || !point || container.scrollTop === 0) return
     // На низком экране верх поля может быть за полосой проигрывателя.
-    if (point.y < container.getBoundingClientRect().top + SCROLL_EDGE_PX) {
-      container.scrollTop -= SCROLL_STEP_PX
-      over.value = targetAt(point.x, point.y)
+    return Boolean(container && point && scrollEdgeY !== null && container.scrollTop > 0 && point.y < scrollEdgeY)
+  }
+
+  function stopScroll() {
+    if (!frame) return
+    cancelAnimationFrame(frame)
+    frame = 0
+  }
+
+  function scroll() {
+    frame = 0
+    const container = scroller?.value
+    const point = ghost.value
+    if (!container || !point || !canAutoScroll()) return
+    container.scrollTop -= SCROLL_STEP_PX
+    over.value = targetAt(point.x, point.y)
+    if (canAutoScroll()) frame = requestAnimationFrame(scroll)
+  }
+
+  function syncScroll() {
+    if (canAutoScroll()) {
+      if (!frame) frame = requestAnimationFrame(scroll)
+    } else {
+      stopScroll()
     }
-    frame = requestAnimationFrame(scroll)
   }
 
   function start(event: PointerEvent, index: number) {
     if (press || !event.isPrimary || event.button !== 0 || !(event.currentTarget instanceof HTMLElement)) return
-    event.currentTarget.setPointerCapture(event.pointerId)
-    press = { pointerId: event.pointerId, index, x: event.clientX, y: event.clientY }
     dragged = false
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId)
+    } catch {
+      return
+    }
+    press = { pointerId: event.pointerId, index, x: event.clientX, y: event.clientY }
   }
 
   function move(event: PointerEvent) {
@@ -52,16 +76,19 @@ export function usePuzzleDrag(
       if (!(event.currentTarget instanceof HTMLElement)) return
       dragged = true
       select(press.index)
+      const container = scroller?.value
+      scrollEdgeY = container ? container.getBoundingClientRect().top + SCROLL_EDGE_PX : null
       ghost.value = { index: press.index, x, y, width: event.currentTarget.offsetWidth }
-      frame = requestAnimationFrame(scroll)
     }
     ghost.value.x = x
     ghost.value.y = y
     over.value = targetAt(x, y)
+    syncScroll()
   }
 
   function cancel() {
-    cancelAnimationFrame(frame)
+    stopScroll()
+    scrollEdgeY = null
     press = null
     ghost.value = null
     over.value = null
