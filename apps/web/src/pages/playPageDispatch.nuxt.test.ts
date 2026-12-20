@@ -64,6 +64,7 @@ let wrapper: VueWrapper | undefined
 
 async function mountPage(route = `/play/${TOKEN}`) {
   wrapper = await mountSuspended(PlayPage, { props: { address: { kind: 'share', token: TOKEN } }, route })
+  await vi.waitFor(() => expect(wrapper?.find('.play-page__message').exists()).toBe(false))
   await flushPromises()
   return wrapper
 }

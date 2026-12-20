@@ -51,9 +51,14 @@ const FILL_BLANKS = {
 
 let wrapper: VueWrapper | undefined
 
+async function waitForLoaded(page: VueWrapper) {
+  await vi.waitFor(() => expect(page.find('.play-page__message').exists()).toBe(false))
+  await flushPromises()
+}
+
 async function mountLibrary(slug = '12-capitals', route = `/library/quiz/${slug}`) {
   wrapper = await mountSuspended(PlayPage, { props: { address: { kind: 'library', slug } }, route })
-  await flushPromises()
+  await waitForLoaded(wrapper)
   return wrapper
 }
 
@@ -130,7 +135,7 @@ describe('PlayPage: задание библиотеки', () => {
 
     vi.mocked(playApi.get).mockResolvedValueOnce(QUIZ)
     await page.get('.play-page__button').trigger('click')
-    await flushPromises()
+    await waitForLoaded(page)
     await pressStart(page)
 
     expect(playApi.get).toHaveBeenLastCalledWith(LIBRARY_SOURCE)

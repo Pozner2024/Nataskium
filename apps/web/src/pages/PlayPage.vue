@@ -20,20 +20,17 @@
       :rules-label="t('play.rules.open')"
       :rules-close-label="t('play.rules.close')"
     >
-      <QuizPlay v-if="view.kind === 'quiz' && activeSource" :source="activeSource" :initial="view.initial" />
-      <MatchingPlay v-else-if="view.kind === 'matching' && activeSource" :source="activeSource" :initial="view.initial" />
-      <TrueFalsePlay v-else-if="view.kind === 'truefalse' && activeSource" :source="activeSource" :initial="view.initial" />
-      <FillBlanksPlay v-else-if="view.kind === 'fillblanks' && activeSource" :source="activeSource" :initial="view.initial" />
-      <GroupSortPlay v-else-if="view.kind === 'groupsort' && activeSource" :source="activeSource" :initial="view.initial" />
-      <AnagramPlay v-else-if="view.kind === 'anagram' && activeSource" :source="activeSource" :initial="view.initial" />
-      <FlipPairsPlay v-else-if="view.kind === 'flippairs' && activeSource" :source="activeSource" :initial="view.initial" />
-      <CrosswordPlay v-else-if="view.kind === 'crossword' && activeSource" :source="activeSource" :initial="view.initial" />
-      <WordSearchPlay v-else-if="view.kind === 'wordsearch' && activeSource" :source="activeSource" :initial="view.initial" />
-      <RankOrderPlay v-else-if="view.kind === 'rankorder' && activeSource" :source="activeSource" :initial="view.initial" />
-      <ShortAnswerPlay v-else-if="view.kind === 'shortanswer' && activeSource" :source="activeSource" :initial="view.initial" />
-      <MissingLettersPlay v-else-if="view.kind === 'missingletters' && activeSource" :source="activeSource" :initial="view.initial" />
-      <PuzzlePlay v-else-if="view.kind === 'puzzle'" :initial="view.initial" />
-      <ComboPlay v-else-if="view.kind === 'combo' && activeSource" :source="activeSource" :initial="view.initial" />
+      <component
+        :is="view.component"
+        v-if="view.kind === 'puzzle'"
+        :initial="view.initial"
+      />
+      <component
+        :is="view.component"
+        v-else-if="view.kind !== 'loading' && view.kind !== 'notFound' && view.kind !== 'failed' && activeSource"
+        :source="activeSource"
+        :initial="view.initial"
+      />
       <section v-else-if="view.kind === 'notFound'" class="play-page">
         <div class="play-page__status">
           <p class="play-page__alert" role="alert">{{ t('play.notFound') }}</p>
@@ -68,7 +65,7 @@
 import { parseQuizSlug, slugifyTitle } from '@nataskium/shared/library'
 import { libraryQuizPath } from '@nataskium/shared/routes'
 import { DEFAULT_INTRO_THEME_KEY, type ActivityKind, type IntroThemeKey } from '@nataskium/shared/schemas'
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, markRaw, onBeforeUnmount, onMounted, ref, type Component } from 'vue'
 import { navigateTo, useI18n, useLocalePath, useRoute, useSeoMeta } from '#imports'
 import { authorizedRequest, restoreSession, useAuthStore } from '@/features/auth'
 import type { PlayAnagramResponse } from '@/entities/anagram'
@@ -88,20 +85,44 @@ import { type PlayActivityResponse, type PlayQuizResponse, playApi, usePlayLocal
 import { ApiError, assertNever, isPlaySourceValid, type PlaySource } from '@/shared'
 import { IntroPlayer } from '@/widgets/intro-player'
 import { PlayPanel } from '@/widgets/play-panel'
-import { AnagramPlay } from '@/widgets/anagram-play'
-import { ComboPlay } from '@/widgets/combo-play'
-import { CrosswordPlay } from '@/widgets/crossword-play'
-import { FillBlanksPlay } from '@/widgets/fill-blanks-play'
-import { FlipPairsPlay } from '@/widgets/flip-pairs-play'
-import { GroupSortPlay } from '@/widgets/group-sort-play'
-import { MatchingPlay } from '@/widgets/matching-play'
-import { MissingLettersPlay } from '@/widgets/missing-letters-play'
-import { PuzzlePlay } from '@/widgets/puzzle-play'
-import { QuizPlay } from '@/widgets/quiz-play'
-import { RankOrderPlay } from '@/widgets/rank-order-play'
-import { ShortAnswerPlay } from '@/widgets/short-answer-play'
-import { TrueFalsePlay } from '@/widgets/true-false-play'
-import { WordSearchPlay } from '@/widgets/word-search-play'
+
+type PlayWidgetComponent<TInitial, TSource extends PlaySource | null = PlaySource> = Component<{
+  source: TSource
+  initial?: TInitial
+}>
+type PlayLoaders = {
+  quiz: () => Promise<PlayWidgetComponent<PlayQuizResponse, PlaySource | null>>
+  matching: () => Promise<PlayWidgetComponent<PlayMatchingResponse>>
+  truefalse: () => Promise<PlayWidgetComponent<PlayTrueFalseResponse>>
+  fillblanks: () => Promise<PlayWidgetComponent<PlayFillBlanksResponse>>
+  groupsort: () => Promise<PlayWidgetComponent<PlayGroupSortResponse>>
+  anagram: () => Promise<PlayWidgetComponent<PlayAnagramResponse>>
+  flippairs: () => Promise<PlayWidgetComponent<PlayFlipPairsResponse>>
+  crossword: () => Promise<PlayWidgetComponent<PlayCrosswordResponse>>
+  wordsearch: () => Promise<PlayWidgetComponent<PlayWordSearchResponse>>
+  rankorder: () => Promise<PlayWidgetComponent<PlayRankOrderResponse>>
+  shortanswer: () => Promise<PlayWidgetComponent<PlayShortAnswerResponse>>
+  missingletters: () => Promise<PlayWidgetComponent<PlayMissingLettersResponse>>
+  puzzle: () => Promise<Component<{ initial?: PlayPuzzleResponse }>>
+  combo: () => Promise<PlayWidgetComponent<PlayComboResponse>>
+}
+
+const PLAY_LOADERS = {
+  quiz: async () => (await import('@/widgets/quiz-play')).QuizPlay,
+  matching: async () => (await import('@/widgets/matching-play')).MatchingPlay,
+  truefalse: async () => (await import('@/widgets/true-false-play')).TrueFalsePlay,
+  fillblanks: async () => (await import('@/widgets/fill-blanks-play')).FillBlanksPlay,
+  groupsort: async () => (await import('@/widgets/group-sort-play')).GroupSortPlay,
+  anagram: async () => (await import('@/widgets/anagram-play')).AnagramPlay,
+  flippairs: async () => (await import('@/widgets/flip-pairs-play')).FlipPairsPlay,
+  crossword: async () => (await import('@/widgets/crossword-play')).CrosswordPlay,
+  wordsearch: async () => (await import('@/widgets/word-search-play')).WordSearchPlay,
+  rankorder: async () => (await import('@/widgets/rank-order-play')).RankOrderPlay,
+  shortanswer: async () => (await import('@/widgets/short-answer-play')).ShortAnswerPlay,
+  missingletters: async () => (await import('@/widgets/missing-letters-play')).MissingLettersPlay,
+  puzzle: async () => (await import('@/widgets/puzzle-play')).PuzzlePlay,
+  combo: async () => (await import('@/widgets/combo-play')).ComboPlay,
+} as const satisfies PlayLoaders
 
 const NOT_FOUND_STATUS = 404
 const UNAUTHORIZED_STATUS = 401
@@ -110,20 +131,20 @@ type PlayView =
   | { kind: 'loading' }
   | { kind: 'notFound' }
   | { kind: 'failed' }
-  | { kind: 'quiz'; initial: PlayQuizResponse }
-  | { kind: 'matching'; initial: PlayMatchingResponse }
-  | { kind: 'truefalse'; initial: PlayTrueFalseResponse }
-  | { kind: 'fillblanks'; initial: PlayFillBlanksResponse }
-  | { kind: 'groupsort'; initial: PlayGroupSortResponse }
-  | { kind: 'anagram'; initial: PlayAnagramResponse }
-  | { kind: 'flippairs'; initial: PlayFlipPairsResponse }
-  | { kind: 'crossword'; initial: PlayCrosswordResponse }
-  | { kind: 'wordsearch'; initial: PlayWordSearchResponse }
-  | { kind: 'rankorder'; initial: PlayRankOrderResponse }
-  | { kind: 'shortanswer'; initial: PlayShortAnswerResponse }
-  | { kind: 'missingletters'; initial: PlayMissingLettersResponse }
-  | { kind: 'puzzle'; initial: PlayPuzzleResponse }
-  | { kind: 'combo'; initial: PlayComboResponse }
+  | { kind: 'quiz'; initial: PlayQuizResponse; component: Component }
+  | { kind: 'matching'; initial: PlayMatchingResponse; component: Component }
+  | { kind: 'truefalse'; initial: PlayTrueFalseResponse; component: Component }
+  | { kind: 'fillblanks'; initial: PlayFillBlanksResponse; component: Component }
+  | { kind: 'groupsort'; initial: PlayGroupSortResponse; component: Component }
+  | { kind: 'anagram'; initial: PlayAnagramResponse; component: Component }
+  | { kind: 'flippairs'; initial: PlayFlipPairsResponse; component: Component }
+  | { kind: 'crossword'; initial: PlayCrosswordResponse; component: Component }
+  | { kind: 'wordsearch'; initial: PlayWordSearchResponse; component: Component }
+  | { kind: 'rankorder'; initial: PlayRankOrderResponse; component: Component }
+  | { kind: 'shortanswer'; initial: PlayShortAnswerResponse; component: Component }
+  | { kind: 'missingletters'; initial: PlayMissingLettersResponse; component: Component }
+  | { kind: 'puzzle'; initial: PlayPuzzleResponse; component: Component }
+  | { kind: 'combo'; initial: PlayComboResponse; component: Component }
 
 // Адрес страницы: ссылка учителя /play/<token> или задание библиотеки /library/quiz/<номер>-<slug>
 type PlayAddress = { kind: 'share'; token: string } | { kind: 'library'; slug: string }
@@ -243,36 +264,37 @@ onBeforeUnmount(() => {
   unmounted = true
 })
 
-function responseToView(response: PlayActivityResponse): PlayView {
+function responseToView(response: PlayActivityResponse, playComponent: Component): PlayView {
+  const component = markRaw(playComponent)
   switch (response.type) {
     case 'quiz':
-      return { kind: 'quiz', initial: response }
+      return { kind: 'quiz', initial: response, component }
     case 'matching':
-      return { kind: 'matching', initial: response }
+      return { kind: 'matching', initial: response, component }
     case 'truefalse':
-      return { kind: 'truefalse', initial: response }
+      return { kind: 'truefalse', initial: response, component }
     case 'fillblanks':
-      return { kind: 'fillblanks', initial: response }
+      return { kind: 'fillblanks', initial: response, component }
     case 'groupsort':
-      return { kind: 'groupsort', initial: response }
+      return { kind: 'groupsort', initial: response, component }
     case 'anagram':
-      return { kind: 'anagram', initial: response }
+      return { kind: 'anagram', initial: response, component }
     case 'flippairs':
-      return { kind: 'flippairs', initial: response }
+      return { kind: 'flippairs', initial: response, component }
     case 'crossword':
-      return { kind: 'crossword', initial: response }
+      return { kind: 'crossword', initial: response, component }
     case 'wordsearch':
-      return { kind: 'wordsearch', initial: response }
+      return { kind: 'wordsearch', initial: response, component }
     case 'rankorder':
-      return { kind: 'rankorder', initial: response }
+      return { kind: 'rankorder', initial: response, component }
     case 'shortanswer':
-      return { kind: 'shortanswer', initial: response }
+      return { kind: 'shortanswer', initial: response, component }
     case 'missingletters':
-      return { kind: 'missingletters', initial: response }
+      return { kind: 'missingletters', initial: response, component }
     case 'puzzle':
-      return { kind: 'puzzle', initial: response }
+      return { kind: 'puzzle', initial: response, component }
     case 'combo':
-      return { kind: 'combo', initial: response }
+      return { kind: 'combo', initial: response, component }
     default:
       return assertNever(response)
   }
@@ -313,7 +335,10 @@ async function reload(): Promise<void> {
     const response = await fetchInitialResponse(source)
     if (unmounted) return
 
-    const loaded = responseToView(response)
+    const playComponent = await PLAY_LOADERS[response.type]()
+    if (unmounted) return
+
+    const loaded = responseToView(response, playComponent)
     view.value = loaded
     introTheme.value = teacherTheme(loaded)
     originalType.value = response.originalType ?? response.type
@@ -349,7 +374,9 @@ async function onSwitchTemplate(target: ActivityKind): Promise<void> {
   try {
     const response = await playApi.get(requestSource)
     if (unmounted || seq !== switchSeq) return
-    view.value = responseToView(response)
+    const playComponent = await PLAY_LOADERS[response.type]()
+    if (unmounted || seq !== switchSeq) return
+    view.value = responseToView(response, playComponent)
     activeTemplate.value = response.type
     if (response.compatibleTemplates) compatibleTemplates.value = response.compatibleTemplates
     switchGeneration.value += 1

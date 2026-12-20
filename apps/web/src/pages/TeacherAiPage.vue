@@ -8,49 +8,46 @@
       <EditorCheatSheetsToggle described-by="ai-cheat-sheets-hint" />
     </div>
     <AiActivityForm :run-authorized="authorizedRequest" @generated="onGenerated" />
+    <div v-if="loadError" class="teacher-ai-page__error" role="alert">
+      <p class="teacher-ai-page__error-text">{{ t('aiForm.errors.network') }}</p>
+      <button
+        ref="retryButton"
+        class="teacher-ai-page__retry"
+        type="button"
+        :disabled="isOpeningEditor"
+        @click="retryOpenEditor"
+      >
+        {{ t('play.retry') }}
+      </button>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { newActivityPath } from '@nataskium/shared/routes'
 import { ANAGRAM_ACTIVITY, COMBO_ACTIVITY, CROSSWORD_ACTIVITY, FILL_BLANKS_ACTIVITY, FLIP_PAIRS_ACTIVITY, GROUP_SORT_ACTIVITY, MATCHING_ACTIVITY, MISSING_LETTERS_ACTIVITY, QUIZ_ACTIVITY, RANK_ORDER_ACTIVITY, SHORT_ANSWER_ACTIVITY, TRUE_FALSE_ACTIVITY, WORD_SEARCH_ACTIVITY } from '@nataskium/shared/schemas'
+import { nextTick, onBeforeUnmount, ref } from 'vue'
 import { navigateTo, useI18n, useLocalePath, useSeoMeta } from '#imports'
 import { AiActivityForm, CreateModeSwitch, type AiFormGeneratedPayload } from '@/features/ai-activity-form'
 import { authorizedRequest } from '@/features/auth'
-import { EditorCheatSheetsToggle, EditorTopBar } from '@/shared'
-import { useAnagramEditorStore } from '@/widgets/anagram-editor'
-import { useComboEditorStore } from '@/widgets/combo-editor'
-import { useCrosswordEditorStore } from '@/widgets/crossword-editor'
-import { useFillBlanksEditorStore } from '@/widgets/fill-blanks-editor'
-import { useFlipPairsEditorStore } from '@/widgets/flip-pairs-editor'
-import { useGroupSortEditorStore } from '@/widgets/group-sort-editor'
-import { useMatchingEditorStore } from '@/widgets/matching-editor'
-import { useMissingLettersEditorStore } from '@/widgets/missing-letters-editor'
-import { useQuizEditorStore } from '@/widgets/quiz-editor'
-import { useRankOrderEditorStore } from '@/widgets/rank-order-editor'
-import { useShortAnswerEditorStore } from '@/widgets/short-answer-editor'
-import { useTrueFalseEditorStore } from '@/widgets/true-false-editor'
-import { useWordSearchEditorStore } from '@/widgets/word-search-editor'
+import { assertNever, EditorCheatSheetsToggle, EditorTopBar } from '@/shared'
 
 const { t } = useI18n()
 const localePath = useLocalePath()
-const quizEditorStore = useQuizEditorStore()
-const matchingEditorStore = useMatchingEditorStore()
-const trueFalseEditorStore = useTrueFalseEditorStore()
-const fillBlanksEditorStore = useFillBlanksEditorStore()
-const groupSortEditorStore = useGroupSortEditorStore()
-const anagramEditorStore = useAnagramEditorStore()
-const flipPairsEditorStore = useFlipPairsEditorStore()
-const crosswordEditorStore = useCrosswordEditorStore()
-const wordSearchEditorStore = useWordSearchEditorStore()
-const rankOrderEditorStore = useRankOrderEditorStore()
-const shortAnswerEditorStore = useShortAnswerEditorStore()
-const missingLettersEditorStore = useMissingLettersEditorStore()
-const comboEditorStore = useComboEditorStore()
+const loadError = ref(false)
+const isOpeningEditor = ref(false)
+const retryButton = ref<HTMLButtonElement | null>(null)
+let pendingPayload: AiFormGeneratedPayload | null = null
+let unmounted = false
+
+onBeforeUnmount(() => {
+  unmounted = true
+})
 
 useSeoMeta({ title: () => t('aiForm.pageTitle'), robots: 'noindex, nofollow' })
 
-async function onGenerated({ result, settings }: AiFormGeneratedPayload): Promise<void> {
+async function applyGeneratedDraft(payload: AiFormGeneratedPayload): Promise<boolean> {
+  const { result, settings } = payload
   const sharedSettings = {
     hiddenFromLibrary: settings.hiddenFromLibrary,
     title: result.title,
@@ -60,85 +57,168 @@ async function onGenerated({ result, settings }: AiFormGeneratedPayload): Promis
     introTheme: settings.introTheme,
   }
 
-  if (result.kind === QUIZ_ACTIVITY) {
-    quizEditorStore.applyGeneratedDraft({ ...sharedSettings, questions: result.questions })
-  } else if (result.kind === MATCHING_ACTIVITY) {
-    matchingEditorStore.applyGeneratedDraft({ ...sharedSettings, pairs: result.pairs })
-  } else if (result.kind === TRUE_FALSE_ACTIVITY) {
-    trueFalseEditorStore.applyGeneratedDraft({ ...sharedSettings, items: result.items })
-  } else if (result.kind === FILL_BLANKS_ACTIVITY) {
-    fillBlanksEditorStore.applyGeneratedDraft({
-      ...sharedSettings,
-      segments: result.content.segments,
-      blanks: result.content.blanks,
-    })
-  } else if (result.kind === GROUP_SORT_ACTIVITY) {
-    groupSortEditorStore.applyGeneratedDraft({
-      ...sharedSettings,
-      groups: result.groups,
-    })
-  } else if (result.kind === ANAGRAM_ACTIVITY) {
-    anagramEditorStore.applyGeneratedDraft({
-      ...sharedSettings,
-      items: result.items,
-    })
-  } else if (result.kind === FLIP_PAIRS_ACTIVITY) {
-    flipPairsEditorStore.applyGeneratedDraft({
-      hiddenFromLibrary: settings.hiddenFromLibrary,
-      title: result.title,
-      timer: settings.timer,
-      introTheme: settings.introTheme,
-      cards: result.cards,
-    })
-  } else if (result.kind === CROSSWORD_ACTIVITY) {
-    crosswordEditorStore.applyGeneratedDraft({
-      title: result.title,
-      items: result.items,
-    })
-    crosswordEditorStore.activity.showAnswers = settings.showAnswers
-    crosswordEditorStore.activity.hiddenFromLibrary = settings.hiddenFromLibrary
-    crosswordEditorStore.activity.gradingScale = settings.gradingScale
-    crosswordEditorStore.activity.timer = settings.timer
-    crosswordEditorStore.activity.introTheme = settings.introTheme
-  } else if (result.kind === WORD_SEARCH_ACTIVITY) {
-    wordSearchEditorStore.applyGeneratedDraft({
-      title: result.title,
-      words: result.words,
-    })
-    wordSearchEditorStore.activity.showAnswers = settings.showAnswers
-    wordSearchEditorStore.activity.hiddenFromLibrary = settings.hiddenFromLibrary
-    wordSearchEditorStore.activity.gradingScale = settings.gradingScale
-    wordSearchEditorStore.activity.timer = settings.timer
-    wordSearchEditorStore.activity.introTheme = settings.introTheme
-  } else if (result.kind === RANK_ORDER_ACTIVITY) {
-    rankOrderEditorStore.applyGeneratedDraft({
-      hiddenFromLibrary: settings.hiddenFromLibrary,
-      title: result.title,
-      prompt: result.prompt,
-      startLabel: result.startLabel,
-      endLabel: result.endLabel,
-      timer: settings.timer,
-      introTheme: settings.introTheme,
-      items: result.items,
-    })
-  } else if (result.kind === SHORT_ANSWER_ACTIVITY) {
-    shortAnswerEditorStore.applyGeneratedDraft({
-      ...sharedSettings,
-      questions: result.questions,
-    })
-  } else if (result.kind === MISSING_LETTERS_ACTIVITY) {
-    missingLettersEditorStore.applyGeneratedDraft({
-      ...sharedSettings,
-      content: result.content,
-    })
-  } else if (result.kind === COMBO_ACTIVITY) {
-    comboEditorStore.applyGeneratedDraft({
-      ...sharedSettings,
-      blocks: result.blocks,
-    })
+  switch (result.kind) {
+    case QUIZ_ACTIVITY: {
+      const { useQuizEditorStore } = await import('@/widgets/quiz-editor')
+      if (unmounted) return false
+      useQuizEditorStore().applyGeneratedDraft({ ...sharedSettings, questions: result.questions })
+      return true
+    }
+    case MATCHING_ACTIVITY: {
+      const { useMatchingEditorStore } = await import('@/widgets/matching-editor')
+      if (unmounted) return false
+      useMatchingEditorStore().applyGeneratedDraft({ ...sharedSettings, pairs: result.pairs })
+      return true
+    }
+    case TRUE_FALSE_ACTIVITY: {
+      const { useTrueFalseEditorStore } = await import('@/widgets/true-false-editor')
+      if (unmounted) return false
+      useTrueFalseEditorStore().applyGeneratedDraft({ ...sharedSettings, items: result.items })
+      return true
+    }
+    case FILL_BLANKS_ACTIVITY: {
+      const { useFillBlanksEditorStore } = await import('@/widgets/fill-blanks-editor')
+      if (unmounted) return false
+      useFillBlanksEditorStore().applyGeneratedDraft({
+        ...sharedSettings,
+        segments: result.content.segments,
+        blanks: result.content.blanks,
+      })
+      return true
+    }
+    case GROUP_SORT_ACTIVITY: {
+      const { useGroupSortEditorStore } = await import('@/widgets/group-sort-editor')
+      if (unmounted) return false
+      useGroupSortEditorStore().applyGeneratedDraft({
+        ...sharedSettings,
+        groups: result.groups,
+      })
+      return true
+    }
+    case ANAGRAM_ACTIVITY: {
+      const { useAnagramEditorStore } = await import('@/widgets/anagram-editor')
+      if (unmounted) return false
+      useAnagramEditorStore().applyGeneratedDraft({
+        ...sharedSettings,
+        items: result.items,
+      })
+      return true
+    }
+    case FLIP_PAIRS_ACTIVITY: {
+      const { useFlipPairsEditorStore } = await import('@/widgets/flip-pairs-editor')
+      if (unmounted) return false
+      useFlipPairsEditorStore().applyGeneratedDraft({
+        hiddenFromLibrary: settings.hiddenFromLibrary,
+        title: result.title,
+        timer: settings.timer,
+        introTheme: settings.introTheme,
+        cards: result.cards,
+      })
+      return true
+    }
+    case CROSSWORD_ACTIVITY: {
+      const { useCrosswordEditorStore } = await import('@/widgets/crossword-editor')
+      if (unmounted) return false
+      const store = useCrosswordEditorStore()
+      store.applyGeneratedDraft({
+        title: result.title,
+        items: result.items,
+      })
+      store.activity.showAnswers = settings.showAnswers
+      store.activity.hiddenFromLibrary = settings.hiddenFromLibrary
+      store.activity.gradingScale = settings.gradingScale
+      store.activity.timer = settings.timer
+      store.activity.introTheme = settings.introTheme
+      return true
+    }
+    case WORD_SEARCH_ACTIVITY: {
+      const { useWordSearchEditorStore } = await import('@/widgets/word-search-editor')
+      if (unmounted) return false
+      const store = useWordSearchEditorStore()
+      store.applyGeneratedDraft({
+        title: result.title,
+        words: result.words,
+      })
+      store.activity.showAnswers = settings.showAnswers
+      store.activity.hiddenFromLibrary = settings.hiddenFromLibrary
+      store.activity.gradingScale = settings.gradingScale
+      store.activity.timer = settings.timer
+      store.activity.introTheme = settings.introTheme
+      return true
+    }
+    case RANK_ORDER_ACTIVITY: {
+      const { useRankOrderEditorStore } = await import('@/widgets/rank-order-editor')
+      if (unmounted) return false
+      useRankOrderEditorStore().applyGeneratedDraft({
+        hiddenFromLibrary: settings.hiddenFromLibrary,
+        title: result.title,
+        prompt: result.prompt,
+        startLabel: result.startLabel,
+        endLabel: result.endLabel,
+        timer: settings.timer,
+        introTheme: settings.introTheme,
+        items: result.items,
+      })
+      return true
+    }
+    case SHORT_ANSWER_ACTIVITY: {
+      const { useShortAnswerEditorStore } = await import('@/widgets/short-answer-editor')
+      if (unmounted) return false
+      useShortAnswerEditorStore().applyGeneratedDraft({
+        ...sharedSettings,
+        questions: result.questions,
+      })
+      return true
+    }
+    case MISSING_LETTERS_ACTIVITY: {
+      const { useMissingLettersEditorStore } = await import('@/widgets/missing-letters-editor')
+      if (unmounted) return false
+      useMissingLettersEditorStore().applyGeneratedDraft({
+        ...sharedSettings,
+        content: result.content,
+      })
+      return true
+    }
+    case COMBO_ACTIVITY: {
+      const { useComboEditorStore } = await import('@/widgets/combo-editor')
+      if (unmounted) return false
+      useComboEditorStore().applyGeneratedDraft({
+        ...sharedSettings,
+        blocks: result.blocks,
+      })
+      return true
+    }
+    default:
+      return assertNever(result)
   }
+}
 
-  await navigateTo(localePath(newActivityPath(result.kind)))
+async function onGenerated(payload: AiFormGeneratedPayload): Promise<void> {
+  if (isOpeningEditor.value) return
+  isOpeningEditor.value = true
+  loadError.value = false
+  pendingPayload = payload
+  try {
+    const applied = await applyGeneratedDraft(payload)
+    if (!applied || unmounted) return
+    await navigateTo(localePath(newActivityPath(payload.result.kind)))
+    pendingPayload = null
+  } catch {
+    isOpeningEditor.value = false
+    if (!unmounted) {
+      loadError.value = true
+      await nextTick()
+      retryButton.value?.scrollIntoView?.({ block: 'nearest' })
+      retryButton.value?.focus()
+    }
+  } finally {
+    isOpeningEditor.value = false
+  }
+}
+
+async function retryOpenEditor(): Promise<void> {
+  if (pendingPayload === null) return
+  await onGenerated(pendingPayload)
 }
 </script>
 
@@ -163,5 +243,52 @@ async function onGenerated({ result, settings }: AiFormGeneratedPayload): Promis
   font-size: 15px;
   line-height: 1.4;
   text-wrap: balance;
+}
+
+.teacher-ai-page__error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: rgb(var(--rgb-orange) / 0.14);
+}
+
+.teacher-ai-page__error-text {
+  margin: 0;
+  color: var(--color-text);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.teacher-ai-page__retry {
+  min-height: 44px;
+  padding: 8px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-blue);
+  color: var(--color-white);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      background: var(--color-blue-dark);
+    }
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 }
 </style>

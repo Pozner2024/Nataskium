@@ -42,8 +42,11 @@ const FILL_BLANKS = {
 
 let wrapper: VueWrapper | undefined
 
-async function mountPage(token = TOKEN, route = `/play/${token}`) {
+async function mountPage(token = TOKEN, route = `/play/${token}`, waitLoaded = true) {
   wrapper = await mountSuspended(PlayPage, { props: { address: { kind: 'share', token } }, route })
+  if (waitLoaded) {
+    await vi.waitFor(() => expect(wrapper?.find('.play-page__message').exists()).toBe(false))
+  }
   await flushPromises()
   return wrapper
 }
@@ -98,7 +101,7 @@ describe('PlayPage: «Пропустить» у ученика', () => {
 describe('PlayPage: загрузка и ошибки без интро', () => {
   it('загрузка: «Загрузка…» без стартового экрана и «Пропустить»', async () => {
     vi.mocked(playApi.get).mockReturnValue(new Promise(() => undefined))
-    const page = await mountPage()
+    const page = await mountPage(TOKEN, `/play/${TOKEN}`, false)
 
     expect(page.find('.play-page__message').exists()).toBe(true)
     expect(page.find('.intro-player__start-button').exists()).toBe(false)

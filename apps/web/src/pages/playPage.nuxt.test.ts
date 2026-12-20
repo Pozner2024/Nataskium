@@ -51,9 +51,16 @@ const FILL_BLANKS = {
 
 let wrapper: VueWrapper
 
+async function waitForLoaded() {
+  await vi.waitFor(() => {
+    expect(!wrapper.find('.play-page__message').exists() || navigateToMock.mock.calls.length > 0).toBe(true)
+  })
+  await flushPromises()
+}
+
 async function mountPage(token = TOKEN, route = `/play/${token}`) {
   wrapper = await mountSuspended(PlayPage, { props: { address: { kind: 'share', token } }, route })
-  await flushPromises()
+  await waitForLoaded()
 }
 
 // Тема интро по умолчанию играет анимацию; тесты страницы проверяют игру, поэтому интро выключено через reduced motion
@@ -144,7 +151,7 @@ describe('PlayPage: диспетчер по типу задания', () => {
 
     vi.mocked(playApi.get).mockResolvedValueOnce(MATCHING)
     await wrapper.find('.play-page__button').trigger('click')
-    await flushPromises()
+    await waitForLoaded()
     await pressStart()
 
     expect(playApi.get).toHaveBeenCalledTimes(2)
@@ -159,7 +166,7 @@ describe('PlayPage: диспетчер по типу задания', () => {
 
     vi.mocked(playApi.get).mockResolvedValueOnce(TRUE_FALSE)
     await wrapper.find('.play-page__button').trigger('click')
-    await flushPromises()
+    await waitForLoaded()
     await pressStart()
 
     expect(playApi.get).toHaveBeenCalledTimes(2)
@@ -173,7 +180,7 @@ describe('PlayPage: диспетчер по типу задания', () => {
 
     vi.mocked(playApi.get).mockResolvedValueOnce(FILL_BLANKS)
     await wrapper.find('.play-page__button').trigger('click')
-    await flushPromises()
+    await waitForLoaded()
     await pressStart()
 
     expect(playApi.get).toHaveBeenCalledTimes(2)
