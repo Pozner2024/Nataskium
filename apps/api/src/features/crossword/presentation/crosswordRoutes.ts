@@ -26,6 +26,7 @@ function toCrosswordResponse(activity: StoredCrossword): CrosswordResponse {
     title: activity.title,
     shareToken: activity.shareToken,
     joinCode: activity.joinCode,
+    ...(activity.hiddenFromLibrary ? { hiddenFromLibrary: true } : {}),
     showAnswers: activity.showAnswers,
     gradingScale: activity.gradingScale,
     customGradingScale: activity.customGradingScale,

@@ -18,6 +18,7 @@ const GROUP_SORT_SELECT = {
   title: true,
   shareToken: true,
   joinCode: true,
+  isPublic: true,
   showAnswers: true,
   gradingScale: true,
   customGradingScale: true,
@@ -40,6 +41,7 @@ function toStoredGroupSort(row: GroupSortRow): StoredGroupSort {
 
   const parsed = groupSortInputSchema.safeParse({
     title: row.title,
+    ...(row.isPublic === false ? { hiddenFromLibrary: true } : {}),
     showAnswers: row.showAnswers,
     gradingScale: row.gradingScale,
     customGradingScale: row.customGradingScale,
@@ -105,7 +107,10 @@ export function makeGroupSortRepository(prisma: Prisma.TransactionClient): Group
     async updateOwned(id, teacherId, input, expectedRevision) {
       const [row] = await prisma.quiz.updateManyAndReturn({
         where: { id, teacherId, type: GROUP_SORT_ACTIVITY, deletedAt: null, updatedAt: activityRevisionFilter(expectedRevision) },
-        data: toColumns(input),
+        data: {
+          ...toColumns(input),
+          ...(input.hiddenFromLibrary === undefined ? {} : { isPublic: !input.hiddenFromLibrary }),
+        },
         select: GROUP_SORT_SELECT,
       })
       return row === undefined ? null : toStoredGroupSort(row)

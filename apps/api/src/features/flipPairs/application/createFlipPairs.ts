@@ -52,7 +52,7 @@ export function makeCreateFlipPairs(deps: CreateFlipPairsDeps) {
     input: FlipPairsInput,
     options: CreateFlipPairsOptions = {},
   ): Promise<StoredFlipPairs> {
-    const isPublic = options.isPublic ?? true
+    const isPublic = options.isPublic ?? !input.hiddenFromLibrary
     const imageIds = collectImageIds(input, deps.imageFiles)
     if (!(await deps.flipPairs.groupExists(input.group))) throw unknownGroup()
     if ((await deps.flipPairs.countByTeacher(teacherId)) >= MAX_ACTIVITIES_PER_TEACHER) throw flipPairsLimitReached()

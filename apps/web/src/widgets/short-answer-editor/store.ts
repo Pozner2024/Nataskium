@@ -17,7 +17,7 @@ import {
   type ShortAnswerResponse,
 } from '@/entities/short-answer'
 import { authorizedRequest } from '@/features/auth'
-import { ApiError, isActivityRevisionConflict } from '@/shared'
+import { ApiError, editorSnapshot, isActivityRevisionConflict } from '@/shared'
 
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'notFound' | 'error'
 export type SaveStatus = 'idle' | 'saving' | 'saved' | 'invalid' | 'limitReached' | 'conflict' | 'imageUnavailable' | 'failed'
@@ -49,6 +49,7 @@ function toShortAnswerInput(response: ShortAnswerResponse): ShortAnswerInput {
     customGradingScale: response.customGradingScale ? response.customGradingScale.map((step) => ({ ...step })) : null,
     group: response.group,
     timer: response.timer,
+    hiddenFromLibrary: response.hiddenFromLibrary,
     introTheme: response.introTheme,
     questions: response.questions.map((question) => ({
       text: question.text,
@@ -60,7 +61,7 @@ function toShortAnswerInput(response: ShortAnswerResponse): ShortAnswerInput {
 
 function snapshotOf(activity: ShortAnswerInput): string {
   const parsed = shortAnswerInputSchema.safeParse(activity)
-  return JSON.stringify(parsed.success ? parsed.data : activity)
+  return editorSnapshot(parsed.success ? parsed.data : activity)
 }
 
 function isBlankQuestion(question: ShortAnswerQuestion): boolean {
@@ -79,7 +80,7 @@ export const useShortAnswerEditorStore = defineStore('short-answer-editor', () =
   const sourceFiles = ref<Record<string, File>>({})
   let epoch = 0
   let revision: string | undefined
-  const savedSnapshot = ref(JSON.stringify(activity.value))
+  const savedSnapshot = ref(editorSnapshot(activity.value))
 
   const isDirty = computed(() => snapshotOf(activity.value) !== savedSnapshot.value)
   const canAddQuestion = computed(() => activity.value.questions.length < MAX_SHORT_ANSWER_QUESTIONS)
@@ -230,7 +231,7 @@ export const useShortAnswerEditorStore = defineStore('short-answer-editor', () =
           imageUrls.value[question.imageId] = question.imageUrl
         }
       }
-      savedSnapshot.value = JSON.stringify(input)
+      savedSnapshot.value = editorSnapshot(input)
       loadStatus.value = 'ready'
       saveStatus.value = 'saved'
       return true
@@ -292,7 +293,7 @@ export const useShortAnswerEditorStore = defineStore('short-answer-editor', () =
     imageUrls.value = {}
     sourceFiles.value = {}
     epoch++
-    savedSnapshot.value = JSON.stringify(activity.value)
+    savedSnapshot.value = editorSnapshot(activity.value)
   }
 
   return {

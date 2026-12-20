@@ -66,3 +66,26 @@ test('на /nat при сокращении движения остров вид
   await expect(sample).toHaveCount(0)
   await expect(wave).toHaveCount(0)
 })
+
+
+test('на главной Нат не следит за курсором, в галерее следит', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === 'phone', 'Нужен обычный указатель мыши')
+  const homeExplorer = await openScene(page, '/')
+  const rest = 'rotate(0 255 288)'
+  const homeLean = homeExplorer.locator('.nat-figure > g[transform]').first()
+  await expect(homeLean).toHaveAttribute('transform', rest)
+  for (const x of [30, 1150]) {
+    await page.mouse.move(x, 200)
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+    await expect(homeLean).toHaveAttribute('transform', rest)
+  }
+  await homeExplorer.click()
+  await expect(homeExplorer.locator('.nat-explorer__sample')).toHaveAttribute('href', /-atom$/)
+
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
+  const galleryExplorer = await openScene(page, '/nat')
+  await galleryExplorer.scrollIntoViewIfNeeded()
+  await expect(galleryExplorer).not.toHaveClass(/nat-robot--paused/)
+  await galleryExplorer.hover({ position: { x: 25, y: 80 } })
+  await expect(galleryExplorer.locator('.nat-figure > g[transform]').first()).not.toHaveAttribute('transform', rest)
+})

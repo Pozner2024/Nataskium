@@ -35,6 +35,7 @@ function toShortAnswerResponse(activity: StoredShortAnswer, imageUrl: ImageUrl):
     title: activity.title,
     shareToken: activity.shareToken,
     joinCode: activity.joinCode,
+    ...(activity.hiddenFromLibrary ? { hiddenFromLibrary: true } : {}),
     showAnswers: activity.showAnswers,
     shuffleQuestions: activity.shuffleQuestions,
     gradingScale: activity.gradingScale,

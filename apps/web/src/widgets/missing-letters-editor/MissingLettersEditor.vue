@@ -18,6 +18,10 @@
 
     <form v-else ref="form" class="missing-letters-editor__form" novalidate @submit.prevent="save">
       <EditorWorkspace>
+        <template #guide>
+          <EditorCheatSheet kind="missingletters" />
+        </template>
+
         <template #notice>
           <div role="status">
             <div v-if="isSavedNoticeShown" ref="savedNotice" class="missing-letters-editor__saved">
@@ -106,10 +110,7 @@
             </p>
           </fieldset>
 
-          <div class="missing-letters-editor__guide">
-            <p class="missing-letters-editor__guide-title">
-              {{ t('teacher.missingLettersEditor.guideTitle') }}
-            </p>
+          <EditorCheatSheet kind="missingletters" :title="t('teacher.missingLettersEditor.guideTitle')">
             <ol class="missing-letters-editor__guide-steps">
               <li>{{ t(`teacher.missingLettersEditor.guide.${store.format}.step1`) }}</li>
               <li>{{ t(`teacher.missingLettersEditor.guide.${store.format}.step2`) }}</li>
@@ -121,7 +122,7 @@
                 }}
               </li>
             </ol>
-          </div>
+          </EditorCheatSheet>
 
           <template v-if="store.activity.content.format === 'words'">
             <div class="missing-letters-editor__section-head">
@@ -368,7 +369,7 @@ import { imageApi, playUrl, type UploadedImage } from '@/entities/quiz'
 import { ActivitySettings, GroupSelect, type ActivitySettingsValue } from '@/features/activity-settings'
 import { AiInlineGenerator } from '@/features/ai-activity-form'
 import { authorizedRequest } from '@/features/auth'
-import { AppConfirmDialog, EditorSkeleton, EditorWorkspace, TEACHER_PATHS } from '@/shared'
+import { AppConfirmDialog, EditorCheatSheet, EditorSkeleton, EditorWorkspace, TEACHER_PATHS } from '@/shared'
 import GapChoicesEditor from './components/GapChoicesEditor.vue'
 import LetterGapPicker from './components/LetterGapPicker.vue'
 import WordCardEditor from './components/WordCardEditor.vue'
@@ -498,6 +499,7 @@ function updateSettings(patch: Partial<ActivitySettingsValue>): void {
   if (patch.gradingScale !== undefined) store.activity.gradingScale = patch.gradingScale
   if (patch.customGradingScale !== undefined) store.activity.customGradingScale = patch.customGradingScale
   if (patch.timer !== undefined) store.activity.timer = patch.timer
+  if (patch.hiddenFromLibrary !== undefined) store.activity.hiddenFromLibrary = patch.hiddenFromLibrary
   if (patch.introTheme !== undefined) store.activity.introTheme = patch.introTheme
 }
 
@@ -733,35 +735,18 @@ onBeforeUnmount(() => {
   }
 }
 
-.missing-letters-editor__guide {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 14px 16px;
-  border: 1px solid rgb(var(--rgb-blue) / 0.18);
-  border-radius: 18px;
-  background: rgb(var(--rgb-blue) / 0.06);
-}
-
-.missing-letters-editor__guide-title {
-  margin: 0;
-  color: var(--color-blue-dark);
-  font-size: 14px;
-  font-weight: 700;
-}
-
 .missing-letters-editor__guide-steps {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  display: grid;
+  gap: 5px;
   margin: 0;
-  padding-left: 20px;
-  color: var(--color-text);
+  padding-inline-start: 1.4em;
   font-size: 14px;
-  line-height: 1.45;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 
-  @include desktop {
-    font-size: 15px;
+  li::marker {
+    color: #294d9b;
+    font-weight: 750;
   }
 }
 

@@ -52,7 +52,7 @@ export function makeCreateShortAnswer(deps: CreateShortAnswerDeps) {
     input: ShortAnswerInput,
     options: CreateShortAnswerOptions = {},
   ): Promise<StoredShortAnswer> {
-    const isPublic = options.isPublic ?? true
+    const isPublic = options.isPublic ?? !input.hiddenFromLibrary
     const imageIds = collectImageIds(input, deps.imageFiles)
     if (!(await deps.shortAnswer.groupExists(input.group))) throw unknownGroup()
     if ((await deps.shortAnswer.countByTeacher(teacherId)) >= MAX_ACTIVITIES_PER_TEACHER) throw shortAnswerLimitReached()

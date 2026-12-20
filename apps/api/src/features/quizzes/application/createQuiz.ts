@@ -54,7 +54,7 @@ export function makeCreateQuiz(deps: CreateQuizDeps) {
   }
 
   return async function createQuiz(teacherId: string, input: QuizInput, options: CreateQuizOptions = {}): Promise<StoredQuiz> {
-    const isPublic = options.isPublic ?? true
+    const isPublic = options.isPublic ?? !input.hiddenFromLibrary
     const imageIds = collectImageIds(input, deps.imageFiles)
     if (!(await deps.quizzes.groupExists(input.group))) throw unknownGroup()
     // Гонку двух параллельных созданий на последней викторине не закрываем: лимит мягкий

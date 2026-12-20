@@ -10,7 +10,7 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { fillBlanksApi, newFillBlanks } from '@/entities/fill-blanks'
 import { authorizedRequest } from '@/features/auth'
-import { ApiError, isActivityRevisionConflict } from '@/shared'
+import { ApiError, editorSnapshot, isActivityRevisionConflict } from '@/shared'
 import { SYNTAX_ERROR_MESSAGES, type FieldError } from './fillBlanksErrors'
 import {
   normalizeSegmentText,
@@ -38,6 +38,7 @@ function createDraft(): FillBlanksDraft {
     customGradingScale: base.customGradingScale,
     group: base.group,
     timer: base.timer,
+    hiddenFromLibrary: base.hiddenFromLibrary,
     introTheme: base.introTheme,
     text: '',
   }
@@ -84,6 +85,7 @@ function toInputCandidate(draft: FillBlanksDraft, segments: string[], blanks: st
     customGradingScale: draft.customGradingScale,
     group: draft.group,
     timer: draft.timer,
+    hiddenFromLibrary: draft.hiddenFromLibrary,
     introTheme: draft.introTheme,
     segments,
     blanks,
@@ -94,9 +96,9 @@ function snapshotOf(draft: FillBlanksDraft): string {
   const parsedText = parseFillBlanksText(draft.text)
   if (parsedText.syntaxErrors.length === 0) {
     const parsed = fillBlanksInputSchema.safeParse(toInputCandidate(draft, parsedText.segments, parsedText.blanks))
-    if (parsed.success) return JSON.stringify(parsed.data)
+    if (parsed.success) return editorSnapshot(parsed.data)
   }
-  return JSON.stringify(draft)
+  return editorSnapshot(draft)
 }
 
 export const useFillBlanksEditorStore = defineStore('fill-blanks-editor', () => {
@@ -188,6 +190,7 @@ export const useFillBlanksEditorStore = defineStore('fill-blanks-editor', () => 
       customGradingScale: response.customGradingScale ? response.customGradingScale.map((step) => ({ ...step })) : null,
       group: response.group,
       timer: response.timer,
+      hiddenFromLibrary: response.hiddenFromLibrary,
       introTheme: response.introTheme,
       text: serializeFillBlanksText(response.segments, response.blanks),
     }
@@ -296,6 +299,7 @@ export const useFillBlanksEditorStore = defineStore('fill-blanks-editor', () => 
       customGradingScale: cloned.customGradingScale,
       group: DEFAULT_GROUP_SLUG,
       timer: cloned.timer,
+      hiddenFromLibrary: cloned.hiddenFromLibrary,
       introTheme: cloned.introTheme,
       text: serializeFillBlanksText(cloned.segments, cloned.blanks),
     }

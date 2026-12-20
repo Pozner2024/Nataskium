@@ -18,6 +18,10 @@
 
     <form v-else ref="form" class="combo-editor__form" novalidate @submit.prevent="save">
       <EditorWorkspace>
+        <template #guide>
+          <EditorCheatSheet kind="combo" />
+        </template>
+
         <template #notice>
           <div role="status">
             <div v-if="isSavedNoticeShown" ref="savedNotice" class="combo-editor__saved">
@@ -113,11 +117,14 @@
             {{ t('teacher.comboEditor.maxReached', { max: MAX_COMBO_BLOCKS }) }}
           </p>
 
+          <p v-if="store.canAddBlock && store.remainingBlocksForAi < MIN_COMBO_BLOCKS" class="combo-editor__hint">
+            {{ t('aiForm.comboInlineMinHint') }}
+          </p>
           <AiInlineGenerator
             kind="combo"
             :disabled="isSaving"
             :run-authorized="authorizedRequest"
-            :max-count="AI_COMBO_MAX_BLOCKS"
+            :max-count="Math.min(AI_COMBO_MAX_BLOCKS, store.remainingBlocksForAi)"
             @generated="onAiGenerated"
           />
         </template>
@@ -168,6 +175,7 @@ import {
   COMBO_BLOCK_KINDS,
   MAX_ACTIVITIES_PER_TEACHER,
   MAX_COMBO_BLOCKS,
+  MIN_COMBO_BLOCKS,
   QUIZ_TITLE_MAX_LENGTH,
   type AiGenerateResponse,
 } from '@nataskium/shared/schemas'
@@ -178,7 +186,7 @@ import { imageApi, playUrl, type UploadedImage } from '@/entities/quiz'
 import { ActivitySettings, GroupSelect, type ActivitySettingsValue } from '@/features/activity-settings'
 import { AiInlineGenerator } from '@/features/ai-activity-form'
 import { authorizedRequest } from '@/features/auth'
-import { AppConfirmDialog, EditorSkeleton, EditorWorkspace, TEACHER_PATHS } from '@/shared'
+import { AppConfirmDialog, EditorCheatSheet, EditorSkeleton, EditorWorkspace, TEACHER_PATHS } from '@/shared'
 import ComboBlockCard from './components/ComboBlockCard.vue'
 import { issueText } from './comboErrors'
 import { useComboEditorStore } from './store'
@@ -255,6 +263,7 @@ function updateSettings(patch: Partial<ActivitySettingsValue>): void {
   if (patch.gradingScale !== undefined) store.activity.gradingScale = patch.gradingScale
   if (patch.customGradingScale !== undefined) store.activity.customGradingScale = patch.customGradingScale
   if (patch.timer !== undefined) store.activity.timer = patch.timer
+  if (patch.hiddenFromLibrary !== undefined) store.activity.hiddenFromLibrary = patch.hiddenFromLibrary
   if (patch.introTheme !== undefined) store.activity.introTheme = patch.introTheme
 }
 

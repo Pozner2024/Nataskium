@@ -1,5 +1,23 @@
 <template>
   <div class="activity-settings" :class="{ 'activity-settings--compact': compact }">
+    <div class="activity-settings__row">
+      <LibraryVisibilityCheckbox
+        :model-value="settings.hiddenFromLibrary"
+        :disabled="disabled"
+        @update:model-value="emit('update', { hiddenFromLibrary: $event })"
+      />
+    </div>
+
+    <EditorSettingsHint v-if="showCheatSheets && hasGradingAndAnswers" class="activity-settings__cheat-sheet activity-settings__cheat-sheet--defaults">
+      <p v-if="kind === 'quiz'">{{ t('teacher.editorCheatSheet.defaults.quiz') }}</p>
+      <p v-else>
+        {{ t('teacher.editorCheatSheet.defaults.results') }}
+        <template v-if="supportsShuffleQuestions"> {{ t(`teacher.editorCheatSheet.defaults.${orderItemKey}`) }} </template>
+      </p>
+      <p>{{ t('teacher.editorCheatSheet.defaults.timer') }}</p>
+      <p>{{ t('teacher.editorCheatSheet.defaults.theme') }}</p>
+    </EditorSettingsHint>
+
     <div v-if="hasGradingAndAnswers" class="activity-settings__row">
       <label class="activity-settings__switch-label" for="quiz-show-answers">
         {{ t('teacher.quizEditor.settings.showAnswers') }}
@@ -19,7 +37,7 @@
 
     <div v-if="supportsShuffleQuestions" class="activity-settings__row">
       <label class="activity-settings__switch-label" for="quiz-shuffle-questions">
-        {{ t('teacher.quizEditor.settings.shuffleQuestions') }}
+        {{ t(`teacher.quizEditor.settings.shuffleOrder.${orderItemKey}`) }}
       </label>
       <input
         id="quiz-shuffle-questions"
@@ -97,6 +115,10 @@
     <div class="activity-settings__row">
       <fieldset class="activity-settings__scales activity-settings__scales--timer" :aria-describedby="timerHintId">
         <legend class="activity-settings__legend activity-settings__legend--title">{{ t('teacher.quizEditor.settings.timer.title') }}</legend>
+        <EditorSettingsHint v-if="showCheatSheets" class="activity-settings__cheat-sheet">
+          <p>{{ t(`teacher.editorCheatSheet.timerWithoutLimit.${kind}`) }}
+            {{ t(kind === 'puzzle' ? 'teacher.editorCheatSheet.puzzleTimerModes' : 'teacher.editorCheatSheet.timerModes') }}</p>
+        </EditorSettingsHint>
         <label v-for="mode in TIMER_MODES" :key="mode" class="activity-settings__scale">
           <input
             class="activity-settings__scale-input"
@@ -134,8 +156,11 @@
     </div>
 
     <div class="activity-settings__row">
-      <fieldset class="activity-settings__styles" aria-describedby="quiz-style-hint">
+      <fieldset class="activity-settings__styles" :aria-describedby="showCheatSheets ? 'quiz-style-hint' : undefined">
         <legend class="activity-settings__legend activity-settings__legend--title">{{ t('teacher.quizEditor.settings.visualStyle') }}</legend>
+        <EditorSettingsHint v-if="showCheatSheets" class="activity-settings__cheat-sheet">
+          <p id="quiz-style-hint">{{ t('teacher.quizEditor.settings.visualStyleHint') }}</p>
+        </EditorSettingsHint>
         <label v-for="style in styles" :key="style.key" class="activity-settings__style">
           <input
             class="activity-settings__scale-input"
@@ -152,7 +177,6 @@
           </span>
         </label>
       </fieldset>
-      <p id="quiz-style-hint" class="activity-settings__hint">{{ t('teacher.quizEditor.settings.visualStyleHint') }}</p>
     </div>
   </div>
 </template>
@@ -179,7 +203,7 @@ import {
 import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from '#imports'
 import { IntroThemePreview, findTheme } from '@/entities/intro-theme'
-import { formatGradeLabel } from '@/shared'
+import { EditorSettingsHint, LibraryVisibilityCheckbox, formatGradeLabel, useEditorCheatSheets } from '@/shared'
 import CustomScaleEditor from './components/CustomScaleEditor.vue'
 import type { ActivitySettingsValue } from './types'
 
@@ -220,6 +244,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const { visible: showCheatSheets } = useEditorCheatSheets()
 
 const HINT_KEYS: Partial<Record<ActivityKind, { showAnswers: string; grading: string }>> = {
   matching: { showAnswers: 'teacher.matchingSettings.showAnswersHint', grading: 'teacher.matchingSettings.gradingHint' },
@@ -249,6 +274,12 @@ const timerHintKey = computed(() => {
   return `teacher.quizEditor.settings.timer.${mode}Hint`
 })
 const supportsShuffleQuestions = computed(() => props.showShuffle && SHUFFLE_SUPPORTED_KINDS.has(props.kind))
+const orderItemKey = computed(() => {
+  if (props.kind === 'truefalse') return 'statements'
+  if (props.kind === 'anagram' || props.kind === 'missingletters') return 'words'
+  if (props.kind === 'combo') return 'blocks'
+  return 'questions'
+})
 const availableScales = ALL_GRADING_SCALE_TYPES
 const thresholds = computed(() => {
   const scale = props.settings.gradingScale
@@ -571,6 +602,23 @@ $switch-knob: 26px;
 
   .activity-settings__scale-input:disabled + & {
     opacity: 0.6;
+  }
+}
+
+.activity-settings__cheat-sheet {
+  grid-column: 1 / -1;
+  flex: 0 0 100%;
+}
+
+.activity-settings__cheat-sheet--defaults {
+  flex: 0 0 auto;
+
+  p + p {
+    margin-top: 6px;
+  }
+
+  @include desktop {
+    margin: 8px 18px 4px;
   }
 }
 

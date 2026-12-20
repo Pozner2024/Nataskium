@@ -27,8 +27,9 @@ export function makeCreateWordSearch(deps: CreateWordSearchDeps) {
     if (!(await deps.wordSearch.groupExists(input.group))) {
       throw unknownGroup()
     }
+    const isPublic = options?.isPublic ?? !input.hiddenFromLibrary
     for (const codeLength of JOIN_CODE_LENGTH_SCHEDULE) {
-      const created = await deps.wordSearch.create(teacherId, input, generateShareToken(), generateJoinCode(codeLength), options?.isPublic, options?.folderId)
+      const created = await deps.wordSearch.create(teacherId, input, generateShareToken(), generateJoinCode(codeLength), isPublic, options?.folderId)
       if (created === 'referenceMissing') {
         if (!(await deps.wordSearch.groupExists(input.group))) throw unknownGroup()
         throw new UnauthorizedError()

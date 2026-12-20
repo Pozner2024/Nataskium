@@ -51,7 +51,7 @@ export function makeCreateCombo(deps: CreateComboDeps) {
     input: ComboInput,
     options: CreateComboOptions = {},
   ): Promise<StoredCombo> {
-    const isPublic = options.isPublic ?? true
+    const isPublic = options.isPublic ?? !input.hiddenFromLibrary
     const imageIds = collectComboImageIds(input, deps.imageFiles)
     if (!(await deps.combo.groupExists(input.group))) throw unknownGroup()
     if ((await deps.combo.countByTeacher(teacherId)) >= MAX_ACTIVITIES_PER_TEACHER) throw comboLimitReached()

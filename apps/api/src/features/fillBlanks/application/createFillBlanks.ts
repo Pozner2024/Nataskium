@@ -29,7 +29,7 @@ export function makeCreateFillBlanks(deps: CreateFillBlanksDeps) {
     input: FillBlanksInput,
     options: CreateFillBlanksOptions = {},
   ): Promise<StoredFillBlanks> {
-    const isPublic = options.isPublic ?? true
+    const isPublic = options.isPublic ?? !input.hiddenFromLibrary
     if (!(await deps.fillBlanks.groupExists(input.group))) throw unknownGroup()
     if ((await deps.fillBlanks.countByTeacher(teacherId)) >= MAX_ACTIVITIES_PER_TEACHER) throw activityLimitReached()
     for (const codeLength of JOIN_CODE_LENGTH_SCHEDULE) {

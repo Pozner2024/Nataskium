@@ -26,6 +26,12 @@
     </button>
 
     <div v-if="isOpen" id="ai-inline-panel" class="ai-inline-generator__panel" :aria-busy="isGenerating">
+      <EditorSettingsHint v-if="showCheatSheets" data-ai-inline-guide>
+        <p>{{ t(`aiForm.inlineGuide.${guideKind}`) }}</p>
+      </EditorSettingsHint>
+      <p v-else-if="replacesContent" class="ai-inline-generator__replacement-note">
+        {{ t(`aiForm.inlineGuide.${guideKind}`) }}
+      </p>
       <div class="ai-inline-generator__field">
         <div class="ai-inline-generator__field-head">
           <label class="ai-inline-generator__label" for="ai-inline-prompt">
@@ -204,6 +210,7 @@ import {
 } from '@nataskium/shared/schemas'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from '#imports'
+import { EditorSettingsHint, useEditorCheatSheets } from '@/shared'
 import {
   AGE_RANGES,
   COUNT_BOUNDS,
@@ -239,6 +246,14 @@ const emit = defineEmits<{
 }>()
 
 const { t, locale } = useI18n()
+const { visible: showCheatSheets } = useEditorCheatSheets()
+const guideKind = computed(() => (
+  props.kind === MISSING_LETTERS_ACTIVITY && props.missingLettersFormat === 'text' ? 'missingLettersText' : props.kind
+))
+const replacesContent = computed(() => (
+  guideKind.value === 'fillblanks' || guideKind.value === 'groupsort' || guideKind.value === 'rankorder'
+  || guideKind.value === 'missingLettersText'
+))
 
 const fallbackRunner: AiAuthorizedRunner = async () => {
   throw new Error('runAuthorized not provided')
@@ -490,6 +505,13 @@ async function onGenerate(): Promise<void> {
   padding: 18px 16px;
   border-radius: 22px;
   @include card-surface;
+}
+
+.ai-inline-generator__replacement-note {
+  margin: 0;
+  color: var(--color-text);
+  font-size: 14px;
+  line-height: 1.45;
 }
 
 .ai-inline-generator__field {

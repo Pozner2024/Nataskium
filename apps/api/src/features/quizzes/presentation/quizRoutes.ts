@@ -61,6 +61,7 @@ function toQuizResponse(quiz: StoredQuiz, imageUrl: ImageUrl): QuizResponse {
     quiz: {
       id: quiz.id,
       title: quiz.title,
+      ...(quiz.hiddenFromLibrary ? { hiddenFromLibrary: true } : {}),
       showAnswers: quiz.showAnswers,
       shuffleQuestions: quiz.shuffleQuestions,
       gradingScale: quiz.gradingScale,

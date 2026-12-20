@@ -22,6 +22,10 @@
       </h1>
 
       <EditorWorkspace>
+        <template #guide>
+          <EditorCheatSheet kind="wordsearch" />
+        </template>
+
         <template #notice>
           <div v-if="isSavedNoticeShown" ref="savedNotice" class="ws-editor__saved" role="status">
             <p class="ws-editor__saved-title">{{ t('teacher.wordSearchEditor.saved') }}</p>
@@ -214,7 +218,7 @@ import { playUrl } from '@/entities/quiz'
 import { ActivitySettings, GroupSelect, type ActivitySettingsValue } from '@/features/activity-settings'
 import { AiInlineGenerator } from '@/features/ai-activity-form'
 import { authorizedRequest } from '@/features/auth'
-import { AppConfirmDialog, EditorSkeleton, EditorWorkspace, TEACHER_PATHS } from '@/shared'
+import { AppConfirmDialog, EditorCheatSheet, EditorSkeleton, EditorWorkspace, TEACHER_PATHS } from '@/shared'
 import WordSearchPreviewGrid from './components/WordSearchPreviewGrid.vue'
 import { useWordSearchEditorStore } from './store'
 import { issueText } from './wordSearchErrors'
@@ -291,6 +295,7 @@ function updateSettings(patch: Partial<ActivitySettingsValue>): void {
   if (patch.gradingScale !== undefined) store.activity.gradingScale = patch.gradingScale
   if (patch.customGradingScale !== undefined) store.activity.customGradingScale = patch.customGradingScale
   if (patch.timer !== undefined) store.activity.timer = patch.timer
+  if (patch.hiddenFromLibrary !== undefined) store.activity.hiddenFromLibrary = patch.hiddenFromLibrary
   if (patch.introTheme !== undefined) store.activity.introTheme = patch.introTheme
 }
 

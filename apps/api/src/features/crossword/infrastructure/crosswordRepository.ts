@@ -17,6 +17,7 @@ const CROSSWORD_SELECT = {
   title: true,
   shareToken: true,
   joinCode: true,
+  isPublic: true,
   showAnswers: true,
   gradingScale: true,
   customGradingScale: true,
@@ -36,6 +37,7 @@ const storedIntroThemeSchema = introThemeKeySchema.catch(DEFAULT_INTRO_THEME_KEY
 function toStoredCrossword(row: CrosswordRow): StoredCrossword {
   const parsed = crosswordInputSchema.safeParse({
     title: row.title,
+    ...(row.isPublic === false ? { hiddenFromLibrary: true } : {}),
     showAnswers: row.showAnswers,
     gradingScale: row.gradingScale,
     customGradingScale: row.customGradingScale,
@@ -104,7 +106,10 @@ export function makeCrosswordRepository(prisma: Prisma.TransactionClient): Cross
     async updateOwned(id, teacherId, input, expectedRevision) {
       const [row] = await prisma.quiz.updateManyAndReturn({
         where: { id, teacherId, type: CROSSWORD_ACTIVITY, deletedAt: null, updatedAt: activityRevisionFilter(expectedRevision) },
-        data: toColumns(input),
+        data: {
+          ...toColumns(input),
+          ...(input.hiddenFromLibrary === undefined ? {} : { isPublic: !input.hiddenFromLibrary }),
+        },
         select: CROSSWORD_SELECT,
       })
       return row === undefined ? null : toStoredCrossword(row)

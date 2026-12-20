@@ -17,6 +17,7 @@ const MATCHING_SELECT = {
   title: true,
   shareToken: true,
   joinCode: true,
+  isPublic: true,
   showAnswers: true,
   gradingScale: true,
   customGradingScale: true,
@@ -36,6 +37,7 @@ const storedIntroThemeSchema = introThemeKeySchema.catch(DEFAULT_INTRO_THEME_KEY
 function toStoredMatching(row: MatchingRow): StoredMatching {
   const parsed = matchingInputSchema.safeParse({
     title: row.title,
+    ...(row.isPublic === false ? { hiddenFromLibrary: true } : {}),
     showAnswers: row.showAnswers,
     gradingScale: row.gradingScale,
     customGradingScale: row.customGradingScale,
@@ -95,7 +97,10 @@ export function makeMatchingRepository(prisma: Prisma.TransactionClient): Matchi
     async updateOwned(id, teacherId, input, expectedRevision) {
       const [row] = await prisma.quiz.updateManyAndReturn({
         where: { id, teacherId, type: MATCHING_ACTIVITY, deletedAt: null, updatedAt: activityRevisionFilter(expectedRevision) },
-        data: toColumns(input),
+        data: {
+          ...toColumns(input),
+          ...(input.hiddenFromLibrary === undefined ? {} : { isPublic: !input.hiddenFromLibrary }),
+        },
         select: MATCHING_SELECT,
       })
       return row === undefined ? null : toStoredMatching(row)

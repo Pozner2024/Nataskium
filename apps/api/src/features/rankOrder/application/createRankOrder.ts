@@ -51,7 +51,7 @@ export function makeCreateRankOrder(deps: CreateRankOrderDeps) {
     input: RankOrderInput,
     options: CreateRankOrderOptions = {},
   ): Promise<StoredRankOrder> {
-    const isPublic = options.isPublic ?? true
+    const isPublic = options.isPublic ?? !input.hiddenFromLibrary
     const imageIds = collectImageIds(input, deps.imageFiles)
     if (!(await deps.rankOrder.groupExists(input.group))) throw unknownGroup()
     if ((await deps.rankOrder.countByTeacher(teacherId)) >= MAX_ACTIVITIES_PER_TEACHER) throw rankOrderLimitReached()

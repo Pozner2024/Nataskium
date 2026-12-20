@@ -4,7 +4,7 @@ import { computed, ref, shallowRef } from 'vue'
 import { newPuzzle, puzzleApi, type PuzzleResponse } from '@/entities/puzzle'
 import type { UploadedImage } from '@/entities/quiz'
 import { authorizedRequest } from '@/features/auth'
-import { ApiError, isActivityRevisionConflict } from '@/shared'
+import { ApiError, editorSnapshot, isActivityRevisionConflict } from '@/shared'
 
 type LoadStatus = 'idle' | 'loading' | 'ready' | 'notFound' | 'error'
 type SaveStatus = 'idle' | 'saving' | 'saved' | 'invalid' | 'limitReached' | 'conflict' | 'imageUnavailable' | 'failed'
@@ -24,8 +24,8 @@ export const usePuzzleEditorStore = defineStore('puzzle-editor', () => {
   const saveStatus = ref<SaveStatus>('idle')
   const handoverId = ref<string | null>(null)
   const fieldErrors = ref<Record<string, string>>({})
-  const savedSnapshot = ref(JSON.stringify(activity.value))
-  const isDirty = computed(() => JSON.stringify(activity.value) !== savedSnapshot.value)
+  const savedSnapshot = ref(editorSnapshot(activity.value))
+  const isDirty = computed(() => editorSnapshot(activity.value) !== savedSnapshot.value)
   let epoch = 0
 
   function setImage(image: UploadedImage | null, source?: File): void {
@@ -37,11 +37,11 @@ export const usePuzzleEditorStore = defineStore('puzzle-editor', () => {
   }
 
   function apply(response: PuzzleResponse): void {
-    const { id, updatedAt, shareToken, title, group, timer, introTheme, content } = response
+    const { id, updatedAt, shareToken, title, group, hiddenFromLibrary, timer, introTheme, content } = response
     revision.value = { id, updatedAt, shareToken }
-    activity.value = { title, group, timer, introTheme, content, gradingScale: null, showAnswers: false }
+    activity.value = { title, group, hiddenFromLibrary, timer, introTheme, content, gradingScale: null, showAnswers: false }
     imageUrl.value = response.imageUrl
-    savedSnapshot.value = JSON.stringify(activity.value)
+    savedSnapshot.value = editorSnapshot(activity.value)
     loadStatus.value = 'ready'
   }
 
@@ -118,7 +118,7 @@ export const usePuzzleEditorStore = defineStore('puzzle-editor', () => {
     saveStatus.value = 'idle'
     handoverId.value = null
     fieldErrors.value = {}
-    savedSnapshot.value = JSON.stringify(activity.value)
+    savedSnapshot.value = editorSnapshot(activity.value)
   }
 
   return {

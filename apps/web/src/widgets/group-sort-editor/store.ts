@@ -12,7 +12,7 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { groupSortApi, newGroupSort, type GroupSortInput, type GroupSortResponse } from '@/entities/group-sort'
 import { authorizedRequest } from '@/features/auth'
-import { ApiError, isActivityRevisionConflict } from '@/shared'
+import { ApiError, editorSnapshot, isActivityRevisionConflict } from '@/shared'
 
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'notFound' | 'error'
 export type SaveStatus = 'idle' | 'saving' | 'saved' | 'invalid' | 'limitReached' | 'conflict' | 'failed'
@@ -84,6 +84,7 @@ function toGroupSortInput(response: GroupSortResponse): GroupSortInput {
     customGradingScale: response.customGradingScale ? response.customGradingScale.map((step) => ({ ...step })) : null,
     group: response.group,
     timer: response.timer,
+    hiddenFromLibrary: response.hiddenFromLibrary,
     introTheme: response.introTheme,
     groups: response.groups.map((group) => ({ name: group.name, items: [...group.items] })),
   }
@@ -91,7 +92,7 @@ function toGroupSortInput(response: GroupSortResponse): GroupSortInput {
 
 function snapshotOf(activity: GroupSortInput): string {
   const parsed = groupSortInputSchema.safeParse(activity)
-  return JSON.stringify(parsed.success ? parsed.data : activity)
+  return editorSnapshot(parsed.success ? parsed.data : activity)
 }
 
 export const useGroupSortEditorStore = defineStore('group-sort-editor', () => {
@@ -104,7 +105,7 @@ export const useGroupSortEditorStore = defineStore('group-sort-editor', () => {
   const handoverId = ref<string | null>(null)
   let epoch = 0
   let revision: string | undefined
-  const savedSnapshot = ref(JSON.stringify(activity.value))
+  const savedSnapshot = ref(editorSnapshot(activity.value))
 
   const isDirty = computed(() => snapshotOf(activity.value) !== savedSnapshot.value)
   const totalItems = computed(() => activity.value.groups.reduce((sum, group) => sum + group.items.length, 0))
@@ -219,7 +220,7 @@ export const useGroupSortEditorStore = defineStore('group-sort-editor', () => {
       revision = response.updatedAt
       id.value = response.id
       shareToken.value = response.shareToken
-      savedSnapshot.value = JSON.stringify(input)
+      savedSnapshot.value = editorSnapshot(input)
       loadStatus.value = 'ready'
       saveStatus.value = 'saved'
       return true
@@ -265,7 +266,7 @@ export const useGroupSortEditorStore = defineStore('group-sort-editor', () => {
     fieldErrors.value = {}
     handoverId.value = null
     epoch++
-    savedSnapshot.value = JSON.stringify(activity.value)
+    savedSnapshot.value = editorSnapshot(activity.value)
   }
 
   return {

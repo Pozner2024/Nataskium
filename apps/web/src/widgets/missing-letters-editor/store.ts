@@ -31,7 +31,7 @@ import {
 } from '@/entities/missing-letters'
 import type { UploadedImage } from '@/entities/quiz'
 import { authorizedRequest } from '@/features/auth'
-import { ApiError, isActivityRevisionConflict } from '@/shared'
+import { ApiError, editorSnapshot, isActivityRevisionConflict } from '@/shared'
 
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'notFound' | 'error'
 export type SaveStatus = 'idle' | 'saving' | 'saved' | 'invalid' | 'limitReached' | 'conflict' | 'imageUnavailable' | 'failed'
@@ -87,6 +87,7 @@ function toInput(response: MissingLettersResponse): MissingLettersInput {
       : null,
     group: response.group,
     timer: response.timer,
+    hiddenFromLibrary: response.hiddenFromLibrary,
     introTheme: response.introTheme,
     content,
   }
@@ -94,7 +95,7 @@ function toInput(response: MissingLettersResponse): MissingLettersInput {
 
 function snapshotOf(activity: MissingLettersInput): string {
   const parsed = missingLettersInputSchema.safeParse(activity)
-  return JSON.stringify(parsed.success ? parsed.data : activity)
+  return editorSnapshot(parsed.success ? parsed.data : activity)
 }
 
 function isBlankWord(item: MissingLettersWordItem): boolean {
@@ -132,7 +133,7 @@ export const useMissingLettersEditorStore = defineStore('missing-letters-editor'
   let savedDistractors = new Map<string, string[]>()
   let epoch = 0
   let revision: string | undefined
-  const savedSnapshot = ref(JSON.stringify(activity.value))
+  const savedSnapshot = ref(editorSnapshot(activity.value))
 
   const isDirty = computed(() => snapshotOf(activity.value) !== savedSnapshot.value)
   const format = computed<MissingLettersFormat>(() => activity.value.content.format)
@@ -480,7 +481,7 @@ export const useMissingLettersEditorStore = defineStore('missing-letters-editor'
           }
         }
       }
-      savedSnapshot.value = JSON.stringify(input)
+      savedSnapshot.value = editorSnapshot(input)
       loadStatus.value = 'ready'
       saveStatus.value = 'saved'
       return true
@@ -580,7 +581,7 @@ export const useMissingLettersEditorStore = defineStore('missing-letters-editor'
     textDraft = null
     savedDistractors = new Map()
     epoch++
-    savedSnapshot.value = JSON.stringify(activity.value)
+    savedSnapshot.value = editorSnapshot(activity.value)
   }
 
   return {

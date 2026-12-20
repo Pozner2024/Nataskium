@@ -12,7 +12,7 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { newWordSearchDraft, wordSearchApi, type WordSearchEditorDraft } from '@/entities/word-search'
 import { authorizedRequest } from '@/features/auth'
-import { ApiError, isActivityRevisionConflict } from '@/shared'
+import { ApiError, editorSnapshot, isActivityRevisionConflict } from '@/shared'
 
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'notFound' | 'error'
 export type SaveStatus = 'idle' | 'saving' | 'saved' | 'invalid' | 'limitReached' | 'conflict' | 'failed'
@@ -87,13 +87,14 @@ export const useWordSearchEditorStore = defineStore('word-search-editor', () => 
   let layoutWordsSig = ''
 
   function currentSnapshot(): string {
-    return JSON.stringify({
+    return editorSnapshot({
       title: activity.value.title.trim(),
       showAnswers: activity.value.showAnswers,
       gradingScale: activity.value.gradingScale,
       customGradingScale: activity.value.customGradingScale,
       group: activity.value.group,
       timer: activity.value.timer,
+      hiddenFromLibrary: activity.value.hiddenFromLibrary,
       introTheme: activity.value.introTheme,
       allowDiagonals: activity.value.allowDiagonals,
       words: activity.value.words.map((w) => w.trim()),
@@ -212,6 +213,7 @@ export const useWordSearchEditorStore = defineStore('word-search-editor', () => 
       customGradingScale: response.customGradingScale ? response.customGradingScale.map((step) => ({ ...step })) : null,
       group: response.group,
       timer: response.timer,
+      hiddenFromLibrary: response.hiddenFromLibrary,
       introTheme: response.introTheme,
       allowDiagonals: response.content.allowDiagonals,
       words: response.content.words.map((w) => w.word),
@@ -268,6 +270,7 @@ export const useWordSearchEditorStore = defineStore('word-search-editor', () => 
       customGradingScale: activity.value.customGradingScale,
       group: activity.value.group,
       timer: activity.value.timer,
+      hiddenFromLibrary: activity.value.hiddenFromLibrary,
       introTheme: activity.value.introTheme,
       content: layout.value,
     }

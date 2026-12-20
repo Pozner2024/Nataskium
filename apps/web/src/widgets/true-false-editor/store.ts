@@ -3,7 +3,7 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { newItem, newTrueFalse, trueFalseApi, type TrueFalseDraft, type TrueFalseInput, type TrueFalseResponse } from '@/entities/true-false'
 import { authorizedRequest } from '@/features/auth'
-import { ApiError, isActivityRevisionConflict } from '@/shared'
+import { ApiError, editorSnapshot, isActivityRevisionConflict } from '@/shared'
 
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'notFound' | 'error'
 export type SaveStatus = 'idle' | 'saving' | 'saved' | 'invalid' | 'limitReached' | 'conflict' | 'failed'
@@ -71,6 +71,7 @@ function toTrueFalseDraft(trueFalse: TrueFalseResponse['trueFalse']): TrueFalseD
     customGradingScale: trueFalse.customGradingScale ? trueFalse.customGradingScale.map((step) => ({ ...step })) : null,
     group: trueFalse.group,
     timer: trueFalse.timer,
+    hiddenFromLibrary: trueFalse.hiddenFromLibrary,
     introTheme: trueFalse.introTheme,
     items: trueFalse.items.map((item) => ({ statement: item.statement, answer: item.answer })),
   }
@@ -79,7 +80,7 @@ function toTrueFalseDraft(trueFalse: TrueFalseResponse['trueFalse']): TrueFalseD
 // Snapshot — в той же форме, что сравнивает isDirty: после схемы (trim, порядок полей)
 function snapshotOf(trueFalse: TrueFalseDraft): string {
   const parsed = trueFalseInputSchema.safeParse(trueFalse)
-  return JSON.stringify(parsed.success ? parsed.data : trueFalse)
+  return editorSnapshot(parsed.success ? parsed.data : trueFalse)
 }
 
 // Состояние редактора «да/нет». Токен берёт authorizedRequest; навигацию после создания делает виджет
@@ -95,7 +96,7 @@ export const useTrueFalseEditorStore = defineStore('true-false-editor', () => {
   // Растёт при reset: ответ load, начатого до сброса, уже не нужен
   let epoch = 0
   let revision: string | undefined
-  const savedSnapshot = ref(JSON.stringify(trueFalse.value))
+  const savedSnapshot = ref(editorSnapshot(trueFalse.value))
 
   const items = computed(() => trueFalse.value.items)
   const isDirty = computed(() => snapshotOf(trueFalse.value) !== savedSnapshot.value)
@@ -197,7 +198,7 @@ export const useTrueFalseEditorStore = defineStore('true-false-editor', () => {
       revision = response.trueFalse.updatedAt
       id.value = response.trueFalse.id
       shareToken.value = response.trueFalse.shareToken
-      savedSnapshot.value = JSON.stringify(input)
+      savedSnapshot.value = editorSnapshot(input)
       loadStatus.value = 'ready'
       saveStatus.value = 'saved'
       return true
@@ -275,7 +276,7 @@ export const useTrueFalseEditorStore = defineStore('true-false-editor', () => {
     fieldErrors.value = {}
     handoverId.value = null
     epoch++
-    savedSnapshot.value = JSON.stringify(trueFalse.value)
+    savedSnapshot.value = editorSnapshot(trueFalse.value)
   }
 
   return {

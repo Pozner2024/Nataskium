@@ -9,7 +9,7 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { anagramApi, newAnagram, type AnagramInput, type AnagramResponse } from '@/entities/anagram'
 import { authorizedRequest } from '@/features/auth'
-import { ApiError, isActivityRevisionConflict } from '@/shared'
+import { ApiError, editorSnapshot, isActivityRevisionConflict } from '@/shared'
 
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'notFound' | 'error'
 export type SaveStatus = 'idle' | 'saving' | 'saved' | 'invalid' | 'limitReached' | 'conflict' | 'failed'
@@ -60,6 +60,7 @@ function toAnagramInput(response: AnagramResponse): AnagramInput {
     customGradingScale: response.customGradingScale ? response.customGradingScale.map((step) => ({ ...step })) : null,
     group: response.group,
     timer: response.timer,
+    hiddenFromLibrary: response.hiddenFromLibrary,
     introTheme: response.introTheme,
     items: response.items.map((item) => ({ word: item.word, hint: item.hint })),
   }
@@ -67,7 +68,7 @@ function toAnagramInput(response: AnagramResponse): AnagramInput {
 
 function snapshotOf(activity: AnagramInput): string {
   const parsed = anagramInputSchema.safeParse(activity)
-  return JSON.stringify(parsed.success ? parsed.data : activity)
+  return editorSnapshot(parsed.success ? parsed.data : activity)
 }
 
 export const useAnagramEditorStore = defineStore('anagram-editor', () => {
@@ -80,7 +81,7 @@ export const useAnagramEditorStore = defineStore('anagram-editor', () => {
   const handoverId = ref<string | null>(null)
   let epoch = 0
   let revision: string | undefined
-  const savedSnapshot = ref(JSON.stringify(activity.value))
+  const savedSnapshot = ref(editorSnapshot(activity.value))
 
   const isDirty = computed(() => snapshotOf(activity.value) !== savedSnapshot.value)
   const canAddItem = computed(() => activity.value.items.length < MAX_ANAGRAM_ITEMS)
@@ -169,7 +170,7 @@ export const useAnagramEditorStore = defineStore('anagram-editor', () => {
       revision = response.updatedAt
       id.value = response.id
       shareToken.value = response.shareToken
-      savedSnapshot.value = JSON.stringify(input)
+      savedSnapshot.value = editorSnapshot(input)
       loadStatus.value = 'ready'
       saveStatus.value = 'saved'
       return true
@@ -235,7 +236,7 @@ export const useAnagramEditorStore = defineStore('anagram-editor', () => {
     fieldErrors.value = {}
     handoverId.value = null
     epoch++
-    savedSnapshot.value = JSON.stringify(activity.value)
+    savedSnapshot.value = editorSnapshot(activity.value)
   }
 
   return {

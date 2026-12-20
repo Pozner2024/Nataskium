@@ -60,6 +60,7 @@ export const flipPairsCardsSchema = z
 const flipPairsBaseSettingsSchema = quizBaseSettingsSchema.pick({
   title: true,
   group: true,
+  hiddenFromLibrary: true,
   timer: true,
   introTheme: true,
 })

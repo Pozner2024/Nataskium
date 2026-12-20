@@ -35,6 +35,7 @@ function toRankOrderResponse(activity: StoredRankOrder, imageUrl: ImageUrl): Ran
     title: activity.title,
     shareToken: activity.shareToken,
     joinCode: activity.joinCode,
+    ...(activity.hiddenFromLibrary ? { hiddenFromLibrary: true } : {}),
     showAnswers: activity.showAnswers,
     gradingScale: activity.gradingScale,
     group: activity.group,

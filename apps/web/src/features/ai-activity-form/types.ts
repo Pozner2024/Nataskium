@@ -4,6 +4,7 @@ import type { AiGenerateResponse, IntroThemeKey, QuizTimer } from '@nataskium/sh
 export type AiAuthorizedRunner = <T>(work: (accessToken: string) => Promise<T>) => Promise<T>
 
 export type AiFormSettings = {
+  hiddenFromLibrary?: boolean
   showAnswers: boolean
   gradingScale: GradingScaleType | null
   timer: QuizTimer

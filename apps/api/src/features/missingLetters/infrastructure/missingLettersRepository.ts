@@ -18,6 +18,7 @@ const MISSING_LETTERS_SELECT = {
   title: true,
   shareToken: true,
   joinCode: true,
+  isPublic: true,
   showAnswers: true,
   shuffleQuestions: true,
   gradingScale: true,
@@ -43,6 +44,7 @@ function toStoredMissingLetters(row: MissingLettersRow): StoredMissingLetters {
 
   const parsed = missingLettersInputSchema.safeParse({
     title: row.title,
+    ...(row.isPublic === false ? { hiddenFromLibrary: true } : {}),
     showAnswers: row.showAnswers,
     shuffleQuestions: content.data.format === 'text' ? false : row.shuffleQuestions,
     gradingScale: row.gradingScale,
@@ -115,7 +117,10 @@ export function makeMissingLettersRepository(prisma: Prisma.TransactionClient): 
     async updateOwned(id, teacherId, input, expectedRevision) {
       const [row] = await prisma.quiz.updateManyAndReturn({
         where: { id, teacherId, type: MISSING_LETTERS_ACTIVITY, deletedAt: null, updatedAt: activityRevisionFilter(expectedRevision) },
-        data: toColumns(input),
+        data: {
+          ...toColumns(input),
+          ...(input.hiddenFromLibrary === undefined ? {} : { isPublic: !input.hiddenFromLibrary }),
+        },
         select: MISSING_LETTERS_SELECT,
       })
       return row === undefined ? null : toStoredMissingLetters(row)

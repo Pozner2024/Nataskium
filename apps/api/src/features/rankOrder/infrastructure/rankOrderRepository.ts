@@ -18,6 +18,7 @@ const RANK_ORDER_SELECT = {
   title: true,
   shareToken: true,
   joinCode: true,
+  isPublic: true,
   showAnswers: true,
   gradingScale: true,
   groupSlug: true,
@@ -39,6 +40,7 @@ function toStoredRankOrder(row: RankOrderRow): StoredRankOrder {
 
   const parsed = rankOrderInputSchema.safeParse({
     title: row.title,
+    ...(row.isPublic === false ? { hiddenFromLibrary: true } : {}),
     showAnswers: row.showAnswers,
     gradingScale: row.gradingScale,
     group: row.groupSlug,
@@ -113,7 +115,10 @@ export function makeRankOrderRepository(prisma: Prisma.TransactionClient): RankO
     async updateOwned(id, teacherId, input, expectedRevision) {
       const [row] = await prisma.quiz.updateManyAndReturn({
         where: { id, teacherId, type: RANK_ORDER_ACTIVITY, deletedAt: null, updatedAt: activityRevisionFilter(expectedRevision) },
-        data: toColumns(input),
+        data: {
+          ...toColumns(input),
+          ...(input.hiddenFromLibrary === undefined ? {} : { isPublic: !input.hiddenFromLibrary }),
+        },
         select: RANK_ORDER_SELECT,
       })
       return row === undefined ? null : toStoredRankOrder(row)

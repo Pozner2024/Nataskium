@@ -22,7 +22,7 @@ import {
 } from '@/entities/combo'
 import type { UploadedImage } from '@/entities/quiz'
 import { authorizedRequest } from '@/features/auth'
-import { ApiError, isActivityRevisionConflict } from '@/shared'
+import { ApiError, editorSnapshot, isActivityRevisionConflict } from '@/shared'
 
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'notFound' | 'error'
 export type SaveStatus = 'idle' | 'saving' | 'saved' | 'invalid' | 'limitReached' | 'conflict' | 'imageUnavailable' | 'failed'
@@ -31,6 +31,7 @@ export type FieldError = { message: string }
 const BAD_REQUEST_STATUS = 400
 const NOT_FOUND_STATUS = 404
 const CONFLICT_STATUS = 409
+const EMPTY_STARTER_BLOCKS = JSON.stringify(newCombo().blocks)
 
 function cloneCombo(activity: ComboInput): ComboInput {
   return JSON.parse(JSON.stringify(activity)) as ComboInput
@@ -54,6 +55,7 @@ function toComboInput(response: ComboResponse): ComboInput {
     customGradingScale: response.customGradingScale ? response.customGradingScale.map((step) => ({ ...step })) : null,
     group: response.group,
     timer: response.timer,
+    hiddenFromLibrary: response.hiddenFromLibrary,
     introTheme: response.introTheme,
     blocks: response.blocks.map((block): ComboBlock => {
       if (block.kind === 'quiz') {
@@ -90,7 +92,7 @@ function toComboInput(response: ComboResponse): ComboInput {
 
 function snapshotOf(activity: ComboInput): string {
   const parsed = comboInputSchema.safeParse(activity)
-  return JSON.stringify(parsed.success ? parsed.data : activity)
+  return editorSnapshot(parsed.success ? parsed.data : activity)
 }
 
 function collectResponseUrls(response: ComboResponse): Record<string, string> {
@@ -120,11 +122,17 @@ export const useComboEditorStore = defineStore('combo-editor', () => {
   const sourceFiles = ref<Record<string, File>>({})
   let epoch = 0
   let revision: string | undefined
-  const savedSnapshot = ref(JSON.stringify(activity.value))
+  const savedSnapshot = ref(editorSnapshot(activity.value))
 
   const isDirty = computed(() => snapshotOf(activity.value) !== savedSnapshot.value)
   const canAddBlock = computed(() => activity.value.blocks.length < MAX_COMBO_BLOCKS)
   const canRemoveBlock = computed(() => activity.value.blocks.length > MIN_COMBO_BLOCKS)
+  const hasUntouchedStarterBlocks = computed(() => (
+    id.value === null && JSON.stringify(activity.value.blocks) === EMPTY_STARTER_BLOCKS
+  ))
+  const remainingBlocksForAi = computed(() => (
+    hasUntouchedStarterBlocks.value ? MAX_COMBO_BLOCKS : Math.max(0, MAX_COMBO_BLOCKS - activity.value.blocks.length)
+  ))
 
   const invalidBlocks = computed(() => {
     const numbers = new Set<number>()
@@ -285,7 +293,7 @@ export const useComboEditorStore = defineStore('combo-editor', () => {
       id.value = response.id
       shareToken.value = response.shareToken
       Object.assign(imageUrls.value, collectResponseUrls(response))
-      savedSnapshot.value = JSON.stringify(input)
+      savedSnapshot.value = editorSnapshot(input)
       loadStatus.value = 'ready'
       saveStatus.value = 'saved'
       return true
@@ -319,8 +327,10 @@ export const useComboEditorStore = defineStore('combo-editor', () => {
   }
 
   function applyInlineGenerated(payload: { title: string; blocks: ComboBlock[] }): void {
-    if (payload.blocks.length === 0) return
-    activity.value.blocks = payload.blocks.slice(0, MAX_COMBO_BLOCKS)
+    const incoming = payload.blocks.slice(0, remainingBlocksForAi.value)
+    if (incoming.length === 0) return
+    if (hasUntouchedStarterBlocks.value) activity.value.blocks = incoming
+    else activity.value.blocks.push(...incoming)
     if (activity.value.title.trim() === '') activity.value.title = payload.title
     fieldErrors.value = {}
     if (saveStatus.value === 'invalid') saveStatus.value = 'idle'
@@ -338,7 +348,7 @@ export const useComboEditorStore = defineStore('combo-editor', () => {
     imageUrls.value = {}
     sourceFiles.value = {}
     epoch++
-    savedSnapshot.value = JSON.stringify(activity.value)
+    savedSnapshot.value = editorSnapshot(activity.value)
   }
 
   return {
@@ -352,6 +362,7 @@ export const useComboEditorStore = defineStore('combo-editor', () => {
     isDirty,
     canAddBlock,
     canRemoveBlock,
+    remainingBlocksForAi,
     invalidBlocks,
     imageUrlOf,
     imageSourceOf,

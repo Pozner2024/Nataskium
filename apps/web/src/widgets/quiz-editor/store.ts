@@ -3,7 +3,7 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { newQuestion, newQuiz, quizApi, type QuizInput, type QuizResponse, type UploadedImage } from '@/entities/quiz'
 import { authorizedRequest } from '@/features/auth'
-import { ApiError, isActivityRevisionConflict } from '@/shared'
+import { ApiError, editorSnapshot, isActivityRevisionConflict } from '@/shared'
 
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'notFound' | 'error'
 export type SaveStatus = 'idle' | 'saving' | 'saved' | 'invalid' | 'tooLarge' | 'limitReached' | 'conflict' | 'imageUnavailable' | 'failed'
@@ -37,6 +37,7 @@ function toQuizInput(quiz: Omit<QuizResponse['quiz'], 'id' | 'shareToken'>): Qui
     customGradingScale: quiz.customGradingScale ? quiz.customGradingScale.map((step) => ({ ...step })) : null,
     group: quiz.group,
     timer: quiz.timer,
+    hiddenFromLibrary: quiz.hiddenFromLibrary,
     introTheme: quiz.introTheme,
     questions: quiz.questions.map((question) => ({
       text: question.text,
@@ -58,7 +59,7 @@ function collectImageUrls(quiz: QuizResponse['quiz']): Record<string, string> {
 // Snapshot — в той же форме, что сравнивает isDirty: после схемы (trim, порядок полей)
 function snapshotOf(quiz: QuizInput): string {
   const parsed = quizInputSchema.safeParse(quiz)
-  return JSON.stringify(parsed.success ? parsed.data : quiz)
+  return editorSnapshot(parsed.success ? parsed.data : quiz)
 }
 
 function isBlankQuestion(question: QuizQuestion): boolean {
@@ -92,12 +93,12 @@ export const useQuizEditorStore = defineStore('quiz-editor', () => {
   // Растёт при reset: ответ load, начатого до сброса, уже не нужен
   let epoch = 0
   let revision: string | undefined
-  const savedSnapshot = ref(JSON.stringify(quiz.value))
+  const savedSnapshot = ref(editorSnapshot(quiz.value))
 
   // Snapshot хранит форму после схемы (trim), поэтому сравниваем тоже нормализованную: пробелы по краям не «грязь»
   const isDirty = computed(() => {
     const parsed = quizInputSchema.safeParse(quiz.value)
-    return JSON.stringify(parsed.success ? parsed.data : quiz.value) !== savedSnapshot.value
+    return editorSnapshot(parsed.success ? parsed.data : quiz.value) !== savedSnapshot.value
   })
 
   function addQuestion(): void {
@@ -261,7 +262,7 @@ export const useQuizEditorStore = defineStore('quiz-editor', () => {
       const { id: quizId, shareToken: token } = response.quiz
       id.value = quizId
       shareToken.value = token
-      savedSnapshot.value = JSON.stringify(input)
+      savedSnapshot.value = editorSnapshot(input)
       loadStatus.value = 'ready'
       saveStatus.value = 'saved'
       return true
@@ -344,7 +345,7 @@ export const useQuizEditorStore = defineStore('quiz-editor', () => {
     imageSources.value = {}
     handoverId.value = null
     epoch++
-    savedSnapshot.value = JSON.stringify(quiz.value)
+    savedSnapshot.value = editorSnapshot(quiz.value)
   }
 
   return {

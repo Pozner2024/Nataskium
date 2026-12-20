@@ -29,6 +29,7 @@ function toTrueFalseResponse(activity: StoredTrueFalse): TrueFalseResponse {
     trueFalse: {
       id: activity.id,
       title: activity.title,
+      ...(activity.hiddenFromLibrary ? { hiddenFromLibrary: true } : {}),
       showAnswers: activity.showAnswers,
       shuffleQuestions: activity.shuffleQuestions,
       gradingScale: activity.gradingScale,

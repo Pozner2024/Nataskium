@@ -29,6 +29,7 @@ function toMatchingResponse(matching: StoredMatching): MatchingResponse {
     matching: {
       id: matching.id,
       title: matching.title,
+      ...(matching.hiddenFromLibrary ? { hiddenFromLibrary: true } : {}),
       showAnswers: matching.showAnswers,
       gradingScale: matching.gradingScale,
       customGradingScale: matching.customGradingScale,

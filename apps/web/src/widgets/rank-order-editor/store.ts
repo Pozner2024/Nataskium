@@ -11,7 +11,7 @@ import { computed, ref } from 'vue'
 import type { UploadedImage } from '@/entities/quiz'
 import { newRankOrder, rankOrderApi, type RankOrderInput, type RankOrderResponse } from '@/entities/rank-order'
 import { authorizedRequest } from '@/features/auth'
-import { ApiError, isActivityRevisionConflict } from '@/shared'
+import { ApiError, editorSnapshot, isActivityRevisionConflict } from '@/shared'
 
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'notFound' | 'error'
 export type SaveStatus = 'idle' | 'saving' | 'saved' | 'invalid' | 'limitReached' | 'conflict' | 'imageUnavailable' | 'failed'
@@ -60,6 +60,7 @@ function toRankOrderInput(response: RankOrderResponse): RankOrderInput {
     gradingScale: response.gradingScale,
     group: response.group,
     timer: response.timer,
+    hiddenFromLibrary: response.hiddenFromLibrary,
     introTheme: response.introTheme,
     prompt: response.prompt,
     startLabel: response.startLabel,
@@ -70,7 +71,7 @@ function toRankOrderInput(response: RankOrderResponse): RankOrderInput {
 
 function snapshotOf(activity: RankOrderInput): string {
   const parsed = rankOrderInputSchema.safeParse(activity)
-  return JSON.stringify(parsed.success ? parsed.data : activity)
+  return editorSnapshot(parsed.success ? parsed.data : activity)
 }
 
 export const useRankOrderEditorStore = defineStore('rank-order-editor', () => {
@@ -85,7 +86,7 @@ export const useRankOrderEditorStore = defineStore('rank-order-editor', () => {
   const sourceFiles = ref<Record<string, File>>({})
   let epoch = 0
   let revision: string | undefined
-  const savedSnapshot = ref(JSON.stringify(activity.value))
+  const savedSnapshot = ref(editorSnapshot(activity.value))
 
   const isDirty = computed(() => snapshotOf(activity.value) !== savedSnapshot.value)
   const canAddItem = computed(() => activity.value.items.length < MAX_RANK_ORDER_ITEMS)
@@ -222,7 +223,7 @@ export const useRankOrderEditorStore = defineStore('rank-order-editor', () => {
           imageUrls.value[item.imageId] = item.imageUrl
         }
       }
-      savedSnapshot.value = JSON.stringify(input)
+      savedSnapshot.value = editorSnapshot(input)
       loadStatus.value = 'ready'
       saveStatus.value = 'saved'
       return true
@@ -285,7 +286,7 @@ export const useRankOrderEditorStore = defineStore('rank-order-editor', () => {
     imageUrls.value = {}
     sourceFiles.value = {}
     epoch++
-    savedSnapshot.value = JSON.stringify(activity.value)
+    savedSnapshot.value = editorSnapshot(activity.value)
   }
 
   return {

@@ -3,6 +3,7 @@
     <EditorTopBar />
     <h1 class="teacher-ai-page__title">{{ t('aiForm.pageTitle') }}</h1>
     <CreateModeSwitch mode="ai" />
+    <EditorCheatSheetsToggle />
     <AiActivityForm :run-authorized="authorizedRequest" @generated="onGenerated" />
   </div>
 </template>
@@ -13,7 +14,7 @@ import { ANAGRAM_ACTIVITY, COMBO_ACTIVITY, CROSSWORD_ACTIVITY, FILL_BLANKS_ACTIV
 import { navigateTo, useI18n, useLocalePath, useSeoMeta } from '#imports'
 import { AiActivityForm, CreateModeSwitch, type AiFormGeneratedPayload } from '@/features/ai-activity-form'
 import { authorizedRequest } from '@/features/auth'
-import { EditorTopBar } from '@/shared'
+import { EditorCheatSheetsToggle, EditorTopBar } from '@/shared'
 import { useAnagramEditorStore } from '@/widgets/anagram-editor'
 import { useComboEditorStore } from '@/widgets/combo-editor'
 import { useCrosswordEditorStore } from '@/widgets/crossword-editor'
@@ -48,6 +49,7 @@ useSeoMeta({ title: () => t('aiForm.pageTitle'), robots: 'noindex, nofollow' })
 
 async function onGenerated({ result, settings }: AiFormGeneratedPayload): Promise<void> {
   const sharedSettings = {
+    hiddenFromLibrary: settings.hiddenFromLibrary,
     title: result.title,
     showAnswers: settings.showAnswers,
     gradingScale: settings.gradingScale,
@@ -79,6 +81,7 @@ async function onGenerated({ result, settings }: AiFormGeneratedPayload): Promis
     })
   } else if (result.kind === FLIP_PAIRS_ACTIVITY) {
     flipPairsEditorStore.applyGeneratedDraft({
+      hiddenFromLibrary: settings.hiddenFromLibrary,
       title: result.title,
       timer: settings.timer,
       introTheme: settings.introTheme,
@@ -90,6 +93,7 @@ async function onGenerated({ result, settings }: AiFormGeneratedPayload): Promis
       items: result.items,
     })
     crosswordEditorStore.activity.showAnswers = settings.showAnswers
+    crosswordEditorStore.activity.hiddenFromLibrary = settings.hiddenFromLibrary
     crosswordEditorStore.activity.gradingScale = settings.gradingScale
     crosswordEditorStore.activity.timer = settings.timer
     crosswordEditorStore.activity.introTheme = settings.introTheme
@@ -99,11 +103,13 @@ async function onGenerated({ result, settings }: AiFormGeneratedPayload): Promis
       words: result.words,
     })
     wordSearchEditorStore.activity.showAnswers = settings.showAnswers
+    wordSearchEditorStore.activity.hiddenFromLibrary = settings.hiddenFromLibrary
     wordSearchEditorStore.activity.gradingScale = settings.gradingScale
     wordSearchEditorStore.activity.timer = settings.timer
     wordSearchEditorStore.activity.introTheme = settings.introTheme
   } else if (result.kind === RANK_ORDER_ACTIVITY) {
     rankOrderEditorStore.applyGeneratedDraft({
+      hiddenFromLibrary: settings.hiddenFromLibrary,
       title: result.title,
       prompt: result.prompt,
       startLabel: result.startLabel,

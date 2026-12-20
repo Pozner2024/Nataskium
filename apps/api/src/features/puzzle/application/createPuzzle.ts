@@ -50,7 +50,7 @@ export function makeCreatePuzzle(deps: CreatePuzzleDeps) {
     input: PuzzleInput,
     options: CreatePuzzleOptions = {},
   ): Promise<StoredPuzzle> {
-    const isPublic = options.isPublic ?? true
+    const isPublic = options.isPublic ?? !input.hiddenFromLibrary
     if (deps.imageFiles === null) throw imageStorageUnavailable()
     if (!(await deps.puzzle.groupExists(input.group))) throw unknownGroup()
     if ((await deps.puzzle.countByTeacher(teacherId)) >= MAX_ACTIVITIES_PER_TEACHER) throw puzzleLimitReached()

@@ -16,6 +16,10 @@
 
     <form v-else ref="form" class="true-false-editor__form" novalidate @submit.prevent="save">
       <EditorWorkspace>
+        <template #guide>
+          <EditorCheatSheet kind="truefalse" />
+        </template>
+
         <template #notice>
           <div role="status">
             <div v-if="isSavedNoticeShown" ref="savedNotice" class="true-false-editor__saved">
@@ -145,7 +149,7 @@ import { playUrl } from '@/entities/quiz'
 import { ActivitySettings, GroupSelect, type ActivitySettingsValue } from '@/features/activity-settings'
 import { AiInlineGenerator } from '@/features/ai-activity-form'
 import { authorizedRequest } from '@/features/auth'
-import { AppConfirmDialog, EditorSkeleton, EditorWorkspace, TEACHER_PATHS } from '@/shared'
+import { AppConfirmDialog, EditorCheatSheet, EditorSkeleton, EditorWorkspace, TEACHER_PATHS } from '@/shared'
 import StatementCard from './components/StatementCard.vue'
 import { useTrueFalseEditorStore } from './store'
 import { issueText } from './trueFalseErrors'

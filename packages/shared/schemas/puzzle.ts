@@ -14,7 +14,7 @@ export const puzzleContentSchema = z.strictObject({
   size: sizeSchema,
 })
 
-const settings = quizBaseSettingsSchema.pick({ title: true, group: true, timer: true, introTheme: true })
+const settings = quizBaseSettingsSchema.pick({ title: true, group: true, hiddenFromLibrary: true, timer: true, introTheme: true })
 
 export const puzzleInputSchema = settings.extend({
   showAnswers: z.literal(false).default(false),
@@ -34,7 +34,7 @@ export const puzzleResponseSchema = puzzleInputSchema.extend({
 export const playPuzzleResponseSchema = z.strictObject({
   type: z.literal('puzzle'),
   ...playSwitchMetaShape,
-  ...settings.omit({ group: true }).shape,
+  ...settings.pick({ title: true, timer: true, introTheme: true }).shape,
   version: z.string().min(1),
   size: sizeSchema,
   imageUrl: imageUrlSchema,

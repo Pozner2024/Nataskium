@@ -17,6 +17,7 @@ const TRUE_FALSE_SELECT = {
   title: true,
   shareToken: true,
   joinCode: true,
+  isPublic: true,
   showAnswers: true,
   shuffleQuestions: true,
   gradingScale: true,
@@ -37,6 +38,7 @@ const storedIntroThemeSchema = introThemeKeySchema.catch(DEFAULT_INTRO_THEME_KEY
 function toStoredTrueFalse(row: TrueFalseRow): StoredTrueFalse {
   const parsed = trueFalseInputSchema.safeParse({
     title: row.title,
+    ...(row.isPublic === false ? { hiddenFromLibrary: true } : {}),
     showAnswers: row.showAnswers,
     shuffleQuestions: row.shuffleQuestions,
     gradingScale: row.gradingScale,
@@ -98,7 +100,10 @@ export function makeTrueFalseRepository(prisma: Prisma.TransactionClient): TrueF
     async updateOwned(id, teacherId, input, expectedRevision) {
       const [row] = await prisma.quiz.updateManyAndReturn({
         where: { id, teacherId, type: TRUE_FALSE_ACTIVITY, deletedAt: null, updatedAt: activityRevisionFilter(expectedRevision) },
-        data: toColumns(input),
+        data: {
+          ...toColumns(input),
+          ...(input.hiddenFromLibrary === undefined ? {} : { isPublic: !input.hiddenFromLibrary }),
+        },
         select: TRUE_FALSE_SELECT,
       })
       return row === undefined ? null : toStoredTrueFalse(row)

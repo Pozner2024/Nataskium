@@ -29,7 +29,7 @@ export function makeCreateTrueFalse(deps: CreateTrueFalseDeps) {
     input: TrueFalseInput,
     options: CreateTrueFalseOptions = {},
   ): Promise<StoredTrueFalse> {
-    const isPublic = options.isPublic ?? true
+    const isPublic = options.isPublic ?? !input.hiddenFromLibrary
     if (!(await deps.trueFalse.groupExists(input.group))) throw unknownGroup()
     // Гонку двух параллельных созданий на последнем задании не закрываем: лимит мягкий, как у викторин
     if ((await deps.trueFalse.countByTeacher(teacherId)) >= MAX_ACTIVITIES_PER_TEACHER) throw activityLimitReached()

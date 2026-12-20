@@ -36,6 +36,7 @@ function toPuzzleResponse(activity: StoredPuzzle, imageUrl: ImageUrl): PuzzleRes
     title: activity.title,
     shareToken: activity.shareToken,
     joinCode: activity.joinCode,
+    ...(activity.hiddenFromLibrary ? { hiddenFromLibrary: true } : {}),
     showAnswers: activity.showAnswers,
     gradingScale: activity.gradingScale,
     group: activity.group,

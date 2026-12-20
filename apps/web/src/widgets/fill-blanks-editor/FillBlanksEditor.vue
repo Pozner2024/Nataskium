@@ -16,6 +16,10 @@
 
     <form v-else ref="form" class="fill-blanks-editor__form" novalidate @submit.prevent="save">
       <EditorWorkspace>
+        <template #guide>
+          <EditorCheatSheet kind="fillblanks" />
+        </template>
+
         <template #notice>
           <div role="status">
             <div v-if="isSavedNoticeShown" ref="savedNotice" class="fill-blanks-editor__saved">
@@ -121,7 +125,10 @@
           </section>
 
           <section class="fill-blanks-editor__card" aria-labelledby="fill-blanks-preview-heading">
-            <h3 id="fill-blanks-preview-heading" class="fill-blanks-editor__subhead">{{ t('teacher.fillBlanksEditor.previewHeading') }}</h3>
+            <div class="fill-blanks-editor__preview-head">
+              <h3 id="fill-blanks-preview-heading" class="fill-blanks-editor__subhead">{{ t('teacher.fillBlanksEditor.previewHeading') }}</h3>
+              <p class="fill-blanks-editor__empty-hint">{{ t('teacher.fillBlanksEditor.previewStudentHint') }}</p>
+            </div>
             <p v-if="isPreviewEmpty" class="fill-blanks-editor__empty-hint">{{ t('teacher.fillBlanksEditor.previewEmpty') }}</p>
             <p v-else class="fill-blanks-editor__preview">
               <template v-for="(segment, index) in store.segments" :key="index">
@@ -229,7 +236,7 @@ import { playUrl } from '@/entities/quiz'
 import { ActivitySettings, GroupSelect, type ActivitySettingsValue } from '@/features/activity-settings'
 import { AiInlineGenerator } from '@/features/ai-activity-form'
 import { authorizedRequest } from '@/features/auth'
-import { AppConfirmDialog, EditorSkeleton, EditorWorkspace, TEACHER_PATHS } from '@/shared'
+import { AppConfirmDialog, EditorCheatSheet, EditorSkeleton, EditorWorkspace, TEACHER_PATHS } from '@/shared'
 import { issueText } from './fillBlanksErrors'
 import { wrapSelectionAsBlank } from './fillBlanksParser'
 import { useFillBlanksEditorStore } from './store'
@@ -776,6 +783,13 @@ onBeforeUnmount(() => {
   color: var(--color-text-muted);
   font-size: 15px;
   line-height: 1.45;
+}
+
+.fill-blanks-editor__preview-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
 }
 
 .fill-blanks-editor__preview {

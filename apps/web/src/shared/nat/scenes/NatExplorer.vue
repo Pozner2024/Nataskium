@@ -4,7 +4,7 @@
     :class="{ 'nat-explorer--tab-hidden': isTabHidden }"
     :label="t('library.natExplorerLabel')"
     view-box="-45 -30 600 600"
-    follows-cursor
+    :follows-cursor="followsCursor"
     manual-joy
     @press="inspectNext('manual')"
   >
@@ -430,6 +430,8 @@ import NatRobot from '../NatRobot.vue'
 import { playExplorerSound } from '../lib/natSounds'
 import { zigzag } from '../lib/spring'
 import { useFrameLoop } from '../lib/useFrameLoop'
+
+withDefaults(defineProps<{ followsCursor?: boolean }>(), { followsCursor: true })
 
 const ANTENNA_SPRING = zigzag(255, 143, 58, 4, 18)
 const LENS = { x: 40, y: -20, idleScale: 0.71, zoomScale: 1.34 }

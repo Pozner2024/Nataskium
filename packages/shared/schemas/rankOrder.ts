@@ -76,6 +76,7 @@ export const rankOrderContentSchema = z.strictObject({
 const rankOrderBaseSettingsSchema = quizBaseSettingsSchema.pick({
   title: true,
   group: true,
+  hiddenFromLibrary: true,
   timer: true,
   introTheme: true,
 })

@@ -18,6 +18,7 @@ const ANAGRAM_SELECT = {
   title: true,
   shareToken: true,
   joinCode: true,
+  isPublic: true,
   showAnswers: true,
   shuffleQuestions: true,
   gradingScale: true,
@@ -41,6 +42,7 @@ function toStoredAnagram(row: AnagramRow): StoredAnagram {
 
   const parsed = anagramInputSchema.safeParse({
     title: row.title,
+    ...(row.isPublic === false ? { hiddenFromLibrary: true } : {}),
     showAnswers: row.showAnswers,
     shuffleQuestions: row.shuffleQuestions,
     gradingScale: row.gradingScale,
@@ -108,7 +110,10 @@ export function makeAnagramRepository(prisma: Prisma.TransactionClient): Anagram
     async updateOwned(id, teacherId, input, expectedRevision) {
       const [row] = await prisma.quiz.updateManyAndReturn({
         where: { id, teacherId, type: ANAGRAM_ACTIVITY, deletedAt: null, updatedAt: activityRevisionFilter(expectedRevision) },
-        data: toColumns(input),
+        data: {
+          ...toColumns(input),
+          ...(input.hiddenFromLibrary === undefined ? {} : { isPublic: !input.hiddenFromLibrary }),
+        },
         select: ANAGRAM_SELECT,
       })
       return row === undefined ? null : toStoredAnagram(row)

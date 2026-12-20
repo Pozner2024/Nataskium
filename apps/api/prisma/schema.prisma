@@ -192,7 +192,7 @@ model Quiz {
   createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz
   deletedAt          DateTime? @map("deleted_at") @db.Timestamptz
-  // Библиотека: задание публикуется сразу при создании; скрыть его сможет только платный тариф (пока никто)
+  // Учитель может скрыть задание из библиотеки при создании и редактировании (ADR-0024).
   groupSlug          String    @default("other") @map("group_slug")
   isPublic           Boolean   @default(true) @map("is_public")
   // Номер в публичном адресе /library/quiz/<номер>-<slug>; не связан с id и shareToken

@@ -69,6 +69,7 @@ const comboBaseSettingsSchema = quizBaseSettingsSchema.pick({
   title: true,
   showAnswers: true,
   group: true,
+  hiddenFromLibrary: true,
   timer: true,
   introTheme: true,
 })

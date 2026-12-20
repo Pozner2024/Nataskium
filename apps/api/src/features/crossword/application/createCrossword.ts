@@ -27,8 +27,9 @@ export function makeCreateCrossword(deps: CreateCrosswordDeps) {
     if (!(await deps.crossword.groupExists(input.group))) {
       throw unknownGroup()
     }
+    const isPublic = options?.isPublic ?? !input.hiddenFromLibrary
     for (const codeLength of JOIN_CODE_LENGTH_SCHEDULE) {
-      const created = await deps.crossword.create(teacherId, input, generateShareToken(), generateJoinCode(codeLength), options?.isPublic, options?.folderId)
+      const created = await deps.crossword.create(teacherId, input, generateShareToken(), generateJoinCode(codeLength), isPublic, options?.folderId)
       if (created === 'referenceMissing') {
         if (!(await deps.crossword.groupExists(input.group))) throw unknownGroup()
         throw new UnauthorizedError()

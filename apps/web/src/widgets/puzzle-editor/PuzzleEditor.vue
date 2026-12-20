@@ -16,8 +16,12 @@
 
     <form v-else ref="form" novalidate @submit.prevent="save">
       <EditorWorkspace>
-        <template #notice>
-          <div v-if="showSaved" ref="savedNotice" class="puzzle-editor__notice puzzle-editor__notice--saved" role="status">
+        <template #guide>
+          <EditorCheatSheet kind="puzzle" />
+        </template>
+
+        <template v-if="showSaved" #notice>
+          <div ref="savedNotice" class="puzzle-editor__notice puzzle-editor__notice--saved" role="status">
             <strong>{{ t('teacher.puzzleEditor.saved') }}</strong>
             <p class="puzzle-editor__hint">{{ t('teacher.puzzleEditor.savedHint') }}</p>
             <div class="puzzle-editor__links">
@@ -157,7 +161,7 @@ import { imageApi, playUrl, type UploadedImage } from '@/entities/quiz'
 import { ActivitySettings, GroupSelect, type ActivitySettingsValue } from '@/features/activity-settings'
 import { authorizedRequest } from '@/features/auth'
 import { ImageField } from '@/features/image-field'
-import { AppConfirmDialog, EditorSkeleton, EditorWorkspace, PUZZLE_CELL, TEACHER_PATHS, puzzlePiecePath } from '@/shared'
+import { AppConfirmDialog, EditorCheatSheet, EditorSkeleton, EditorWorkspace, PUZZLE_CELL, TEACHER_PATHS, puzzlePiecePath } from '@/shared'
 import { usePuzzleEditorStore } from './store'
 
 const props = defineProps<{ puzzleId?: string }>()
@@ -226,6 +230,7 @@ function changeGroup(group: string): void {
 
 function updateSettings(patch: Partial<ActivitySettingsValue>): void {
   if (patch.timer !== undefined) store.activity.timer = patch.timer
+  if (patch.hiddenFromLibrary !== undefined) store.activity.hiddenFromLibrary = patch.hiddenFromLibrary
   if (patch.introTheme !== undefined) store.activity.introTheme = patch.introTheme
 }
 

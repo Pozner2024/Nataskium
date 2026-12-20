@@ -840,7 +840,7 @@ export function createApp({
     cache: switchCache,
   })
   const libraryPlayResolver = makePlayActivityResolver({
-    repository: playActivityRepo,
+    repository: makePlayActivityRepository(prisma, 'library'),
     allowSwitch: true,
     cache: switchCache,
   })

@@ -59,7 +59,7 @@ export function makeCreateMissingLetters(deps: CreateMissingLettersDeps) {
     input: MissingLettersInput,
     options: CreateMissingLettersOptions = {},
   ): Promise<StoredMissingLetters> {
-    const isPublic = options.isPublic ?? true
+    const isPublic = options.isPublic ?? !input.hiddenFromLibrary
     const imageIds = collectImageIds(input, deps.imageFiles)
     if (!(await deps.missingLetters.groupExists(input.group))) throw unknownGroup()
     if ((await deps.missingLetters.countByTeacher(teacherId)) >= MAX_ACTIVITIES_PER_TEACHER) {

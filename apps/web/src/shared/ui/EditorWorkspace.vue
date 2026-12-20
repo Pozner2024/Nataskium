@@ -6,6 +6,7 @@
 
     <div class="editor-workspace__grid">
       <div class="editor-workspace__main">
+        <slot name="guide" />
         <div v-if="$slots.meta" class="editor-workspace__meta">
           <slot name="meta" />
         </div>
@@ -13,11 +14,13 @@
       </div>
 
       <aside class="editor-workspace__aside">
-        <div v-if="$slots.settings" class="editor-workspace__settings">
-          <slot name="settings" />
-        </div>
-        <div v-if="$slots.actions" class="editor-workspace__actions">
-          <slot name="actions" />
+        <div class="editor-workspace__rail">
+          <div v-if="$slots.settings" class="editor-workspace__settings">
+            <slot name="settings" />
+          </div>
+          <div v-if="$slots.actions" class="editor-workspace__actions">
+            <slot name="actions" />
+          </div>
         </div>
       </aside>
     </div>
@@ -41,6 +44,16 @@
 
 .editor-workspace__notice {
   width: 100%;
+
+  &:empty {
+    display: none;
+  }
+}
+
+.editor-workspace__main :slotted(.editor-cheat-sheet) {
+  @include desktop {
+    margin-top: 0;
+  }
 }
 
 .editor-workspace__grid {
@@ -67,35 +80,104 @@
 }
 
 .editor-workspace__meta {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
+  padding: 14px 16px;
+  border-radius: 22px;
+  @include card-surface;
 
   @include tablet {
-    display: grid;
-    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px;
     align-items: start;
     padding: 18px 20px;
+  }
+
+  > :deep(div),
+  :deep(.group-select--plain) {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  :deep(.group-select--plain) {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  :deep(label) {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  :deep(input[type='text']),
+  :deep(select) {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 52px;
+    margin: 0;
+    padding: 10px 14px;
+    border: 2px solid rgb(var(--rgb-blue) / 0.35);
+    border-radius: 14px;
+    background: var(--color-white);
+    color: var(--color-text);
+    font: inherit;
+    font-size: 16px;
+    font-weight: 400;
+    line-height: 1.3;
+  }
+
+  :deep(select) {
+    padding-inline-end: 44px;
+  }
+
+  :deep(input[type='text']::placeholder) {
+    color: var(--color-text-muted);
+    font-weight: 400;
+  }
+
+  :deep(input[type='text']:focus),
+  :deep(select:focus) {
+    border-color: var(--color-blue);
+  }
+
+  :deep(input[type='text']:focus-visible),
+  :deep(select:focus-visible) {
+    outline: 3px solid var(--focus-color);
+    outline-offset: 2px;
+  }
+
+  :deep(input[type='text'][aria-invalid='true']),
+  :deep(select[aria-invalid='true']) {
+    border-color: var(--color-orange-dark);
+  }
+}
+
+.editor-workspace__aside {
+  min-width: 0;
+
+  @include desktop {
     border-radius: 22px;
     @include card-surface;
   }
 }
 
-.editor-workspace__aside {
+.editor-workspace__rail {
   display: flex;
   flex-direction: column;
   gap: 16px;
   min-width: 0;
 
   @include desktop {
-    position: sticky;
-    top: calc(var(--header-bar-height) + 20px);
     gap: 0;
-    max-height: calc(100vh - var(--header-bar-height) - 40px);
-    overflow-y: auto;
-    border-radius: 22px;
-    @include card-surface;
+    border-radius: inherit;
   }
 }
 
@@ -117,10 +199,10 @@
   min-width: 0;
 
   @include desktop {
-    position: sticky;
-    bottom: 0;
+    flex: none;
     padding: 16px 18px;
     border-top: 1px solid rgb(var(--rgb-blue) / 0.14);
+    border-radius: 0 0 21px 21px;
     background: linear-gradient(rgb(var(--rgb-blue) / 0.04), rgb(var(--rgb-blue) / 0.04)), var(--color-white);
   }
 }

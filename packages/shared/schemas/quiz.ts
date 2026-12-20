@@ -125,6 +125,8 @@ export const timerToColumns = (timer: QuizTimer): { timerMode: QuizTimer['mode']
 
 export const quizBaseSettingsSchema = z.object({
   title: requiredText(QUIZ_TITLE_MAX_LENGTH),
+  // При PATCH отсутствие поля сохраняет текущую видимость, в том числе у скрытых копий.
+  hiddenFromLibrary: z.boolean().optional(),
   showAnswers: z.boolean(),
   gradingScale: gradingScaleValueSchema.nullable(),
   customGradingScale: customGradingScaleSchema.nullable().default(null),

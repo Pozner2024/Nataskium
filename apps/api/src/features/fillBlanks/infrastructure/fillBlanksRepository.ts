@@ -18,6 +18,7 @@ const FILL_BLANKS_SELECT = {
   title: true,
   shareToken: true,
   joinCode: true,
+  isPublic: true,
   showAnswers: true,
   gradingScale: true,
   customGradingScale: true,
@@ -41,6 +42,7 @@ function toStoredFillBlanks(row: FillBlanksRow): StoredFillBlanks {
 
   const parsed = fillBlanksInputSchema.safeParse({
     title: row.title,
+    ...(row.isPublic === false ? { hiddenFromLibrary: true } : {}),
     showAnswers: row.showAnswers,
     gradingScale: row.gradingScale,
     customGradingScale: row.customGradingScale,
@@ -108,7 +110,10 @@ export function makeFillBlanksRepository(prisma: Prisma.TransactionClient): Fill
     async updateOwned(id, teacherId, input, expectedRevision) {
       const [row] = await prisma.quiz.updateManyAndReturn({
         where: { id, teacherId, type: FILL_BLANKS_ACTIVITY, deletedAt: null, updatedAt: activityRevisionFilter(expectedRevision) },
-        data: toColumns(input),
+        data: {
+          ...toColumns(input),
+          ...(input.hiddenFromLibrary === undefined ? {} : { isPublic: !input.hiddenFromLibrary }),
+        },
         select: FILL_BLANKS_SELECT,
       })
       return row === undefined ? null : toStoredFillBlanks(row)

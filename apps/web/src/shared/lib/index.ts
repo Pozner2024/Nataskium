@@ -1,6 +1,8 @@
 export { assertNever } from './assertNever'
 export { createSeededRandom } from './random'
 export { useOffscreenPause } from './useOffscreenPause'
+export { useEditorCheatSheets } from './useEditorCheatSheets'
+export { editorSnapshot } from './editorSnapshot'
 export { useNatEyes } from './useNatEyes'
 export { useNatAssistantControl } from './useNatAssistantControl'
 export { initPcbGlow } from './pcbGlow'

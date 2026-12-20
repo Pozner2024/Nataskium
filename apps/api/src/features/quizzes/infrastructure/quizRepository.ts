@@ -38,6 +38,7 @@ const QUIZ_SELECT = {
   title: true,
   shareToken: true,
   joinCode: true,
+  isPublic: true,
   showAnswers: true,
   shuffleQuestions: true,
   gradingScale: true,
@@ -59,6 +60,7 @@ const storedIntroThemeSchema = introThemeKeySchema.catch(DEFAULT_INTRO_THEME_KEY
 function toStoredQuiz(row: QuizRow): StoredQuiz {
   const parsed = quizInputSchema.safeParse({
     title: row.title,
+    ...(row.isPublic === false ? { hiddenFromLibrary: true } : {}),
     showAnswers: row.showAnswers,
     shuffleQuestions: row.shuffleQuestions,
     gradingScale: row.gradingScale,
@@ -187,6 +189,7 @@ export function makeQuizRepository(prisma: Prisma.TransactionClient): QuizReposi
       const [row] = await prisma.quiz.updateManyAndReturn({
         where: { id, teacherId, type: QUIZ_ACTIVITY, deletedAt: null, updatedAt: activityRevisionFilter(expectedRevision) },
         data: {
+          ...(input.hiddenFromLibrary === undefined ? {} : { isPublic: !input.hiddenFromLibrary }),
           title: input.title,
           showAnswers: input.showAnswers,
           shuffleQuestions: input.shuffleQuestions,

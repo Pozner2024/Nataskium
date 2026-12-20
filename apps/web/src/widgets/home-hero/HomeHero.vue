@@ -14,7 +14,7 @@
       </h1>
 
       <div class="home-hero__nat">
-        <NatExplorer />
+        <NatExplorer :follows-cursor="false" />
       </div>
 
       <ul class="home-hero__points">

@@ -18,6 +18,7 @@ const COMBO_SELECT = {
   title: true,
   shareToken: true,
   joinCode: true,
+  isPublic: true,
   showAnswers: true,
   shuffleQuestions: true,
   gradingScale: true,
@@ -41,6 +42,7 @@ function toStoredCombo(row: ComboRow): StoredCombo {
 
   const parsed = comboInputSchema.safeParse({
     title: row.title,
+    ...(row.isPublic === false ? { hiddenFromLibrary: true } : {}),
     showAnswers: row.showAnswers,
     shuffleQuestions: row.shuffleQuestions,
     gradingScale: row.gradingScale,
@@ -111,7 +113,10 @@ export function makeComboRepository(prisma: Prisma.TransactionClient): ComboRepo
     async updateOwned(id, teacherId, input, expectedRevision) {
       const [row] = await prisma.quiz.updateManyAndReturn({
         where: { id, teacherId, type: COMBO_ACTIVITY, deletedAt: null, updatedAt: activityRevisionFilter(expectedRevision) },
-        data: toColumns(input),
+        data: {
+          ...toColumns(input),
+          ...(input.hiddenFromLibrary === undefined ? {} : { isPublic: !input.hiddenFromLibrary }),
+        },
         select: COMBO_SELECT,
       })
       return row === undefined ? null : toStoredCombo(row)

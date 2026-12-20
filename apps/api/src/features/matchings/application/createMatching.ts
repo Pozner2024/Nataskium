@@ -29,7 +29,7 @@ export function makeCreateMatching(deps: CreateMatchingDeps) {
     input: MatchingInput,
     options: CreateMatchingOptions = {},
   ): Promise<StoredMatching> {
-    const isPublic = options.isPublic ?? true
+    const isPublic = options.isPublic ?? !input.hiddenFromLibrary
     if (!(await deps.matchings.groupExists(input.group))) throw unknownGroup()
     // Гонку двух параллельных созданий на последнем задании не закрываем: лимит мягкий, как у викторин
     if ((await deps.matchings.countByTeacher(teacherId)) >= MAX_ACTIVITIES_PER_TEACHER) throw activityLimitReached()

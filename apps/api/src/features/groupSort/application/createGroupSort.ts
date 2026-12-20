@@ -26,7 +26,7 @@ export function makeCreateGroupSort(deps: CreateGroupSortDeps) {
     input: GroupSortInput,
     options: CreateGroupSortOptions = {},
   ): Promise<StoredGroupSort> {
-    const isPublic = options.isPublic ?? true
+    const isPublic = options.isPublic ?? !input.hiddenFromLibrary
     if (!(await deps.groupSort.groupExists(input.group))) throw unknownGroup()
     if ((await deps.groupSort.countByTeacher(teacherId)) >= MAX_ACTIVITIES_PER_TEACHER) throw activityLimitReached()
     for (const codeLength of JOIN_CODE_LENGTH_SCHEDULE) {

@@ -18,6 +18,7 @@ const SHORT_ANSWER_SELECT = {
   title: true,
   shareToken: true,
   joinCode: true,
+  isPublic: true,
   showAnswers: true,
   shuffleQuestions: true,
   gradingScale: true,
@@ -41,6 +42,7 @@ function toStoredShortAnswer(row: ShortAnswerRow): StoredShortAnswer {
 
   const parsed = shortAnswerInputSchema.safeParse({
     title: row.title,
+    ...(row.isPublic === false ? { hiddenFromLibrary: true } : {}),
     showAnswers: row.showAnswers,
     shuffleQuestions: row.shuffleQuestions,
     gradingScale: row.gradingScale,
@@ -111,7 +113,10 @@ export function makeShortAnswerRepository(prisma: Prisma.TransactionClient): Sho
     async updateOwned(id, teacherId, input, expectedRevision) {
       const [row] = await prisma.quiz.updateManyAndReturn({
         where: { id, teacherId, type: SHORT_ANSWER_ACTIVITY, deletedAt: null, updatedAt: activityRevisionFilter(expectedRevision) },
-        data: toColumns(input),
+        data: {
+          ...toColumns(input),
+          ...(input.hiddenFromLibrary === undefined ? {} : { isPublic: !input.hiddenFromLibrary }),
+        },
         select: SHORT_ANSWER_SELECT,
       })
       return row === undefined ? null : toStoredShortAnswer(row)

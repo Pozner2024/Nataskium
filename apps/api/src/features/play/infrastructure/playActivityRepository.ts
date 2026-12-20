@@ -19,11 +19,16 @@ const PLAY_ACTIVITY_SELECT = {
   updatedAt: true,
 } satisfies Prisma.QuizSelect
 
-export function makePlayActivityRepository(prisma: Prisma.TransactionClient): PlayActivityRepository {
+export function makePlayActivityRepository(prisma: Prisma.TransactionClient, source: 'link' | 'library' = 'link'): PlayActivityRepository {
   return {
     async findAnyByShareToken(token: string): Promise<RawActivityRow | null> {
       return prisma.quiz.findFirst({
-        where: { shareToken: token, deletedAt: null },
+        // Между поиском токена по номеру и чтением содержимого автор мог скрыть задание.
+        where: {
+          shareToken: token,
+          deletedAt: null,
+          ...(source === 'library' ? { isPublic: true, moderationHiddenAt: null } : {}),
+        },
         select: PLAY_ACTIVITY_SELECT,
       })
     },

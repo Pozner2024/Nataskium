@@ -11,7 +11,7 @@ import { computed, ref } from 'vue'
 import { flipPairsApi, newFlipPairs, type FlipPairsInput, type FlipPairsResponse } from '@/entities/flip-pairs'
 import type { UploadedImage } from '@/entities/quiz'
 import { authorizedRequest } from '@/features/auth'
-import { ApiError, isActivityRevisionConflict } from '@/shared'
+import { ApiError, editorSnapshot, isActivityRevisionConflict } from '@/shared'
 
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'notFound' | 'error'
 export type SaveStatus = 'idle' | 'saving' | 'saved' | 'invalid' | 'limitReached' | 'conflict' | 'imageUnavailable' | 'failed'
@@ -61,6 +61,7 @@ function toFlipPairsInput(response: FlipPairsResponse): FlipPairsInput {
     gradingScale: response.gradingScale,
     group: response.group,
     timer: response.timer,
+    hiddenFromLibrary: response.hiddenFromLibrary,
     introTheme: response.introTheme,
     cards: response.cards.map((card) => ({ text: card.text, imageId: card.imageId })),
   }
@@ -68,7 +69,7 @@ function toFlipPairsInput(response: FlipPairsResponse): FlipPairsInput {
 
 function snapshotOf(activity: FlipPairsInput): string {
   const parsed = flipPairsInputSchema.safeParse(activity)
-  return JSON.stringify(parsed.success ? parsed.data : activity)
+  return editorSnapshot(parsed.success ? parsed.data : activity)
 }
 
 export const useFlipPairsEditorStore = defineStore('flip-pairs-editor', () => {
@@ -83,7 +84,7 @@ export const useFlipPairsEditorStore = defineStore('flip-pairs-editor', () => {
   const sourceFiles = ref<Record<string, File>>({})
   let epoch = 0
   let revision: string | undefined
-  const savedSnapshot = ref(JSON.stringify(activity.value))
+  const savedSnapshot = ref(editorSnapshot(activity.value))
 
   const isDirty = computed(() => snapshotOf(activity.value) !== savedSnapshot.value)
   const canAddCard = computed(() => activity.value.cards.length < MAX_FLIP_PAIRS)
@@ -209,7 +210,7 @@ export const useFlipPairsEditorStore = defineStore('flip-pairs-editor', () => {
           imageUrls.value[card.imageId] = card.imageUrl
         }
       }
-      savedSnapshot.value = JSON.stringify(input)
+      savedSnapshot.value = editorSnapshot(input)
       loadStatus.value = 'ready'
       saveStatus.value = 'saved'
       return true
@@ -288,7 +289,7 @@ export const useFlipPairsEditorStore = defineStore('flip-pairs-editor', () => {
     imageUrls.value = {}
     sourceFiles.value = {}
     epoch++
-    savedSnapshot.value = JSON.stringify(activity.value)
+    savedSnapshot.value = editorSnapshot(activity.value)
   }
 
   return {

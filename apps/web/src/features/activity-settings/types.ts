@@ -2,6 +2,7 @@ import type { GradeThreshold, GradingScaleValue } from '@nataskium/shared/gradin
 import type { IntroThemeKey, QuizTimer } from '@nataskium/shared/schemas'
 
 export type ActivitySettingsValue = {
+  hiddenFromLibrary?: boolean
   showAnswers: boolean
   shuffleQuestions?: boolean
   gradingScale: GradingScaleValue | null

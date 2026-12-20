@@ -18,6 +18,10 @@
 
     <form v-else ref="form" class="rank-order-editor__form" novalidate @submit.prevent="save">
       <EditorWorkspace>
+        <template #guide>
+          <EditorCheatSheet kind="rankorder" />
+        </template>
+
         <template #notice>
           <div role="status">
             <div v-if="isSavedNoticeShown" ref="savedNotice" class="rank-order-editor__saved">
@@ -296,7 +300,7 @@ import { ActivitySettings, GroupSelect, type ActivitySettingsValue } from '@/fea
 import { AiInlineGenerator } from '@/features/ai-activity-form'
 import { authorizedRequest } from '@/features/auth'
 import { ImageField } from '@/features/image-field'
-import { AppConfirmDialog, EditorSkeleton, EditorWorkspace, TEACHER_PATHS } from '@/shared'
+import { AppConfirmDialog, EditorCheatSheet, EditorSkeleton, EditorWorkspace, TEACHER_PATHS } from '@/shared'
 import { issueText } from './rankOrderErrors'
 import { useRankOrderEditorStore } from './store'
 
@@ -411,6 +415,7 @@ async function start(): Promise<void> {
 
 function updateSettings(patch: Partial<ActivitySettingsValue>): void {
   if (patch.timer !== undefined) store.activity.timer = patch.timer
+  if (patch.hiddenFromLibrary !== undefined) store.activity.hiddenFromLibrary = patch.hiddenFromLibrary
   if (patch.introTheme !== undefined) store.activity.introTheme = patch.introTheme
 }
 

@@ -17,6 +17,7 @@ const FLIP_PAIRS_SELECT = {
   title: true,
   shareToken: true,
   joinCode: true,
+  isPublic: true,
   showAnswers: true,
   gradingScale: true,
   groupSlug: true,
@@ -35,6 +36,7 @@ const storedIntroThemeSchema = introThemeKeySchema.catch(DEFAULT_INTRO_THEME_KEY
 function toStoredFlipPairs(row: FlipPairsRow): StoredFlipPairs {
   const parsed = flipPairsInputSchema.safeParse({
     title: row.title,
+    ...(row.isPublic === false ? { hiddenFromLibrary: true } : {}),
     showAnswers: row.showAnswers,
     gradingScale: row.gradingScale,
     group: row.groupSlug,
@@ -101,7 +103,10 @@ export function makeFlipPairsRepository(prisma: Prisma.TransactionClient): FlipP
     async updateOwned(id, teacherId, input, expectedRevision) {
       const [row] = await prisma.quiz.updateManyAndReturn({
         where: { id, teacherId, type: FLIP_PAIRS_ACTIVITY, deletedAt: null, updatedAt: activityRevisionFilter(expectedRevision) },
-        data: toColumns(input),
+        data: {
+          ...toColumns(input),
+          ...(input.hiddenFromLibrary === undefined ? {} : { isPublic: !input.hiddenFromLibrary }),
+        },
         select: FLIP_PAIRS_SELECT,
       })
       return row === undefined ? null : toStoredFlipPairs(row)

@@ -7,6 +7,15 @@
     @submit.prevent="onSubmit"
   >
     <EditorWorkspace>
+      <template #guide>
+        <EditorCheatSheet :kind="activityKind">
+          <template #instructions>
+            <p>{{ t('aiForm.guide.setup') }}</p>
+            <p>{{ t('aiForm.guide.draft') }}</p>
+          </template>
+        </EditorCheatSheet>
+      </template>
+
       <template #main>
         <div class="ai-activity-form__main-card">
           <fieldset class="ai-activity-form__fieldset">
@@ -110,6 +119,9 @@
                 {{ t('aiForm.promptCounter', { count: prompt.length, max: MAX_PROMPT_LENGTH }) }}
               </span>
             </div>
+            <EditorSettingsHint v-if="showCheatSheets">
+              <p id="ai-form-prompt-example">{{ promptExample }}</p>
+            </EditorSettingsHint>
             <textarea
               id="ai-form-prompt"
               ref="promptRef"
@@ -119,7 +131,7 @@
               :maxlength="MAX_PROMPT_LENGTH"
               :placeholder="t('aiForm.promptPlaceholder')"
               :aria-invalid="promptError !== ''"
-              :aria-describedby="promptError ? 'ai-form-prompt-error' : undefined"
+              :aria-describedby="promptError ? 'ai-form-prompt-error' : showCheatSheets ? 'ai-form-prompt-example' : undefined"
               @input="onPromptInput"
             />
             <p
@@ -220,10 +232,14 @@
 
       <template #settings>
         <div class="ai-activity-form__aside-settings">
-          <fieldset class="ai-activity-form__fieldset" aria-describedby="ai-form-style-hint">
+          <LibraryVisibilityCheckbox v-model="hiddenFromLibrary" :disabled="isGenerating" />
+          <fieldset class="ai-activity-form__fieldset" :aria-describedby="showCheatSheets ? 'ai-form-style-hint' : undefined">
             <legend class="ai-activity-form__legend">
               {{ t('teacher.quizEditor.settings.visualStyle') }}
             </legend>
+            <EditorSettingsHint v-if="showCheatSheets">
+              <p id="ai-form-style-hint">{{ t('teacher.quizEditor.settings.visualStyleHint') }}</p>
+            </EditorSettingsHint>
             <div class="ai-activity-form__styles">
               <label
                 v-for="style in styles"
@@ -244,12 +260,13 @@
                 </span>
               </label>
             </div>
-            <p id="ai-form-style-hint" class="ai-activity-form__hint">
-              {{ t('teacher.quizEditor.settings.visualStyleHint') }}
-            </p>
           </fieldset>
 
           <div class="ai-activity-form__advanced">
+            <EditorSettingsHint v-if="showCheatSheets">
+              <p v-if="hasGradingAndAnswers">{{ t('teacher.editorCheatSheet.defaults.results') }}</p>
+              <p>{{ t('teacher.editorCheatSheet.defaults.timer') }}</p>
+            </EditorSettingsHint>
             <button
               type="button"
               class="ai-activity-form__advanced-toggle"
@@ -349,6 +366,12 @@
                   <legend class="ai-activity-form__legend">
                     {{ t('teacher.quizEditor.settings.timer.title') }}
                   </legend>
+                  <EditorSettingsHint v-if="showCheatSheets">
+                    <p>
+                      {{ t(`teacher.editorCheatSheet.timerWithoutLimit.${activityKind}`) }}
+                      {{ t('teacher.editorCheatSheet.timerModes') }}
+                    </p>
+                  </EditorSettingsHint>
                   <div class="ai-activity-form__timer-grid">
                     <label
                       v-for="mode in TIMER_MODES"
@@ -456,7 +479,7 @@ import {
 import { computed, nextTick, ref } from 'vue'
 import { useI18n } from '#imports'
 import { IntroThemePreview, findTheme } from '@/entities/intro-theme'
-import { EditorWorkspace } from '@/shared'
+import { EditorCheatSheet, EditorSettingsHint, EditorWorkspace, LibraryVisibilityCheckbox, useEditorCheatSheets } from '@/shared'
 import {
   AGE_RANGES,
   COUNT_BOUNDS,
@@ -483,6 +506,7 @@ const MIN_TIME_LIMIT_MINUTES = MIN_TIME_LIMIT_SECONDS / SECONDS_PER_MINUTE
 const MAX_TIME_LIMIT_MINUTES = MAX_TIME_LIMIT_SECONDS / SECONDS_PER_MINUTE
 
 const { t, locale } = useI18n()
+const { visible: showCheatSheets } = useEditorCheatSheets()
 
 const aiKinds = ACTIVITY_KINDS.filter((kind) => kind !== 'puzzle')
 const activityKind = ref<AiGenerateInput['kind']>('quiz')
@@ -490,6 +514,14 @@ const comboKinds = ref<ComboBlockKind[]>([...COMBO_BLOCK_KINDS])
 const comboKindsError = ref('')
 const missingLettersFormat = ref<MissingLettersFormat>('words')
 const missingLettersAnswerMode = ref<MissingLettersAnswerMode>('choices')
+const promptExample = computed(() => {
+  const kind = activityKind.value
+  const key = kind === MISSING_LETTERS_ACTIVITY ? `${kind}.${missingLettersFormat.value}` : kind
+  return t('aiForm.guide.example', {
+    topic: t(`aiForm.guide.topics.${key}`),
+    prompt: t(`aiForm.guide.examples.${key}`),
+  })
+})
 const prompt = ref('')
 const promptError = ref('')
 const promptRef = ref<HTMLTextAreaElement | null>(null)
@@ -503,6 +535,7 @@ const countRef = ref<HTMLInputElement | null>(null)
 
 const language = ref<Locale>(isLocale(locale.value) ? locale.value : DEFAULT_LOCALE)
 const introTheme = ref<IntroThemeKey>(DEFAULT_INTRO_THEME)
+const hiddenFromLibrary = ref(false)
 const styles = INTRO_THEME_KEYS.map((key) => findTheme(key))
 
 const isAdvancedOpen = ref(false)
@@ -686,6 +719,7 @@ async function onSubmit(): Promise<void> {
   }
 
   const snapshotSettings = {
+    ...(hiddenFromLibrary.value ? { hiddenFromLibrary: true } : {}),
     showAnswers: hasGradingAndAnswers.value ? showAnswers.value : false,
     gradingScale: hasGradingAndAnswers.value ? gradingScale.value : null,
     timer: { ...timer.value },

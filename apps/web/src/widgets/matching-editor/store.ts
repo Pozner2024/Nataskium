@@ -3,7 +3,7 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { matchingApi, newMatching, newPair, type MatchingInput, type MatchingResponse } from '@/entities/matching'
 import { authorizedRequest } from '@/features/auth'
-import { ApiError, isActivityRevisionConflict } from '@/shared'
+import { ApiError, editorSnapshot, isActivityRevisionConflict } from '@/shared'
 
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'notFound' | 'error'
 export type SaveStatus = 'idle' | 'saving' | 'saved' | 'invalid' | 'limitReached' | 'conflict' | 'failed'
@@ -62,6 +62,7 @@ function toMatchingInput(matching: MatchingResponse['matching']): MatchingInput 
     customGradingScale: matching.customGradingScale ? matching.customGradingScale.map((step) => ({ ...step })) : null,
     group: matching.group,
     timer: matching.timer,
+    hiddenFromLibrary: matching.hiddenFromLibrary,
     introTheme: matching.introTheme,
     pairs: matching.pairs.map((pair) => ({ term: pair.term, definition: pair.definition })),
   }
@@ -70,7 +71,7 @@ function toMatchingInput(matching: MatchingResponse['matching']): MatchingInput 
 // Snapshot — в той же форме, что сравнивает isDirty: после схемы (trim, порядок полей)
 function snapshotOf(matching: MatchingInput): string {
   const parsed = matchingInputSchema.safeParse(matching)
-  return JSON.stringify(parsed.success ? parsed.data : matching)
+  return editorSnapshot(parsed.success ? parsed.data : matching)
 }
 
 // Состояние редактора сопоставления. Токен берёт authorizedRequest; навигацию после создания делает виджет
@@ -86,7 +87,7 @@ export const useMatchingEditorStore = defineStore('matching-editor', () => {
   // Растёт при reset: ответ load, начатого до сброса, уже не нужен
   let epoch = 0
   let revision: string | undefined
-  const savedSnapshot = ref(JSON.stringify(matching.value))
+  const savedSnapshot = ref(editorSnapshot(matching.value))
 
   const isDirty = computed(() => snapshotOf(matching.value) !== savedSnapshot.value)
   const canAddPair = computed(() => matching.value.pairs.length < MAX_MATCHING_PAIRS)
@@ -172,7 +173,7 @@ export const useMatchingEditorStore = defineStore('matching-editor', () => {
       revision = response.matching.updatedAt
       id.value = response.matching.id
       shareToken.value = response.matching.shareToken
-      savedSnapshot.value = JSON.stringify(input)
+      savedSnapshot.value = editorSnapshot(input)
       loadStatus.value = 'ready'
       saveStatus.value = 'saved'
       return true
@@ -253,7 +254,7 @@ export const useMatchingEditorStore = defineStore('matching-editor', () => {
     fieldErrors.value = {}
     handoverId.value = null
     epoch++
-    savedSnapshot.value = JSON.stringify(matching.value)
+    savedSnapshot.value = editorSnapshot(matching.value)
   }
 
   return {
