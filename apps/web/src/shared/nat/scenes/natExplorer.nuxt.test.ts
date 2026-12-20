@@ -2,6 +2,7 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import type { VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
+import { playExplorerSound } from '../lib/natSounds'
 import NatExplorer from './NatExplorer.vue'
 
 vi.mock('../lib/natSounds', () => ({
@@ -19,6 +20,7 @@ let wrapper: VueWrapper | undefined
 let clock: number
 let scheduledFrames: Map<number, FrameRequestCallback>
 let nextFrameId: number
+let intersectionCallback: IntersectionObserverCallback | undefined
 
 interface FakeMatrix {
   a: number
@@ -49,6 +51,7 @@ function stubBrowserApis(isReducedMotion = false) {
   clock = 0
   scheduledFrames = new Map()
   nextFrameId = 0
+  intersectionCallback = undefined
   vi.stubGlobal('matchMedia', () => ({ matches: isReducedMotion }))
   vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
     nextFrameId += 1
@@ -57,6 +60,10 @@ function stubBrowserApis(isReducedMotion = false) {
   })
   vi.stubGlobal('cancelAnimationFrame', (id: number) => scheduledFrames.delete(id))
   vi.stubGlobal('IntersectionObserver', class {
+    constructor(cb: IntersectionObserverCallback) {
+      intersectionCallback = cb
+    }
+
     observe() {}
 
     disconnect() {}
@@ -184,5 +191,21 @@ describe('NatExplorer', () => {
     expect(lensGetCtm).not.toHaveBeenCalled()
     expect(sourceGetCtms[0]).not.toHaveBeenCalled()
     expect(wrapper.find('.nat-explorer__sample').exists()).toBe(true)
+  })
+
+  it('гасит звук при уходе сцены за пределы экрана', async () => {
+    const stop = vi.fn()
+    vi.mocked(playExplorerSound).mockReturnValueOnce(stop)
+    stubBrowserApis(false)
+    vi.stubGlobal('SVGGraphicsElement', SVGElement)
+
+    wrapper = await mountSuspended(NatExplorer)
+    stubExplorerCtm()
+
+    await wrapper.find('.nat-robot').trigger('click')
+    expect(stop).not.toHaveBeenCalled()
+
+    intersectionCallback?.([{ isIntersecting: false } as IntersectionObserverEntry], {} as IntersectionObserver)
+    expect(stop).toHaveBeenCalledTimes(1)
   })
 })

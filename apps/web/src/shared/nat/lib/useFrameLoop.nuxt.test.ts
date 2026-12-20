@@ -36,11 +36,19 @@ function stubBrowserApis(isReducedMotion: boolean) {
   })
 }
 
-async function mountLoop({ isReducedMotion = false, isAlwaysOn = false } = {}) {
+async function mountLoop({
+  isReducedMotion = false,
+  isAlwaysOn = false,
+  onPause,
+}: {
+  isReducedMotion?: boolean
+  isAlwaysOn?: boolean
+  onPause?: () => void
+} = {}) {
   stubBrowserApis(isReducedMotion)
   const Scene = defineComponent({
     setup() {
-      useFrameLoop(onFrame, { isAlwaysOn })
+      useFrameLoop(onFrame, { isAlwaysOn, onPause })
       return () => h('div')
     },
   })
@@ -149,6 +157,19 @@ describe('useFrameLoop', () => {
       runFrames(3)
 
       expect(onFrame).toHaveBeenCalledTimes(3)
+    })
+
+    it('вызывает onPause при уходе элемента с экрана и скрытии вкладки', async () => {
+      const onPause = vi.fn()
+      await mountLoop({ onPause })
+
+      notifyObserver(false)
+      expect(onPause).toHaveBeenCalledTimes(1)
+
+      notifyObserver(true)
+      vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+      document.dispatchEvent(new Event('visibilitychange'))
+      expect(onPause).toHaveBeenCalledTimes(2)
     })
   })
 

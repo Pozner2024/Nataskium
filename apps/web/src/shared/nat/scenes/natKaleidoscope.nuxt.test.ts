@@ -2,6 +2,7 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import type { VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
+import { playKaleidoscopeSound } from '../lib/natSounds'
 import NatKaleidoscope from './NatKaleidoscope.vue'
 
 vi.mock('../lib/natSounds', () => ({
@@ -20,11 +21,13 @@ let wrapper: VueWrapper | undefined
 let clock: number
 let scheduledFrames: Map<number, FrameRequestCallback>
 let nextFrameId: number
+let intersectionCallback: IntersectionObserverCallback | undefined
 
 function stubBrowserApis(isReducedMotion: boolean) {
   clock = 0
   scheduledFrames = new Map()
   nextFrameId = 0
+  intersectionCallback = undefined
   vi.stubGlobal('matchMedia', () => ({ matches: isReducedMotion }))
   vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
     nextFrameId += 1
@@ -33,6 +36,10 @@ function stubBrowserApis(isReducedMotion: boolean) {
   })
   vi.stubGlobal('cancelAnimationFrame', (id: number) => scheduledFrames.delete(id))
   vi.stubGlobal('IntersectionObserver', class {
+    constructor(cb: IntersectionObserverCallback) {
+      intersectionCallback = cb
+    }
+
     observe() {}
 
     disconnect() {}
@@ -148,5 +155,17 @@ describe('NatKaleidoscope', () => {
 
     expect(gemGroups()[0]!.find('polygon').attributes('points')).not.toBe(initialPoints)
     expect(gemGroups()[0]!.attributes('transform')).toBeUndefined()
+  })
+
+  it('гасит звук при уходе сцены за пределы экрана', async () => {
+    const stop = vi.fn()
+    vi.mocked(playKaleidoscopeSound).mockReturnValueOnce(stop)
+    await mountKaleidoscope()
+
+    await wrapper!.find('.nat-robot').trigger('click')
+    expect(stop).not.toHaveBeenCalled()
+
+    intersectionCallback?.([{ isIntersecting: false } as IntersectionObserverEntry], {} as IntersectionObserver)
+    expect(stop).toHaveBeenCalledTimes(1)
   })
 })

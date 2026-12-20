@@ -269,6 +269,11 @@ const loop = useFrameLoop((dt) => {
     if (previous < SMILE_AT_S && elapsed >= SMILE_AT_S) robot.value?.rejoice(SMILE_MS)
   }
   applyTransforms()
+}, {
+  onPause: () => {
+    stopSound?.()
+    stopSound = undefined
+  },
 })
 
 function nextPattern() {
@@ -290,16 +295,10 @@ function nextPattern() {
   applyTransforms()
 }
 
-function onVisibilityChange() {
-  if (document.hidden) stopSound?.()
-}
-
 onMounted(() => {
   applyTransforms()
-  document.addEventListener('visibilitychange', onVisibilityChange)
 })
 onUnmounted(() => {
   stopSound?.()
-  document.removeEventListener('visibilitychange', onVisibilityChange)
 })
 </script>

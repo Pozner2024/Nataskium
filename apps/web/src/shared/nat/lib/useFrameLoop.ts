@@ -7,6 +7,7 @@ const MIN_FRAME_MS = 1000 / 60 - 4
 
 interface FrameLoopOptions {
   isAlwaysOn?: boolean
+  onPause?: () => void
 }
 
 // При prefers-reduced-motion сцена рисуется одним кадром; requestFrame() дорисовывает кадр после действия пользователя.
@@ -62,6 +63,7 @@ export function useFrameLoop(onFrame: (dt: number) => void, options: FrameLoopOp
     isVisible = entry.isIntersecting
     if (!isVisible || document.hidden) {
       cancelAnimationFrame(frameId)
+      options.onPause?.()
       return
     }
     if (isLooping()) start()
@@ -71,6 +73,7 @@ export function useFrameLoop(onFrame: (dt: number) => void, options: FrameLoopOp
   function onDocumentVisibility() {
     if (document.hidden) {
       cancelAnimationFrame(frameId)
+      options.onPause?.()
       return
     }
     if (isVisible && isLooping()) start()

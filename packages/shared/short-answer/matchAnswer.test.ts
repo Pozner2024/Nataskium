@@ -112,6 +112,18 @@ describe('значимые знаки короткого ответа', () => {
     ['f(x)', 'f(x', false],
     ['5%', '5', false],
     ['C++', 'c++', true],
+    ['n', 'n!', false],
+    ['n!', 'n!', true],
+    ['n', 'n!!', false],
+    ['a b', 'a! b!', false],
+    ['a! b!', 'a! b!', true],
+    ['(n)', '(n)!', false],
+    ['(n)!', '(n)!', true],
+    ['сахар!', 'сахар', true],
+    ['да!', 'да', true],
+    ['Витамин А!', 'Витамин А', true],
+    ['План Б!', 'План Б', true],
+    ['Это я!', 'Это я', true],
   ] as const)('сравнивает %s с эталоном %s', (answer, expected, matches) => {
     expect(isShortAnswerMatch(answer, [expected])).toBe(matches)
   })

@@ -8,14 +8,21 @@ const LEADING_PUNCTUATION_PATTERN = /^\p{P}+/u
 const TRAILING_PUNCTUATION_PATTERN = /\p{P}+$/u
 const DIGIT_PATTERN = /\p{N}/u
 const SYMBOLIC_ANSWER_PATTERN = /[\p{N}\p{S}#%&*/\\_^@]/u
-const FACTORIAL_NOTATION_PATTERN = /^\p{L}\s*!+$/u
+const FACTORIAL_TOKEN_PATTERN = /^(?:\p{L}|\([^()]+\))!+$/u
+const SYMBOLIC_TERM_TOKEN_PATTERN = /^(?:\p{L}|\([^()]+\))!*$/u
 const SYMBOLIC_MINUS_PATTERN = /(?:^|[^\p{L}])-|-(?:[^\p{L}]|$)|^\p{L}(?:\s*-\s*\p{L})+$/u
 const FUNCTION_NOTATION_PATTERN = /\p{L}\([^)]*\)/u
+
+function isFactorialNotation(normalized: string): boolean {
+  const tokens = normalized.split(' ')
+  return tokens.some((token) => FACTORIAL_TOKEN_PATTERN.test(token)) &&
+    tokens.every((token) => SYMBOLIC_TERM_TOKEN_PATTERN.test(token))
+}
 
 function symbolicAnswerKey(normalized: string): string | null {
   if (
     !SYMBOLIC_ANSWER_PATTERN.test(normalized) &&
-    !FACTORIAL_NOTATION_PATTERN.test(normalized) &&
+    !isFactorialNotation(normalized) &&
     !SYMBOLIC_MINUS_PATTERN.test(normalized) &&
     !FUNCTION_NOTATION_PATTERN.test(normalized)
   ) return null

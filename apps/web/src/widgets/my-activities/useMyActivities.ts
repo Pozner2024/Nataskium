@@ -129,6 +129,7 @@ export function useMyActivities() {
       if (!moved) return
       store.setFolder(moved.activityId, moved.folderId)
     },
+    { flush: 'sync' },
   )
 
   // Токен есть только в браузере: на сервере страница остаётся в состоянии загрузки

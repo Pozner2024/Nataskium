@@ -613,6 +613,11 @@ const loop = useFrameLoop((dt) => {
   const progress = (elapsed - FLIGHT_MS) / duration
   if (item.name === 'cube') cubeAngle.value = CUBE_TURN * Math.sin(ease(progress) * Math.PI * 2)
   itemTransform.value = inspectTransform(item, progress)
+}, {
+  onPause: () => {
+    stopSound?.()
+    stopSound = undefined
+  },
 })
 
 function inspectNext(trigger: 'manual' | 'auto') {
@@ -639,7 +644,6 @@ function inspectNext(trigger: 'manual' | 'auto') {
 
 function syncTabVisibility() {
   isTabHidden.value = document.hidden
-  if (isTabHidden.value) stopSound?.()
 }
 
 onMounted(() => {
