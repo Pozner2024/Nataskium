@@ -86,6 +86,8 @@ model PendingRegistration {
 
   @@index([deliveryAt])
   @@index([email])
+  // cleanup удаляет по expires_at < now
+  @@index([expiresAt])
   @@map("pending_registrations")
 }
 
@@ -217,8 +219,9 @@ model Quiz {
 
   @@index([teacherId, deletedAt])
   @@index([teacherId, folderId])
-  @@index([groupSlug, createdAt(sort: Desc)])
-  @@index([type, createdAt(sort: Desc)])
+  // Частичные индексы библиотеки (quizzes_public_created_at_idx, quizzes_public_group_created_at_idx,
+  // quizzes_public_type_created_at_idx с WHERE is_public AND deleted_at IS NULL AND moderation_hidden_at IS NULL)
+  // и корзины (quizzes_deleted_at_idx с WHERE deleted_at IS NOT NULL) заданы в миграции add_library_and_cleanup_indexes
   @@map("quizzes")
 }
 
