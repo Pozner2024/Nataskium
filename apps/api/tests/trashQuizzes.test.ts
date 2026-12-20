@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { MAX_QUIZZES_PER_TEACHER, type QuizInput } from '@nataskium/shared/schemas'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   makeListTrashedQuizzes,
   makePermanentDeleteQuiz,
@@ -93,5 +93,52 @@ describe('корзина заданий (trash / restore / permanent delete)', (
     await permanentDelete(teacherA, deleted.id)
     expect(await quizzes.listTrashedByTeacher(teacherA)).toHaveLength(0)
     await expect(permanentDelete(teacherA, deleted.id)).rejects.toMatchObject({ status: 404 })
+  })
+
+  it('сразу удаляет файлы картинок из S3 после hardDeleteOwned и не трогает их при 404 или сбое S3', async () => {
+    const quizzes = makeFakeQuizRepository()
+    const teacherA = randomUUID()
+    const teacherB = randomUUID()
+
+    const active = await quizzes.create(teacherA, SAMPLE_QUIZ, 'tok-img-active', '3001')
+    const trashed = await quizzes.create(teacherA, SAMPLE_QUIZ, 'tok-img-trash', '3002')
+    const trashedFail = await quizzes.create(teacherA, SAMPLE_QUIZ, 'tok-img-fail', '3003')
+    if (
+      active === null || active === 'referenceMissing' ||
+      trashed === null || trashed === 'referenceMissing' ||
+      trashedFail === null || trashedFail === 'referenceMissing'
+    ) {
+      throw new Error('unexpected create failure')
+    }
+    await quizzes.softDeleteOwned(trashed.id, teacherA)
+    await quizzes.softDeleteOwned(trashedFail.id, teacherA)
+
+    const img1 = randomUUID()
+    const img2 = randomUUID()
+    const listByQuiz = vi.fn(async (quizId: string) => {
+      if (quizId === trashed.id) return [img1, img2]
+      if (quizId === trashedFail.id) return [img1]
+      return [img1]
+    })
+    const removeFiles = vi.fn(async () => {})
+    const permanentDelete = makePermanentDeleteQuiz({ quizzes, imageFiles: { listByQuiz, removeFiles } })
+
+    // Активное или чужое задание -> 404, файлы не удаляются
+    await expect(permanentDelete(teacherA, active.id)).rejects.toMatchObject({ status: 404 })
+    await expect(permanentDelete(teacherB, trashed.id)).rejects.toMatchObject({ status: 404 })
+    expect(removeFiles).not.toHaveBeenCalled()
+
+    // Удаление своего задания из корзины -> сразу удаляет файлы из S3
+    await permanentDelete(teacherA, trashed.id)
+    expect(listByQuiz).toHaveBeenCalledWith(trashed.id, teacherA)
+    expect(removeFiles).toHaveBeenCalledTimes(1)
+    expect(removeFiles).toHaveBeenCalledWith([img1, img2])
+
+    // Сбой S3 не роняет ответ (best-effort; остаток заберёт очередь pending_image_deletions)
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    removeFiles.mockRejectedValueOnce(new Error('S3 unavailable'))
+    await expect(permanentDelete(teacherA, trashedFail.id)).resolves.toBeUndefined()
+    expect(errorSpy).toHaveBeenCalledWith('Quiz image files cleanup failed', 'Error')
+    errorSpy.mockRestore()
   })
 })

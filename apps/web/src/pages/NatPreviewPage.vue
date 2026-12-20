@@ -63,6 +63,7 @@ const SCENES: PreviewScene[] = [
   gap: 12px;
   min-height: 100vh;
   padding: 32px 16px;
+  overflow-x: clip;
 
   &__title {
     margin: 0;

@@ -8,6 +8,16 @@ export async function listTeacherImageIds(prisma: Prisma.TransactionClient, teac
   return rows.map((row) => row.id)
 }
 
+// Картинки одного задания учителя: читаются до окончательного удаления из корзины для немедленной очистки S3
+export async function listQuizImageIds(
+  prisma: Prisma.TransactionClient,
+  quizId: string,
+  teacherId: string,
+): Promise<string[]> {
+  const rows = await prisma.quizImage.findMany({ where: { quizId, teacherId }, select: { id: true } })
+  return rows.map((row) => row.id)
+}
+
 // До завершения записи S3 ключ уже известен очистке, даже если API остановится.
 // Отложенная запись живёт независимо от аккаунта и снимается атомарно с регистрацией файла.
 export function makeImageWrites(prisma: PrismaClient) {

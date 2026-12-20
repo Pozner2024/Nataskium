@@ -113,6 +113,7 @@ import {
   QUIZ_IMAGE_ROUTES_BASE_PATH,
   makeCleanupImages,
   makeImageProcessor,
+  listQuizImageIds,
   listTeacherImageIds,
   makeImageRouter,
   makeQuizImageRepository,
@@ -911,7 +912,16 @@ export function createApp({
       updateQuiz: makeUpdateQuiz(quizWriteDeps),
       deleteQuiz: makeDeleteQuiz(quizWriteDeps),
       restoreQuiz: makeRestoreQuiz({ quizzes }),
-      permanentDeleteQuiz: makePermanentDeleteQuiz({ quizzes }),
+      permanentDeleteQuiz: makePermanentDeleteQuiz({
+        quizzes,
+        imageFiles:
+          imageFiles === null
+            ? null
+            : {
+                listByQuiz: (quizId, teacherId) => listQuizImageIds(prisma, quizId, teacherId),
+                removeFiles: imageFiles.removeFiles,
+              },
+      }),
       moveQuizToFolder: makeMoveQuizToFolder({ quizzes }),
       getQuizStats: makeGetActivityStats({ stats }),
       resetQuizStats: makeResetActivityStats({ stats }),
