@@ -482,11 +482,14 @@ function strokeProgress(start: number, end: number) {
   return ease(Math.min(1, Math.max(0, (writing.value - start) / (end - start))))
 }
 
+const letterLength = computed(() => letter.value?.getTotalLength() ?? 0)
+const crossbarLength = computed(() => crossbar.value?.getTotalLength() ?? 0)
+
 // Кончик пера следует за теми же контурами, по которым проявляются чернила.
 const quillTransform = computed(() => {
   if (!letter.value || !crossbar.value) return itemTransform.value
-  const first = letter.value.getPointAtLength(letter.value.getTotalLength() * mainStroke.value)
-  const second = crossbar.value.getPointAtLength(crossbar.value.getTotalLength() * crossStroke.value)
+  const first = letter.value.getPointAtLength(letterLength.value * mainStroke.value)
+  const second = crossbar.value.getPointAtLength(crossbarLength.value * crossStroke.value)
   const lift = strokeProgress(QUILL.mainEnd, QUILL.crossStart)
   const finishLift = strokeProgress(QUILL.crossEnd, 1)
   const x = first.x + (second.x - first.x) * lift
@@ -529,6 +532,8 @@ const lensTransform = computed(() => {
 
 let index = 0
 let elapsed = 0
+let flightPhase: 'idle' | 'in' | 'inspect' | 'out' = 'idle'
+let flightHome: DOMMatrix | null = null
 let reducedTimer: ReturnType<typeof setTimeout> | undefined
 let stopSound: (() => void) | undefined
 
@@ -536,19 +541,23 @@ function ease(progress: number) {
   return (1 - Math.cos(Math.PI * progress)) / 2
 }
 
-// Предмет и лупа находятся в разных группах SVG. Учитываем парение, наклон головы и взгляд во время полёта.
-function flightTransform(progress: number, scale: number) {
+// Предмет и лупа находятся в разных группах SVG: матрицу кэшируем на старте подлёта и возврата,
+// чтобы не дёргать синхронный getCTM() на каждом кадре RAF.
+function captureFlightHome() {
   const source = objects.value?.children[index]?.firstElementChild
   const to = lens.value?.getCTM()
   const from = source instanceof SVGGraphicsElement && source.getCTM()
-  if (!from || !to) return ''
+  if (!from || !to) return null
+  return to.inverse().multiply(from)
+}
 
-  const home = to.inverse().multiply(from)
+function flightTransform(progress: number, scale: number) {
+  if (!flightHome) return ''
   const rest = 1 - progress
-  const x = home.e * rest + LENS.x * progress
-  const y = home.f * rest + LENS.y * progress
+  const x = flightHome.e * rest + LENS.x * progress
+  const y = flightHome.f * rest + LENS.y * progress
   const size = scale * progress
-  return `matrix(${home.a * rest + size} ${home.b * rest} ${home.c * rest} ${home.d * rest + size} ${x} ${y})`
+  return `matrix(${flightHome.a * rest + size} ${flightHome.b * rest} ${flightHome.c * rest} ${flightHome.d * rest + size} ${x} ${y})`
 }
 
 function inspectTransform(item: typeof ITEMS[number], progress: number) {
@@ -569,6 +578,8 @@ function finish() {
   index = (index + 1) % ITEMS.length
   active.value = undefined
   elapsed = 0
+  flightPhase = 'idle'
+  flightHome = null
   writing.value = 0
   zoom.value = 0
   cubeAngle.value = 0
@@ -590,10 +601,15 @@ const loop = useFrameLoop((dt) => {
   if (item.name === 'quill') writing.value = Math.min(1, Math.max(0, (elapsed - FLIGHT_MS) / duration))
   zoom.value = ease(Math.min(1, edge / FLIGHT_MS))
   if (edge < FLIGHT_MS) {
+    if (elapsed > FLIGHT_MS && flightPhase !== 'out') {
+      flightPhase = 'out'
+      flightHome = captureFlightHome()
+    }
     cubeAngle.value = 0
     itemTransform.value = flightTransform(zoom.value, item.scale)
     return
   }
+  flightPhase = 'inspect'
   const progress = (elapsed - FLIGHT_MS) / duration
   if (item.name === 'cube') cubeAngle.value = CUBE_TURN * Math.sin(ease(progress) * Math.PI * 2)
   itemTransform.value = inspectTransform(item, progress)
@@ -615,6 +631,8 @@ function inspectNext(trigger: 'manual' | 'auto') {
     reducedTimer = setTimeout(finish, inspectionDuration(item))
     return
   }
+  flightPhase = 'in'
+  flightHome = captureFlightHome()
   itemTransform.value = flightTransform(0, item.scale)
   if (trigger === 'manual') stopSound = playExplorerSound(item.name, FLIGHT_MS / 1000)
 }

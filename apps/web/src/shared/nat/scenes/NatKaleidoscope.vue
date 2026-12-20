@@ -32,8 +32,8 @@
     </template>
 
     <template #scene>
-      <g class="nat-kaleidoscope__glass" :transform="glassTransform" stroke-linejoin="round">
-        <g v-for="(gem, i) in gems" :key="i" :transform="drift(i)">
+      <g ref="glassEl" class="nat-kaleidoscope__glass" transform="translate(255 270)" stroke-linejoin="round">
+        <g v-for="(gem, i) in gems" :key="i" :ref="(el) => setGemEl(i, el)">
           <polygon :points="gem.outline" transform="translate(1 4)" :fill="gem.dark" :stroke="gem.dark" stroke-width="4" />
           <polygon :points="gem.outline" :fill="gem.base" :stroke="gem.light" stroke-width="3" />
           <polygon v-for="(face, j) in gem.faces" :key="j" :points="face.points" :fill="face.fill" />
@@ -43,8 +43,9 @@
       </g>
       <g transform="translate(255 270)">
         <use
-          v-for="(spark, i) in sparks" :key="i"
-          :href="'#' + uid + '-spark'" :transform="spark.transform" :fill="spark.fill"
+          v-for="(fill, i) in sparkFills" :key="i"
+          :ref="(el) => setSparkEl(i, el)"
+          :href="'#' + uid + '-spark'" :fill="fill"
         />
       </g>
     </template>
@@ -62,7 +63,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, useId } from 'vue'
+import { computed, onMounted, onUnmounted, ref, useId, type ComponentPublicInstance } from 'vue'
 import { useI18n } from '#imports'
 import NatRobot from '../NatRobot.vue'
 import { playKaleidoscopeSound } from '../lib/natSounds'
@@ -160,8 +161,27 @@ function paint({ points, color }: Crystal) {
   }
 }
 
-const clock = ref(0)
-const elapsed = ref(END_S)
+const paintedScattered = scattered.map(paint)
+const paintedPatterns = patterns.map(items => items.map(paint))
+const sparkFills = Array.from({ length: SPARK_COUNT }, (_, i) => `var(--color-${COLORS[i % COLORS.length]}-light)`)
+
+const glassEl = ref<SVGElement | null>(null)
+const gemEls: Array<SVGElement | null> = Array.from({ length: CRYSTAL_COUNT }, () => null)
+const sparkEls: Array<SVGElement | null> = Array.from({ length: SPARK_COUNT }, () => null)
+
+function setGemEl(i: number, el: Element | ComponentPublicInstance | null) {
+  gemEls[i] = el instanceof SVGElement ? el : null
+}
+
+function setSparkEl(i: number, el: Element | ComponentPublicInstance | null) {
+  sparkEls[i] = el instanceof SVGElement ? el : null
+}
+
+let clock = 0
+let elapsed = END_S
+let lastGlassTransform = ''
+let driftsCleared = false
+const joinAmount = ref(0)
 const selected = ref(patterns.length - 1)
 let stopSound: (() => void) | undefined
 
@@ -170,18 +190,22 @@ function ease(progress: number) {
   return p * p * (3 - 2 * p)
 }
 
-const joined = computed(() => ease(elapsed.value / JOIN_S) - ease((elapsed.value - RELEASE_S) / SCATTER_S))
-const pulse = computed(() => {
-  const progress = (elapsed.value - PULSE_START_S) / PULSE_DURATION_S
+function joinedAt(time: number) {
+  return ease(time / JOIN_S) - ease((time - RELEASE_S) / SCATTER_S)
+}
+
+function pulseAt(time: number) {
+  const progress = (time - PULSE_START_S) / PULSE_DURATION_S
   return progress > 0 && progress < 1 ? Math.sin(Math.PI * progress) : 0
-})
+}
+
 const gems = computed(() => {
-  const amount = joined.value
+  const amount = joinAmount.value
+  if (amount === 0) return paintedScattered
+  if (amount === 1) return paintedPatterns[selected.value]!
   const target = patterns[selected.value]!
   return scattered.map((gem, i) => {
     const goal = target[i]!
-    if (amount === 0) return paint(gem)
-    if (amount === 1) return paint(goal)
     return paint({
       points: gem.points.map((point, j) => mix(point, goal.points[j]!, amount)),
       color: amount < 0.5 ? gem.color : goal.color,
@@ -189,36 +213,57 @@ const gems = computed(() => {
   })
 })
 
-const glassTransform = computed(() => {
-  const p = joined.value
-  const twist = 4 * p * (1 - p) * (elapsed.value < RELEASE_S ? -31 : 31)
-  const spin = twist + p * 4 * Math.sin(clock.value * 1.65)
-  return `translate(255 270) rotate(${spin}) scale(${1 + pulse.value * 0.045})`
-})
+// Трансформации покачивания и искорок обновляются напрямую в SVG, чтобы в покое и удержании узора
+// Vue не пересобирал 300+ полигонов на 60 FPS.
+function applyTransforms() {
+  const p = joinedAt(elapsed)
+  const pulse = pulseAt(elapsed)
+  const twist = 4 * p * (1 - p) * (elapsed < RELEASE_S ? -31 : 31)
+  const spin = twist + p * 4 * Math.sin(clock * 1.65)
+  const nextGlass = `translate(255 270) rotate(${spin}) scale(${1 + pulse * 0.045})`
+  if (glassEl.value && nextGlass !== lastGlassTransform) {
+    glassEl.value.setAttribute('transform', nextGlass)
+    lastGlassTransform = nextGlass
+  }
 
-function drift(i: number) {
-  const t = clock.value
-  const free = 1 - joined.value
-  const x = 3 * Math.cos(t * 1.74 + i) * free
-  const y = 5 * Math.sin(t * 1.7 + i * 2.3) * free
-  return `translate(${x} ${y}) rotate(${1.4 * Math.sin(t * 1.8 + i) * free})`
+  const free = 1 - p
+  if (free === 0) {
+    if (!driftsCleared) {
+      for (let i = 0; i < CRYSTAL_COUNT; i++) gemEls[i]?.removeAttribute('transform')
+      driftsCleared = true
+    }
+  } else {
+    driftsCleared = false
+    for (let i = 0; i < CRYSTAL_COUNT; i++) {
+      const el = gemEls[i]
+      if (!el) continue
+      const x = 3 * Math.cos(clock * 1.74 + i) * free
+      const y = 5 * Math.sin(clock * 1.7 + i * 2.3) * free
+      el.setAttribute('transform', `translate(${x} ${y}) rotate(${1.4 * Math.sin(clock * 1.8 + i) * free})`)
+    }
+  }
+
+  for (let i = 0; i < SPARK_COUNT; i++) {
+    const el = sparkEls[i]
+    if (!el) continue
+    const radius = (i % 2 ? 322 - 90 * p : 175) + pulse * 12
+    const angle = i * FULL_TURN / SPARK_COUNT + 0.29 + 0.024 * Math.sin(clock + i)
+    const [x, y] = rotate([0, -radius], angle)
+    const size = (0.44 + 0.18 * Math.cos(clock * 3 + i)) * (1 + pulse)
+    el.setAttribute('transform', `translate(${x} ${y}) scale(${size})`)
+  }
 }
-
-const sparks = computed(() => Array.from({ length: SPARK_COUNT }, (_, i) => {
-  const radius = (i % 2 ? 322 - 90 * joined.value : 175) + pulse.value * 12
-  const angle = i * FULL_TURN / SPARK_COUNT + 0.29 + 0.024 * Math.sin(clock.value + i)
-  const [x, y] = rotate([0, -radius], angle)
-  const size = (0.44 + 0.18 * Math.cos(clock.value * 3 + i)) * (1 + pulse.value)
-  return { transform: `translate(${x} ${y}) scale(${size})`, fill: `var(--color-${COLORS[i % COLORS.length]}-light)` }
-}))
 
 const loop = useFrameLoop((dt) => {
   if (loop.isReducedMotion()) return
-  clock.value += dt
-  if (elapsed.value >= END_S) return
-  const previous = elapsed.value
-  elapsed.value += dt
-  if (previous < SMILE_AT_S && elapsed.value >= SMILE_AT_S) robot.value?.rejoice(SMILE_MS)
+  clock += dt
+  if (elapsed < END_S) {
+    const previous = elapsed
+    elapsed += dt
+    joinAmount.value = joinedAt(elapsed)
+    if (previous < SMILE_AT_S && elapsed >= SMILE_AT_S) robot.value?.rejoice(SMILE_MS)
+  }
+  applyTransforms()
 })
 
 function nextPattern() {
@@ -228,29 +273,28 @@ function nextPattern() {
   stopSound = playKaleidoscopeSound(reduced ? 0 : JOIN_S)
   selected.value = (selected.value + 1) % patterns.length
   if (reduced) {
-    elapsed.value = JOIN_S + PULSE_DURATION_S
+    elapsed = JOIN_S + PULSE_DURATION_S
+    joinAmount.value = 1
+    applyTransforms()
     robot.value?.rejoice(SMILE_MS)
     return
   }
   robot.value?.calm()
-  elapsed.value = 0
+  elapsed = 0
+  joinAmount.value = 0
+  applyTransforms()
 }
 
 function onVisibilityChange() {
   if (document.hidden) stopSound?.()
 }
 
-onMounted(() => document.addEventListener('visibilitychange', onVisibilityChange))
+onMounted(() => {
+  applyTransforms()
+  document.addEventListener('visibilitychange', onVisibilityChange)
+})
 onUnmounted(() => {
   stopSound?.()
   document.removeEventListener('visibilitychange', onVisibilityChange)
 })
 </script>
-
-<style scoped lang="scss">
-.nat-kaleidoscope {
-  &__glass {
-    filter: drop-shadow(0 7px 8px rgb(var(--rgb-blue) / 0.16));
-  }
-}
-</style>
