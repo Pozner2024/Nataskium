@@ -142,14 +142,19 @@ function mix([x, y]: Point, [toX, toY]: Point, amount: number): Point {
   return [x + (toX - x) * amount, y + (toY - y) * amount]
 }
 
+function formatPoint([x, y]: Point) {
+  return `${x.toFixed(1)},${y.toFixed(1)}`
+}
+
 function paint({ points, color }: Crystal) {
   const base = `var(--color-${color})`
   const dark = `var(--color-${color}-dark)`
   const light = `var(--color-${color}-light)`
   const shades = [base, dark, light, dark, base, light]
-  const center = points.reduce<Point>(([u, v], [x, y]) => [u + x / points.length, v + y / points.length], [0, 0])
-  const tip = mix(points[0]!, center, 0.18)
-  const outline = points.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`)
+  const rawCenter = points.reduce<Point>(([u, v], [x, y]) => [u + x / points.length, v + y / points.length], [0, 0])
+  const center = formatPoint(rawCenter)
+  const tip = mix(points[0]!, rawCenter, 0.18)
+  const outline = points.map(formatPoint)
   return {
     base, dark, light,
     outline: outline.join(' '),
@@ -157,7 +162,7 @@ function paint({ points, color }: Crystal) {
       points: `${point} ${outline[(i + 1) % outline.length]} ${center}`,
       fill: shades[i],
     })),
-    glint: [mix(tip, points[5]!, 0.6), tip, mix(tip, points[1]!, 0.34)].join(' '),
+    glint: [mix(tip, points[5]!, 0.6), tip, mix(tip, points[1]!, 0.34)].map(formatPoint).join(' '),
   }
 }
 
