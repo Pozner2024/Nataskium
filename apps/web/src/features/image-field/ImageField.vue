@@ -14,7 +14,14 @@
     <img v-if="imageUrl" class="image-field__preview" :src="imageUrl" alt="">
     <p v-else class="image-field__hint">{{ t('teacher.quizEditor.image.hint') }}</p>
 
-    <button class="image-field__pick" type="button" :disabled="isDisabled" @click="fileInput?.click()">
+    <button
+      class="image-field__pick"
+      type="button"
+      :disabled="isDisabled"
+      :data-invalid="invalid || undefined"
+      :aria-describedby="describedBy"
+      @click="fileInput?.click()"
+    >
       {{ imageUrl ? t('teacher.quizEditor.image.replace') : addLabel ?? t('teacher.quizEditor.image.add') }}
     </button>
     <button
@@ -89,6 +96,8 @@ const props = defineProps<{
   addLabel?: string
   requireCrop?: boolean
   disabled?: boolean
+  invalid?: boolean
+  describedBy?: string
   upload: (file: File) => Promise<UploadedImage>
 }>()
 

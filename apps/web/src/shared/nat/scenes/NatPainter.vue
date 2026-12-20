@@ -443,10 +443,4 @@ onUnmounted(() => {
 .nat-painter :deep(.nat-robot__float) {
   animation: none;
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .nat-painter :deep(.nat-figure__face) {
-    animation: none;
-  }
-}
 </style>

@@ -3,7 +3,10 @@
     <EditorTopBar />
     <h1 class="teacher-ai-page__title">{{ t('aiForm.pageTitle') }}</h1>
     <CreateModeSwitch mode="ai" />
-    <EditorCheatSheetsToggle />
+    <div class="teacher-ai-page__cheat-sheets">
+      <p id="ai-cheat-sheets-hint" class="teacher-ai-page__hint">{{ t('teacher.create.cheatSheetsHint') }}</p>
+      <EditorCheatSheetsToggle described-by="ai-cheat-sheets-hint" />
+    </div>
     <AiActivityForm :run-authorized="authorizedRequest" @generated="onGenerated" />
   </div>
 </template>
@@ -148,5 +151,17 @@ async function onGenerated({ result, settings }: AiFormGeneratedPayload): Promis
 
 .teacher-ai-page__title {
   @include section-title;
+}
+
+.teacher-ai-page__cheat-sheets {
+  display: grid;
+  gap: 8px;
+}
+
+.teacher-ai-page__hint {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.4;
+  text-wrap: balance;
 }
 </style>

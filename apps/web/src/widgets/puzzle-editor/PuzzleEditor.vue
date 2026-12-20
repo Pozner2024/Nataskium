@@ -82,8 +82,8 @@
               require-crop
               :disabled="isSaving"
               :upload="uploadImage"
-              :aria-invalid="Boolean(imageError)"
-              :aria-describedby="imageError ? 'puzzle-image-error' : undefined"
+              :invalid="Boolean(imageError)"
+              :described-by="imageError ? 'puzzle-image-error' : undefined"
               @change="store.setImage"
             />
             <p v-if="imageError" id="puzzle-image-error" class="puzzle-editor__error" role="alert">{{ imageError }}</p>
@@ -254,7 +254,7 @@ async function save(): Promise<void> {
   const valid = settings.value?.validate() ?? true
   if (previewFailed.value || !await store.save(valid)) {
     await nextTick()
-    form.value?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+    form.value?.querySelector<HTMLElement>('[aria-invalid="true"], [data-invalid="true"]')?.focus()
     return
   }
   if (!isNew || !store.id) return

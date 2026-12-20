@@ -252,11 +252,5 @@ onUnmounted(() => {
   &__glass {
     filter: drop-shadow(0 7px 8px rgb(var(--rgb-blue) / 0.16));
   }
-
-  @media (prefers-reduced-motion: reduce) {
-    :deep(.nat-figure__face) {
-      animation: none;
-    }
-  }
 }
 </style>

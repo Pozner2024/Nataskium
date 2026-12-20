@@ -80,4 +80,43 @@ describe('Пазлы с ограничением времени', () => {
       wrapper.unmount()
     }
   })
+
+  it('возвращает фокус на деталь по Escape, обновляет live-узел при повторной ошибке и скрывает занятый слот', async () => {
+    const wrapper = await mountSuspended(PuzzlePlay, {
+      props: { initial: PUZZLE },
+      attachTo: document.body,
+    })
+    try {
+      await wrapper.get('img[hidden]').trigger('load')
+      await nextTick()
+
+      const piece = wrapper.get('.puzzle-board__piece[data-index="0"]')
+      await piece.trigger('click')
+      await nextTick()
+
+      // Две ошибки подряд на разных слотах пересоздают span в role="status" для скринридера.
+      await wrapper.get('.puzzle-board__slot[data-index="1"]').trigger('click')
+      const firstErrorEl = wrapper.get('.puzzle-board__error').element
+      await wrapper.get('.puzzle-board__slot[data-index="2"]').trigger('click')
+      const secondErrorEl = wrapper.get('.puzzle-board__error').element
+      expect(secondErrorEl).not.toBe(firstErrorEl)
+
+      // Escape возвращает фокус на ранее выбранную деталь в лотке.
+      await wrapper.get('.puzzle-board').trigger('keydown.esc')
+      await nextTick()
+      expect(document.activeElement).toBe(piece.element)
+
+      // После установки детали слот скрыт от скринридера и больше не кнопка.
+      await piece.trigger('click')
+      await wrapper.get('.puzzle-board__slot[data-index="0"]').trigger('click')
+      const placedSlot = wrapper.get('.puzzle-board__slot[data-index="0"]')
+      expect(placedSlot.attributes('aria-hidden')).toBe('true')
+      expect(placedSlot.attributes('role')).toBeUndefined()
+      expect(placedSlot.attributes('tabindex')).toBeUndefined()
+      expect(placedSlot.attributes('aria-label')).toBeUndefined()
+      expect(placedSlot.attributes('aria-disabled')).toBeUndefined()
+    } finally {
+      wrapper.unmount()
+    }
+  })
 })

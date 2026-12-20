@@ -120,4 +120,83 @@ describe('usePuzzleDrag', () => {
       unmount()
     }
   })
+
+  it('прокручивает контейнер вниз у нижнего края и останавливается в конце прокрутки', () => {
+    const scroller = document.createElement('div')
+    scroller.scrollTop = 0
+    Object.defineProperty(scroller, 'clientHeight', { value: 400, configurable: true })
+    Object.defineProperty(scroller, 'scrollHeight', { value: 420, configurable: true })
+    vi.spyOn(scroller, 'getBoundingClientRect').mockReturnValue({
+      top: 100,
+      bottom: 500,
+    } as DOMRect)
+
+    const pendingFrames: FrameRequestCallback[] = []
+    let frameId = 0
+    const raf = vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation((cb) => {
+      pendingFrames.push(cb)
+      frameId += 1
+      return frameId
+    })
+
+    const { drag, unmount } = createDragHarness(scroller)
+    try {
+      const button = document.createElement('button')
+      button.setPointerCapture = vi.fn()
+
+      drag.start(makePointerEvent(button, 100, 300, 1), 0)
+      // Нижняя зона: bottom 500 - edge 64 = 436.
+      drag.move(makePointerEvent(button, 100, 450, 1))
+      expect(raf).toHaveBeenCalledTimes(1)
+
+      pendingFrames.shift()?.(16)
+      expect(scroller.scrollTop).toBe(10)
+      expect(raf).toHaveBeenCalledTimes(2)
+
+      pendingFrames.shift()?.(32)
+      expect(scroller.scrollTop).toBe(20)
+      // Достигли scrollHeight - clientHeight = 20: следующий кадр не планируется.
+      expect(raf).toHaveBeenCalledTimes(2)
+    } finally {
+      unmount()
+    }
+  })
+
+  it('останавливает RAF, если браузер зажал scrollTop на дробной границе', () => {
+    const scroller = document.createElement('div')
+    Object.defineProperty(scroller, 'clientHeight', { value: 400, configurable: true })
+    Object.defineProperty(scroller, 'scrollHeight', { value: 420, configurable: true })
+    Object.defineProperty(scroller, 'scrollTop', {
+      get: () => 18.5,
+      set: () => {},
+      configurable: true,
+    })
+    vi.spyOn(scroller, 'getBoundingClientRect').mockReturnValue({
+      top: 100,
+      bottom: 500,
+    } as DOMRect)
+
+    const pendingFrames: FrameRequestCallback[] = []
+    let frameId = 0
+    const raf = vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation((cb) => {
+      pendingFrames.push(cb)
+      frameId += 1
+      return frameId
+    })
+
+    const { drag, unmount } = createDragHarness(scroller)
+    try {
+      const button = document.createElement('button')
+      button.setPointerCapture = vi.fn()
+
+      drag.start(makePointerEvent(button, 100, 300, 1), 0)
+      drag.move(makePointerEvent(button, 100, 450, 1))
+      expect(raf).toHaveBeenCalledTimes(1)
+
+      pendingFrames.shift()?.(16)
+      expect(raf).toHaveBeenCalledTimes(1)
+    } finally {
+      unmount()
+    }
+  })
 })

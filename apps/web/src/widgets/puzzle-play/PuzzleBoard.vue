@@ -3,10 +3,10 @@
     class="puzzle-board"
     :class="{ 'puzzle-board--small': size === 2 }"
     :style="{ '--columns': size === 2 ? total : size }"
-    @keydown.esc="clearSelection"
+    @keydown.esc="clearSelection(true)"
   >
     <div class="puzzle-board__progress" role="status" aria-atomic="true">
-      <span :class="{ 'puzzle-board__error': wrong !== null }">{{ hint }}</span>
+      <span :key="wrong !== null ? `wrong-${wrongCount}` : hint" :class="{ 'puzzle-board__error': wrong !== null }">{{ hint }}</span>
       <span class="puzzle-board__count">{{ placed.size }} / {{ total }}</span>
     </div>
 
@@ -34,10 +34,11 @@
         :d="path"
         :data-index="index"
         :fill="placed.has(index) ? picture : undefined"
-        role="button"
-        :aria-label="t('puzzlePlay.slot', { row: Math.floor(index / size) + 1, col: index % size + 1 })"
-        :tabindex="canPlace(index) ? 0 : -1"
-        :aria-disabled="!canPlace(index)"
+        :role="placed.has(index) ? undefined : 'button'"
+        :aria-hidden="placed.has(index) ? 'true' : undefined"
+        :aria-label="placed.has(index) ? undefined : t('puzzlePlay.slot', { row: Math.floor(index / size) + 1, col: index % size + 1 })"
+        :tabindex="canPlace(index) ? 0 : undefined"
+        :aria-disabled="placed.has(index) ? undefined : !canPlace(index)"
         @click="place(index)"
         @keydown.enter.prevent="place(index, true)"
         @keydown.space.prevent="place(index, true)"
@@ -106,6 +107,7 @@ const order = buildQuestionOrder(total, true)
 const placed = ref(new Set<number>())
 const selected = ref<number | null>(null)
 const wrong = ref<number | null>(null)
+const wrongCount = ref(0)
 const { ghost, over, start, move, end, cancel, isDragClick } = usePuzzleDrag(board, select, place)
 
 const hint = computed(() => {
@@ -120,10 +122,13 @@ function pieceViewBox(index: number) {
   return `${x} ${y} ${CUTOUT_SIZE} ${CUTOUT_SIZE}`
 }
 
-function clearSelection() {
+function clearSelection(restoreFocus = false) {
+  const previous = selected.value
   cancel()
   selected.value = null
   wrong.value = null
+  if (!restoreFocus || previous === null) return
+  focusInPlace(tray.value?.querySelector<HTMLButtonElement>(`button[data-index="${previous}"]:not([disabled])`))
 }
 
 function select(index: number) {
@@ -149,6 +154,7 @@ async function place(index: number, keyboard = false) {
   if (!canPlace(index)) return
   if (selected.value !== index) {
     wrong.value = index
+    wrongCount.value += 1
     playSound('wrong')
     return
   }

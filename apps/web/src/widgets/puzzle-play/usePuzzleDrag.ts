@@ -4,6 +4,7 @@ import { PLAYER_SCROLL_KEY } from '@/features/play-session'
 const DRAG_THRESHOLD_PX = 7
 const SCROLL_EDGE_PX = 64
 const SCROLL_STEP_PX = 10
+const SCROLL_END_TOLERANCE_PX = 1
 
 type Press = { pointerId: number; index: number; x: number; y: number }
 
@@ -17,7 +18,8 @@ export function usePuzzleDrag(
   const over = ref<number | null>(null)
   let press: Press | null = null
   let frame = 0
-  let scrollEdgeY: number | null = null
+  let scrollTopEdgeY: number | null = null
+  let scrollBottomEdgeY: number | null = null
   let dragged = false
 
   function targetAt(x: number, y: number) {
@@ -26,11 +28,20 @@ export function usePuzzleDrag(
     return target.dataset.index === undefined ? null : Number(target.dataset.index)
   }
 
-  function canAutoScroll() {
+  function scrollDirection(): -1 | 0 | 1 {
     const container = scroller?.value
     const point = ghost.value
-    // На низком экране верх поля может быть за полосой проигрывателя.
-    return Boolean(container && point && scrollEdgeY !== null && container.scrollTop > 0 && point.y < scrollEdgeY)
+    if (!container || !point) return 0
+    // На низком экране верх поля или низ лотка могут уходить за пределы проигрывателя.
+    if (scrollTopEdgeY !== null && container.scrollTop > 0 && point.y < scrollTopEdgeY) return -1
+    if (
+      scrollBottomEdgeY !== null
+      && container.scrollTop + container.clientHeight < container.scrollHeight - SCROLL_END_TOLERANCE_PX
+      && point.y > scrollBottomEdgeY
+    ) {
+      return 1
+    }
+    return 0
   }
 
   function stopScroll() {
@@ -43,14 +54,17 @@ export function usePuzzleDrag(
     frame = 0
     const container = scroller?.value
     const point = ghost.value
-    if (!container || !point || !canAutoScroll()) return
-    container.scrollTop -= SCROLL_STEP_PX
+    const direction = scrollDirection()
+    if (!container || !point || direction === 0) return
+    const before = container.scrollTop
+    container.scrollTop += direction * SCROLL_STEP_PX
+    if (container.scrollTop === before) return
     over.value = targetAt(point.x, point.y)
-    if (canAutoScroll()) frame = requestAnimationFrame(scroll)
+    if (scrollDirection() !== 0) frame = requestAnimationFrame(scroll)
   }
 
   function syncScroll() {
-    if (canAutoScroll()) {
+    if (scrollDirection() !== 0) {
       if (!frame) frame = requestAnimationFrame(scroll)
     } else {
       stopScroll()
@@ -76,8 +90,9 @@ export function usePuzzleDrag(
       if (!(event.currentTarget instanceof HTMLElement)) return
       dragged = true
       select(press.index)
-      const container = scroller?.value
-      scrollEdgeY = container ? container.getBoundingClientRect().top + SCROLL_EDGE_PX : null
+      const rect = scroller?.value?.getBoundingClientRect()
+      scrollTopEdgeY = rect ? rect.top + SCROLL_EDGE_PX : null
+      scrollBottomEdgeY = rect && Number.isFinite(rect.bottom) ? rect.bottom - SCROLL_EDGE_PX : null
       ghost.value = { index: press.index, x, y, width: event.currentTarget.offsetWidth }
     }
     ghost.value.x = x
@@ -88,7 +103,8 @@ export function usePuzzleDrag(
 
   function cancel() {
     stopScroll()
-    scrollEdgeY = null
+    scrollTopEdgeY = null
+    scrollBottomEdgeY = null
     press = null
     ghost.value = null
     over.value = null

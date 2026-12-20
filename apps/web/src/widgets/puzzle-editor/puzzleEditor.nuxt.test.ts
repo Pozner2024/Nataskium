@@ -39,7 +39,11 @@ afterEach(() => {
 })
 
 async function mountEditor(puzzleId?: string) {
-  const wrapper = await mountSuspended(PuzzleEditor, { props: { puzzleId }, global: { stubs: { GroupSelect: true } } })
+  const wrapper = await mountSuspended(PuzzleEditor, {
+    props: { puzzleId },
+    global: { stubs: { GroupSelect: true } },
+    attachTo: document.body,
+  })
   mounted.push(wrapper)
   await flushPromises()
   return wrapper
@@ -61,8 +65,16 @@ describe('Редактор пазлов', () => {
     expect(wrapper.find('#puzzle-image-error').exists()).toBe(false)
     await wrapper.get('.image-field__remove').trigger('click')
     await wrapper.get('form').trigger('submit')
+    await flushPromises()
 
     expect(wrapper.find('#puzzle-image-error').exists()).toBe(true)
+    expect(wrapper.get('.image-field').attributes('aria-invalid')).toBeUndefined()
+    expect(wrapper.get('.image-field').attributes('aria-describedby')).toBeUndefined()
+    const pick = wrapper.get('.image-field__pick')
+    expect(pick.attributes('aria-invalid')).toBeUndefined()
+    expect(pick.attributes('aria-describedby')).toBe('puzzle-image-error')
+    expect(pick.attributes('data-invalid')).toBe('true')
+    expect(document.activeElement).toBe(pick.element)
     expect(wrapper.find('.puzzle-editor__preview').exists()).toBe(false)
     expect(create).not.toHaveBeenCalled()
   })

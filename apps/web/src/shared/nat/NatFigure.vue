@@ -219,4 +219,11 @@ defineExpose({ rejoice, calm })
     transform: translateY(-10px) scale(1.04);
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .nat-figure--happy .nat-figure__face,
+  .nat-figure__eyes-open--blink .nat-figure__eye {
+    animation: none;
+  }
+}
 </style>

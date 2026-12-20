@@ -247,11 +247,5 @@ onUnmounted(() => {
     width: 100%;
     overflow: visible;
   }
-
-  @media (prefers-reduced-motion: reduce) {
-    :deep(.nat-figure__face) {
-      animation: none;
-    }
-  }
 }
 </style>
