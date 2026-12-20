@@ -1,7 +1,7 @@
 <template>
   <NatRobot
     class="nat-teacher"
-    label="Нат-учитель у интерактивной доски с вопросом. Нажми, чтобы открыть ответ"
+    :label="t('library.natTeacherLabel')"
     view-box="-260 40 880 430"
     follows-cursor
     @press="onPress"
@@ -139,11 +139,14 @@
 
 <script setup lang="ts">
 import { computed, ref, shallowRef, useId } from 'vue'
+import { useI18n } from '#imports'
 import NatRobot from '../NatRobot.vue'
 import NatQuizShape from '../parts/NatQuizShape.vue'
 import NatQuizTypeIcon from '../parts/NatQuizTypeIcon.vue'
 import type { QuizQuestion } from '../parts/quiz'
 import { useFrameLoop } from '../lib/useFrameLoop'
+
+const { t } = useI18n()
 
 // Нат показывает, какие вопросы можно собрать на платформе. На доске только латиница, цифры и знаки
 const QUESTIONS: QuizQuestion[] = [

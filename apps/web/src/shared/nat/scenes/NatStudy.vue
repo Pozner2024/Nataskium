@@ -1,7 +1,7 @@
 <template>
   <NatRobot
     class="nat-study"
-    label="Нат-выпускник с учебными предметами. Нажми, чтобы предметы сделали оборот"
+    :label="t('library.natStudyLabel')"
     view-box="-170 40 850 435"
     @press="onPress"
   >
@@ -369,6 +369,7 @@
 
 <script setup lang="ts">
 import { shallowRef, useId } from 'vue'
+import { useI18n } from '#imports'
 import NatRobot from '../NatRobot.vue'
 import NatAntennaBall from '../parts/NatAntennaBall.vue'
 import { playStudyOrbitSound, STUDY_ORBIT_DURATION_S } from '../lib/natSounds'
@@ -382,6 +383,8 @@ import {
   zigzag,
 } from '../lib/spring'
 import { useFrameLoop } from '../lib/useFrameLoop'
+
+const { t } = useI18n()
 
 const FULL_TURN_RAD = Math.PI * 2
 const ORBIT_CENTER = { x: 255, y: 268 }

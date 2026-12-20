@@ -2,7 +2,7 @@
   <NatRobot
     ref="robot"
     class="nat-painter"
-    label="Нат-художник. Нажми, чтобы он макнул кисть в краску"
+    :label="t('library.natPainterLabel')"
     view-box="-50 -28 610 610"
     :body-filter="fills.lift"
     manual-joy
@@ -152,8 +152,11 @@
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, shallowRef, useId, watch } from 'vue'
+import { useI18n } from '#imports'
 import NatRobot from '../NatRobot.vue'
 import { preparePainterDipSound, preparePainterStrokeSound } from '../lib/natSounds'
+
+const { t } = useI18n()
 
 type Point = { x: number; y: number }
 type Paint = 'blue' | 'green' | 'orange' | 'ember'

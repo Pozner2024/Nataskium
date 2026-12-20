@@ -1,7 +1,7 @@
 <template>
   <NatRobot
     ref="robot"
-    label="Нат-лампочка. Нажми, чтобы включить или выключить свет"
+    :label="t('library.natBulbLabel')"
     follows-cursor
     manual-joy
     :aria-pressed="isOn"
@@ -94,11 +94,14 @@
 
 <script setup lang="ts">
 import { ref, shallowRef, useId } from 'vue'
+import { useI18n } from '#imports'
 import NatRobot from '../NatRobot.vue'
 import NatAntennaCap from '../parts/NatAntennaCap.vue'
 import { playBulbOffSound, playBulbOnSound } from '../lib/natSounds'
 import { createSpring, idleSway, kickSpring, MAX_SPRING_DT_S, RAD_TO_DEG, stepSpring, zigzag } from '../lib/spring'
 import { useFrameLoop } from '../lib/useFrameLoop'
+
+const { t } = useI18n()
 
 type Rgb = [number, number, number]
 

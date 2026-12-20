@@ -301,6 +301,20 @@ const messages: Messages = {
     natExplorerLabel: 'Nat the explorer. Press to examine the next object through the magnifying glass',
     natPuzzleLabel: 'Assemble the four-piece puzzle with Nat',
     natKaleidoscopeLabel: 'Nat’s kaleidoscope. Press to cycle through a flower, a star and a snowflake',
+    natStudyLabel: 'Nat the graduate surrounded by school subjects. Press to spin the subjects around',
+    natPainterLabel: 'Nat the painter. Press to make Nat dip the brush in paint',
+    natBrainLabel: 'Brain Nat with glowing neurons. Press to make Nat smile',
+    natMusicLabel: 'Nat the musician. Press to make Nat sing',
+    natGearLabel: 'Gear Nat. Press to make Nat smile',
+    natStudentsLabel: 'Two student Nats with laptops. Press to make them start chatting',
+    natSaturnLabel: 'Saturn Nat. Press to make Nat smile',
+    natBulbLabel: 'Lightbulb Nat. Press to turn the light on or off',
+    natLettersLabel: 'Nat and letters. Press to arrange the letters into a phrase',
+    natGalaxyLabel: 'Galaxy Nat. Press to make Nat smile',
+    natAtomLabel: 'Atom Nat. Press to make Nat smile',
+    natTeacherLabel: 'Teacher Nat at an interactive board with a question. Press to reveal the answer',
+    natGeometryLabel: 'Geometry Nat. Press to switch the shape',
+    natCardsLabel: 'Nat puts an activity together. Press to make Nat say hello',
     allSubjects: 'All subjects',
     readyActivities: 'Ready-made activities',
     filters: 'Filters',
@@ -898,7 +912,7 @@ const messages: Messages = {
         flippairs: {
           play: 'Students turn over two cards at a time to find identical pairs.',
           create: 'Make card pairs with text, pictures or both.',
-          settings: 'Set a timer or choose a theme if you like. This activity does not give a grade.',
+          settings: 'Set a timer or choose a visual style if you like. This activity does not give a grade.',
         },
         crossword: {
           play: 'Students use clues to fill in the crossword. The letters they find help with crossing words.',
@@ -908,12 +922,12 @@ const messages: Messages = {
         wordsearch: {
           play: 'Students find hidden words in a grid of letters.',
           create: 'Enter your list and preview the finished grid. Start with words on one topic.',
-          settings: 'For a harder search, turn on “Allow diagonal words”. In Settings, choose whether to show the hidden words at the end and whether to give a grade. If you enable grading, choose an existing scale or create your own. You can also set a timer and choose a visual style.',
+          settings: 'For a harder search, turn on “Allow diagonal words”. In Settings, choose whether to show the hidden words at the end and whether to give a grade. If you enable grading, choose an existing scale or create your own.',
         },
         rankorder: {
           play: 'Students put shuffled cards into the correct order.',
           create: 'Enter the items in order. Add pictures if you like, for example to show the stages of an experiment.',
-          settings: 'Set a timer or choose a theme if you like. This activity does not give a grade.',
+          settings: 'Set a timer or choose a visual style if you like. This activity does not give a grade.',
         },
         shortanswer: {
           play: 'Students type a short answer instead of choosing one from a list.',
@@ -927,7 +941,7 @@ const messages: Messages = {
         },
         puzzle: {
           play: 'In this activity, students put individual pieces together to complete a picture.',
-          create: 'To create a puzzle, upload a picture, choose a grid size and a visual theme, then click “Save”.',
+          create: 'To create a puzzle, upload a picture, choose a grid size and a visual style, then click “Save”.',
         },
         combo: {
           play: 'Students answer questions in several formats in a single activity.',
@@ -1151,8 +1165,8 @@ const messages: Messages = {
     create: {
       title: 'Create an activity',
       subtitle: 'Choose the game you’d like to create for your students. You’ll add questions and other materials in the next step.',
-      cheatSheetsHint: 'Each activity has guides to help you set it up. You can hide them here.',
-      showCheatSheets: 'Show guides',
+      cheatSheetsHint: 'Each activity has cheat sheets to help you set it up. You can hide them here.',
+      showCheatSheets: 'Show cheat sheets',
     },
     quizEditor: {
       headingNew: 'New quiz',

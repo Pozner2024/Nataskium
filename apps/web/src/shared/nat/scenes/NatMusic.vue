@@ -1,5 +1,5 @@
 <template>
-  <NatRobot class="nat-music" label="Нат-музыкант. Нажми, чтобы он спел" follows-cursor :view-box="bounds.viewBox" @press="onPress">
+  <NatRobot class="nat-music" :label="t('library.natMusicLabel')" follows-cursor :view-box="bounds.viewBox" @press="onPress">
     <template #defs>
       <linearGradient :id="ids.staffFade" :x1="bounds.left" y1="0" :x2="bounds.right" y2="0" gradientUnits="userSpaceOnUse">
         <stop offset="0" stop-color="#4573F4" stop-opacity="0" />
@@ -43,10 +43,13 @@
 
 <script setup lang="ts">
 import { onUnmounted, shallowRef, useId } from 'vue'
+import { useI18n } from '#imports'
 import NatRobot from '../NatRobot.vue'
 import NatMusicNote from '../parts/NatMusicNote.vue'
 import { RAD_TO_DEG } from '../lib/spring'
 import { useFrameLoop } from '../lib/useFrameLoop'
+
+const { t } = useI18n()
 
 const props = defineProps<{
   compact?: boolean

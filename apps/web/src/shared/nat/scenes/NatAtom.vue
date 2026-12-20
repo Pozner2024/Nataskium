@@ -1,5 +1,5 @@
 <template>
-  <NatRobot label="Нат-атом. Нажми, чтобы он улыбнулся" follows-cursor @press="onPress">
+  <NatRobot :label="t('library.natAtomLabel')" follows-cursor @press="onPress">
     <template #defs>
       <linearGradient :id="ids.ringStroke" x1="0" y1="0" x2="1" y2="0">
         <!-- цвета непрозрачные: там, где передняя дуга лежит на полном кольце, стыка не видно -->
@@ -96,6 +96,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, shallowRef, useId } from 'vue'
+import { useI18n } from '#imports'
 import NatRobot from '../NatRobot.vue'
 import NatAntennaBall from '../parts/NatAntennaBall.vue'
 import ballBlue from '../images/ballB.png'
@@ -104,6 +105,8 @@ import ballOrange from '../images/ballO.png'
 import { playAtomSparkSound } from '../lib/natSounds'
 import { createSpring, idleSway, kickSpring, MAX_SPRING_DT_S, RAD_TO_DEG, stepSpring, zigzag, type Spring } from '../lib/spring'
 import { useFrameLoop } from '../lib/useFrameLoop'
+
+const { t } = useI18n()
 
 const HEAD_CENTER_X = 255
 const HEAD_CENTER_Y = 280

@@ -1,5 +1,5 @@
 <template>
-  <NatRobot label="Нат-шестерёнка. Нажми, чтобы он улыбнулся" follows-cursor :view-box="compact ? COMPACT_VIEW_BOX : VIEW_BOX" @press="onPress">
+  <NatRobot :label="t('library.natGearLabel')" follows-cursor :view-box="compact ? COMPACT_VIEW_BOX : VIEW_BOX" @press="onPress">
     <template #defs>
       <radialGradient :id="ids.gearMain" cx="35%" cy="30%" r="85%">
         <stop offset="0" stop-color="#FFFFFF" />
@@ -75,12 +75,15 @@
 
 <script setup lang="ts">
 import { shallowRef, useId } from 'vue'
+import { useI18n } from '#imports'
 import NatRobot from '../NatRobot.vue'
 import NatAntennaBall from '../parts/NatAntennaBall.vue'
 import NatAntennaCap from '../parts/NatAntennaCap.vue'
 import { playGearSound } from '../lib/natSounds'
 import { createSpring, idleSway, kickSpring, MAX_SPRING_DT_S, RAD_TO_DEG, stepSpring } from '../lib/spring'
 import { useFrameLoop } from '../lib/useFrameLoop'
+
+const { t } = useI18n()
 
 defineProps<{
   compact?: boolean

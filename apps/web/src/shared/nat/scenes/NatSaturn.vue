@@ -1,5 +1,5 @@
 <template>
-  <NatRobot label="Нат-Сатурн. Нажми, чтобы он улыбнулся" follows-cursor @press="onPress">
+  <NatRobot :label="t('library.natSaturnLabel')" follows-cursor @press="onPress">
     <template #defs>
       <path :id="ids.star" d="M0-29 Q4-4 26 0 Q4 4 0 29 Q-4 4-26 0 Q-4-4 0-29Z" />
       <radialGradient :id="ids.moonLight" cx=".28" cy=".2" r=".8">
@@ -94,12 +94,15 @@
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, shallowRef, useId } from 'vue'
+import { useI18n } from '#imports'
 import NatRobot from '../NatRobot.vue'
 import NatRadioAntenna from '../parts/NatRadioAntenna.vue'
 import { createSeededRandom } from '../../lib'
 import { playSaturnChimeSound } from '../lib/natSounds'
 import { createSpring, idleSway, kickSpring, MAX_SPRING_DT_S, RAD_TO_DEG, stepSpring } from '../lib/spring'
 import { useFrameLoop } from '../lib/useFrameLoop'
+
+const { t } = useI18n()
 
 const RING = { cx: 255, cy: 305, tilt: -14, squash: 0.27 }
 const MOON_ORBIT = { radius: 260, minorRadius: 136, tilt: -46, depthScale: 0.18 }

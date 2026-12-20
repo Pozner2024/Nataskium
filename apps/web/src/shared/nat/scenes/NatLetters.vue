@@ -1,6 +1,6 @@
 <template>
   <NatRobot
-    label="Нат и буквы. Нажми, чтобы буквы сложились во фразу"
+    :label="t('library.natLettersLabel')"
     view-box="-95 -70 710 690"
     follows-cursor
     :joy-duration-ms="JOY_DURATION_MS"
@@ -56,12 +56,15 @@
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, shallowRef, useId } from 'vue'
+import { useI18n } from '#imports'
 import NatRobot from '../NatRobot.vue'
 import NatAntennaCap from '../parts/NatAntennaCap.vue'
 import { createSeededRandom } from '../../lib'
 import { createSpring, idleSway, kickSpring, MAX_SPRING_DT_S, RAD_TO_DEG, stepSpring } from '../lib/spring'
 import { playLettersChimeSound } from '../lib/natSounds'
 import { useFrameLoop } from '../lib/useFrameLoop'
+
+const { t } = useI18n()
 
 const CENTER = { x: 255, y: 280.5 }
 const PHRASES = ['WELL DONE', 'GREAT JOB', 'YOU CAN DO IT', 'NEVER GIVE UP', 'KEEP GOING', 'I BELIEVE IN YOU', 'YOU ARE A STAR', 'STEP BY STEP']

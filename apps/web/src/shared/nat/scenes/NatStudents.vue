@@ -1,5 +1,5 @@
 <template>
-  <button ref="root" class="nat-students" :class="{ 'nat-students--paused': isPaused }" type="button" :style="{ '--scene-width': stage.width }" aria-label="Два Ната-студента с ноутбуками. Нажми, чтобы они начали переписываться" @click="onPress">
+  <button ref="root" class="nat-students" :class="{ 'nat-students--paused': isPaused }" type="button" :style="{ '--scene-width': stage.width }" :aria-label="t('library.natStudentsLabel')" @click="onPress">
     <svg ref="svg" class="nat-students__svg" :viewBox="`${stage.x} 40 ${stage.width} 440`" aria-hidden="true">
       <defs>
         <linearGradient :id="ids.lid" x1="0" y1="0" x2="1" y2="1">
@@ -137,10 +137,13 @@
 
 <script setup lang="ts">
 import { onUnmounted, ref, shallowRef, useId, type ComponentPublicInstance } from 'vue'
+import { useI18n } from '#imports'
 import { useOffscreenPause } from '../../lib'
 import NatFigure from '../NatFigure.vue'
 import { aimAt, easeGaze, useSvgPointer, type Point } from '../lib/gaze'
 import { useFrameLoop } from '../lib/useFrameLoop'
+
+const { t } = useI18n()
 
 const props = defineProps<{
   compact?: boolean

@@ -1,5 +1,5 @@
 <template>
-  <NatRobot label="Нат-мозг со светящимися нейронами. Нажми, чтобы он улыбнулся" view-box="-95 -85 710 710" follows-cursor @press="onPress">
+  <NatRobot :label="t('library.natBrainLabel')" view-box="-95 -85 710 710" follows-cursor @press="onPress">
     <template #defs>
       <radialGradient :id="ids.neuronCore">
         <stop offset="0" stop-color="#FFFFFF" />
@@ -73,12 +73,15 @@
 
 <script setup lang="ts">
 import { shallowRef, useId } from 'vue'
+import { useI18n } from '#imports'
 import NatRobot from '../NatRobot.vue'
 import NatAntennaBall from '../parts/NatAntennaBall.vue'
 import NatAntennaCap from '../parts/NatAntennaCap.vue'
 import { createSeededRandom } from '../../lib'
 import { createSpring, idleSway, kickSpring, MAX_SPRING_DT_S, stepSpring, type Spring } from '../lib/spring'
 import { useFrameLoop } from '../lib/useFrameLoop'
+
+const { t } = useI18n()
 
 const CENTER = { x: 255, y: 280.5 }
 const HEAD_RADIUS = 150

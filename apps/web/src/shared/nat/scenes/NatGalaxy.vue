@@ -1,5 +1,5 @@
 <template>
-  <NatRobot label="Нат-галактика. Нажми, чтобы он улыбнулся" view-box="-95 -85 710 710" follows-cursor @press="onPress">
+  <NatRobot :label="t('library.natGalaxyLabel')" view-box="-95 -85 710 710" follows-cursor @press="onPress">
     <template #defs>
       <radialGradient :id="ids.core">
         <stop offset="0" stop-color="#FFF4E0" stop-opacity="1" />
@@ -83,11 +83,14 @@
 
 <script setup lang="ts">
 import { onMounted, ref, shallowRef, useId } from 'vue'
+import { useI18n } from '#imports'
 import NatRobot from '../NatRobot.vue'
 import NatRadioAntenna from '../parts/NatRadioAntenna.vue'
 import { createSeededRandom } from '../../lib'
 import { createSpring, idleSway, kickSpring, MAX_SPRING_DT_S, RAD_TO_DEG, stepSpring } from '../lib/spring'
 import { useFrameLoop } from '../lib/useFrameLoop'
+
+const { t } = useI18n()
 
 const CENTER = { x: 255, y: 290 }
 const DISC = { tilt: -14, squash: 0.56, spinDegPerS: 6 }

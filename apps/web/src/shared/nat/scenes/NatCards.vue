@@ -1,5 +1,5 @@
 <template>
-  <NatRobot ref="robot" label="Нат собирает задание. Нажми, чтобы он поздоровался" :view-box="layout.viewBox" @press="onPress">
+  <NatRobot ref="robot" :label="t('library.natCardsLabel')" :view-box="layout.viewBox" @press="onPress">
     <template #defs>
       <linearGradient v-for="accent in ACCENTS" :id="ids.glass[accent.name]" :key="`glass-${accent.name}`" x1="0" y1="0" x2="0.4" y2="1">
         <stop offset="0" stop-color="#FFFFFF" stop-opacity=".85" />
@@ -121,12 +121,15 @@
 
 <script setup lang="ts">
 import { onBeforeUnmount, ref, shallowRef, useId } from 'vue'
+import { useI18n } from '#imports'
 import NatRobot from '../NatRobot.vue'
 import NatAntennaBall from '../parts/NatAntennaBall.vue'
 import NatAntennaCap from '../parts/NatAntennaCap.vue'
 import { playGreetingSound } from '../lib/natSounds'
 import { createSpring, idleSway, kickSpring, MAX_SPRING_DT_S, RAD_TO_DEG, stepSpring, zigzag } from '../lib/spring'
 import { useFrameLoop } from '../lib/useFrameLoop'
+
+const { t } = useI18n()
 
 const CYCLE_S = 12
 const APPEAR_S = 0.6
