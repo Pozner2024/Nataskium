@@ -76,10 +76,13 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount } from 'vue'
+import { defineAsyncComponent, onBeforeUnmount } from 'vue'
 import { NuxtLink } from '#components'
 import { useI18n, useLocalePath } from '#imports'
-import { NatExplorer, PcbGlow, TEACHER_PATHS, useNatAssistantControl } from '@/shared'
+import { PcbGlow, TEACHER_PATHS, useNatAssistantControl } from '@/shared'
+import { NAT_SCENE_LOADERS } from '@/shared/nat'
+
+const NatExplorer = defineAsyncComponent(NAT_SCENE_LOADERS.explorer)
 
 const { t } = useI18n()
 const localePath = useLocalePath()

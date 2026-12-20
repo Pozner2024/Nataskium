@@ -1,5 +1,7 @@
-import { isLocale } from '@nataskium/shared/locales'
+import { isHiddenAssistantRoute, stripLocalePrefix } from '@/shared/config'
 import type { AssistantArticleConfig, AssistantContext, ResolvedAssistantArticle } from './types'
+
+export { isHiddenAssistantRoute, stripLocalePrefix }
 
 const TEACHER_NON_EDITOR_SEGMENTS = new Set(['', 'create', 'ai', 'settings'])
 
@@ -20,24 +22,6 @@ export const ASSISTANT_ARTICLES: readonly AssistantArticleConfig[] = [
   { id: 'authHowToSignIn', contexts: ['auth'] },
   { id: 'authForgotPassword', contexts: ['auth'] },
 ]
-
-export function stripLocalePrefix(path: string): string {
-  const cleanPath = path.split(/[?#]/, 1)[0] ?? '/'
-  const segments = cleanPath.split('/').filter(Boolean)
-  const first = segments[0]
-  if (first && isLocale(first)) {
-    const rest = segments.slice(1).join('/')
-    return rest ? `/${rest}` : '/'
-  }
-  return cleanPath.startsWith('/') ? cleanPath : `/${cleanPath}`
-}
-
-export function isHiddenAssistantRoute(path: string): boolean {
-  const normalized = stripLocalePrefix(path)
-  if (normalized === '/play' || normalized.startsWith('/play/')) return true
-  if (normalized.startsWith('/library/quiz/')) return true
-  return false
-}
 
 export function resolveAssistantContext(path: string): AssistantContext {
   const normalized = stripLocalePrefix(path)

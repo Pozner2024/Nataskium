@@ -40,11 +40,11 @@ export default withNuxt({
   plugins: { fsd: { rules: { 'layer-imports': layerImports } } },
   rules: {
     'fsd/layer-imports': 'error',
-    // ФСД: импорт слайса только через его index.ts, без заглядывания внутрь
+    // ФСД: импорт слайса только через его index.ts, без заглядывания внутрь (для shared допустим 1-й уровень сегментов: @/shared/<segment>)
     'no-restricted-imports': ['error', {
       patterns: [{
-        group: ['@/widgets/*/*', '@/features/*/*', '@/entities/*/*', '@/shared/*'],
-        message: 'Импортируйте через index.ts слайса: @/widgets/<slice>, @/shared и т.д.',
+        group: ['@/widgets/*/*', '@/features/*/*', '@/entities/*/*', '@/shared/*/*'],
+        message: 'Импортируйте через index.ts слайса или сегмента shared: @/widgets/<slice>, @/shared, @/shared/<segment> и т.д.',
       }],
     }],
   },

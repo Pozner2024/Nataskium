@@ -21,9 +21,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, defineAsyncComponent } from 'vue'
 import { useI18n } from '#imports'
-import { NatMusic, PcbGlow } from '@/shared'
+import { PcbGlow } from '@/shared'
+import { NAT_SCENE_LOADERS } from '@/shared/nat'
+
+const NatMusic = defineAsyncComponent(NAT_SCENE_LOADERS.music)
 
 const REASON_KEYS = ['friendly', 'quick', 'grading', 'audio', 'library'] as const
 

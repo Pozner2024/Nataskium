@@ -2,7 +2,7 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import type { VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
-import { NatCards } from '@/shared'
+import NatCards from './NatCards.vue'
 
 const CARDS_COUNT = 6
 const FRAME_STEP_MS = 20

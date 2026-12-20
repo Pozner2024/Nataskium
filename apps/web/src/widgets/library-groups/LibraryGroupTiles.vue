@@ -33,21 +33,26 @@
 
 <script setup lang="ts">
 import { libraryGroupPath } from '@nataskium/shared/routes'
-import { type Component, onMounted } from 'vue'
+import { type Component, defineAsyncComponent, onMounted } from 'vue'
 import { NuxtLink } from '#components'
 import { useI18n, useLocalePath } from '#imports'
 import { useLibraryGroups } from '@/entities/library'
-import { AppSkeleton, NatBrain, NatGalaxy, NatGeometry, NatLetters } from '@/shared'
+import { AppSkeleton } from '@/shared'
+import { NAT_SCENE_LOADERS } from '@/shared/nat'
 import StillNat from './components/StillNat.vue'
 
 type Accent = 'blue' | 'green' | 'orange'
 
+function asyncNat(loader: () => Promise<Component>): Component {
+  return defineAsyncComponent({ loader, suspensible: false })
+}
+
 // Нат — на четырёх плитках в шахматном порядке сетки 2 × 4 (ADR-0007). Порядок групп задаёт БД
 const NAT_BY_GROUP: Partial<Record<string, Component>> = {
-  exact: NatGeometry,
-  natural: NatGalaxy,
-  humanities: NatLetters,
-  other: NatBrain,
+  exact: asyncNat(NAT_SCENE_LOADERS.geometry),
+  natural: asyncNat(NAT_SCENE_LOADERS.galaxy),
+  humanities: asyncNat(NAT_SCENE_LOADERS.letters),
+  other: asyncNat(NAT_SCENE_LOADERS.brain),
 }
 
 // Плитки без Ната различаются цветом бренда; соседние по диагонали — разного цвета

@@ -2,7 +2,8 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import type { VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
-import { NatFigure, NatRobot } from '@/shared'
+import NatFigure from './NatFigure.vue'
+import NatRobot from './NatRobot.vue'
 
 const FRAME_STEP_MS = 20
 const SETTLE_FRAMES = 80

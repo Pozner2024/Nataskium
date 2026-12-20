@@ -6,8 +6,8 @@
       </template>
       <template #nat>
         <div class="library-page__nat">
-          <NatCode v-if="currentNat === NatCode" class="library-page__code" follows-cursor :aria-label="t('library.natCodeLabel')" />
-          <NatStudy v-else-if="currentNat === NatStudy" view-box="-100 40 710 435" follows-cursor />
+          <NatCode v-if="selectedGroup === 'it'" class="library-page__code" follows-cursor :aria-label="t('library.natCodeLabel')" />
+          <NatStudy v-else-if="selectedGroup === null" view-box="-100 40 710 435" follows-cursor />
           <component :is="currentNat" v-else follows-cursor />
         </div>
       </template>
@@ -16,21 +16,27 @@
 </template>
 
 <script setup lang="ts">
-import { type Component, computed, ref } from 'vue'
+import { type Component, computed, defineAsyncComponent, ref } from 'vue'
 import { useI18n, useSeoMeta } from '#imports'
-import { NatAtom, NatCode, NatGalaxy, NatKaleidoscope, NatLetters, NatMaster, NatPainter, NatPuzzle, NatSaturn, NatStudy } from '@/shared'
+import { NAT_SCENE_LOADERS } from '@/shared/nat'
 import { LibraryBrowser } from '@/widgets/library-browser'
 
+function asyncNat(loader: () => Promise<Component>): Component {
+  return defineAsyncComponent({ loader, suspensible: false })
+}
+
+const NatStudy = asyncNat(NAT_SCENE_LOADERS.study)
+const NatCode = asyncNat(NAT_SCENE_LOADERS.code)
+const NatGalaxy = asyncNat(NAT_SCENE_LOADERS.galaxy)
+
 const NAT_BY_GROUP = new Map<string | null, Component>([
-  [null, NatStudy],
-  ['exact', NatAtom],
-  ['creative', NatPainter],
-  ['natural', NatSaturn],
-  ['humanities', NatLetters],
-  ['it', NatCode],
-  ['vocational', NatMaster],
-  ['skills', NatPuzzle],
-  ['other', NatKaleidoscope],
+  ['exact', asyncNat(NAT_SCENE_LOADERS.atom)],
+  ['creative', asyncNat(NAT_SCENE_LOADERS.painter)],
+  ['natural', asyncNat(NAT_SCENE_LOADERS.saturn)],
+  ['humanities', asyncNat(NAT_SCENE_LOADERS.letters)],
+  ['vocational', asyncNat(NAT_SCENE_LOADERS.master)],
+  ['skills', asyncNat(NAT_SCENE_LOADERS.puzzle)],
+  ['other', asyncNat(NAT_SCENE_LOADERS.kaleidoscope)],
 ])
 
 const { t } = useI18n()

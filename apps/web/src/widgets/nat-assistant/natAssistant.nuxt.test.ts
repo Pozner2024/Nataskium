@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { useRouter } from '#imports'
 import { authApi, useAuthStore } from '@/features/auth'
-import { ApiError } from '@/shared'
+import { ApiError, useNatAssistantControl } from '@/shared'
 import { assistantApi } from './assistantApi'
 import NatAssistant from './NatAssistant.vue'
 
@@ -264,5 +264,37 @@ describe('NatAssistant', () => {
     expect(wrapper!.find('.nat-assistant__faq-toggle').exists()).toBe(false)
     expect(wrapper!.findAll('.nat-assistant__chip')).toHaveLength(3)
     expect(document.activeElement).toBe(wrapper!.find('.nat-assistant__input').element)
+  })
+
+  it('размонтирование открытого ассистента на мобильном снимает блокировку скролла страницы', async () => {
+    vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: false } as MediaQueryList)
+
+    await mountAssistant()
+    await openAssistant()
+
+    expect(document.documentElement.style.overflow).toBe('hidden')
+
+    wrapper!.unmount()
+    wrapper = null
+
+    expect(document.documentElement.style.overflow).toBe('')
+  })
+
+  it('если openAssistant вызван до монтирования ленивого чанка, активирует Escape, фокус и блокировку скролла', async () => {
+    vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: false } as MediaQueryList)
+    const control = useNatAssistantControl()
+    control.openAssistant()
+
+    await mountAssistant()
+    await nextTick()
+
+    expect(document.documentElement.style.overflow).toBe('hidden')
+    expect(document.activeElement).toBe(wrapper!.find('.nat-assistant__close').element)
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    await nextTick()
+
+    expect(control.isOpen.value).toBe(false)
+    expect(document.documentElement.style.overflow).toBe('')
   })
 })

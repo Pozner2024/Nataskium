@@ -1,7 +1,7 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import type { VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { NatStudents } from '@/shared'
+import NatStudents from './NatStudents.vue'
 
 // Дольше задержки ответа, но короче вспышки антенны: срабатывает отложенная вспышка и ставит свой таймер
 const PING_ACTIVE_AT_MS = 1750

@@ -17,7 +17,7 @@
 <script setup lang="ts">
 import { useI18n } from '#imports'
 import { ACTIVITY_TYPE_ORDER, GameTypeCard, type ActivityType } from '@/entities/activity'
-import { EditorCheatSheetsToggle } from '@/shared'
+import { EditorCheatSheetsToggle } from '@/shared/editor'
 
 const emit = defineEmits<{
   select: [type: ActivityType]

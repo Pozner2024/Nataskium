@@ -7,7 +7,7 @@
 
 <script setup lang="ts">
 import { useI18n, useSeoMeta } from '#imports'
-import { EditorTopBar } from '@/shared'
+import { EditorTopBar } from '@/shared/editor'
 import { WordSearchEditor } from '@/widgets/word-search-editor'
 
 const props = defineProps<{

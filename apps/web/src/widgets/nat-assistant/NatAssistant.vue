@@ -180,7 +180,7 @@
 
 <script setup lang="ts">
 import { ASSISTANT_QUESTION_MAX_LENGTH } from '@nataskium/shared/schemas'
-import { computed, nextTick, onBeforeUnmount, ref, useId, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useTemplateRef, watch } from 'vue'
 import { useI18n } from '#imports'
 import { NatBadgeIcon } from '@/shared'
 import type { AssistantArticleId } from './types'
@@ -258,9 +258,19 @@ function onComposerClick(event: MouseEvent) {
   inputEl.value?.focus()
 }
 
+let isScrollLocked = false
+let isUnmounted = false
+
 function lockPageScroll(isLocked: boolean) {
-  if (isLocked && window.matchMedia(PANEL_MODE_QUERY).matches) return
-  document.documentElement.style.overflow = isLocked ? 'hidden' : ''
+  if (isLocked) {
+    if (window.matchMedia(PANEL_MODE_QUERY).matches) return
+    document.documentElement.style.overflow = 'hidden'
+    isScrollLocked = true
+    return
+  }
+  if (!isScrollLocked) return
+  document.documentElement.style.overflow = ''
+  isScrollLocked = false
 }
 
 function trapFocus(event: KeyboardEvent) {
@@ -312,23 +322,39 @@ watch(
   },
 )
 
-watch(isOpen, async (opened) => {
-  lockPageScroll(opened)
-  if (opened) {
-    document.addEventListener('keydown', onKeydown)
-    await nextTick()
+async function activateOpenState() {
+  lockPageScroll(true)
+  document.addEventListener('keydown', onKeydown)
+  await nextTick()
+  if (!isUnmounted && isOpen.value) {
     closeBtn.value?.focus({ preventScroll: true })
-  } else {
-    isFaqOpen.value = false
-    document.removeEventListener('keydown', onKeydown)
-    await nextTick()
+  }
+}
+
+async function deactivateOpenState() {
+  lockPageScroll(false)
+  isFaqOpen.value = false
+  document.removeEventListener('keydown', onKeydown)
+  await nextTick()
+  if (!isUnmounted && !isOpen.value) {
     launcherBtn.value?.focus({ preventScroll: true })
+  }
+}
+
+watch(isOpen, (opened) => {
+  void (opened ? activateOpenState() : deactivateOpenState())
+})
+
+onMounted(() => {
+  if (isOpen.value) {
+    void activateOpenState()
   }
 })
 
 onBeforeUnmount(() => {
+  isUnmounted = true
   document.removeEventListener('keydown', onKeydown)
-  if (isOpen.value) lockPageScroll(false)
+  lockPageScroll(false)
 })
 </script>
 

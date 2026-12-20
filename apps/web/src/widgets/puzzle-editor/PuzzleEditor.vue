@@ -161,7 +161,8 @@ import { imageApi, playUrl, type UploadedImage } from '@/entities/quiz'
 import { ActivitySettings, GroupSelect, type ActivitySettingsValue } from '@/features/activity-settings'
 import { authorizedRequest } from '@/features/auth'
 import { ImageField } from '@/features/image-field'
-import { AppConfirmDialog, EditorCheatSheet, EditorSkeleton, EditorWorkspace, PUZZLE_CELL, TEACHER_PATHS, puzzlePiecePath } from '@/shared'
+import { AppConfirmDialog, PUZZLE_CELL, TEACHER_PATHS, puzzlePiecePath } from '@/shared'
+import { EditorCheatSheet, EditorSkeleton, EditorWorkspace } from '@/shared/editor'
 import { usePuzzleEditorStore } from './store'
 
 const props = defineProps<{ puzzleId?: string }>()

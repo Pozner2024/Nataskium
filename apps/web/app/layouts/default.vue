@@ -10,13 +10,14 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted } from 'vue'
+import { defineAsyncComponent, onBeforeUnmount, onMounted } from 'vue'
 import { useRoute } from '#imports'
 import { restoreSession } from '@/features/auth'
 import { initPcbGlow } from '@/shared'
 import { AppFooter } from '@/widgets/app-footer'
 import { AppHeader } from '@/widgets/app-header'
-import { PreFooter } from '@/widgets/pre-footer'
+
+const PreFooter = defineAsyncComponent(async () => (await import('@/widgets/pre-footer')).PreFooter)
 
 let stopPcbGlow: (() => void) | null = null
 onMounted(() => {

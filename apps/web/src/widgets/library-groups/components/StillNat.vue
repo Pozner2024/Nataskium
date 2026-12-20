@@ -7,7 +7,7 @@
 
 <script setup lang="ts">
 import { NAT_STILL_AWAKE_MS } from '../natStill'
-import { provideNatStill } from '@/shared'
+import { provideNatStill } from '@/shared/nat'
 
 // Свой провайдер у каждого Ната: разбуженный не будит соседей
 const { wake } = provideNatStill(NAT_STILL_AWAKE_MS)

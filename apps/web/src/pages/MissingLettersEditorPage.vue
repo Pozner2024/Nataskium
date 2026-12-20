@@ -9,7 +9,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n, useSeoMeta } from '#imports'
-import { EditorTopBar } from '@/shared'
+import { EditorTopBar } from '@/shared/editor'
 import { MissingLettersEditor } from '@/widgets/missing-letters-editor'
 
 const props = defineProps<{

@@ -479,7 +479,8 @@ import {
 import { computed, nextTick, ref } from 'vue'
 import { useI18n } from '#imports'
 import { IntroThemePreview, findTheme } from '@/entities/intro-theme'
-import { EditorCheatSheet, EditorSettingsHint, EditorWorkspace, LibraryVisibilityCheckbox, useEditorCheatSheets } from '@/shared'
+import { useEditorCheatSheets } from '@/shared'
+import { EditorCheatSheet, EditorSettingsHint, EditorWorkspace, LibraryVisibilityCheckbox } from '@/shared/editor'
 import {
   AGE_RANGES,
   COUNT_BOUNDS,

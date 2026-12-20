@@ -29,7 +29,11 @@
 
 <script setup lang="ts">
 import { useI18n } from '#imports'
-import { NatStudents, PcbGlow } from '@/shared'
+import { defineAsyncComponent } from 'vue'
+import { PcbGlow } from '@/shared'
+import { NAT_SCENE_LOADERS } from '@/shared/nat'
+
+const NatStudents = defineAsyncComponent(NAT_SCENE_LOADERS.students)
 
 const { t } = useI18n()
 </script>

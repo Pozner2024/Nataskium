@@ -10,9 +10,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, defineAsyncComponent } from 'vue'
 import { useI18n, useLocalePath, useSeoMeta } from '#imports'
-import { AppButton, NatGear, PcbGlow } from '@/shared'
+import { AppButton, PcbGlow } from '@/shared'
+import { NAT_SCENE_LOADERS } from '@/shared/nat'
+
+const NatGear = defineAsyncComponent(NAT_SCENE_LOADERS.gear)
 
 const props = defineProps<{
   status?: number

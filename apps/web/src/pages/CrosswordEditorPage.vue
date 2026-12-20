@@ -7,7 +7,7 @@
 
 <script setup lang="ts">
 import { useI18n, useSeoMeta } from '#imports'
-import { EditorTopBar } from '@/shared'
+import { EditorTopBar } from '@/shared/editor'
 import { CrosswordEditor } from '@/widgets/crossword-editor'
 
 const props = defineProps<{

@@ -203,7 +203,8 @@ import {
 import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from '#imports'
 import { IntroThemePreview, findTheme } from '@/entities/intro-theme'
-import { EditorSettingsHint, LibraryVisibilityCheckbox, formatGradeLabel, useEditorCheatSheets } from '@/shared'
+import { formatGradeLabel, useEditorCheatSheets } from '@/shared'
+import { EditorSettingsHint, LibraryVisibilityCheckbox } from '@/shared/editor'
 import CustomScaleEditor from './components/CustomScaleEditor.vue'
 import type { ActivitySettingsValue } from './types'
 

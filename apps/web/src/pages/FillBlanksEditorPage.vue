@@ -9,7 +9,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n, useSeoMeta } from '#imports'
-import { EditorTopBar } from '@/shared'
+import { EditorTopBar } from '@/shared/editor'
 import { FillBlanksEditor } from '@/widgets/fill-blanks-editor'
 
 const props = defineProps<{

@@ -20,10 +20,12 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref, useTemplateRef } from 'vue'
+import { defineAsyncComponent, onMounted, onUnmounted, ref, useTemplateRef } from 'vue'
 import { useI18n, useLocalePath } from '#imports'
-import { AppButton, NatBulb, TEACHER_PATHS, TwinklingStars, useOffscreenPause } from '@/shared'
-import type { StarPoint } from '@/shared'
+import { AppButton, TEACHER_PATHS, TwinklingStars, useOffscreenPause, type StarPoint } from '@/shared'
+import { NAT_SCENE_LOADERS } from '@/shared/nat'
+
+const NatBulb = defineAsyncComponent(NAT_SCENE_LOADERS.bulb)
 
 const { t } = useI18n()
 const localePath = useLocalePath()

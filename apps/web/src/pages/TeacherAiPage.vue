@@ -30,7 +30,8 @@ import { nextTick, onBeforeUnmount, ref } from 'vue'
 import { navigateTo, useI18n, useLocalePath, useSeoMeta } from '#imports'
 import { AiActivityForm, CreateModeSwitch, type AiFormGeneratedPayload } from '@/features/ai-activity-form'
 import { authorizedRequest } from '@/features/auth'
-import { assertNever, EditorCheatSheetsToggle, EditorTopBar } from '@/shared'
+import { assertNever } from '@/shared'
+import { EditorCheatSheetsToggle, EditorTopBar } from '@/shared/editor'
 
 const { t } = useI18n()
 const localePath = useLocalePath()

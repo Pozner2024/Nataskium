@@ -16,11 +16,15 @@
 </template>
 
 <script setup lang="ts">
-import type { Component } from 'vue'
+import { defineAsyncComponent, type Component } from 'vue'
 import { useSeoMeta } from '#imports'
-import { NatAtom, NatBrain, NatBulb, NatCards, NatCode, NatExplorer, NatGalaxy, NatGear, NatGeometry, NatKaleidoscope, NatLetters, NatMaster, NatMusic, NatPainter, NatPuzzle, NatSaturn, NatStudents, NatStudy, NatTeacher } from '@/shared'
+import { NAT_SCENE_LOADERS } from '@/shared/nat'
 
 useSeoMeta({ robots: 'noindex, nofollow' })
+
+function asyncNat(loader: () => Promise<Component>): Component {
+  return defineAsyncComponent({ loader, suspensible: false })
+}
 
 interface PreviewScene {
   name: string
@@ -29,25 +33,25 @@ interface PreviewScene {
 }
 
 const SCENES: PreviewScene[] = [
-  { name: 'Собирает задание', component: NatCards },
-  { name: 'Атом', component: NatAtom },
-  { name: 'Сатурн', component: NatSaturn },
-  { name: 'Галактика', component: NatGalaxy },
-  { name: 'Шестерёнки', component: NatGear },
-  { name: 'Геометрия', component: NatGeometry },
-  { name: 'Лампочка', component: NatBulb },
-  { name: 'Буквы', component: NatLetters },
-  { name: 'Музыка', component: NatMusic },
-  { name: 'Нат-художник', component: NatPainter },
-  { name: 'Нат-информатик', component: NatCode },
-  { name: 'Нат-мастер', component: NatMaster },
-  { name: 'Нат-исследователь', component: NatExplorer },
-  { name: 'Нат с пазлом', component: NatPuzzle },
-  { name: 'Нат-калейдоскоп', component: NatKaleidoscope },
-  { name: 'Мозг', component: NatBrain },
-  { name: 'Учитель', component: NatTeacher },
-  { name: 'Студенты', component: NatStudents },
-  { name: 'Обучение', component: NatStudy },
+  { name: 'Собирает задание', component: asyncNat(NAT_SCENE_LOADERS.cards) },
+  { name: 'Атом', component: asyncNat(NAT_SCENE_LOADERS.atom) },
+  { name: 'Сатурн', component: asyncNat(NAT_SCENE_LOADERS.saturn) },
+  { name: 'Галактика', component: asyncNat(NAT_SCENE_LOADERS.galaxy) },
+  { name: 'Шестерёнки', component: asyncNat(NAT_SCENE_LOADERS.gear) },
+  { name: 'Геометрия', component: asyncNat(NAT_SCENE_LOADERS.geometry) },
+  { name: 'Лампочка', component: asyncNat(NAT_SCENE_LOADERS.bulb) },
+  { name: 'Буквы', component: asyncNat(NAT_SCENE_LOADERS.letters) },
+  { name: 'Музыка', component: asyncNat(NAT_SCENE_LOADERS.music) },
+  { name: 'Нат-художник', component: asyncNat(NAT_SCENE_LOADERS.painter) },
+  { name: 'Нат-информатик', component: asyncNat(NAT_SCENE_LOADERS.code) },
+  { name: 'Нат-мастер', component: asyncNat(NAT_SCENE_LOADERS.master) },
+  { name: 'Нат-исследователь', component: asyncNat(NAT_SCENE_LOADERS.explorer) },
+  { name: 'Нат с пазлом', component: asyncNat(NAT_SCENE_LOADERS.puzzle) },
+  { name: 'Нат-калейдоскоп', component: asyncNat(NAT_SCENE_LOADERS.kaleidoscope) },
+  { name: 'Мозг', component: asyncNat(NAT_SCENE_LOADERS.brain) },
+  { name: 'Учитель', component: asyncNat(NAT_SCENE_LOADERS.teacher) },
+  { name: 'Студенты', component: asyncNat(NAT_SCENE_LOADERS.students) },
+  { name: 'Обучение', component: asyncNat(NAT_SCENE_LOADERS.study) },
 ]
 </script>
 

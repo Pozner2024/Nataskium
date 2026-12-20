@@ -324,7 +324,8 @@ import { ActivitySettings, GroupSelect, type ActivitySettingsValue } from '@/fea
 import { AiInlineGenerator } from '@/features/ai-activity-form'
 import { authorizedRequest } from '@/features/auth'
 import { ImageField } from '@/features/image-field'
-import { AppConfirmDialog, EditorCheatSheet, EditorSkeleton, EditorWorkspace, TEACHER_PATHS } from '@/shared'
+import { AppConfirmDialog, TEACHER_PATHS } from '@/shared'
+import { EditorCheatSheet, EditorSkeleton, EditorWorkspace } from '@/shared/editor'
 import { issueText } from './shortAnswerErrors'
 import { useShortAnswerEditorStore } from './store'
 

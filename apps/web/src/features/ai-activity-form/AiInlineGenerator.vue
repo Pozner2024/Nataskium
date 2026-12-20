@@ -210,7 +210,8 @@ import {
 } from '@nataskium/shared/schemas'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from '#imports'
-import { EditorSettingsHint, useEditorCheatSheets } from '@/shared'
+import { useEditorCheatSheets } from '@/shared'
+import { EditorSettingsHint } from '@/shared/editor'
 import {
   AGE_RANGES,
   COUNT_BOUNDS,

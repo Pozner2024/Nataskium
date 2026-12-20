@@ -1,3 +1,4 @@
+export { isHiddenAssistantRoute, stripLocalePrefix } from './assistantRoutes'
 export { AUTH_PATHS } from './authPaths'
 export { APPROVED_LEGAL_DOCUMENTS } from './legalDocuments'
 export { SITE_NAME } from './siteName'

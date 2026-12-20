@@ -1,7 +1,13 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import type { VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { NatBulb, NatCards, NatGear, NatLetters, NatMaster, NatSaturn, NatStudy } from '@/shared'
+import NatBulb from './NatBulb.vue'
+import NatCards from './NatCards.vue'
+import NatGear from './NatGear.vue'
+import NatLetters from './NatLetters.vue'
+import NatMaster from './NatMaster.vue'
+import NatSaturn from './NatSaturn.vue'
+import NatStudy from './NatStudy.vue'
 import { playBulbOffSound, playBulbOnSound, playGearSound, playGreetingSound, playLettersChimeSound, playSaturnChimeSound, playStudyOrbitSound } from '../lib/natSounds'
 
 vi.mock('../lib/natSounds', () => ({
