@@ -1,11 +1,12 @@
 import {
   type PlayRankOrderCheckInput,
   type PlayRankOrderCheckResponse,
+  rankOrderCorrectPositions,
   rankOrderKey,
 } from '@nataskium/shared/schemas'
 import type { PlayRankOrderSource, PlaySwitchContext } from '../types'
 import { loadPlayableQuiz } from './loadPlayableQuiz'
-import { playInvalid, playVersionConflict } from './playErrors'
+import { playInvalid, playQuizNotFound, playVersionConflict } from './playErrors'
 import { quizVersion } from './quizVersion'
 
 export function makeCheckRankOrder(deps: { rankOrder: PlayRankOrderSource }) {
@@ -15,6 +16,8 @@ export function makeCheckRankOrder(deps: { rankOrder: PlayRankOrderSource }) {
     context?: PlaySwitchContext,
   ): Promise<PlayRankOrderCheckResponse> {
     const rankOrder = await loadPlayableQuiz(deps.rankOrder, shareToken, context)
+    // Практика только без оценки и с показом ответов; иначе повторные проверки позволили бы подобрать порядок
+    if (rankOrder.gradingScale !== null || !rankOrder.showAnswers) throw playQuizNotFound()
     if (input.version !== quizVersion(rankOrder)) throw playVersionConflict()
     if (input.order.length !== rankOrder.items.length) throw playInvalid('Wrong number of items')
 
@@ -27,7 +30,10 @@ export function makeCheckRankOrder(deps: { rankOrder: PlayRankOrderSource }) {
       throw playInvalid('Submitted order does not match activity items')
     }
 
-    const correctPositions = expectedKeys.map((expectedKey, index) => submittedKeys[index] === expectedKey)
+    const correctPositions = rankOrderCorrectPositions(
+      rankOrder.items.map((item) => item.text),
+      input.order,
+    )
     return {
       correctPositions,
       allCorrect: correctPositions.every(Boolean),

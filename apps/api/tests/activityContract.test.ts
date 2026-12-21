@@ -137,7 +137,7 @@ describe('контракт типов заданий (ADR-0017)', () => {
   })
 
   it.each(ACTIVITY_KINDS)('takeLibraryQuiz маршрутизирует тип %s в свой create-метод', async (kind) => {
-    const ungraded = kind === 'flippairs' || kind === 'rankorder' || kind === 'puzzle'
+    const ungraded = kind === 'flippairs' || kind === 'puzzle'
     const row: LibraryQuizCopyRow = {
       type: kind,
       title: 'Тест',
@@ -323,6 +323,8 @@ describe('контракт типов заданий (ADR-0017)', () => {
         t === TOKENS.rankorder
           ? {
               title: 'RO',
+              showAnswers: true,
+              gradingScale: null,
               timer: { mode: 'none' as const },
               introTheme: 'nataskium-night' as const,
               updatedAt: UPDATED_AT,

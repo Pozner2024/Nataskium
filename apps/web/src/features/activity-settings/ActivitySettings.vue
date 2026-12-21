@@ -260,6 +260,7 @@ const HINT_KEYS: Partial<Record<ActivityKind, { showAnswers: string; grading: st
     showAnswers: 'teacher.missingLettersSettings.showAnswersHint',
     grading: 'teacher.missingLettersSettings.gradingHint',
   },
+  rankorder: { showAnswers: 'teacher.rankOrderSettings.showAnswersHint', grading: 'teacher.rankOrderSettings.gradingHint' },
   combo: { showAnswers: 'teacher.comboSettings.showAnswersHint', grading: 'teacher.comboSettings.gradingHint' },
 }
 
@@ -268,7 +269,7 @@ const hintKeys = computed(
 )
 const SHUFFLE_SUPPORTED_KINDS: ReadonlySet<ActivityKind> = new Set(['quiz', 'truefalse', 'anagram', 'shortanswer', 'missingletters', 'combo'])
 
-const hasGradingAndAnswers = computed(() => props.kind !== 'flippairs' && props.kind !== 'rankorder' && props.kind !== 'puzzle')
+const hasGradingAndAnswers = computed(() => props.kind !== 'flippairs' && props.kind !== 'puzzle')
 const timerHintKey = computed(() => {
   const mode = props.settings.timer.mode
   if (props.kind === 'puzzle' && mode !== 'none') return `teacher.puzzleEditor.${mode}Hint`

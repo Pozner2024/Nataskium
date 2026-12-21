@@ -58,6 +58,7 @@ function toRankOrderInput(response: RankOrderResponse): RankOrderInput {
     title: response.title,
     showAnswers: response.showAnswers,
     gradingScale: response.gradingScale,
+    customGradingScale: response.customGradingScale ? response.customGradingScale.map((step) => ({ ...step })) : null,
     group: response.group,
     timer: response.timer,
     hiddenFromLibrary: response.hiddenFromLibrary,
@@ -246,12 +247,13 @@ export const useRankOrderEditorStore = defineStore('rank-order-editor', () => {
     else saveStatus.value = 'failed'
   }
 
-  function applyGeneratedDraft(draft: Omit<RankOrderInput, 'group' | 'showAnswers' | 'gradingScale'>): void {
+  function applyGeneratedDraft(draft: Omit<RankOrderInput, 'group' | 'showAnswers' | 'gradingScale' | 'customGradingScale'>): void {
     reset()
     activity.value = cloneRankOrder({
       ...draft,
-      showAnswers: false,
+      showAnswers: true,
       gradingScale: null,
+      customGradingScale: null,
       group: DEFAULT_GROUP_SLUG,
     })
   }

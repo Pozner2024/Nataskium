@@ -9,7 +9,7 @@ import {
   timerFromColumns,
   timerToColumns,
 } from '@nataskium/shared/schemas'
-import type { Prisma } from '../../../generated/prisma/client'
+import { Prisma } from '../../../generated/prisma/client'
 import { isForeignKeyViolation, isUniqueViolation } from '../../../shared/infrastructure'
 import type { RankOrderRepository, StoredRankOrder } from '../types'
 
@@ -21,6 +21,7 @@ const RANK_ORDER_SELECT = {
   isPublic: true,
   showAnswers: true,
   gradingScale: true,
+  customGradingScale: true,
   groupSlug: true,
   timerMode: true,
   timeLimitSeconds: true,
@@ -43,6 +44,7 @@ function toStoredRankOrder(row: RankOrderRow): StoredRankOrder {
     ...(row.isPublic === false ? { hiddenFromLibrary: true } : {}),
     showAnswers: row.showAnswers,
     gradingScale: row.gradingScale,
+    customGradingScale: row.customGradingScale,
     group: row.groupSlug,
     timer: timerFromColumns(row.timerMode, row.timeLimitSeconds),
     introTheme: storedIntroThemeSchema.parse(row.introTheme),
@@ -68,6 +70,7 @@ function toColumns(input: RankOrderInput) {
     title: input.title,
     showAnswers: input.showAnswers,
     gradingScale: input.gradingScale,
+    customGradingScale: input.customGradingScale === null ? Prisma.DbNull : input.customGradingScale,
     groupSlug: input.group,
     ...timerToColumns(input.timer),
     introTheme: input.introTheme,

@@ -31,6 +31,8 @@ import {
   type PlayMissingLettersFinishResponse,
   type PlayRankOrderCheckInput,
   type PlayRankOrderCheckResponse,
+  type PlayRankOrderFinishInput,
+  type PlayRankOrderFinishResponse,
   type PlayResolveCodeInput,
   type PlayResolveCodeResponse,
   type PlayShortAnswerCheckInput,
@@ -60,6 +62,7 @@ import {
   playMissingLettersCheckInputSchema,
   playMissingLettersFinishInputSchema,
   playRankOrderCheckInputSchema,
+  playRankOrderFinishInputSchema,
   playResolveCodeInputSchema,
   playShortAnswerCheckInputSchema,
   playShortAnswerFinishInputSchema,
@@ -113,6 +116,7 @@ export type PlayRouterDeps = {
   checkWordSearch: (shareToken: string, input: PlayWordSearchCheckInput, context?: PlaySwitchContext) => Promise<PlayWordSearchCheckResponse>
   finishWordSearch: (shareToken: string, input: PlayWordSearchFinishInput, context?: PlaySwitchContext) => Promise<PlayWordSearchFinishResponse>
   checkRankOrder: (shareToken: string, input: PlayRankOrderCheckInput, context?: PlaySwitchContext) => Promise<PlayRankOrderCheckResponse>
+  finishRankOrder: (shareToken: string, input: PlayRankOrderFinishInput, context?: PlaySwitchContext) => Promise<PlayRankOrderFinishResponse>
   checkShortAnswer: (shareToken: string, input: PlayShortAnswerCheckInput, context?: PlaySwitchContext) => Promise<PlayShortAnswerCheckResponse>
   finishShortAnswer: (shareToken: string, input: PlayShortAnswerFinishInput, context?: PlaySwitchContext) => Promise<PlayShortAnswerFinishResponse>
   checkMissingLetters: (shareToken: string, input: PlayMissingLettersCheckInput, context?: PlaySwitchContext) => Promise<PlayMissingLettersCheckResponse>
@@ -210,6 +214,11 @@ export function makePlayRouter(deps: PlayRouterDeps) {
   router.post('/:shareToken/rank-order/check', deps.limiters.check.middleware(byIp), optionalAuth, async (c) => {
     const input = await readJsonBody(c, playRankOrderCheckInputSchema)
     return c.json(await deps.checkRankOrder(c.req.param('shareToken'), input, readPlayContext(c)))
+  })
+
+  router.post('/:shareToken/rank-order/finish', deps.limiters.finish.middleware(byIp), optionalAuth, async (c) => {
+    const input = await readJsonBody(c, playRankOrderFinishInputSchema)
+    return c.json(await deps.finishRankOrder(c.req.param('shareToken'), input, readPlayContext(c)))
   })
 
   router.post('/:shareToken/short-answer/check', deps.limiters.check.middleware(byIp), optionalAuth, async (c) => {

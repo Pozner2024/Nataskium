@@ -1,6 +1,8 @@
 export type {
   PlayRankOrderCheckInput,
   PlayRankOrderCheckResponse,
+  PlayRankOrderFinishInput,
+  PlayRankOrderFinishResponse,
   PlayRankOrderItem,
   PlayRankOrderResponse,
   RankOrderInput,

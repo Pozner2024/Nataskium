@@ -12,6 +12,8 @@ import {
   shareTokenSchema,
 } from './quiz'
 import { hasNoUnsafeChars } from './textChars'
+import { customGradingScaleResponseSchema, refineCustomGradingScale } from './customGradingScale'
+import { quizResultSchema } from './quizResponses'
 
 // Дублируются в CHECK quizzes_rankorder_questions_check
 export const MIN_RANK_ORDER_ITEMS = 3
@@ -25,6 +27,13 @@ const normalizeWhitespace = (text: string) => text.replace(/\r\n/g, '\n').replac
 
 export const rankOrderKey = (text: string): string =>
   text.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase()
+
+// Верна ли карточка на своём месте: общая метрика для check, finish и оценивания
+export const rankOrderCorrectPositions = (expectedTexts: readonly string[], submittedTexts: readonly string[]): boolean[] =>
+  expectedTexts.map((text, index) => {
+    const submitted = submittedTexts[index]
+    return submitted !== undefined && rankOrderKey(submitted) === rankOrderKey(text)
+  })
 
 const optionalShortText = (maxLength: number) =>
   z
@@ -79,19 +88,23 @@ const rankOrderBaseSettingsSchema = quizBaseSettingsSchema.pick({
   hiddenFromLibrary: true,
   timer: true,
   introTheme: true,
+  showAnswers: true,
+  gradingScale: true,
+  customGradingScale: true,
 })
 
-// «Расставь по порядку» без оценки и без показа ответов
+// Оценка по проценту карточек на своих местах; вес = число карточек
 export const rankOrderInputSchema = rankOrderBaseSettingsSchema
   .extend({
-    showAnswers: z.literal(false).default(false),
-    gradingScale: z.literal(null).default(null),
+    showAnswers: z.boolean().default(true),
+    gradingScale: quizBaseSettingsSchema.shape.gradingScale.default(null),
     prompt: rankOrderPromptSchema,
     startLabel: rankOrderLabelSchema,
     endLabel: rankOrderLabelSchema,
     items: rankOrderItemsSchema,
   })
   .strict()
+  .superRefine(refineCustomGradingScale)
 
 const imageUrlSchema = z.url({ protocol: /^https?$/ }).nullable()
 
@@ -105,8 +118,7 @@ export const rankOrderResponseSchema = rankOrderBaseSettingsSchema.extend({
   id: quizIdSchema,
   shareToken: shareTokenSchema,
   joinCode: joinCodeSchema,
-  showAnswers: z.literal(false),
-  gradingScale: z.literal(null),
+  customGradingScale: customGradingScaleResponseSchema,
   timer: quizTimerSchema,
   introTheme: introThemeKeySchema,
   prompt: z.string(),
@@ -128,6 +140,8 @@ export const playRankOrderResponseSchema = z
     type: z.literal('rankorder'),
     ...playSwitchMetaShape,
     title: z.string(),
+    showAnswers: z.boolean(),
+    isGraded: z.boolean(),
     version: z.string().min(1),
     timer: quizTimerSchema,
     introTheme: introThemeKeySchema,
@@ -151,6 +165,18 @@ export const playRankOrderCheckResponseSchema = z.strictObject({
   allCorrect: z.boolean(),
 })
 
+export const playRankOrderFinishInputSchema = playRankOrderCheckInputSchema
+
+export const playRankOrderFinishResponseSchema = z.strictObject({
+  result: quizResultSchema,
+  review: z
+    .strictObject({
+      correctPositions: z.array(z.boolean()).min(MIN_RANK_ORDER_ITEMS).max(MAX_RANK_ORDER_ITEMS),
+      correctOrder: z.array(z.string()).min(MIN_RANK_ORDER_ITEMS).max(MAX_RANK_ORDER_ITEMS),
+    })
+    .optional(),
+})
+
 export type RankOrderItem = z.infer<typeof rankOrderItemSchema>
 export type RankOrderContent = z.infer<typeof rankOrderContentSchema>
 export type RankOrderResponseItem = z.infer<typeof rankOrderResponseItemSchema>
@@ -160,3 +186,6 @@ export type PlayRankOrderItem = z.infer<typeof playRankOrderItemSchema>
 export type PlayRankOrderResponse = z.infer<typeof playRankOrderResponseSchema>
 export type PlayRankOrderCheckInput = z.infer<typeof playRankOrderCheckInputSchema>
 export type PlayRankOrderCheckResponse = z.infer<typeof playRankOrderCheckResponseSchema>
+
+export type PlayRankOrderFinishInput = z.infer<typeof playRankOrderFinishInputSchema>
+export type PlayRankOrderFinishResponse = z.infer<typeof playRankOrderFinishResponseSchema>

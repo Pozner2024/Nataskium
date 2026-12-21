@@ -415,9 +415,7 @@ async function start(): Promise<void> {
 }
 
 function updateSettings(patch: Partial<ActivitySettingsValue>): void {
-  if (patch.timer !== undefined) store.activity.timer = patch.timer
-  if (patch.hiddenFromLibrary !== undefined) store.activity.hiddenFromLibrary = patch.hiddenFromLibrary
-  if (patch.introTheme !== undefined) store.activity.introTheme = patch.introTheme
+  Object.assign(store.activity, patch)
 }
 
 async function save(): Promise<boolean> {

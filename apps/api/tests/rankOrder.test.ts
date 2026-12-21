@@ -1,6 +1,8 @@
 import {
   RANK_ORDER_ACTIVITY,
   playRankOrderCheckInputSchema,
+  playRankOrderFinishInputSchema,
+  rankOrderCorrectPositions,
   rankOrderInputSchema,
   type RankOrderInput,
 } from '@nataskium/shared/schemas'
@@ -12,7 +14,7 @@ import {
   type LibraryRepository,
   makeTakeLibraryQuiz,
 } from '../src/features/library'
-import { makeCheckRankOrder, makeGetPlayActivity } from '../src/features/play'
+import { makeCheckRankOrder, makeFinishRankOrder, makeGetPlayActivity } from '../src/features/play'
 import {
   makeCreateRankOrder,
   makeDeleteRankOrder,
@@ -32,8 +34,9 @@ const UPDATED_AT = new Date('2026-12-05T12:00:00.000Z')
 
 const VALID_INPUT: RankOrderInput = {
   title: 'Планеты от Солнца',
-  showAnswers: false,
+  showAnswers: true,
   gradingScale: null,
+  customGradingScale: null,
   group: 'other',
   timer: { mode: 'none' },
   introTheme: 'nataskium-night',
@@ -109,7 +112,7 @@ describe('rankOrderInputSchema', () => {
     expect(res.success).toBe(false)
   })
 
-  it('отклоняет меньше 3 карточек, showAnswers: true и gradingScale !== null', () => {
+  it('отклоняет меньше 3 карточек и принимает showAnswers, стандартную и свою шкалу', () => {
     expect(
       rankOrderInputSchema.safeParse({
         ...VALID_INPUT,
@@ -119,8 +122,27 @@ describe('rankOrderInputSchema', () => {
         ],
       }).success,
     ).toBe(false)
-    expect(rankOrderInputSchema.safeParse({ ...VALID_INPUT, showAnswers: true }).success).toBe(false)
-    expect(rankOrderInputSchema.safeParse({ ...VALID_INPUT, gradingScale: 'five' }).success).toBe(false)
+    expect(rankOrderInputSchema.safeParse({ ...VALID_INPUT, showAnswers: false }).success).toBe(true)
+    expect(rankOrderInputSchema.safeParse({ ...VALID_INPUT, gradingScale: 'five' }).success).toBe(true)
+    expect(
+      rankOrderInputSchema.safeParse({
+        ...VALID_INPUT,
+        gradingScale: 'custom',
+        customGradingScale: [
+          { minPercent: 80, label: 'Отлично' },
+          { minPercent: 0, label: 'Попробуй ещё' },
+        ],
+      }).success,
+    ).toBe(true)
+    expect(
+      rankOrderInputSchema.safeParse({ ...VALID_INPUT, gradingScale: 'custom', customGradingScale: null }).success,
+    ).toBe(false)
+  })
+
+  it('rankOrderCorrectPositions сравнивает позиции без учёта регистра и лишних пробелов', () => {
+    expect(
+      rankOrderCorrectPositions(['Меркурий', 'Венера', 'Земля'], ['  меркурий ', 'Земля', 'Венера']),
+    ).toEqual([true, false, false])
   })
 })
 
@@ -179,13 +201,17 @@ describe('play rankorder: getPlayActivity и checkRankOrder', () => {
     if (result.type !== 'rankorder') return
 
     expect(result.items).toHaveLength(3)
+    expect(result.showAnswers).toBe(true)
+    expect(result.isGraded).toBe(false)
     expect(result.items.map((i) => i.text)).not.toEqual(['Меркурий', 'Венера', 'Земля'])
     expect(result.items.find((i) => i.text === 'Меркурий')?.imageUrl).toBe(`https://cdn.example.com/${IMAGE_A}.webp`)
     expect('shareToken' in result).toBe(false)
+    expect('gradingScale' in result).toBe(false)
+    expect('customGradingScale' in result).toBe(false)
     expect('imageId' in result.items[0]!).toBe(false)
   })
 
-  it('checkRankOrder проверяет позиции, возвращает allCorrect, 409 при старой версии и 400 на неверную перестановку', async () => {
+  it('checkRankOrder работает в практике, но отвечает 404 при оценивании или showAnswers: false', async () => {
     const check = makeCheckRankOrder({ rankOrder: makeDeps().rankOrder })
     const version = UPDATED_AT.toISOString()
 
@@ -206,6 +232,110 @@ describe('play rankorder: getPlayActivity и checkRankOrder', () => {
     ).rejects.toMatchObject({ status: 400 })
 
     expect(playRankOrderCheckInputSchema.safeParse({ version, order: ['Меркурий', 'Венера'] }).success).toBe(false)
+
+    // Гейт: при оценивании или скрытых ответах check возвращает 404
+    const gradedCheck = makeCheckRankOrder({
+      rankOrder: { findByShareToken: vi.fn().mockResolvedValue({ ...STORED, gradingScale: 'five' }) },
+    })
+    await expect(
+      gradedCheck(SHARE_TOKEN, { version, order: ['Меркурий', 'Венера', 'Земля'] }),
+    ).rejects.toMatchObject({ status: 404 })
+
+    const hiddenCheck = makeCheckRankOrder({
+      rankOrder: { findByShareToken: vi.fn().mockResolvedValue({ ...STORED, showAnswers: false }) },
+    })
+    await expect(
+      hiddenCheck(SHARE_TOKEN, { version, order: ['Меркурий', 'Венера', 'Земля'] }),
+    ).rejects.toMatchObject({ status: 404 })
+  })
+
+  it('finishRankOrder считает процент, стандартную и свою шкалу, прячет review при showAnswers: false и валидирует ввод', async () => {
+    const version = UPDATED_AT.toISOString()
+
+    // Стандартная шкала + showAnswers: true -> есть grade и review
+    const finishGraded = makeFinishRankOrder({
+      rankOrder: { findByShareToken: vi.fn().mockResolvedValue({ ...STORED, showAnswers: true, gradingScale: 'five' }) },
+    })
+    const allRight = await finishGraded(SHARE_TOKEN, { version, order: ['Меркурий', 'Венера', 'Земля'] })
+    expect(allRight.result).toMatchObject({ percent: 100, grade: '5', correctCount: 3, totalCount: 3 })
+    expect(allRight.review).toEqual({
+      correctPositions: [true, true, true],
+      correctOrder: ['Меркурий', 'Венера', 'Земля'],
+    })
+
+    const partial = await finishGraded(SHARE_TOKEN, { version, order: ['Меркурий', 'Земля', 'Венера'] })
+    expect(partial.result).toMatchObject({ percent: 33, correctCount: 1, totalCount: 3 })
+    expect(partial.review).toEqual({
+      correctPositions: [true, false, false],
+      correctOrder: ['Меркурий', 'Венера', 'Земля'],
+    })
+
+    const noneRight = await finishGraded(SHARE_TOKEN, { version, order: ['Венера', 'Земля', 'Меркурий'] })
+    expect(noneRight.result).toMatchObject({ percent: 0, correctCount: 0, totalCount: 3 })
+
+    // Своя шкала + showAnswers: false -> есть custom grade, нет review
+    const finishCustomHidden = makeFinishRankOrder({
+      rankOrder: {
+        findByShareToken: vi.fn().mockResolvedValue({
+          ...STORED,
+          showAnswers: false,
+          gradingScale: 'custom',
+          customGradingScale: [
+            { minPercent: 90, label: 'Супер' },
+            { minPercent: 0, label: 'Ещё раз' },
+          ],
+        }),
+      },
+    })
+    const customRes = await finishCustomHidden(SHARE_TOKEN, { version, order: ['Меркурий', 'Венера', 'Земля'] })
+    expect(customRes.result).toMatchObject({ percent: 100, grade: 'Супер', correctCount: 3, totalCount: 3 })
+    expect(customRes.review).toBeUndefined()
+
+    // Без оценки + showAnswers: false -> процент есть, grade: null, review: undefined
+    const finishUngradedHidden = makeFinishRankOrder({
+      rankOrder: { findByShareToken: vi.fn().mockResolvedValue({ ...STORED, showAnswers: false, gradingScale: null }) },
+    })
+    const ungradedRes = await finishUngradedHidden(SHARE_TOKEN, { version, order: ['Меркурий', 'Земля', 'Венера'] })
+    expect(ungradedRes.result).toMatchObject({ percent: 33, grade: null, correctCount: 1, totalCount: 3 })
+    expect(ungradedRes.review).toBeUndefined()
+
+    // Точное попадание на границу порога (5 карточек, 3/5 = 60%)
+    const finishThreshold = makeFinishRankOrder({
+      rankOrder: {
+        findByShareToken: vi.fn().mockResolvedValue({
+          ...STORED,
+          showAnswers: true,
+          gradingScale: 'custom',
+          customGradingScale: [
+            { minPercent: 60, label: 'Зачёт' },
+            { minPercent: 0, label: 'Незачёт' },
+          ],
+          items: [
+            { text: '1', imageId: null },
+            { text: '2', imageId: null },
+            { text: '3', imageId: null },
+            { text: '4', imageId: null },
+            { text: '5', imageId: null },
+          ],
+        }),
+      },
+    })
+    const exactBoundary = await finishThreshold(SHARE_TOKEN, { version, order: ['1', '2', '3', '5', '4'] })
+    expect(exactBoundary.result).toMatchObject({ percent: 60, grade: 'Зачёт', correctCount: 3, totalCount: 5 })
+    const belowBoundary = await finishThreshold(SHARE_TOKEN, { version, order: ['1', '2', '4', '5', '3'] })
+    expect(belowBoundary.result).toMatchObject({ percent: 40, grade: 'Незачёт', correctCount: 2, totalCount: 5 })
+
+    // 409 при старой версии и 400 на чужой или дублированный набор
+    await expect(
+      finishGraded(SHARE_TOKEN, { version: '2020-01-01T00:00:00.000Z', order: ['Меркурий', 'Венера', 'Земля'] }),
+    ).rejects.toMatchObject({ status: 409 })
+    await expect(
+      finishGraded(SHARE_TOKEN, { version, order: ['Меркурий', 'Венера', 'Марс'] }),
+    ).rejects.toMatchObject({ status: 400 })
+    await expect(
+      finishGraded(SHARE_TOKEN, { version, order: ['Меркурий', 'Меркурий', 'Земля'] }),
+    ).rejects.toMatchObject({ status: 400 })
+    expect(playRankOrderFinishInputSchema.safeParse({ version, order: ['Меркурий', 'Венера'] }).success).toBe(false)
   })
 })
 
@@ -281,6 +411,66 @@ describe('toActivityThumbnail и takeLibraryQuiz для rankorder', () => {
     await expect(take(TEACHER_ID, 42)).rejects.toBeInstanceOf(AppError)
     expect(copyFile).toHaveBeenCalledTimes(2)
     expect(removeFiles).toHaveBeenCalledTimes(1)
+  })
+
+  it('takeLibraryQuiz сохраняет showAnswers, gradingScale и customGradingScale для rankorder', async () => {
+    const customScale = [
+      { minPercent: 85, label: 'Отлично' },
+      { minPercent: 0, label: 'Попробуй ещё' },
+    ]
+    const createRankOrder = vi.fn().mockResolvedValue({ id: 'new-rank-order-id' })
+    const source: LibraryQuizCopyRow = {
+      type: 'rankorder',
+      title: STORED.title,
+      showAnswers: true,
+      gradingScale: 'custom',
+      customGradingScale: customScale,
+      groupSlug: STORED.group,
+      timerMode: 'none',
+      timeLimitSeconds: null,
+      introTheme: STORED.introTheme,
+      questions: {
+        prompt: STORED.prompt,
+        startLabel: STORED.startLabel,
+        endLabel: STORED.endLabel,
+        items: [
+          { text: 'Меркурий', imageId: null },
+          { text: 'Венера', imageId: null },
+          { text: 'Земля', imageId: null },
+        ],
+      },
+    }
+    const library = { findForCopy: vi.fn().mockResolvedValue(source) } as unknown as LibraryRepository
+    const take = makeTakeLibraryQuiz({
+      library,
+      countQuizzes: vi.fn().mockResolvedValue(0),
+      imageCopier: null,
+      createQuiz: vi.fn() as never,
+      createMatching: vi.fn() as never,
+      createTrueFalse: vi.fn() as never,
+      createFillBlanks: vi.fn() as never,
+      createGroupSort: vi.fn() as never,
+      createAnagram: vi.fn() as never,
+      createFlipPairs: vi.fn() as never,
+      createPuzzle: vi.fn(),
+      createCrossword: vi.fn() as never,
+      createWordSearch: vi.fn() as never,
+      createRankOrder,
+      createShortAnswer: vi.fn() as never,
+      createMissingLetters: async () => ({ id: 'new-missing-letters-id' }),
+      createCombo: vi.fn() as never,
+    })
+
+    await expect(take(TEACHER_ID, 42)).resolves.toEqual({ quizId: 'new-rank-order-id', type: 'rankorder' })
+    expect(createRankOrder).toHaveBeenCalledWith(
+      TEACHER_ID,
+      expect.objectContaining({
+        showAnswers: true,
+        gradingScale: 'custom',
+        customGradingScale: customScale,
+      }),
+      { isPublic: false },
+    )
   })
 })
 

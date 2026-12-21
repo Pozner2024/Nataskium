@@ -4,6 +4,8 @@ export { rankOrderPlayApi } from './rankOrderPlayApi'
 export type {
   PlayRankOrderCheckInput,
   PlayRankOrderCheckResponse,
+  PlayRankOrderFinishInput,
+  PlayRankOrderFinishResponse,
   PlayRankOrderItem,
   PlayRankOrderResponse,
   RankOrderInput,

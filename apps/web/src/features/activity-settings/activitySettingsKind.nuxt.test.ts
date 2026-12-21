@@ -60,4 +60,11 @@ describe('ActivitySettings: подсказки по типу задания', ()
     )
     expect(wrapper.get('#quiz-grading-hint').text()).toBe('Оценка считается только по проценту правильно заполненных пропусков. Выберите шкалу.')
   })
+
+  it('«расставь по порядку» — показывает настройки ответов и оценки со своими подсказками', async () => {
+    const wrapper = await mountKind('rankorder')
+
+    expect(wrapper.get('#quiz-show-answers-hint').text()).toContain('правильный порядок карточек')
+    expect(wrapper.get('#quiz-grading-hint').text()).toContain('проценту карточек, стоящих на своём месте')
+  })
 })

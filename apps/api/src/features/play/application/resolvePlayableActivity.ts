@@ -242,7 +242,11 @@ function parsedToPlayable(parsed: ParsedActivity, meta: { id: string; updatedAt:
       return {
         type: 'rankorder',
         activity: {
+          id: meta.id,
           title: settings.title,
+          showAnswers: settings.showAnswers,
+          gradingScale: settings.gradingScale,
+          customGradingScale: settings.customGradingScale,
           timer: settings.timer,
           introTheme: settings.introTheme,
           prompt: parsed.content.prompt,

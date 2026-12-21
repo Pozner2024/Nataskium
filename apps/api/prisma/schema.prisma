@@ -184,7 +184,7 @@ model Quiz {
   // puzzle — объект { imageId: string, size: 2 | 3 | 4 | 5 } (без оценки),
   // crossword — объект { width, height, words: [{ word, clue, row, col, direction }] } (3–15 слов),
   // wordsearch — объект { width, height, allowDiagonals, grid, words: [{ word, row, col, direction }] } (3–12 слов),
-  // rankorder — объект { prompt, startLabel, endLabel, items: [{ text, imageId }] } (3–10 карточек, без оценки),
+  // rankorder — объект { prompt, startLabel, endLabel, items: [{ text, imageId }] } (3–10 карточек, ADR-0025),
   // shortanswer — массив вопросов { text, imageId, answers: string[] } (1–50 вопросов, 1–2 допустимых ответа),
   // missingletters — объект { format: 'words', answerMode, items: [{ word, hint, imageId, gaps }] } (2–20 слов)
   //   или { format: 'text', answerMode, text, gaps } (2–2000 символов, 2–20 пропусков),

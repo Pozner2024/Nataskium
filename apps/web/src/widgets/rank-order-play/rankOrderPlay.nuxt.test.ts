@@ -12,7 +12,7 @@ vi.mock('@/entities/quiz', () => ({
 }))
 
 vi.mock('@/entities/rank-order', () => ({
-  rankOrderPlayApi: { check: vi.fn() },
+  rankOrderPlayApi: { check: vi.fn(), finish: vi.fn() },
 }))
 
 const SOURCE = { kind: 'share', token: 'abcdefghijklmnopqrstuv' } as const
@@ -23,6 +23,8 @@ function makeRankOrder(overrides: Partial<PlayRankOrderResponse> = {}): PlayRank
   return {
     type: 'rankorder',
     title: 'Планеты',
+    showAnswers: true,
+    isGraded: false,
     version: 'v1',
     timer: { mode: 'stopwatch' },
     introTheme: 'nataskium-night',
@@ -187,5 +189,113 @@ describe('RankOrderPlay (сортировка стрелками, проверк
     await flushPromises()
 
     expect(wrapper.find('.rank-order-result__title').exists()).toBe(true)
+  })
+
+  it('в режиме с оценкой отправляет ответ один раз через finish и показывает процент, оценку и разбор', async () => {
+    vi.mocked(rankOrderPlayApi.finish).mockResolvedValueOnce({
+      result: { percent: 67, grade: '4', correctCount: 2, partialCount: 0, totalCount: 3 },
+      review: {
+        correctPositions: [true, false, true],
+        correctOrder: ['Меркурий', 'Венера', 'Земля'],
+      },
+    })
+
+    const wrapper = await mountSuspended(RankOrderPlay, {
+      props: { source: SOURCE, initial: makeRankOrder({ showAnswers: true, isGraded: true }) },
+    })
+    mounted.push(wrapper)
+    await flushPromises()
+
+    const submitButton = wrapper.find('.rank-order-board__check')
+    expect(submitButton.text()).toBe('Проверить')
+    await submitButton.trigger('click')
+    await flushPromises()
+
+    expect(rankOrderPlayApi.check).not.toHaveBeenCalled()
+    expect(rankOrderPlayApi.finish).toHaveBeenCalledWith(SOURCE, {
+      version: 'v1',
+      order: ['Земля', 'Меркурий', 'Венера'],
+    })
+    expect(wrapper.find('.rank-order-result__percent').text()).toContain('67')
+    expect(wrapper.find('.rank-order-result__grade').text()).toContain('4')
+    expect(wrapper.findAll('.rank-order-result__row')).toHaveLength(3)
+    expect(wrapper.findAll('.rank-order-result__row--correct')).toHaveLength(2)
+    expect(wrapper.findAll('.rank-order-result__row--wrong')).toHaveLength(1)
+  })
+
+  it('при showAnswers: false показывает кнопку «Завершить» и скрывает правильный порядок в результате', async () => {
+    vi.mocked(rankOrderPlayApi.finish).mockResolvedValueOnce({
+      result: { percent: 33, grade: null, correctCount: 1, partialCount: 0, totalCount: 3 },
+    })
+
+    const wrapper = await mountSuspended(RankOrderPlay, {
+      props: { source: SOURCE, initial: makeRankOrder({ showAnswers: false, isGraded: false }) },
+    })
+    mounted.push(wrapper)
+    await flushPromises()
+
+    const submitButton = wrapper.find('.rank-order-board__check')
+    expect(submitButton.text()).toBe('Завершить')
+    await submitButton.trigger('click')
+    await flushPromises()
+
+    expect(rankOrderPlayApi.finish).toHaveBeenCalledTimes(1)
+    expect(wrapper.find('.rank-order-result__review').exists()).toBe(false)
+    expect(wrapper.find('.rank-order-result__hidden').exists()).toBe(true)
+  })
+
+  it('expire в режиме одного ответа отправляет текущий порядок в finish', async () => {
+    vi.mocked(rankOrderPlayApi.finish).mockResolvedValueOnce({
+      result: { percent: 0, grade: '2', correctCount: 0, partialCount: 0, totalCount: 3 },
+    })
+
+    const store = useRankOrderPlayStore()
+    await store.load(SOURCE, makeRankOrder({ showAnswers: false, isGraded: true, timer: { mode: 'limit', seconds: 30 } }))
+
+    store.expire()
+    await flushPromises()
+
+    expect(rankOrderPlayApi.finish).toHaveBeenCalledWith(SOURCE, {
+      version: 'v1',
+      order: ['Земля', 'Меркурий', 'Венера'],
+    })
+    expect(store.timedOut).toBe(true)
+    expect(store.phase).toBe('result')
+    expect(store.result?.percent).toBe(0)
+  })
+
+  it('expire во время активного finish не отправляет второй запрос и не перебивает результат', async () => {
+    let resolveFinish!: (value: { result: { percent: number; grade: string; correctCount: number; partialCount: number; totalCount: number } }) => void
+    vi.mocked(rankOrderPlayApi.finish).mockImplementationOnce(
+      () => new Promise((resolve) => { resolveFinish = resolve }),
+    )
+
+    const store = useRankOrderPlayStore()
+    await store.load(SOURCE, makeRankOrder({ showAnswers: true, isGraded: true, timer: { mode: 'limit', seconds: 30 } }))
+
+    const pending = store.finish()
+    store.expire()
+    resolveFinish({ result: { percent: 100, grade: '5', correctCount: 3, partialCount: 0, totalCount: 3 } })
+    await pending
+
+    expect(rankOrderPlayApi.finish).toHaveBeenCalledTimes(1)
+    expect(store.timedOut).toBe(false)
+    expect(store.phase).toBe('result')
+    expect(store.result?.percent).toBe(100)
+  })
+
+  it('ошибка сети при expire в режиме одного ответа оставляет экран с ошибкой, а не пустой result', async () => {
+    vi.mocked(rankOrderPlayApi.finish).mockRejectedValueOnce(new Error('network'))
+
+    const store = useRankOrderPlayStore()
+    await store.load(SOURCE, makeRankOrder({ showAnswers: false, isGraded: true, timer: { mode: 'limit', seconds: 30 } }))
+
+    store.expire()
+    await flushPromises()
+
+    expect(store.phase).toBe('playing')
+    expect(store.timedOut).toBe(false)
+    expect(store.checkError).toBe('failed')
+    expect(store.result).toBeNull()
   })
 })

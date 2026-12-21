@@ -4,7 +4,7 @@
       <GameTypePreview class="game-type-page__preview" :type="kind" />
       <h1 class="game-type-page__title">{{ t(`gameTypes.${kind}.name`) }}</h1>
     </header>
-    <p class="game-type-page__about">{{ t(`gameTypes.${kind}.about`) }}</p>
+    <p class="game-type-page__about">{{ t(`gameTypes.${kind}.description`) }}</p>
     <AppButton class="game-type-page__create" :to="localePath(newActivityPath(kind))">{{ t('gameTypes.create') }}</AppButton>
 
     <h2 class="game-type-page__examples">{{ t('gameTypes.examples') }}</h2>
@@ -38,7 +38,7 @@ watch(kind, (next) => {
 
 useSeoMeta({
   title: () => (kind.value === null ? '' : t(`gameTypes.${kind.value}.name`)),
-  description: () => (kind.value === null ? '' : t(`gameTypes.${kind.value}.about`)),
+  description: () => (kind.value === null ? '' : t(`gameTypes.${kind.value}.description`)),
 })
 </script>
 

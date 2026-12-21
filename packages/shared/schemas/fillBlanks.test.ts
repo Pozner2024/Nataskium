@@ -275,6 +275,8 @@ describe('response и play схемы fillblanks', () => {
       {
         type: 'rankorder',
         title: 'Порядок чисел',
+        showAnswers: true,
+        isGraded: false,
         version: 'v1',
         timer: { mode: 'none' },
         introTheme: 'nataskium-night',

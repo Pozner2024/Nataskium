@@ -24,7 +24,7 @@ describe('GameTypePage', () => {
     await flushPromises()
 
     expect(wrapper.get('h1').text()).toBe('Да/нет')
-    expect(wrapper.get('.game-type-page__about').text()).toContain('утверждение')
+    expect(wrapper.get('.game-type-page__about').text()).toContain('утверждения')
     const create = wrapper.get('a.game-type-page__create')
     expect(create.text()).toContain('Создать задание')
     expect(create.attributes('href')).toBe('/teacher/true-false/new')

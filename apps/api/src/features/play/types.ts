@@ -155,8 +155,11 @@ export type PlayWordSearchSource = {
 
 export type PlayableRankOrder = Pick<
   RankOrderInput,
-  'title' | 'timer' | 'introTheme' | 'prompt' | 'startLabel' | 'endLabel' | 'items'
+  'title' | 'showAnswers' | 'timer' | 'introTheme' | 'prompt' | 'startLabel' | 'endLabel' | 'items'
 > & {
+  id?: string
+  gradingScale: GradingScaleValue | null
+  customGradingScale?: readonly GradeThreshold[] | null
   updatedAt: Date
   isSwitched?: boolean
 }

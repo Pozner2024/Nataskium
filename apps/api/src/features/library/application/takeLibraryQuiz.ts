@@ -234,6 +234,7 @@ function parseRankOrderCopySource(number: number, row: LibraryQuizCopyRow): Rank
     title: row.title,
     showAnswers: row.showAnswers,
     gradingScale: row.gradingScale,
+    customGradingScale: row.customGradingScale ?? null,
     group: row.groupSlug,
     timer: timerFromColumns(row.timerMode, row.timeLimitSeconds),
     introTheme: row.introTheme,

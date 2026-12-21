@@ -778,6 +778,8 @@ describe('схемы auth: публичный API', () => {
       'playQuizResponseSchema',
       'playRankOrderCheckInputSchema',
       'playRankOrderCheckResponseSchema',
+      'playRankOrderFinishInputSchema',
+      'playRankOrderFinishResponseSchema',
       'playRankOrderItemSchema',
       'playRankOrderResponseSchema',
       'playResolveCodeInputSchema',

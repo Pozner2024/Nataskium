@@ -16,7 +16,7 @@
       :unmute-label="t('play.intro.unmute')"
       :mute-label="t('play.intro.mute')"
       :rules="rules"
-      :rules-note="view.kind === 'flippairs' || view.kind === 'rankorder' || view.kind === 'puzzle' ? '' : t('play.rules.grading')"
+      :rules-note="view.kind === 'flippairs' || view.kind === 'puzzle' ? '' : t('play.rules.grading')"
       :rules-label="t('play.rules.open')"
       :rules-close-label="t('play.rules.close')"
     >

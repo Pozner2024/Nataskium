@@ -102,9 +102,9 @@
         class="rank-order-board__check"
         type="button"
         :disabled="isLocked"
-        @click="store.check()"
+        @click="submit"
       >
-        {{ store.isChecking ? t('rankOrderPlay.checking') : t('rankOrderPlay.check') }}
+        {{ actionLabel }}
       </button>
     </div>
   </div>
@@ -128,6 +128,18 @@ let activePointerId: number | null = null
 let dragStartY = 0
 
 const isLocked = computed(() => store.isChecking || store.isCompleting)
+
+const actionLabel = computed(() => {
+  if (store.isSingleAnswer && !store.showAnswers) {
+    return store.isChecking ? t('rankOrderPlay.finishing') : t('rankOrderPlay.finish')
+  }
+  return store.isChecking ? t('rankOrderPlay.checking') : t('rankOrderPlay.check')
+})
+
+function submit(): void {
+  if (store.isSingleAnswer) void store.finish()
+  else void store.check()
+}
 
 function positionState(index: number): 'correct' | 'wrong' | null {
   const flags = store.correctPositions

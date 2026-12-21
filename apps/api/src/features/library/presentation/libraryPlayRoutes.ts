@@ -32,6 +32,8 @@ import {
   type PlayMissingLettersFinishResponse,
   type PlayRankOrderCheckInput,
   type PlayRankOrderCheckResponse,
+  type PlayRankOrderFinishInput,
+  type PlayRankOrderFinishResponse,
   type PlayShortAnswerCheckInput,
   type PlayShortAnswerCheckResponse,
   type PlayShortAnswerFinishInput,
@@ -59,6 +61,7 @@ import {
   playMissingLettersCheckInputSchema,
   playMissingLettersFinishInputSchema,
   playRankOrderCheckInputSchema,
+  playRankOrderFinishInputSchema,
   playShortAnswerCheckInputSchema,
   playShortAnswerFinishInputSchema,
   playTrueFalseCheckInputSchema,
@@ -103,6 +106,7 @@ export type LibraryPlayRouterDeps = {
   checkWordSearch: (shareToken: string, input: PlayWordSearchCheckInput, context?: LibraryPlayContext) => Promise<PlayWordSearchCheckResponse>
   finishWordSearch: (shareToken: string, input: PlayWordSearchFinishInput, context?: LibraryPlayContext) => Promise<PlayWordSearchFinishResponse>
   checkRankOrder: (shareToken: string, input: PlayRankOrderCheckInput, context?: LibraryPlayContext) => Promise<PlayRankOrderCheckResponse>
+  finishRankOrder: (shareToken: string, input: PlayRankOrderFinishInput, context?: LibraryPlayContext) => Promise<PlayRankOrderFinishResponse>
   checkShortAnswer: (shareToken: string, input: PlayShortAnswerCheckInput, context?: LibraryPlayContext) => Promise<PlayShortAnswerCheckResponse>
   finishShortAnswer: (shareToken: string, input: PlayShortAnswerFinishInput, context?: LibraryPlayContext) => Promise<PlayShortAnswerFinishResponse>
   checkMissingLetters: (shareToken: string, input: PlayMissingLettersCheckInput, context?: LibraryPlayContext) => Promise<PlayMissingLettersCheckResponse>
@@ -200,6 +204,11 @@ export function makeLibraryPlayRouter(deps: LibraryPlayRouterDeps) {
   router.post('/:number/rank-order/check', deps.limiters.check.middleware(byIp), async (c) => {
     const input = await readJsonBody(c, playRankOrderCheckInputSchema)
     return c.json(await withContext(deps.checkRankOrder, await shareTokenOf(c), input, readLibraryPlayContext(c)))
+  })
+
+  router.post('/:number/rank-order/finish', deps.limiters.finish.middleware(byIp), async (c) => {
+    const input = await readJsonBody(c, playRankOrderFinishInputSchema)
+    return c.json(await withContext(deps.finishRankOrder, await shareTokenOf(c), input, readLibraryPlayContext(c)))
   })
 
   router.post('/:number/short-answer/check', deps.limiters.check.middleware(byIp), async (c) => {

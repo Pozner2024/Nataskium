@@ -4,8 +4,9 @@ import type { RankOrderInput } from './types'
 export function newRankOrder(): RankOrderInput {
   return {
     title: '',
-    showAnswers: false,
+    showAnswers: true,
     gradingScale: null,
+    customGradingScale: null,
     group: DEFAULT_GROUP_SLUG,
     timer: { mode: 'none' },
     introTheme: DEFAULT_INTRO_THEME_KEY,

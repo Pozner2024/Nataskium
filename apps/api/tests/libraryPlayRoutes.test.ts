@@ -26,6 +26,7 @@ const ROUTES = [
   { method: 'POST', suffix: '/group-sort/finish', body: { version: 'v1', answers: [{ item: 'Яблоко', groupIndex: 0 }, { item: 'Груша', groupIndex: 0 }, { item: 'Морковь', groupIndex: 1 }, { item: 'Огурец', groupIndex: 1 }] } },
   { method: 'POST', suffix: '/anagram/check', body: { version: 'v1', index: 0, answer: 'Париж' } },
   { method: 'POST', suffix: '/anagram/finish', body: { version: 'v1', answers: ['Париж', 'Сена'] } },
+  { method: 'POST', suffix: '/rank-order/finish', body: { version: 'v1', order: ['Раз', 'Два', 'Три'] } },
 ] as const
 
 const INVALID_NUMBERS = ['abc', '0', '-1', '2147483648', '12.5']
@@ -53,6 +54,7 @@ function setup(overrides: Partial<LibraryPlayRouterDeps> = {}) {
     checkWordSearch: vi.fn(async () => ({ matched: false as const })),
     finishWordSearch: vi.fn(async () => ({ result: RESULT })),
     checkRankOrder: vi.fn(async () => ({ correctPositions: [true, true, true], allCorrect: true })),
+    finishRankOrder: vi.fn(async () => ({ result: RESULT })),
     checkShortAnswer: vi.fn(async () => ({ correct: true, correctAnswer: 'Париж' })),
     finishShortAnswer: vi.fn(async () => ({ result: RESULT })),
     checkMissingLetters: vi.fn(async () => ({ results: [], correctAnswers: [] })),
@@ -87,6 +89,7 @@ function setup(overrides: Partial<LibraryPlayRouterDeps> = {}) {
       fakes.finishGroupSort,
       fakes.checkAnagram,
       fakes.finishAnagram,
+      fakes.finishRankOrder,
     ].reduce(
       (sum, fn) => sum + fn.mock.calls.length,
       0,
@@ -165,5 +168,6 @@ describe('/api/library/play: лимиты', () => {
     expect((await call('POST', `/${NUMBER}/matching/finish`, ROUTES[3].body)).status).toBe(TOO_MANY_REQUESTS)
     expect((await call('POST', `/${NUMBER}/true-false/finish`, ROUTES[5].body)).status).toBe(TOO_MANY_REQUESTS)
     expect((await call('POST', `/${NUMBER}/fill-blanks/finish`, ROUTES[6].body)).status).toBe(TOO_MANY_REQUESTS)
+    expect((await call('POST', `/${NUMBER}/rank-order/finish`, ROUTES[10].body)).status).toBe(TOO_MANY_REQUESTS)
   })
 })

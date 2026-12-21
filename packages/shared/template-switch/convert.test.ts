@@ -1163,6 +1163,8 @@ describe('Контракт по всем ACTIVITY_KINDS: Zod-схемы конв
           type: 'rankorder',
           ...meta,
           ...common,
+          showAnswers: true,
+          isGraded: false,
           prompt: 'Порядок',
           startLabel: 'Начало',
           endLabel: 'Конец',

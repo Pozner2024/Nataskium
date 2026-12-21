@@ -38,6 +38,7 @@ function toRankOrderResponse(activity: StoredRankOrder, imageUrl: ImageUrl): Ran
     ...(activity.hiddenFromLibrary ? { hiddenFromLibrary: true } : {}),
     showAnswers: activity.showAnswers,
     gradingScale: activity.gradingScale,
+    customGradingScale: activity.customGradingScale,
     group: activity.group,
     timer: activity.timer,
     introTheme: activity.introTheme,

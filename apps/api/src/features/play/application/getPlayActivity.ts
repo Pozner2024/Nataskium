@@ -253,6 +253,8 @@ export function toPlayRankOrderResponse(
   return {
     type: RANK_ORDER_ACTIVITY,
     title: rankOrder.title,
+    showAnswers: rankOrder.showAnswers,
+    isGraded: rankOrder.gradingScale !== null,
     version: quizVersion(rankOrder),
     timer: rankOrder.timer,
     introTheme: rankOrder.introTheme,
