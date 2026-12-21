@@ -5,6 +5,8 @@ import type { IntroThemeEntry, IntroThemeKey } from './types'
 const INTRO_THEMES: Record<IntroThemeKey, Omit<IntroThemeEntry, 'key'>> = {
   'nataskium-night': { kind: 'code', tone: 'dark', nameKey: 'play.intro.themes.nataskiumNight', startScrim: false },
   'nataskium-day': { kind: 'code', tone: 'light', nameKey: 'play.intro.themes.nataskiumDay', startScrim: false },
+  'probability-light': { kind: 'code', tone: 'light', nameKey: 'play.intro.themes.probabilityLight', startScrim: true },
+  'probability-dark': { kind: 'code', tone: 'dark', nameKey: 'play.intro.themes.probabilityDark', startScrim: true },
 }
 
 // Неизвестный или пустой ключ (тема не выбрана, тему убрали из каталога) — тема по умолчанию
@@ -12,4 +14,8 @@ export function findTheme(key: unknown): IntroThemeEntry {
   const parsed = introThemeKeySchema.safeParse(key)
   const themeKey = parsed.success ? parsed.data : DEFAULT_INTRO_THEME_KEY
   return { key: themeKey, ...INTRO_THEMES[themeKey] }
+}
+
+export function isProbabilityTheme(key: string | null | undefined): boolean {
+  return key === 'probability-light' || key === 'probability-dark'
 }

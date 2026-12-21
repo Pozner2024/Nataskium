@@ -4,6 +4,8 @@
     class="intro-player"
     :class="{
       'intro-player--light': isLight,
+      'intro-player--probability': probability,
+      'intro-player--probability-start': probability && phase === 'start',
       'intro-player--done': phase === 'done',
       'intro-player--timer': timerCount > 0,
     }"
@@ -26,6 +28,7 @@
       @volumechange="syncMuted"
     />
     <div v-if="phase === 'done'" class="intro-player__scrim" />
+    <div v-if="probability && phase === 'start'" class="intro-player__cover-backdrop" />
     <!-- Живой фон — на стартовом экране и в игре; во время заставки его нет -->
     <IntroThemeAmbience v-if="introTheme && phase !== 'playing'" :theme-key="introTheme" />
 
@@ -51,8 +54,8 @@
     </div>
 
     <div v-if="phase === 'start'" class="intro-player__start">
-      <div class="intro-player__console" :class="{ 'intro-player__console--scrim': hasStartScrim }">
-        <span class="intro-player__dots" aria-hidden="true">
+      <div class="intro-player__console" :class="{ 'intro-player__console--scrim': hasStartScrim && !probability }">
+        <span v-if="!probability" class="intro-player__dots" aria-hidden="true">
           <i class="intro-player__dot intro-player__dot--green" />
           <i class="intro-player__dot intro-player__dot--orange" />
           <i class="intro-player__dot intro-player__dot--blue" />
@@ -60,16 +63,29 @@
         <p class="intro-player__type">{{ typeLabel }}</p>
         <h1 class="intro-player__title" :class="{ 'intro-player__title--long': title.length > LONG_TITLE_LENGTH }">{{ title }}</h1>
         <p class="intro-player__hint">{{ hint }}</p>
-        <button type="button" class="intro-player__start-button" @click="start">
-          <svg class="intro-player__start-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-            <polygon points="6 3 20 12 6 21 6 3" />
-          </svg>
-          {{ startLabel }}
-        </button>
-        <button v-if="rules.length > 0" type="button" class="intro-player__rules-link" @click="rulesOpen = true">
-          {{ rulesLabel }}
-        </button>
+        <div class="intro-player__actions">
+          <button type="button" class="intro-player__start-button" @click="start">
+            <svg v-if="!probability" class="intro-player__start-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <polygon points="6 3 20 12 6 21 6 3" />
+            </svg>
+            {{ startLabel }}
+            <svg v-if="probability" class="intro-player__start-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M4 12h16m-6-6 6 6-6 6" />
+            </svg>
+          </button>
+          <button v-if="rules.length > 0" type="button" class="intro-player__rules-link" @click="rulesOpen = true">
+            {{ rulesLabel }}
+          </button>
+        </div>
       </div>
+      <img
+        v-if="probability"
+        class="intro-player__cover-art"
+        :src="isLight ? probabilityCoverLight : probabilityCoverDark"
+        width="680"
+        height="680"
+        alt=""
+      >
     </div>
 
     <!-- Таймер игры: на телефоне в левом верхнем углу, на широком экране — в колонке слева. Отдельной полосы нет -->
@@ -158,10 +174,12 @@
 
     <!-- Внутри корня: в полноэкранном режиме окно видно поверх игры. Пока оно открыто в игре, таймер на паузе -->
     <AppDialog v-if="rules.length > 0" v-model:open="rulesOpen" :title="rulesLabel">
-      <ol class="intro-player__rules">
-        <li v-for="(step, index) in rules" :key="index">{{ step }}</li>
-      </ol>
-      <p v-if="rulesNote" class="intro-player__rules-note">{{ rulesNote }}</p>
+      <div class="intro-player__rules-sheet">
+        <ol class="intro-player__rules">
+          <li v-for="(step, index) in rules" :key="index">{{ step }}</li>
+        </ol>
+        <p v-if="rulesNote" class="intro-player__rules-note">{{ rulesNote }}</p>
+      </div>
       <template #actions>
         <button class="intro-player__rules-close" type="button" autofocus @click="rulesOpen = false">{{ rulesCloseLabel }}</button>
       </template>
@@ -172,8 +190,10 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue'
 import { AppDialog } from '@/shared'
+import probabilityCoverDark from './cover-dark.webp'
+import probabilityCoverLight from './cover-light.webp'
 import { PLAYER_ENTRANCE_KEY, PLAYER_PAUSE_KEY, PLAYER_SCROLL_KEY, PLAYER_SCROLL_RELEASE_KEY, PLAYER_SOUND_KEY, PLAYER_TIMER_SLOT_KEY } from '@/features/play-session'
-import { IntroTheme, IntroThemeAmbience, createIntroEntrance, createIntroSound, createQuestionSwap, findTheme, type IntroSound, type QuestionSwap } from '@/entities/intro-theme'
+import { IntroTheme, IntroThemeAmbience, createIntroEntrance, createIntroSound, createQuestionSwap, findTheme, isProbabilityTheme, type IntroSound, type QuestionSwap } from '@/entities/intro-theme'
 
 const props = withDefaults(
   defineProps<{
@@ -230,6 +250,7 @@ const themeSceneRef = ref<InstanceType<typeof IntroTheme> | null>(null)
 // Звуки темы кодом: включаются в обработчике «Начать» (жест пользователя), при пропуске и reduced motion молчат
 const themeSound = shallowRef<IntroSound | null>(props.introTheme ? createIntroSound(props.introTheme) : null)
 let soundUnlocked = false
+const probability = computed(() => isProbabilityTheme(props.introTheme))
 const isLight = computed(() => (props.introTheme ? findTheme(props.introTheme).tone === 'light' : props.theme === 'light'))
 // Без темы кадр за карточкой и «Пропустить» заранее не известен (ролик), поэтому подложка для контраста есть всегда
 const hasStartScrim = computed(() => (props.introTheme ? findTheme(props.introTheme).startScrim : true))
@@ -264,11 +285,12 @@ watch(
     if (next === prev) return
     questionSwap?.swap?.cancel()
     questionSwap = null
-    if (themeKind(next) === themeKind(prev)) return
+    if (themeKind(next) === themeKind(prev) && isProbabilityTheme(next) === isProbabilityTheme(prev)) return
     themeSound.value?.dispose()
     const created = next ? createIntroSound(next) : null
     if (created) {
       created.setMuted(isMuted.value)
+      if (!isReducedMotion() && isProbabilityTheme(next)) created.preload?.()
       if (soundUnlocked) created.unlock()
     }
     themeSound.value = created
@@ -277,7 +299,7 @@ watch(
 
 provide(PLAYER_ENTRANCE_KEY, {
   get framed() {
-    return !!props.introTheme && findTheme(props.introTheme).kind === 'code'
+    return !!props.introTheme && findTheme(props.introTheme).kind === 'code' && !isProbabilityTheme(props.introTheme)
   },
   take: () => {
     if (entranceTaken || !props.introTheme || !rootRef.value) return null
@@ -465,6 +487,7 @@ watch(scrollRef, async (element) => {
 
 onMounted(() => {
   canFullscreen.value = document.fullscreenEnabled
+  if (!isReducedMotion() && isProbabilityTheme(props.introTheme)) themeSound.value?.preload?.()
   document.addEventListener('fullscreenchange', syncFullscreen)
   // Ошибка могла случиться до гидрации, пока слушателей ещё не было
   if (videoRef.value?.error || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -687,6 +710,153 @@ $controls-bottom-wide: 18px;
   position: absolute;
   inset: 0;
   background: linear-gradient(var(--g-scrim-top), var(--g-scrim-bottom));
+}
+
+.intro-player--probability {
+  --probability-center: rgb(8 9 12 / 0.94);
+  --probability-edge: rgb(8 9 12 / 0.26);
+
+  &.intro-player--light {
+    --probability-center: rgb(255 255 255 / 0.95);
+    --probability-edge: rgb(249 250 255 / 0.32);
+  }
+
+  .intro-player__scrim {
+    background: radial-gradient(ellipse at center, var(--probability-center) 36%, var(--probability-edge) 100%);
+  }
+}
+
+.intro-player__cover-backdrop {
+  position: absolute;
+  inset: 0;
+  background: #141518;
+}
+
+.intro-player__actions {
+  display: contents;
+}
+
+.intro-player__cover-art {
+  display: block;
+  width: min(100%, 188px);
+  height: auto;
+  margin-inline: auto;
+  pointer-events: none;
+  mask-image: radial-gradient(ellipse at center, #000 45%, transparent 72%);
+}
+
+.intro-player__start-arrow {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.intro-player--probability-start {
+  &.intro-player--light .intro-player__cover-backdrop {
+    background: #eeeeee;
+  }
+
+  .intro-player__start {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: safe center;
+    gap: 4px;
+    padding: 8px 24px 80px;
+
+    @include tablet {
+      grid-template-columns: minmax(0, 55fr) minmax(0, 45fr);
+      gap: 10px;
+      padding: 8px 6% 52px;
+    }
+  }
+
+  .intro-player__console {
+    grid-row: 2;
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+
+    @include tablet {
+      grid-row: 1;
+    }
+  }
+
+  .intro-player__cover-art {
+    grid-row: 1;
+
+    @include tablet {
+      grid-column: 2;
+      width: 100%;
+    }
+  }
+
+  .intro-player__type {
+    min-height: 32px;
+    margin: 0;
+    border: 1px solid var(--g-line);
+    background: transparent;
+    color: var(--g-muted);
+    font-size: 15px;
+    text-transform: none;
+  }
+
+  .intro-player__title {
+    margin-top: 16px;
+    font-size: clamp(24px, 5.5vw, 46px);
+
+    &--long {
+      font-size: 23px;
+    }
+
+    @include desktop {
+      font-size: clamp(34px, 4vw, 64px);
+
+      &--long {
+        font-size: clamp(24px, 2.8vw, 38px);
+      }
+    }
+  }
+
+  .intro-player__hint {
+    margin-bottom: 16px;
+  }
+
+  .intro-player__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 16px;
+  }
+
+  .intro-player__start-button {
+    width: auto;
+    min-height: 48px;
+    padding-inline: 16px;
+    border-radius: 14px;
+    background: var(--color-orange);
+    color: var(--color-text);
+    font-family: var(--font-body);
+    font-size: 17px;
+    text-transform: none;
+
+    @media (hover: hover) {
+      &:hover {
+        box-shadow: inset 0 0 0 100vmax rgb(0 0 0 / 0.06);
+      }
+    }
+
+    &:active {
+      background: var(--color-orange);
+    }
+  }
 }
 
 .intro-player__toolbar {
@@ -1201,6 +1371,37 @@ $controls-bottom-wide: 18px;
   }
 }
 
+.intro-player__rules-sheet {
+  position: relative;
+  min-width: 0;
+  margin: 3px 4px 5px 0;
+  padding: 14px 13px 15px 15px;
+  border: 1px solid rgb(var(--rgb-blue) / 0.26);
+  border-left: 2px solid rgb(var(--rgb-orange) / 0.7);
+  border-radius: 4px 13px 15px 4px;
+  background-color: #fcfdff;
+  background-image:
+    linear-gradient(to right, rgb(var(--rgb-blue) / 0.085) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(var(--rgb-blue) / 0.085) 1px, transparent 1px);
+  background-size: 19px 19px;
+  background-position: 7px 5px;
+  box-shadow: 3px 4px 0 #eaf0fd, 0 6px 18px rgb(var(--rgb-blue) / 0.08);
+  color: #233357;
+  overflow-wrap: anywhere;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: -5px;
+    right: 24px;
+    width: 35px;
+    height: 9px;
+    transform: rotate(7deg);
+    background: rgb(var(--rgb-orange) / 0.32);
+    pointer-events: none;
+  }
+}
+
 .intro-player__rules {
   display: flex;
   flex-direction: column;
@@ -1209,11 +1410,16 @@ $controls-bottom-wide: 18px;
   padding-left: 22px;
   font-size: 16px;
   line-height: 1.45;
+
+  li::marker {
+    color: #294d9b;
+    font-weight: 750;
+  }
 }
 
 .intro-player__rules-note {
-  margin: 0;
-  color: var(--color-text-muted);
+  margin: 10px 0 0;
+  color: #415477;
   font-size: 14px;
   line-height: 1.4;
 }

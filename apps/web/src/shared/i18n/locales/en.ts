@@ -407,6 +407,8 @@ const messages: Messages = {
       themes: {
         nataskiumNight: 'Nataskium: night',
         nataskiumDay: 'Nataskium: day',
+        probabilityLight: 'Probability Theory: Light',
+        probabilityDark: 'Probability Theory: Dark',
       },
     },
     rules: {

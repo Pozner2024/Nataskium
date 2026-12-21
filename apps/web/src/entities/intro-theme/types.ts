@@ -20,13 +20,14 @@ export type IntroEntranceTargets = {
 }
 
 // Звуки темы кодом (ADR 0015): набор коротких звуков к событиям анимации
-export type IntroSoundName = 'head' | 'antenna' | 'eye' | 'letter' | 'dot' | 'signal' | 'frame' | 'answer' | 'swap' | GameSoundName
+export type IntroSoundName = 'head' | 'antenna' | 'eye' | 'letter' | 'dot' | 'signal' | 'frame' | 'answer' | 'swap' | 'probabilityLanding' | GameSoundName
 
 // Звуки ответа в игре: выбор варианта, верный и неверный ответ
 export type GameSoundName = 'select' | 'correct' | 'wrong'
 
 export type IntroSound = {
   preload?: () => void
+  playIntro?: () => void
   unlock: () => void
   play: (name: IntroSoundName, playbackRate?: number) => void
   setMuted: (muted: boolean) => void

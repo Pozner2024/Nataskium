@@ -1,10 +1,10 @@
 <template>
   <!-- Кусочек экрана вопроса в стиле: фон, узор платы, карточка с рамкой, вопрос и четыре ответа.
        Слот заменяет полоски вопроса и ответов настоящим содержимым (превью в библиотеке) -->
-  <span class="intro-theme-preview" :class="`intro-theme-preview--${tone}`" aria-hidden="true">
-    <span class="intro-theme-preview__pcb" />
+  <span class="intro-theme-preview" :class="[`intro-theme-preview--${tone}`, { 'intro-theme-preview--probability': isProbabilityTheme(themeKey), 'intro-theme-preview--schematic': isProbabilityTheme(themeKey) && !$slots.default }]" aria-hidden="true">
+    <span v-if="!isProbabilityTheme(themeKey)" class="intro-theme-preview__pcb" />
     <span class="intro-theme-preview__card">
-      <span class="intro-theme-preview__dots"><i /><i /><i /></span>
+      <span v-if="!isProbabilityTheme(themeKey)" class="intro-theme-preview__dots"><i /><i /><i /></span>
       <slot>
         <span class="intro-theme-preview__question" />
         <span class="intro-theme-preview__options"><i /><i /><i /><i /></span>
@@ -14,10 +14,12 @@
 </template>
 
 <script setup lang="ts">
+import { isProbabilityTheme } from './catalog'
 import type { IntroThemeTone } from './types'
 
-defineProps<{
+const { themeKey = null } = defineProps<{
   tone: IntroThemeTone
+  themeKey?: string | null
 }>()
 </script>
 
@@ -54,6 +56,29 @@ $preview-tile-size: 120px;
     --preview-line: rgb(26 33 64 / 0.55);
 
     box-shadow: inset 0 0 0 1px rgb(var(--rgb-blue) / 0.2);
+  }
+}
+
+.intro-theme-preview--probability {
+  &.intro-theme-preview--dark {
+    background: #101114 url('./probability/posters/dark.webp') center / cover no-repeat;
+  }
+
+  &.intro-theme-preview--light {
+    background: #f0efef url('./probability/posters/light.webp') center / cover no-repeat;
+  }
+
+  .intro-theme-preview__card {
+    border-color: var(--preview-line);
+    background: var(--preview-game-bg);
+  }
+
+  &.intro-theme-preview--dark {
+    --preview-game-bg: rgb(12 13 16 / 0.73);
+  }
+
+  &.intro-theme-preview--light {
+    --preview-game-bg: rgb(255 255 255 / 0.78);
   }
 }
 
@@ -124,6 +149,32 @@ $preview-tile-size: 120px;
     border: 1.5px solid var(--preview-line);
     border-radius: 4px;
     background: var(--preview-surface);
+  }
+}
+.intro-theme-preview--schematic {
+  aspect-ratio: 16 / 9;
+
+  .intro-theme-preview__card {
+    gap: 9%;
+    width: 52%;
+    height: 53%;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .intro-theme-preview__question {
+    width: 67%;
+    height: 10%;
+  }
+
+  .intro-theme-preview__options {
+    gap: 12% 7%;
+
+    i {
+      background: transparent;
+    }
   }
 }
 </style>

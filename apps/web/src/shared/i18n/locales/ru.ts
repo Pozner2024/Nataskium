@@ -402,6 +402,8 @@ export default {
       themes: {
         nataskiumNight: 'Nataskium: ночь',
         nataskiumDay: 'Nataskium: день',
+        probabilityLight: 'Теория вероятностей: светлая',
+        probabilityDark: 'Теория вероятностей: тёмная',
       },
     },
     rules: {

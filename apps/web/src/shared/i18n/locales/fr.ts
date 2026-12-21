@@ -408,6 +408,8 @@ const messages: Messages = {
       themes: {
         nataskiumNight: 'Nataskium : nuit',
         nataskiumDay: 'Nataskium : jour',
+        probabilityLight: 'Théorie des probabilités : claire',
+        probabilityDark: 'Théorie des probabilités : sombre',
       },
     },
     rules: {

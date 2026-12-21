@@ -145,7 +145,7 @@
         >
           <ActivityCard :activity="activity" :layout="view === 'tiles' ? 'tile' : 'row'" :to="playPreviewPath(activity)">
             <template #preview>
-              <IntroThemePreview :tone="findTheme(activity.introTheme).tone">
+              <IntroThemePreview :tone="findTheme(activity.introTheme).tone" :theme-key="activity.introTheme">
                 <ActivityThumbnail v-if="activity.thumbnail" :thumbnail="activity.thumbnail" />
               </IntroThemePreview>
             </template>

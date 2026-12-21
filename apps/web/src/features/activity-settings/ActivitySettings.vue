@@ -172,7 +172,7 @@
             @change="chooseStyle(style.key)"
           >
           <span class="activity-settings__style-card">
-            <IntroThemePreview :tone="style.tone" />
+            <IntroThemePreview :tone="style.tone" :theme-key="style.key" />
             <span class="activity-settings__style-name">{{ t(style.nameKey) }}</span>
           </span>
         </label>

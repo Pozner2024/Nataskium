@@ -28,7 +28,7 @@
       <ul class="trash-activities__list">
         <li v-for="item in items" :key="item.id" class="trash-activities__card">
           <div class="trash-activities__preview" aria-hidden="true">
-            <IntroThemePreview :tone="findTheme(item.introTheme).tone">
+            <IntroThemePreview :tone="findTheme(item.introTheme).tone" :theme-key="item.introTheme">
               <ActivityThumbnail v-if="item.thumbnail" :thumbnail="item.thumbnail" />
             </IntroThemePreview>
           </div>

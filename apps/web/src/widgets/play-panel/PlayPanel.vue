@@ -130,7 +130,7 @@
           @change="introTheme = style.key"
         >
         <span class="play-panel__style-card">
-          <IntroThemePreview :tone="style.tone" />
+          <IntroThemePreview :tone="style.tone" :theme-key="style.key" />
           <span class="play-panel__style-name">{{ t(style.nameKey) }}</span>
         </span>
       </label>

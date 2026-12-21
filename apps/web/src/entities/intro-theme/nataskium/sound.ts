@@ -12,7 +12,8 @@ import type { IntroSound, IntroSoundName } from '../types'
 
 // ?no-inline: файлы всегда отдельными адресами, не data:-URI (fetch подчиняется connect-src в CSP)
 // Громкость каждого звука подобрана в прототипе hyperframes-lab (набор A, источники — sounds/SOURCES.md)
-const SOUNDS: Record<IntroSoundName, { url: string; volume: number }> = {
+const PROBABILITY_LANDING_VOLUME = 0.23
+const SOUNDS: Record<Exclude<IntroSoundName, 'probabilityLanding'>, { url: string; volume: number }> = {
   head: { url: headUrl, volume: 0.7 },
   antenna: { url: antennaUrl, volume: 0.45 },
   eye: { url: eyeUrl, volume: 0.35 },
@@ -40,17 +41,21 @@ function decodeAudio(audio: AudioContext, data: ArrayBuffer): Promise<AudioBuffe
 
 // Звуки темы через Web Audio: точный момент старта и общий выключатель.
 // unlock вызывается в обработчике нажатия «Начать»: браузеры разрешают звук только после жеста пользователя
-export function createNataskiumSound(): IntroSound {
+export function createNataskiumSound(introUrl?: string, landingUrl?: string): IntroSound {
   let context: AudioContext | null = null
   let master: GainNode | null = null
   let enabled = true
   let muted = false
+  let introRequest = 0
   const buffers = new Map<string, AudioBuffer>()
   const rawBuffers = new Map<string, Promise<ArrayBuffer | null>>()
   const playing = new Set<AudioBufferSourceNode>()
 
   function uniqueUrls(): string[] {
-    return [...new Set(Object.values(SOUNDS).map(sound => sound.url))]
+    const urls = Object.values(SOUNDS).map(sound => sound.url)
+    if (introUrl) urls.push(introUrl)
+    if (landingUrl) urls.push(landingUrl)
+    return [...new Set(urls)]
   }
 
   async function download(url: string): Promise<ArrayBuffer | null> {
@@ -107,12 +112,16 @@ export function createNataskiumSound(): IntroSound {
   }
 
   function play(name: IntroSoundName, playbackRate?: number): void {
-    const buffer = buffers.get(SOUNDS[name].url)
+    const cue = name === 'probabilityLanding'
+      ? landingUrl && { url: landingUrl, volume: PROBABILITY_LANDING_VOLUME }
+      : SOUNDS[name]
+    if (!cue) return
+    const buffer = buffers.get(cue.url)
     if (!enabled || !context || !master || !buffer) return
     if (context.state !== 'running') void context.resume().catch(() => {})
     const source = context.createBufferSource()
     const gain = context.createGain()
-    gain.gain.value = SOUNDS[name].volume
+    gain.gain.value = cue.volume
     source.buffer = buffer
     if (playbackRate !== undefined && source.playbackRate) {
       source.playbackRate.value = playbackRate
@@ -123,6 +132,26 @@ export function createNataskiumSound(): IntroSound {
     source.start()
   }
 
+  function playIntro(): void {
+    const audio = context
+    const output = master
+    if (!introUrl || !enabled || !audio || !output) return
+    const path = introUrl
+    const request = ++introRequest
+    const begin = async () => {
+      if (!buffers.has(path)) await load(path, audio)
+      const buffer = buffers.get(path)
+      if (!buffer || request !== introRequest || audio !== context) return
+      const source = audio.createBufferSource()
+      source.buffer = buffer
+      source.connect(output)
+      source.onended = () => playing.delete(source)
+      playing.add(source)
+      source.start()
+    }
+    void begin().catch(() => {})
+  }
+
   function setMuted(value: boolean): void {
     muted = value
     if (master) master.gain.value = value ? 0 : 1
@@ -130,6 +159,7 @@ export function createNataskiumSound(): IntroSound {
 
   // «Пропустить»: звучащее в интро обрывается; звуки игры (смена вопроса, ответы) дальше работают
   function stop(): void {
+    introRequest++
     for (const source of playing) {
       try {
         source.stop()
@@ -151,5 +181,5 @@ export function createNataskiumSound(): IntroSound {
     master = null
   }
 
-  return { preload, unlock, play, setMuted, stop, dispose }
+  return { preload, unlock, play, setMuted, stop, dispose, ...(introUrl ? { playIntro } : {}) }
 }
