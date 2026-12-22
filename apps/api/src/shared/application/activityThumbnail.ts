@@ -216,14 +216,29 @@ export function toActivityThumbnail(row: ThumbnailSource, imageUrl: ImageUrl): L
       if (blocks === null || blocks.length === 0 || row.questionCount < 2) return null
       const blockKinds = [...new Set(blocks.map((block) => block.kind))].slice(0, LIBRARY_THUMBNAIL_COMBO_KINDS)
       const first = blocks[0]!
-      const firstText =
-        first.kind === 'quiz'
-          ? first.question.text
-          : first.kind === 'truefalse'
-            ? first.item.statement
-            : first.kind === 'shortanswer'
-              ? first.question.text
-              : first.item.hint
+      let firstText: string
+      switch (first.kind) {
+        case 'quiz':
+          firstText = first.question.text
+          break
+        case 'truefalse':
+          firstText = first.item.statement
+          break
+        case 'shortanswer':
+          firstText = first.question.text
+          break
+        case 'anagram':
+          firstText = first.item.hint
+          break
+        case 'missingletters':
+          firstText = first.item.hint || splitByGaps(first.item.word, first.item.gaps).join('_')
+          break
+        case 'rankorder':
+          firstText = first.content.prompt || first.content.startLabel
+          break
+        default:
+          firstText = assertNever(first)
+      }
       return {
         type: COMBO_ACTIVITY,
         blockKinds,

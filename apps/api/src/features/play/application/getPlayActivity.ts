@@ -229,13 +229,12 @@ export function toPlayWordSearchResponse(wordSearch: PlayableWordSearch): PlayWo
 
 const RANK_ORDER_SHUFFLE_ATTEMPTS = 5
 
-// Карточки перемешиваются сервером и гарантированно не совпадают с правильным порядком
-export function toPlayRankOrderResponse(
-  rankOrder: PlayableRankOrder,
+function shuffleRankOrderItems(
+  items: ReadonlyArray<{ text: string; imageId: string | null }>,
   imageUrl: PlayImageUrl,
   shuffle: PlayShuffle,
-): PlayRankOrderResponse {
-  const original = rankOrder.items.map((item) => ({
+): Array<{ text: string; imageUrl: string | null }> {
+  const original = items.map((item) => ({
     text: item.text,
     imageUrl: item.imageId === null ? null : imageUrl(item.imageId),
   }))
@@ -249,7 +248,15 @@ export function toPlayRankOrderResponse(
     const first = shuffled[0]!
     shuffled = [shuffled[1]!, first, ...shuffled.slice(2)]
   }
+  return shuffled
+}
 
+// Карточки перемешиваются сервером и гарантированно не совпадают с правильным порядком
+export function toPlayRankOrderResponse(
+  rankOrder: PlayableRankOrder,
+  imageUrl: PlayImageUrl,
+  shuffle: PlayShuffle,
+): PlayRankOrderResponse {
   return {
     type: RANK_ORDER_ACTIVITY,
     title: rankOrder.title,
@@ -261,7 +268,7 @@ export function toPlayRankOrderResponse(
     prompt: rankOrder.prompt,
     startLabel: rankOrder.startLabel,
     endLabel: rankOrder.endLabel,
-    items: shuffled,
+    items: shuffleRankOrderItems(rankOrder.items, imageUrl, shuffle),
   }
 }
 
@@ -367,6 +374,27 @@ export function toPlayComboResponse(
           letters: scrambleWord(block.item.word, shuffle),
           hint: block.item.hint,
           ...(combo.showAnswers ? { targetLetters: [...block.item.word.normalize('NFC').toUpperCase()] } : {}),
+        }
+      case 'missingletters': {
+        const expected = extractGapAnswers(block.item.word, block.item.gaps)
+        return {
+          kind: 'missingletters',
+          answerMode: block.answerMode,
+          segments: splitByGaps(block.item.word, block.item.gaps),
+          hint: block.item.hint,
+          imageUrl: urlOf(block.item.imageId),
+          ...(block.answerMode === 'choices'
+            ? { choices: block.item.gaps.map((gap, index) => shuffle([expected[index]!, ...gap.distractors])) }
+            : {}),
+        }
+      }
+      case 'rankorder':
+        return {
+          kind: 'rankorder',
+          prompt: block.content.prompt,
+          startLabel: block.content.startLabel,
+          endLabel: block.content.endLabel,
+          items: shuffleRankOrderItems(block.content.items, imageUrl, shuffle),
         }
       default:
         return assertNever(block)

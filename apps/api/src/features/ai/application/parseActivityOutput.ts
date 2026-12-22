@@ -25,6 +25,7 @@ import {
   MAX_MISSING_LETTERS_OPTION_LENGTH,
   MAX_MISSING_LETTERS_TEXT_GAPS,
   MAX_MISSING_LETTERS_TOTAL_GAPS,
+  MAX_RANK_ORDER_ITEMS,
   MAX_SHORT_ANSWER_VARIANTS,
   MISSING_LETTERS_ACTIVITY,
   QUIZ_ACTIVITY,
@@ -51,6 +52,7 @@ import {
   type MissingLettersFormat,
   type MissingLettersGap,
 } from '@nataskium/shared/schemas'
+import { assertNever } from '../../../shared/utils'
 import { parseQuizOutput } from './parseQuizOutput'
 import { extractJsonRecord } from './promptHelpers'
 
@@ -563,23 +565,90 @@ function parseMissingLettersOutput(
 }
 
 function stripAiComboBlockImages(block: ComboBlock): ComboBlock {
-  if (block.kind === 'quiz') {
+  switch (block.kind) {
+    case 'quiz':
+      return {
+        kind: 'quiz',
+        question: {
+          ...block.question,
+          imageId: null,
+          options: block.question.options.map((option) => ({ ...option, imageId: null })),
+        },
+      }
+    case 'shortanswer':
+      return {
+        kind: 'shortanswer',
+        question: { ...block.question, imageId: null },
+      }
+    case 'missingletters':
+      return {
+        kind: 'missingletters',
+        answerMode: block.answerMode,
+        item: { ...block.item, imageId: null },
+      }
+    case 'rankorder':
+      return {
+        kind: 'rankorder',
+        content: {
+          ...block.content,
+          items: block.content.items.map((item) => ({ ...item, imageId: null })),
+        },
+      }
+    case 'truefalse':
+    case 'anagram':
+      return block
+    default:
+      return assertNever(block)
+  }
+}
+
+function normalizeAiComboCandidate(candidate: Record<string, unknown>): unknown {
+  if (candidate.kind === 'missingletters' && typeof candidate.word === 'string') {
+    const answerMode: MissingLettersAnswerMode = candidate.answerMode === 'keyboard' ? 'keyboard' : 'choices'
+    const parsed = parseBracketedMissingLetters(
+      candidate.word,
+      candidate.distractors,
+      answerMode,
+      MAX_MISSING_LETTERS_GAPS_PER_WORD,
+      'line',
+    )
+    if (parsed === null || parsed.gaps.length === 0) return null
+    const hint = typeof candidate.hint === 'string' ? candidate.hint.trim() : ''
     return {
-      kind: 'quiz',
-      question: {
-        ...block.question,
-        imageId: null,
-        options: block.question.options.map((option) => ({ ...option, imageId: null })),
+      kind: 'missingletters',
+      answerMode,
+      item: { word: parsed.cleanText, hint, imageId: null, gaps: parsed.gaps },
+    }
+  }
+  if (candidate.kind === 'rankorder' && Array.isArray(candidate.items)) {
+    const seen = new Set<string>()
+    const items: Array<{ text: string; imageId: null }> = []
+    for (const rawItem of candidate.items) {
+      if (items.length >= MAX_RANK_ORDER_ITEMS) break
+      const rawText =
+        typeof rawItem === 'string'
+          ? rawItem
+          : typeof rawItem === 'object' && rawItem !== null && typeof (rawItem as Record<string, unknown>).text === 'string'
+            ? ((rawItem as Record<string, unknown>).text as string)
+            : null
+      if (rawText === null) continue
+      const text = rawText.trim()
+      const key = rankOrderKey(text)
+      if (key === '' || seen.has(key)) continue
+      seen.add(key)
+      items.push({ text, imageId: null })
+    }
+    return {
+      kind: 'rankorder',
+      content: {
+        prompt: typeof candidate.prompt === 'string' ? candidate.prompt : '',
+        startLabel: typeof candidate.startLabel === 'string' ? candidate.startLabel : '',
+        endLabel: typeof candidate.endLabel === 'string' ? candidate.endLabel : '',
+        items,
       },
     }
   }
-  if (block.kind === 'shortanswer') {
-    return {
-      kind: 'shortanswer',
-      question: { ...block.question, imageId: null },
-    }
-  }
-  return block
+  return candidate
 }
 
 function parseComboOutput(
@@ -598,7 +667,9 @@ function parseComboOutput(
     if (typeof entry !== 'object' || entry === null) continue
     const candidate = entry as Record<string, unknown>
     if (typeof candidate.kind !== 'string' || !allowed.has(candidate.kind as ComboBlockKind)) continue
-    const parsed = comboBlockSchema.safeParse(candidate)
+    const normalized = normalizeAiComboCandidate(candidate)
+    if (normalized === null) continue
+    const parsed = comboBlockSchema.safeParse(normalized)
     if (!parsed.success) continue
     blocks.push(stripAiComboBlockImages(parsed.data))
   }

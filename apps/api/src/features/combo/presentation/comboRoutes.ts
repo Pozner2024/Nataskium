@@ -61,6 +61,32 @@ function toResponseBlock(block: StoredCombo['blocks'][number], imageUrl: ImageUr
       }
     case 'anagram':
       return { kind: 'anagram', item: { word: block.item.word, hint: block.item.hint } }
+    case 'missingletters':
+      return {
+        kind: 'missingletters',
+        answerMode: block.answerMode,
+        item: {
+          word: block.item.word,
+          hint: block.item.hint,
+          imageId: block.item.imageId,
+          imageUrl: urlOf(imageUrl, block.item.imageId),
+          gaps: block.item.gaps,
+        },
+      }
+    case 'rankorder':
+      return {
+        kind: 'rankorder',
+        content: {
+          prompt: block.content.prompt,
+          startLabel: block.content.startLabel,
+          endLabel: block.content.endLabel,
+          items: block.content.items.map((item) => ({
+            text: item.text,
+            imageId: item.imageId,
+            imageUrl: urlOf(imageUrl, item.imageId),
+          })),
+        },
+      }
     default:
       return assertNever(block)
   }

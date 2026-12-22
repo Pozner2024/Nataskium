@@ -161,6 +161,26 @@
         </p>
       </div>
     </template>
+
+    <ComboMissingLettersBlockView
+      v-else-if="block.kind === 'missingletters'"
+      ref="missingLettersView"
+      :block="block"
+      :saved-answer="savedAnswer?.kind === 'missingletters' ? savedAnswer : null"
+      :check-state="checkState?.kind === 'missingletters' ? checkState : null"
+      :disabled="disabled"
+      @submit="emit('submit', $event)"
+    />
+
+    <ComboRankOrderBlockView
+      v-else-if="block.kind === 'rankorder'"
+      ref="rankOrderView"
+      :block="block"
+      :saved-answer="savedAnswer?.kind === 'rankorder' ? savedAnswer : null"
+      :check-state="checkState?.kind === 'rankorder' ? checkState : null"
+      :disabled="disabled"
+      @submit="emit('submit', $event)"
+    />
   </div>
 </template>
 
@@ -170,6 +190,8 @@ import { computed, onBeforeUnmount, ref, useTemplateRef } from 'vue'
 import { useI18n } from '#imports'
 import type { PlayComboAnswer, PlayComboBlock, PlayComboCheckResponse } from '@/entities/combo'
 import { focusInPlace } from '@/shared'
+import ComboMissingLettersBlockView from './ComboMissingLettersBlockView.vue'
+import ComboRankOrderBlockView from './ComboRankOrderBlockView.vue'
 
 const DRAG_THRESHOLD_PX = 6
 
@@ -193,6 +215,8 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const heading = useTemplateRef<HTMLElement>('heading')
+const missingLettersView = useTemplateRef<{ focus: () => void }>('missingLettersView')
+const rankOrderView = useTemplateRef<{ focus: () => void }>('rankOrderView')
 
 function restoreAnagramSlots(letters: readonly string[], savedWord: string | null): (number | null)[] {
   if (savedWord === null) return letters.map(() => null)
@@ -408,7 +432,13 @@ function submitAnagram(): void {
   emit('submit', { kind: 'anagram', word })
 }
 
-defineExpose({ focus: () => focusInPlace(heading.value) })
+defineExpose({
+  focus: () => {
+    if (props.block.kind === 'missingletters') missingLettersView.value?.focus()
+    else if (props.block.kind === 'rankorder') rankOrderView.value?.focus()
+    else focusInPlace(heading.value)
+  },
+})
 </script>
 
 <style scoped lang="scss">

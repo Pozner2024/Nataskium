@@ -194,6 +194,18 @@ export function extractStatItemDescriptors(type: ActivityKind, rawContent: unkno
               sublabel: block.item.hint || null,
               blockKind: 'anagram' as const,
             }
+          case 'missingletters':
+            return {
+              label: block.item.word,
+              sublabel: block.item.hint || null,
+              blockKind: 'missingletters' as const,
+            }
+          case 'rankorder':
+            return {
+              label: block.content.prompt || block.content.items.map((item) => item.text).join(' → '),
+              sublabel: block.content.prompt ? block.content.items.map((item) => item.text).join(' → ') : null,
+              blockKind: 'rankorder' as const,
+            }
         }
       })
     }

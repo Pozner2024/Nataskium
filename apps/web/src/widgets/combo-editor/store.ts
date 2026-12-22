@@ -1,13 +1,22 @@
 import {
+  extractGapAnswers,
+  remapGapsOnTextEdit,
+  suggestDistractors,
+} from '@nataskium/shared/missing-letters'
+import {
   DEFAULT_GROUP_SLUG,
   MAX_COMBO_BLOCKS,
+  MAX_MISSING_LETTERS_DISTRACTORS,
   MAX_OPTIONS,
+  MAX_RANK_ORDER_ITEMS,
   MAX_SHORT_ANSWER_VARIANTS,
-  MIN_COMBO_BLOCKS,
   MIN_OPTIONS,
+  MIN_RANK_ORDER_ITEMS,
   UNKNOWN_IMAGE_REASON,
   comboInputSchema,
   comboWriteInputSchema,
+  type MissingLettersAnswerMode,
+  type MissingLettersGap,
 } from '@nataskium/shared/schemas'
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
@@ -85,7 +94,30 @@ function toComboInput(response: ComboResponse): ComboInput {
       if (block.kind === 'truefalse') {
         return { kind: 'truefalse', item: { ...block.item } }
       }
-      return { kind: 'anagram', item: { ...block.item } }
+      if (block.kind === 'anagram') {
+        return { kind: 'anagram', item: { ...block.item } }
+      }
+      if (block.kind === 'missingletters') {
+        return {
+          kind: 'missingletters',
+          answerMode: block.answerMode,
+          item: {
+            word: block.item.word,
+            hint: block.item.hint,
+            imageId: block.item.imageId,
+            gaps: block.item.gaps.map((gap) => ({ ...gap, distractors: [...gap.distractors] })),
+          },
+        }
+      }
+      return {
+        kind: 'rankorder',
+        content: {
+          prompt: block.content.prompt,
+          startLabel: block.content.startLabel,
+          endLabel: block.content.endLabel,
+          items: block.content.items.map((item) => ({ text: item.text, imageId: item.imageId })),
+        },
+      }
     }),
   }
 }
@@ -105,6 +137,12 @@ function collectResponseUrls(response: ComboResponse): Record<string, string> {
       }
     } else if (block.kind === 'shortanswer') {
       if (block.question.imageId && block.question.imageUrl) urls[block.question.imageId] = block.question.imageUrl
+    } else if (block.kind === 'missingletters') {
+      if (block.item.imageId && block.item.imageUrl) urls[block.item.imageId] = block.item.imageUrl
+    } else if (block.kind === 'rankorder') {
+      for (const item of block.content.items) {
+        if (item.imageId && item.imageUrl) urls[item.imageId] = item.imageUrl
+      }
     }
   }
   return urls
@@ -126,7 +164,7 @@ export const useComboEditorStore = defineStore('combo-editor', () => {
 
   const isDirty = computed(() => snapshotOf(activity.value) !== savedSnapshot.value)
   const canAddBlock = computed(() => activity.value.blocks.length < MAX_COMBO_BLOCKS)
-  const canRemoveBlock = computed(() => activity.value.blocks.length > MIN_COMBO_BLOCKS)
+  const canRemoveBlock = computed(() => activity.value.blocks.length > 0)
   const hasUntouchedStarterBlocks = computed(() => (
     id.value === null && JSON.stringify(activity.value.blocks) === EMPTY_STARTER_BLOCKS
   ))
@@ -160,13 +198,103 @@ export const useComboEditorStore = defineStore('combo-editor', () => {
 
   function setBlockImage(blockIndex: number, image: UploadedImage | null, source?: File): void {
     const block = activity.value.blocks[blockIndex]
-    if (!block || (block.kind !== 'quiz' && block.kind !== 'shortanswer')) return
-    if (image === null) {
-      block.question.imageId = null
+    if (!block) return
+    if (block.kind === 'quiz' || block.kind === 'shortanswer') {
+      block.question.imageId = image === null ? null : image.id
+    } else if (block.kind === 'missingletters') {
+      block.item.imageId = image === null ? null : image.id
+    } else {
       return
     }
-    block.question.imageId = image.id
-    registerImage(image, source)
+    if (image !== null) registerImage(image, source)
+  }
+
+  function setRankOrderItemImage(blockIndex: number, itemIndex: number, image: UploadedImage | null, source?: File): void {
+    const block = activity.value.blocks[blockIndex]
+    if (!block || block.kind !== 'rankorder') return
+    const item = block.content.items[itemIndex]
+    if (!item) return
+    item.imageId = image === null ? null : image.id
+    if (image !== null) registerImage(image, source)
+  }
+
+  function addRankOrderItem(blockIndex: number): void {
+    const block = activity.value.blocks[blockIndex]
+    if (!block || block.kind !== 'rankorder' || block.content.items.length >= MAX_RANK_ORDER_ITEMS) return
+    block.content.items.push({ text: '', imageId: null })
+  }
+
+  function removeRankOrderItem(blockIndex: number, itemIndex: number): void {
+    const block = activity.value.blocks[blockIndex]
+    if (!block || block.kind !== 'rankorder' || block.content.items.length <= MIN_RANK_ORDER_ITEMS) return
+    block.content.items.splice(itemIndex, 1)
+    fieldErrors.value = {}
+  }
+
+  function moveRankOrderItem(blockIndex: number, fromIndex: number, toIndex: number): void {
+    const block = activity.value.blocks[blockIndex]
+    if (!block || block.kind !== 'rankorder') return
+    const items = block.content.items
+    if (fromIndex === toIndex || fromIndex < 0 || toIndex < 0 || fromIndex >= items.length || toIndex >= items.length) return
+    const [moved] = items.splice(fromIndex, 1)
+    if (!moved) return
+    items.splice(toIndex, 0, moved)
+    fieldErrors.value = {}
+  }
+
+  function syncMissingLettersDistractors(word: string, gaps: MissingLettersGap[], answerMode: MissingLettersAnswerMode): MissingLettersGap[] {
+    if (answerMode === 'keyboard') return gaps.map((gap) => ({ ...gap, distractors: [] }))
+    const expected = extractGapAnswers(word, gaps)
+    return gaps.map((gap, index) => ({
+      ...gap,
+      distractors: gap.distractors.length > 0 ? [...gap.distractors] : suggestDistractors(expected[index] ?? ''),
+    }))
+  }
+
+  function setMissingLettersAnswerMode(blockIndex: number, mode: MissingLettersAnswerMode): void {
+    const block = activity.value.blocks[blockIndex]
+    if (!block || block.kind !== 'missingletters' || block.answerMode === mode) return
+    block.answerMode = mode
+    block.item.gaps = syncMissingLettersDistractors(block.item.word, block.item.gaps, mode)
+    fieldErrors.value = {}
+  }
+
+  function setMissingLettersWord(blockIndex: number, nextWord: string): void {
+    const block = activity.value.blocks[blockIndex]
+    if (!block || block.kind !== 'missingletters') return
+    const remapped = remapGapsOnTextEdit(block.item.word, nextWord, block.item.gaps)
+    block.item.word = nextWord
+    block.item.gaps = syncMissingLettersDistractors(nextWord, remapped, block.answerMode)
+  }
+
+  function setMissingLettersGaps(blockIndex: number, nextGaps: MissingLettersGap[]): void {
+    const block = activity.value.blocks[blockIndex]
+    if (!block || block.kind !== 'missingletters') return
+    block.item.gaps = syncMissingLettersDistractors(block.item.word, nextGaps, block.answerMode)
+  }
+
+  function setMissingLettersDistractor(blockIndex: number, gapIndex: number, distractorIndex: number, value: string): void {
+    const block = activity.value.blocks[blockIndex]
+    if (!block || block.kind !== 'missingletters') return
+    const gap = block.item.gaps[gapIndex]
+    if (!gap) return
+    gap.distractors[distractorIndex] = value
+  }
+
+  function addMissingLettersDistractor(blockIndex: number, gapIndex: number): void {
+    const block = activity.value.blocks[blockIndex]
+    if (!block || block.kind !== 'missingletters') return
+    const gap = block.item.gaps[gapIndex]
+    if (!gap || gap.distractors.length >= MAX_MISSING_LETTERS_DISTRACTORS) return
+    gap.distractors.push('')
+  }
+
+  function removeMissingLettersDistractor(blockIndex: number, gapIndex: number, distractorIndex: number): void {
+    const block = activity.value.blocks[blockIndex]
+    if (!block || block.kind !== 'missingletters') return
+    const gap = block.item.gaps[gapIndex]
+    if (!gap || gap.distractors.length <= 1) return
+    gap.distractors.splice(distractorIndex, 1)
   }
 
   function addBlock(kind: ComboBlockKind): void {
@@ -175,8 +303,9 @@ export const useComboEditorStore = defineStore('combo-editor', () => {
   }
 
   function removeBlock(index: number): void {
-    if (!canRemoveBlock.value) return
-    activity.value.blocks.splice(index, 1)
+    const { blocks } = activity.value
+    if (!Number.isInteger(index) || index < 0 || index >= blocks.length) return
+    blocks.splice(index, 1)
     fieldErrors.value = {}
   }
 
@@ -367,6 +496,16 @@ export const useComboEditorStore = defineStore('combo-editor', () => {
     imageUrlOf,
     imageSourceOf,
     setBlockImage,
+    setRankOrderItemImage,
+    addRankOrderItem,
+    removeRankOrderItem,
+    moveRankOrderItem,
+    setMissingLettersAnswerMode,
+    setMissingLettersWord,
+    setMissingLettersGaps,
+    setMissingLettersDistractor,
+    addMissingLettersDistractor,
+    removeMissingLettersDistractor,
     addBlock,
     removeBlock,
     moveBlock,

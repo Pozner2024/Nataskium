@@ -27,7 +27,7 @@
 
       <EntranceCard
         :swap-key="store.viewing"
-        items=".combo-block-view__card, .combo-block-view__hint, .combo-block-view__option, .combo-block-view__tf-button, .combo-block-view__form, .combo-block-view__anagram-slots, .combo-block-view__anagram-bank, .combo-block-view__anagram > .combo-block-view__submit"
+        items=".combo-block-view__card, .combo-block-view__hint, .combo-block-view__option, .combo-block-view__tf-button, .combo-block-view__form, .combo-block-view__anagram-slots, .combo-block-view__anagram-bank, .combo-block-view__anagram > .combo-block-view__submit, .combo-ml-play__card, .combo-ml-play__choices, .combo-ml-play__submit, .combo-ro-play__prompt, .combo-ro-play__endpoint, .combo-ro-play__card, .combo-ro-play__submit"
         @entering="store.holdClock()"
         @landed="onLanded"
       >
@@ -119,7 +119,11 @@ watch(
         ? saved?.kind === 'quiz' &&
           saved.selected.length === state.correct.length &&
           saved.selected.every((i) => state.correct.includes(i))
-        : state.correct
+        : state.kind === 'missingletters'
+          ? state.results.every(Boolean)
+          : state.kind === 'rankorder'
+            ? state.correctPositions.every(Boolean)
+            : state.correct
     playSound(ok ? 'correct' : 'wrong')
   },
 )

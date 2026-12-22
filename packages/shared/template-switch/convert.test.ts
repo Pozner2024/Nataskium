@@ -1305,4 +1305,46 @@ describe('конвертация коротких ответов в виктор
     }
     expect(convertActivity(source, 'quiz', SEED_KEY)).toBeNull()
   })
+
+  it('конвертирует combo с блоками missingletters и rankorder в anagram и matching', () => {
+    const source: ParsedActivity = {
+      type: 'combo',
+      settings: BASE_SETTINGS,
+      blocks: [
+        {
+          kind: 'missingletters',
+          answerMode: 'keyboard',
+          item: { word: 'молоко', hint: 'Белый напиток', imageId: IMG_1, gaps: [{ start: 1, end: 2, distractors: [] }] },
+        },
+        {
+          kind: 'missingletters',
+          answerMode: 'choices',
+          item: { word: 'корова', hint: 'Даёт молоко', imageId: IMG_2, gaps: [{ start: 1, end: 2, distractors: ['а', 'у'] }] },
+        },
+        {
+          kind: 'rankorder',
+          content: {
+            prompt: 'Порядок',
+            startLabel: '',
+            endLabel: '',
+            items: [
+              { text: 'ворона', imageId: null },
+              { text: 'дорога', imageId: null },
+              { text: 'сорока', imageId: null },
+            ],
+          },
+        },
+      ],
+    }
+
+    const anagram = convertActivity(source, 'anagram', SEED_KEY)
+    expect(anagram?.type).toBe('anagram')
+    if (anagram?.type === 'anagram') {
+      expect(anagram.input.items.map((item) => item.word)).toEqual(['молоко', 'корова', 'ворона', 'дорога', 'сорока'])
+      expect(validateConvertedInput(anagram).success).toBe(true)
+    }
+
+    const matching = convertActivity(source, 'matching', SEED_KEY)
+    expect(matching).toBeNull()
+  })
 })

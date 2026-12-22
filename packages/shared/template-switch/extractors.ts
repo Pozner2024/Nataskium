@@ -103,7 +103,10 @@ export function countSourceItems(source: ParsedActivity): number {
     case 'missingletters':
       return source.content.format === 'words' ? source.content.items.length : 0
     case 'combo':
-      return source.blocks.length
+      return source.blocks.reduce(
+        (sum, block) => sum + (block.kind === 'rankorder' ? block.content.items.length : 1),
+        0,
+      )
   }
 }
 
@@ -228,6 +231,22 @@ export function extractTermEntries(source: ParsedActivity): TermEntry[] {
             altTerms: [],
             imageId: null,
           })
+        } else if (block.kind === 'missingletters') {
+          entries.push({
+            term: normalizeInlineText(block.item.word),
+            clue: normalizeInlineText(block.item.hint),
+            altTerms: [],
+            imageId: block.item.imageId,
+          })
+        } else if (block.kind === 'rankorder') {
+          for (const item of block.content.items) {
+            entries.push({
+              term: normalizeInlineText(item.text),
+              clue: '',
+              altTerms: [],
+              imageId: item.imageId,
+            })
+          }
         }
       }
       return entries
@@ -399,6 +418,11 @@ export function extractQuizFromCombo(
       if (text !== '' && text.length <= OPTION_TEXT_MAX_LENGTH) {
         termPool.set(matchingKey(text), text)
       }
+    } else if (block.kind === 'missingletters') {
+      const text = normalizeInlineText(block.item.word)
+      if (text !== '' && text.length <= OPTION_TEXT_MAX_LENGTH) {
+        termPool.set(matchingKey(text), text)
+      }
     }
   }
 
@@ -459,6 +483,13 @@ export function extractQuizFromCombo(
         normalizeInlineText(block.item.hint),
         normalizeInlineText(block.item.word),
         null,
+      )
+      if (built) questions.push(built)
+    } else if (block.kind === 'missingletters') {
+      const built = buildSingleAnswerQuestion(
+        normalizeInlineText(block.item.hint),
+        normalizeInlineText(block.item.word),
+        block.item.imageId,
       )
       if (built) questions.push(built)
     }

@@ -293,4 +293,94 @@ describe('ComboPlay (компонентный проход всех 4 блоко
     await flushPromises()
     expect(wrapper.find('.combo-play__progress').text()).toBe('1 / 4')
   })
+
+  it('проходит блоки missingletters (choices) и rankorder с проверкой и разбором в результате', async () => {
+    const extendedCombo = makeCombo({
+      showAnswers: true,
+      blocks: [
+        {
+          kind: 'missingletters',
+          answerMode: 'choices',
+          segments: ['м', 'локо'],
+          hint: 'Напиток',
+          imageUrl: null,
+          choices: [['о', 'а']],
+        },
+        {
+          kind: 'rankorder',
+          prompt: 'Планеты от Солнца',
+          startLabel: 'Ближе',
+          endLabel: 'Дальше',
+          items: [
+            { text: 'Венера', imageUrl: null },
+            { text: 'Меркурий', imageUrl: null },
+            { text: 'Земля', imageUrl: null },
+          ],
+        },
+      ],
+    })
+
+    vi.mocked(comboPlayApi.check)
+      .mockResolvedValueOnce({ kind: 'missingletters', results: [true], correctAnswers: ['о'] })
+      .mockResolvedValueOnce({
+        kind: 'rankorder',
+        correctPositions: [true, true, true],
+        correctOrder: ['Меркурий', 'Венера', 'Земля'],
+      })
+    vi.mocked(comboPlayApi.finish).mockResolvedValueOnce({
+      result: { percent: 100, grade: '5', correctCount: 4, partialCount: 0, totalCount: 4 },
+      review: [
+        { kind: 'missingletters', correct: true, results: [true], correctAnswers: ['о'] },
+        { kind: 'rankorder', correct: true, correctPositions: [true, true, true], correctOrder: ['Меркурий', 'Венера', 'Земля'] },
+      ],
+    })
+
+    const wrapper = await mountSuspended(ComboPlay, {
+      props: { source: SOURCE, initial: extendedCombo },
+    })
+    mounted.push(wrapper)
+    await flushPromises()
+
+    // 1. missingletters (choices): выбираем «о» и отправляем
+    const choiceButtons = wrapper.findAll('.combo-ml-play__choice')
+    expect(choiceButtons).toHaveLength(2)
+    await choiceButtons[0]!.trigger('click')
+    await wrapper.find('.combo-ml-play__submit').trigger('click')
+    await flushPromises()
+
+    expect(comboPlayApi.check).toHaveBeenNthCalledWith(1, SOURCE, {
+      version: 'v1',
+      blockIndex: 0,
+      answer: { kind: 'missingletters', answers: ['о'] },
+    })
+
+    await vi.advanceTimersByTimeAsync(COMBO_FEEDBACK_CORRECT_MS)
+    await flushPromises()
+
+    // 2. rankorder: поднимаем «Меркурий» на 1-е место и отправляем
+    const cards = wrapper.findAll('.combo-ro-play__card')
+    expect(cards).toHaveLength(3)
+    await cards[1]!.findAll('.combo-ro-play__arrow')[0]!.trigger('click')
+    await wrapper.find('.combo-ro-play__submit').trigger('click')
+    await flushPromises()
+
+    expect(comboPlayApi.check).toHaveBeenNthCalledWith(2, SOURCE, {
+      version: 'v1',
+      blockIndex: 1,
+      answer: { kind: 'rankorder', order: ['Меркурий', 'Венера', 'Земля'] },
+    })
+
+    await vi.advanceTimersByTimeAsync(COMBO_FEEDBACK_CORRECT_MS)
+    await flushPromises()
+
+    expect(comboPlayApi.finish).toHaveBeenCalledWith(SOURCE, {
+      version: 'v1',
+      answers: [
+        { kind: 'missingletters', answers: ['о'] },
+        { kind: 'rankorder', order: ['Меркурий', 'Венера', 'Земля'] },
+      ],
+    })
+    expect(wrapper.find('.combo-result__percent').text()).toContain('100')
+    expect(wrapper.findAll('.combo-result__row')).toHaveLength(2)
+  })
 })

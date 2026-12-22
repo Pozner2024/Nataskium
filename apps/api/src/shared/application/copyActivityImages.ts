@@ -10,6 +10,7 @@ import type {
   ShortAnswerInput,
 } from '@nataskium/shared/schemas'
 import { AppError, ExternalServiceError, UnauthorizedError } from '../errors'
+import { assertNever } from '../utils'
 
 const COPY_CONCURRENCY = 4
 const SERVICE_UNAVAILABLE_STATUS = 503
@@ -64,9 +65,27 @@ const remapImages: { [K in keyof ImageInputs]: (input: ImageInputs[K], remap: Re
   combo: (input, remap) => ({
     ...input,
     blocks: input.blocks.map((block) => {
-      if (block.kind === 'quiz') return { ...block, question: remapQuizQuestion(block.question, remap) }
-      if (block.kind === 'shortanswer') return { ...block, question: remapImage(block.question, remap) }
-      return block
+      switch (block.kind) {
+        case 'quiz':
+          return { ...block, question: remapQuizQuestion(block.question, remap) }
+        case 'shortanswer':
+          return { ...block, question: remapImage(block.question, remap) }
+        case 'missingletters':
+          return { ...block, item: remapImage(block.item, remap) }
+        case 'rankorder':
+          return {
+            ...block,
+            content: {
+              ...block.content,
+              items: block.content.items.map((item) => remapImage(item, remap)),
+            },
+          }
+        case 'truefalse':
+        case 'anagram':
+          return block
+        default:
+          return assertNever(block)
+      }
     }),
   }),
 }

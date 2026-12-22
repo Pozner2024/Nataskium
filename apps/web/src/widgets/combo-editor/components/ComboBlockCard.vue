@@ -4,6 +4,9 @@
       <div class="combo-block-card__meta">
         <span class="combo-block-card__number">{{ t('teacher.comboEditor.blockLabel', { n: index + 1 }) }}</span>
         <span class="combo-block-card__badge">{{ t(`gameTypes.${block.kind}.name`) }}</span>
+        <span v-if="blockWeight > 1" class="combo-block-card__weight">
+          {{ t('teacher.comboEditor.blockWeight', { count: blockWeight }) }}
+        </span>
       </div>
       <div class="combo-block-card__controls">
         <button
@@ -283,6 +286,22 @@
         {{ fieldError(`blocks.${index}.item.hint`) }}
       </p>
     </template>
+
+    <ComboMissingLettersBlockEditor
+      v-else-if="block.kind === 'missingletters'"
+      :index="index"
+      :disabled="disabled"
+      :field-error="fieldError"
+      :upload-image="uploadImage"
+    />
+
+    <ComboRankOrderBlockEditor
+      v-else-if="block.kind === 'rankorder'"
+      :index="index"
+      :disabled="disabled"
+      :field-error="fieldError"
+      :upload-image="uploadImage"
+    />
   </li>
 </template>
 
@@ -303,6 +322,8 @@ import { useI18n } from '#imports'
 import type { UploadedImage } from '@/entities/quiz'
 import { ImageField } from '@/features/image-field'
 import { useComboEditorStore } from '../store'
+import ComboMissingLettersBlockEditor from './ComboMissingLettersBlockEditor.vue'
+import ComboRankOrderBlockEditor from './ComboRankOrderBlockEditor.vue'
 
 const props = defineProps<{
   index: number
@@ -316,6 +337,13 @@ const props = defineProps<{
 const { t } = useI18n()
 const store = useComboEditorStore()
 const block = computed(() => store.activity.blocks[props.index])
+const blockWeight = computed(() => {
+  const current = block.value
+  if (!current) return 1
+  if (current.kind === 'missingletters') return Math.max(1, current.item.gaps.length)
+  if (current.kind === 'rankorder') return current.content.items.length
+  return 1
+})
 
 // Последний верный нельзя снять, последний неверный нельзя отметить — как в quiz-editor
 function isQuizOptionLocked(optionIndex: number): boolean {
@@ -376,6 +404,15 @@ function changeQuizOption(optionIndex: number): void {
   border-radius: 999px;
   background: rgb(var(--rgb-blue) / 0.12);
   color: var(--color-blue-dark);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.combo-block-card__weight {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgb(var(--rgb-orange) / 0.14);
+  color: var(--color-orange-dark);
   font-size: 12px;
   font-weight: 700;
 }

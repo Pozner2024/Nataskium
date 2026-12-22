@@ -34,3 +34,43 @@ it('выбирает верный ответ из двух вариантов и
   expect(wrapper.findAll('input[type=checkbox]')).toHaveLength(3)
   wrapper.unmount()
 })
+
+it('редактирует блок missingletters (клики по буквам и вес) и rankorder (карточки и вес)', async () => {
+  const store = useComboEditorStore()
+  store.reset()
+  store.activity.blocks = [
+    { kind: 'missingletters', answerMode: 'keyboard', item: { word: 'молоко', hint: '', imageId: null, gaps: [] } },
+    {
+      kind: 'rankorder',
+      content: {
+        prompt: '',
+        startLabel: '',
+        endLabel: '',
+        items: [
+          { text: 'А', imageId: null },
+          { text: 'Б', imageId: null },
+          { text: 'В', imageId: null },
+        ],
+      },
+    },
+  ]
+
+  const mlWrapper = await mountSuspended(ComboBlockCard, {
+    props: { index: 0, isLast: false, canRemove: true, disabled: false, fieldError: () => undefined, uploadImage: vi.fn() },
+  })
+  const tiles = mlWrapper.findAll('.combo-ml-editor__tile')
+  expect(tiles).toHaveLength(6)
+  await tiles[1]!.trigger('click')
+  await tiles[3]!.trigger('click')
+  expect(store.activity.blocks[0]?.kind === 'missingletters' && store.activity.blocks[0].item.gaps).toHaveLength(2)
+  expect(mlWrapper.find('.combo-block-card__weight').text()).toContain('2')
+  mlWrapper.unmount()
+
+  const roWrapper = await mountSuspended(ComboBlockCard, {
+    props: { index: 1, isLast: true, canRemove: true, disabled: false, fieldError: () => undefined, uploadImage: vi.fn() },
+  })
+  expect(roWrapper.find('.combo-block-card__weight').text()).toContain('3')
+  await roWrapper.find('.combo-ro-editor__add').trigger('click')
+  expect(roWrapper.find('.combo-block-card__weight').text()).toContain('4')
+  roWrapper.unmount()
+})

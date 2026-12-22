@@ -116,7 +116,7 @@ export const missingLettersWordItemSchema = z
 type GapValidationItem = z.infer<typeof missingLettersGapSchema>
 type AnswerMode = z.infer<typeof missingLettersAnswerModeSchema>
 
-function validateGapsAgainstText(
+export function validateGapsAgainstText(
   text: string,
   gaps: readonly GapValidationItem[],
   answerMode: AnswerMode,

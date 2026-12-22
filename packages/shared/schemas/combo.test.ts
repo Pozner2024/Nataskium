@@ -233,4 +233,95 @@ describe('combo schemas', () => {
       }).success,
     ).toBe(true)
   })
+
+  it('принимает блоки missingletters и rankorder и проверяет пропуски, дубли картинок и strict play-схему', () => {
+    const imgA = '11111111-1111-4111-8111-111111111111'
+    const imgB = '22222222-2222-4222-8222-222222222222'
+    const validMixed = {
+      title: 'Микс 6 типов',
+      showAnswers: true,
+      gradingScale: null,
+      customGradingScale: null,
+      group: 'other',
+      timer: { mode: 'none' as const },
+      introTheme: 'nataskium-night' as const,
+      blocks: [
+        {
+          kind: 'missingletters' as const,
+          answerMode: 'choices' as const,
+          item: {
+            word: 'молоко',
+            hint: 'Напиток',
+            imageId: imgA,
+            gaps: [
+              { start: 1, end: 2, distractors: ['а', 'е'] },
+              { start: 3, end: 4, distractors: ['а'] },
+            ],
+          },
+        },
+        {
+          kind: 'rankorder' as const,
+          content: {
+            prompt: 'От ближайшей к Солнцу',
+            startLabel: 'Ближе',
+            endLabel: 'Дальше',
+            items: [
+              { text: 'Меркурий', imageId: imgB },
+              { text: 'Венера', imageId: null },
+              { text: 'Земля', imageId: null },
+            ],
+          },
+        },
+      ],
+    }
+    expect(comboInputSchema.safeParse(validMixed).success).toBe(true)
+
+    // Дистракторы в keyboard-режиме запрещены
+    expect(
+      comboInputSchema.safeParse({
+        ...validMixed,
+        blocks: [
+          { ...validMixed.blocks[0], answerMode: 'keyboard' },
+          validMixed.blocks[1],
+        ],
+      }).success,
+    ).toBe(false)
+
+    // Дубликат imageId между missingletters и rankorder запрещён
+    expect(
+      comboInputSchema.safeParse({
+        ...validMixed,
+        blocks: [
+          validMixed.blocks[0],
+          {
+            kind: 'rankorder',
+            content: {
+              ...validMixed.blocks[1].content,
+              items: [
+                { text: 'Меркурий', imageId: imgA },
+                { text: 'Венера', imageId: null },
+                { text: 'Земля', imageId: null },
+              ],
+            },
+          },
+        ],
+      }).success,
+    ).toBe(false)
+
+    // Strict play-схема не пропускает скрытые поля
+    expect(
+      playComboResponseSchema.safeParse({
+        type: COMBO_ACTIVITY,
+        title: 'Микс',
+        showAnswers: true,
+        version: 'v1',
+        timer: { mode: 'none' },
+        introTheme: 'nataskium-night',
+        blocks: [
+          { kind: 'missingletters', answerMode: 'keyboard', segments: ['м', 'локо'], hint: '', imageUrl: null, word: 'молоко' },
+          { kind: 'rankorder', prompt: '', startLabel: '', endLabel: '', items: [{ text: '1', imageUrl: null }, { text: '2', imageUrl: null }, { text: '3', imageUrl: null }] },
+        ],
+      }).success,
+    ).toBe(false)
+  })
 })

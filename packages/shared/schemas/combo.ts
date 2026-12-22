@@ -9,6 +9,16 @@ import {
 } from './customGradingScale'
 import { introThemeKeySchema } from './introTheme'
 import {
+  MAX_MISSING_LETTERS_GAPS_PER_WORD,
+  MIN_MISSING_LETTERS_GAPS_PER_WORD,
+  MISSING_LETTERS_STUDENT_INPUT_MAX_LENGTH,
+  missingLettersAnswerModeSchema,
+  missingLettersResponseWordItemSchema,
+  missingLettersWordItemSchema,
+  playMissingLettersWordItemSchema,
+  validateGapsAgainstText,
+} from './missingLetters'
+import {
   MAX_OPTIONS,
   PLAY_VERSION_MAX_LENGTH,
   duplicateTextOptionIndexes,
@@ -21,6 +31,14 @@ import {
   shareTokenSchema,
 } from './quiz'
 import { quizResultSchema } from './quizResponses'
+import {
+  MAX_RANK_ORDER_ITEMS,
+  MIN_RANK_ORDER_ITEMS,
+  RANK_ORDER_ITEM_TEXT_MAX_LENGTH,
+  playRankOrderItemSchema,
+  rankOrderContentSchema,
+  rankOrderResponseItemSchema,
+} from './rankOrder'
 import { SHORT_ANSWER_STUDENT_INPUT_MAX_LENGTH, shortAnswerQuestionSchema } from './shortAnswer'
 import { trueFalseItemSchema } from './trueFalse'
 
@@ -28,7 +46,14 @@ import { trueFalseItemSchema } from './trueFalse'
 export const MIN_COMBO_BLOCKS = 2
 export const MAX_COMBO_BLOCKS = 20
 
-export const COMBO_BLOCK_KINDS = ['quiz', 'truefalse', 'shortanswer', 'anagram'] as const
+export const COMBO_BLOCK_KINDS = [
+  'quiz',
+  'truefalse',
+  'shortanswer',
+  'anagram',
+  'missingletters',
+  'rankorder',
+] as const
 export type ComboBlockKind = (typeof COMBO_BLOCK_KINDS)[number]
 export const comboBlockKindSchema = z.enum(COMBO_BLOCK_KINDS)
 
@@ -37,6 +62,14 @@ export const comboBlockSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('truefalse'), item: trueFalseItemSchema }),
   z.strictObject({ kind: z.literal('shortanswer'), question: shortAnswerQuestionSchema }),
   z.strictObject({ kind: z.literal('anagram'), item: anagramItemSchema }),
+  z.strictObject({
+    kind: z.literal('missingletters'),
+    answerMode: missingLettersAnswerModeSchema,
+    item: missingLettersWordItemSchema,
+  }).superRefine((block, ctx) => {
+    validateGapsAgainstText(block.item.word, block.item.gaps, block.answerMode, ['item', 'gaps'], ctx)
+  }),
+  z.strictObject({ kind: z.literal('rankorder'), content: rankOrderContentSchema }),
 ])
 
 export const comboBlocksSchema = z
@@ -61,6 +94,12 @@ export const comboBlocksSchema = z
         })
       } else if (block.kind === 'shortanswer') {
         registerImage(block.question.imageId, [index, 'question', 'imageId'])
+      } else if (block.kind === 'missingletters') {
+        registerImage(block.item.imageId, [index, 'item', 'imageId'])
+      } else if (block.kind === 'rankorder') {
+        block.content.items.forEach((item, itemIndex) => {
+          registerImage(item.imageId, [index, 'content', 'items', itemIndex, 'imageId'])
+        })
       }
     })
   })
@@ -133,6 +172,20 @@ export const comboResponseBlockSchema = z.discriminatedUnion('kind', [
     kind: z.literal('anagram'),
     item: z.object({ word: z.string(), hint: z.string() }),
   }),
+  z.object({
+    kind: z.literal('missingletters'),
+    answerMode: missingLettersAnswerModeSchema,
+    item: missingLettersResponseWordItemSchema,
+  }),
+  z.object({
+    kind: z.literal('rankorder'),
+    content: z.object({
+      prompt: z.string(),
+      startLabel: z.string(),
+      endLabel: z.string(),
+      items: z.array(rankOrderResponseItemSchema).max(MAX_RANK_ORDER_ITEMS),
+    }),
+  }),
 ])
 
 export const comboResponseSchema = comboBaseSettingsSchema.extend({
@@ -173,6 +226,21 @@ export const playComboBlockSchema = z.discriminatedUnion('kind', [
     hint: z.string(),
     targetLetters: z.array(z.string().min(1).max(4)).max(ANAGRAM_WORD_MAX_LENGTH).optional(),
   }),
+  z.strictObject({
+    kind: z.literal('missingletters'),
+    answerMode: missingLettersAnswerModeSchema,
+    segments: playMissingLettersWordItemSchema.shape.segments,
+    hint: z.string(),
+    imageUrl: imageUrlSchema,
+    choices: playMissingLettersWordItemSchema.shape.choices,
+  }),
+  z.strictObject({
+    kind: z.literal('rankorder'),
+    prompt: z.string(),
+    startLabel: z.string(),
+    endLabel: z.string(),
+    items: z.array(playRankOrderItemSchema).min(MIN_RANK_ORDER_ITEMS).max(MAX_RANK_ORDER_ITEMS),
+  }),
 ])
 
 export const playComboResponseSchema = z
@@ -209,6 +277,20 @@ export const playComboAnswerSchema = z.discriminatedUnion('kind', [
     kind: z.literal('anagram'),
     word: z.string().trim().min(1).max(ANAGRAM_WORD_MAX_LENGTH),
   }),
+  z.strictObject({
+    kind: z.literal('missingletters'),
+    answers: z
+      .array(z.string().max(MISSING_LETTERS_STUDENT_INPUT_MAX_LENGTH).nullable())
+      .min(MIN_MISSING_LETTERS_GAPS_PER_WORD)
+      .max(MAX_MISSING_LETTERS_GAPS_PER_WORD),
+  }),
+  z.strictObject({
+    kind: z.literal('rankorder'),
+    order: z
+      .array(z.string().trim().min(1).max(RANK_ORDER_ITEM_TEXT_MAX_LENGTH))
+      .min(MIN_RANK_ORDER_ITEMS)
+      .max(MAX_RANK_ORDER_ITEMS),
+  }),
 ])
 
 export const playComboCheckInputSchema = z.strictObject({
@@ -222,6 +304,16 @@ export const playComboCheckResponseSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('truefalse'), correct: z.boolean() }),
   z.strictObject({ kind: z.literal('shortanswer'), correct: z.boolean(), correctAnswer: z.string() }),
   z.strictObject({ kind: z.literal('anagram'), correct: z.boolean(), rightWord: z.string() }),
+  z.strictObject({
+    kind: z.literal('missingletters'),
+    results: z.array(z.boolean()).min(MIN_MISSING_LETTERS_GAPS_PER_WORD).max(MAX_MISSING_LETTERS_GAPS_PER_WORD),
+    correctAnswers: z.array(z.string()).min(MIN_MISSING_LETTERS_GAPS_PER_WORD).max(MAX_MISSING_LETTERS_GAPS_PER_WORD),
+  }),
+  z.strictObject({
+    kind: z.literal('rankorder'),
+    correctPositions: z.array(z.boolean()).min(MIN_RANK_ORDER_ITEMS).max(MAX_RANK_ORDER_ITEMS),
+    correctOrder: z.array(z.string()).min(MIN_RANK_ORDER_ITEMS).max(MAX_RANK_ORDER_ITEMS),
+  }),
 ])
 
 export const playComboFinishInputSchema = z.strictObject({
@@ -239,6 +331,18 @@ export const playComboReviewItemSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('truefalse'), correct: z.boolean(), rightAnswer: z.boolean() }),
   z.strictObject({ kind: z.literal('shortanswer'), correct: z.boolean(), correctAnswer: z.string() }),
   z.strictObject({ kind: z.literal('anagram'), correct: z.boolean(), rightWord: z.string() }),
+  z.strictObject({
+    kind: z.literal('missingletters'),
+    correct: z.boolean(),
+    results: z.array(z.boolean()).max(MAX_MISSING_LETTERS_GAPS_PER_WORD),
+    correctAnswers: z.array(z.string()).max(MAX_MISSING_LETTERS_GAPS_PER_WORD),
+  }),
+  z.strictObject({
+    kind: z.literal('rankorder'),
+    correct: z.boolean(),
+    correctPositions: z.array(z.boolean()).max(MAX_RANK_ORDER_ITEMS),
+    correctOrder: z.array(z.string()).max(MAX_RANK_ORDER_ITEMS),
+  }),
 ])
 
 export const playComboFinishResponseSchema = z.strictObject({

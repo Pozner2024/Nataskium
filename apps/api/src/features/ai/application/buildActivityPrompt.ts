@@ -223,6 +223,8 @@ const COMBO_SYSTEM_PROMPT = [
   '2) {"kind":"truefalse","item":{"statement":"string","answer":boolean}} — clear factual statement.',
   `3) {"kind":"shortanswer","question":{"text":"string","answers":["string"]}} — 1 or 2 answers, each 1 to ${SHORT_ANSWER_MAX_WORDS} words, max ${SHORT_ANSWER_TEXT_MAX_LENGTH} chars.`,
   `4) {"kind":"anagram","item":{"word":"string","hint":"string"}} — single word (${ANAGRAM_WORD_MIN_LENGTH}..${ANAGRAM_WORD_MAX_LENGTH} letters, no spaces, at least 2 distinct letters) and a short hint (max ${ANAGRAM_HINT_MAX_LENGTH} chars).`,
+  `5) {"kind":"missingletters","answerMode":"choices","word":"m[o]l[o]ko","hint":"string","distractors":[["a","e"],["a"]]} — word (${MISSING_LETTERS_WORD_MIN_LENGTH}..${MISSING_LETTERS_WORD_MAX_LENGTH} chars without brackets) with 1–2 [gap] letters (letters only, non-adjacent, at least 1 visible letter) and 1–3 wrong letter distractors per gap.`,
+  `6) {"kind":"rankorder","prompt":"string","startLabel":"string","endLabel":"string","items":["string",...]} — 3 to 6 unique cards in the CORRECT order (each max ${RANK_ORDER_ITEM_TEXT_MAX_LENGTH} chars, prompt max ${RANK_ORDER_PROMPT_MAX_LENGTH} chars, labels max ${RANK_ORDER_LABEL_MAX_LENGTH} chars).`,
   'Rules:',
   `- title: concise title, at most ${QUIZ_TITLE_MAX_LENGTH} characters.`,
   '- blocks: exact requested count, distributed evenly across the requested block kinds.',

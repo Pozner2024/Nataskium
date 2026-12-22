@@ -1,4 +1,4 @@
-import { DEFAULT_GROUP_SLUG, DEFAULT_INTRO_THEME_KEY } from '@nataskium/shared/schemas'
+import { DEFAULT_GROUP_SLUG, DEFAULT_INTRO_THEME_KEY, MIN_RANK_ORDER_ITEMS } from '@nataskium/shared/schemas'
 import type { ComboBlock, ComboBlockKind, ComboInput } from './types'
 
 export function createEmptyComboBlock(kind: ComboBlockKind): ComboBlock {
@@ -21,6 +21,22 @@ export function createEmptyComboBlock(kind: ComboBlockKind): ComboBlock {
       return { kind: 'shortanswer', question: { text: '', imageId: null, answers: [''] } }
     case 'anagram':
       return { kind: 'anagram', item: { word: '', hint: '' } }
+    case 'missingletters':
+      return {
+        kind: 'missingletters',
+        answerMode: 'keyboard',
+        item: { word: '', hint: '', imageId: null, gaps: [] },
+      }
+    case 'rankorder':
+      return {
+        kind: 'rankorder',
+        content: {
+          prompt: '',
+          startLabel: '',
+          endLabel: '',
+          items: Array.from({ length: MIN_RANK_ORDER_ITEMS }, () => ({ text: '', imageId: null })),
+        },
+      }
   }
 }
 

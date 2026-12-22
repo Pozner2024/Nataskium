@@ -189,8 +189,9 @@ export const libraryThumbnailSchema = z.discriminatedUnion('type', [
   }),
   z.strictObject({
     type: z.literal('combo'),
+    // Перечислено напрямую: импорт из ./combo создаёт цикл library -> combo -> quiz -> library
     blockKinds: z
-      .array(z.enum(['quiz', 'truefalse', 'shortanswer', 'anagram']))
+      .array(z.enum(['quiz', 'truefalse', 'shortanswer', 'anagram', 'missingletters', 'rankorder']))
       .min(1)
       .max(LIBRARY_THUMBNAIL_COMBO_KINDS),
     blockCount: z.number().int().min(2),

@@ -58,7 +58,9 @@ function blockPrompt(index: number): string {
   if (block.kind === 'quiz') return block.text
   if (block.kind === 'truefalse') return block.statement
   if (block.kind === 'shortanswer') return block.text
-  return block.hint || t('gameTypes.anagram.name')
+  if (block.kind === 'anagram') return block.hint || t('gameTypes.anagram.name')
+  if (block.kind === 'missingletters') return block.hint || block.segments.join('_')
+  return block.prompt || t('gameTypes.rankorder.name')
 }
 
 function reviewRightText(item: PlayComboReviewItem, index: number): string {
@@ -70,6 +72,21 @@ function reviewRightText(item: PlayComboReviewItem, index: number): string {
   }
   if (item.kind === 'anagram') {
     return t('play.shortAnswer.correctAnswer', { answer: item.rightWord })
+  }
+  if (item.kind === 'missingletters') {
+    const block = store.blocks[index]
+    if (block?.kind === 'missingletters') {
+      let word = ''
+      for (let i = 0; i < block.segments.length; i++) {
+        word += block.segments[i] ?? ''
+        if (i < item.correctAnswers.length) word += item.correctAnswers[i] ?? ''
+      }
+      return t('play.shortAnswer.correctAnswer', { answer: word })
+    }
+    return t('play.shortAnswer.correctAnswer', { answer: item.correctAnswers.join(', ') })
+  }
+  if (item.kind === 'rankorder') {
+    return t('play.shortAnswer.correctAnswer', { answer: item.correctOrder.join(' → ') })
   }
   const block = store.blocks[index]
   if (block?.kind === 'quiz') {

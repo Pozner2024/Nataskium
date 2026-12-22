@@ -28,6 +28,12 @@ function isCheckCorrect(check: PlayComboCheckResponse, answer: PlayComboAnswer |
     const selected = answer?.kind === 'quiz' ? answer.selected : []
     return selected.length === check.correct.length && selected.every((i) => check.correct.includes(i))
   }
+  if (check.kind === 'missingletters') {
+    return check.results.every(Boolean)
+  }
+  if (check.kind === 'rankorder') {
+    return check.correctPositions.every(Boolean)
+  }
   return check.correct
 }
 

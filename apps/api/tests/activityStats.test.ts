@@ -195,6 +195,44 @@ describe('extractStatItemDescriptors и computeStatsContentHash', () => {
     expect(descriptors[0]?.label).toBe(firstLabel)
   })
 
+  it('извлекает дескрипторы missingletters и rankorder внутри combo', () => {
+    const descriptors = extractStatItemDescriptors(COMBO_ACTIVITY, [
+      {
+        kind: 'missingletters',
+        answerMode: 'keyboard',
+        item: { word: 'молоко', hint: 'Белый напиток', imageId: null, gaps: [{ start: 1, end: 2, distractors: [] }] },
+      },
+      {
+        kind: 'rankorder',
+        content: {
+          prompt: 'От меньшего к большему',
+          items: [
+            { text: 'один', imageId: null },
+            { text: 'два', imageId: null },
+            { text: 'три', imageId: null },
+          ],
+        },
+      },
+      {
+        kind: 'rankorder',
+        content: {
+          prompt: '',
+          items: [
+            { text: 'весна', imageId: null },
+            { text: 'лето', imageId: null },
+            { text: 'осень', imageId: null },
+          ],
+        },
+      },
+    ])
+
+    expect(descriptors).toEqual([
+      { label: 'молоко', sublabel: 'Белый напиток', blockKind: 'missingletters' },
+      { label: 'От меньшего к большему', sublabel: 'один → два → три', blockKind: 'rankorder' },
+      { label: 'весна → лето → осень', sublabel: null, blockKind: 'rankorder' },
+    ])
+  })
+
   it('возвращает пустой список для неподдерживаемых типов (flippairs, rankorder)', () => {
     expect(extractStatItemDescriptors(FLIP_PAIRS_ACTIVITY, [{ a: { text: '1' }, b: { text: '1' } }])).toEqual([])
     expect(extractStatItemDescriptors(RANK_ORDER_ACTIVITY, [{ text: '1' }, { text: '2' }])).toEqual([])
