@@ -20,6 +20,8 @@
   },
   "overrides": {
     "typescript": "$typescript",
+    "mysql2": "3.27.0",
+    "minimatch": "11.0.21",
     "prisma": {
       "@prisma/config@7.10.1": {
         "effect": "3.22.6"
@@ -29,6 +31,9 @@
       "@mapbox/node-pre-gyp@2.0.3": {
         "tar": "8.1.9"
       }
+    },
+    "js-beautify": {
+      "glob": "14.0.9"
     }
   },
   "devDependencies": {
