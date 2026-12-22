@@ -153,17 +153,26 @@ describe('ActivitySettings: визуальный стиль', () => {
   it('у каждого стиля превью экрана вопроса с тоном темы, скрытое от скринридера, и название', async () => {
     const wrapper = await mountSettings()
     const styles = wrapper.findAll('.activity-settings__style')
-    expect(styles.map((style) => style.get('.activity-settings__style-name').text())).toEqual(['Nataskium: ночь', 'Nataskium: день'])
+    expect(styles.map((style) => style.get('.activity-settings__style-name').text())).toEqual([
+      'Nataskium: ночь',
+      'Nataskium: день',
+      'Теория вероятностей: светлая',
+      'Теория вероятностей: тёмная',
+      'Стереометрия',
+    ])
     const previews = styles.map((style) => style.get('.intro-theme-preview'))
     expect(previews[0]!.classes()).toContain('intro-theme-preview--dark')
     expect(previews[1]!.classes()).toContain('intro-theme-preview--light')
+    expect(previews[2]!.classes()).toContain('intro-theme-preview--light')
+    expect(previews[3]!.classes()).toContain('intro-theme-preview--dark')
+    expect(previews[4]!.classes()).toContain('intro-theme-preview--light')
     for (const preview of previews) expect(preview.attributes('aria-hidden')).toBe('true')
   })
 
   it('текущий стиль отмечен; выбор другого эмитит patch только с introTheme', async () => {
     const wrapper = await mountSettings()
     const radios = wrapper.findAll<HTMLInputElement>('input[name="quiz-style"]')
-    expect(radios.map((radio) => radio.element.checked)).toEqual([true, false])
+    expect(radios.map((radio) => radio.element.checked)).toEqual([true, false, false, false, false])
 
     await radios[1]!.setValue(true)
 

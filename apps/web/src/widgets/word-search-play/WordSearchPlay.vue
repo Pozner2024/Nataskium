@@ -1,5 +1,5 @@
 <template>
-  <div class="word-search-play">
+  <div class="word-search-play" :class="{ 'word-search-play--result': store.phase === 'result' }">
     <p v-if="store.status === 'loading'" class="word-search-play__state" role="status">
       {{ t('wordSearchPlay.loading') }}
     </p>
@@ -60,6 +60,10 @@ onBeforeUnmount(() => {
   flex: 1;
   flex-direction: column;
   min-height: 0;
+
+  &--result {
+    min-height: 100%;
+  }
 }
 
 .word-search-play__state {

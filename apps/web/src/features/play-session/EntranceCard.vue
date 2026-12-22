@@ -71,7 +71,7 @@ watch(
   async () => {
     await nextTick()
     if (unmounted || !card.value || !entrance.landed.value) return
-    await entrance.swap({ card: card.value, items: [...card.value.querySelectorAll<HTMLElement>(items)] })
+    await entrance.swap({ card: card.value, items: [...card.value.querySelectorAll<HTMLElement>(items)], index: swapKey })
   },
 )
 
@@ -86,6 +86,10 @@ onBeforeUnmount(() => {
 
 .entrance-card {
   position: relative;
+  padding: var(--entrance-padding, 0);
+  border-radius: var(--entrance-radius, 0);
+  background: var(--entrance-bg, transparent);
+  box-shadow: var(--entrance-shadow, none);
 
   // До вылета карточку не видно, иначе на кадр мелькнёт готовое задание
   &--waiting {

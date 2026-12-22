@@ -75,6 +75,7 @@ onMounted(() => focusInPlace(heading.value))
 .group-sort-result {
   display: flex;
   flex-direction: column;
+  margin-block: auto;
   padding-top: 8px;
   color: var(--g-text);
 

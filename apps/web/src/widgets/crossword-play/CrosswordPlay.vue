@@ -1,5 +1,5 @@
 <template>
-  <div class="crossword-play">
+  <div class="crossword-play" :class="{ 'crossword-play--result': store.phase === 'result' }">
     <p v-if="store.status === 'loading'" class="crossword-play__state" role="status">
       {{ t('crosswordPlay.loading') }}
     </p>
@@ -60,6 +60,10 @@ onBeforeUnmount(() => {
   flex: 1;
   flex-direction: column;
   min-height: 0;
+
+  &--result {
+    min-height: 100%;
+  }
 }
 
 .crossword-play__state {

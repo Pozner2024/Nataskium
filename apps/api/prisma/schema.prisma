@@ -188,7 +188,7 @@ model Quiz {
   // shortanswer — массив вопросов { text, imageId, answers: string[] } (1–50 вопросов, 1–2 допустимых ответа),
   // missingletters — объект { format: 'words', answerMode, items: [{ word, hint, imageId, gaps }] } (2–20 слов)
   //   или { format: 'text', answerMode, text, gaps } (2–2000 символов, 2–20 пропусков),
-  // combo — массив разнородных блоков { kind: quiz | truefalse | shortanswer | anagram, ... } (2–20 блоков).
+  // combo — массив разнородных блоков { kind: quiz | truefalse | shortanswer | anagram | missingletters | rankorder, ... } (2–20 блоков, ADR-0026).
   // Имя колонки историческое, переименование отложено (ADR-0013)
   questions          Json
   createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz

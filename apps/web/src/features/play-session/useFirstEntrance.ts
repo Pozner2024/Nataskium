@@ -19,7 +19,7 @@ export function useFirstEntrance() {
     }
   }
 
-  async function swap(targets: { card: HTMLElement; items: HTMLElement[] }): Promise<void> {
+  async function swap(targets: Parameters<QuestionSwap['enter']>[0]): Promise<void> {
     const next = context?.swap?.() ?? null
     if (activeSwap && activeSwap !== next) activeSwap.cancel()
     activeSwap = next

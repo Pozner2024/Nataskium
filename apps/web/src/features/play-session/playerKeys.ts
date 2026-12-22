@@ -30,5 +30,7 @@ export const PLAYER_SOUND_KEY: InjectionKey<(name: GameSoundName) => void> = Sym
 // true — открыто окно «Как играть»: игра ставит таймер на паузу
 export const PLAYER_PAUSE_KEY: InjectionKey<Readonly<Ref<boolean>>> = Symbol('player-pause')
 
+export const PLAYER_RESULT_KEY: InjectionKey<Ref<boolean>> = Symbol('player-result')
+
 // true — слот не держит прокрутку: игра закончена (итог, ошибка), страница доезжает до подвала
 export const PLAYER_SCROLL_RELEASE_KEY: InjectionKey<Ref<boolean>> = Symbol('player-scroll-release')

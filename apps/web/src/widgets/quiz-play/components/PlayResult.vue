@@ -45,6 +45,7 @@ onMounted(() => focusInPlace(heading.value))
   display: flex;
   flex-direction: column;
   align-items: center;
+  margin-block: auto;
   padding: 28px 0 24px;
   color: var(--g-text);
   text-align: center;
@@ -52,7 +53,7 @@ onMounted(() => focusInPlace(heading.value))
   @include tablet {
     width: 100%;
     max-width: 560px;
-    margin: auto;
+    margin-inline: auto;
   }
 }
 

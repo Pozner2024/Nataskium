@@ -62,9 +62,17 @@ onMounted(() => sync(isOpen.value))
 </script>
 
 <style scoped lang="scss">
+:global(html:has(.app-dialog[open])),
+:global(body:has(.app-dialog[open])) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 .app-dialog {
   width: min(var(--dialog-width, 400px), calc(100% - 2 * var(--gutter)));
   max-height: calc(100% - 2 * var(--gutter));
+  overflow-y: auto;
+  overscroll-behavior: contain;
   margin: auto;
   padding: 0;
   border: 0;

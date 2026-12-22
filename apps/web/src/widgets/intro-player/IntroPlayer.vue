@@ -4,6 +4,8 @@
     class="intro-player"
     :class="{
       'intro-player--light': isLight,
+      'intro-player--stereometry': introTheme === 'stereometry',
+      'intro-player--stereometry-start': introTheme === 'stereometry' && phase === 'start',
       'intro-player--probability': probability,
       'intro-player--probability-start': probability && phase === 'start',
       'intro-player--done': phase === 'done',
@@ -12,7 +14,15 @@
   >
     <div v-if="!introTheme" class="intro-player__pcb" />
     <!-- Сцена темы кодом лежит там же, где статичная плата и ролик: позади скрима и содержимого -->
-    <IntroTheme v-if="introTheme" ref="themeSceneRef" :theme-key="introTheme" :sound="themeSound" />
+    <IntroTheme
+      v-if="introTheme && (introTheme !== 'stereometry' || phase !== 'start')"
+      ref="themeSceneRef"
+      :theme-key="introTheme"
+      :sound="themeSound"
+      :active="phase === 'done' && !rulesOpen"
+      :finished="finished"
+      :total-stops="totalStops"
+    />
     <video
       v-if="src && !introTheme"
       ref="videoRef"
@@ -28,7 +38,8 @@
       @volumechange="syncMuted"
     />
     <div v-if="phase === 'done'" class="intro-player__scrim" />
-    <div v-if="probability && phase === 'start'" class="intro-player__cover-backdrop" />
+    <div v-if="(probability || introTheme === 'stereometry') && phase === 'start'" class="intro-player__cover-backdrop" :style="coverBackdropStyle" />
+    <StereometryCoverFigures v-if="introTheme === 'stereometry' && phase === 'start'" :paused="rulesOpen" />
     <!-- Живой фон — на стартовом экране и в игре; во время заставки его нет -->
     <IntroThemeAmbience v-if="introTheme && phase !== 'playing'" :theme-key="introTheme" />
 
@@ -42,7 +53,7 @@
         v-if="phase === 'playing' || skippable"
         type="button"
         class="intro-player__skip"
-        :class="{ 'intro-player__skip--scrim': hasStartScrim }"
+        :class="{ 'intro-player__skip--scrim': hasStartScrim && !probability }"
         @click="skip"
       >
         {{ skipLabel }}
@@ -61,15 +72,19 @@
           <i class="intro-player__dot intro-player__dot--blue" />
         </span>
         <p class="intro-player__type">{{ typeLabel }}</p>
-        <h1 class="intro-player__title" :class="{ 'intro-player__title--long': title.length > LONG_TITLE_LENGTH }">{{ title }}</h1>
+        <h1
+          class="intro-player__title"
+          :class="{ 'intro-player__title--long': title.length > LONG_TITLE_LENGTH }"
+          :style="{ '--title-word-units': titleWordUnits }"
+        >{{ title }}</h1>
         <p class="intro-player__hint">{{ hint }}</p>
         <div class="intro-player__actions">
           <button type="button" class="intro-player__start-button" @click="start">
-            <svg v-if="!probability" class="intro-player__start-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <svg v-if="!probability && introTheme !== 'stereometry'" class="intro-player__start-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <polygon points="6 3 20 12 6 21 6 3" />
             </svg>
             {{ startLabel }}
-            <svg v-if="probability" class="intro-player__start-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <svg v-if="probability || introTheme === 'stereometry'" class="intro-player__start-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <path d="M4 12h16m-6-6 6 6-6 6" />
             </svg>
           </button>
@@ -78,14 +93,6 @@
           </button>
         </div>
       </div>
-      <img
-        v-if="probability"
-        class="intro-player__cover-art"
-        :src="isLight ? probabilityCoverLight : probabilityCoverDark"
-        width="680"
-        height="680"
-        alt=""
-      >
     </div>
 
     <!-- Таймер игры: на телефоне в левом верхнем углу, на широком экране — в колонке слева. Отдельной полосы нет -->
@@ -188,12 +195,11 @@
 </template>
 
 <script setup lang="ts">
+import StereometryCoverFigures from './StereometryCoverFigures.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue'
 import { AppDialog } from '@/shared'
-import probabilityCoverDark from './cover-dark.webp'
-import probabilityCoverLight from './cover-light.webp'
-import { PLAYER_ENTRANCE_KEY, PLAYER_PAUSE_KEY, PLAYER_SCROLL_KEY, PLAYER_SCROLL_RELEASE_KEY, PLAYER_SOUND_KEY, PLAYER_TIMER_SLOT_KEY } from '@/features/play-session'
-import { IntroTheme, IntroThemeAmbience, createIntroEntrance, createIntroSound, createQuestionSwap, findTheme, isProbabilityTheme, type IntroSound, type QuestionSwap } from '@/entities/intro-theme'
+import { PLAYER_ENTRANCE_KEY, PLAYER_PAUSE_KEY, PLAYER_RESULT_KEY, PLAYER_SCROLL_KEY, PLAYER_SCROLL_RELEASE_KEY, PLAYER_SOUND_KEY, PLAYER_TIMER_SLOT_KEY } from '@/features/play-session'
+import { IntroTheme, IntroThemeAmbience, createIntroEntrance, createIntroSound, createQuestionSwap, findTheme, isNataskiumTheme, isProbabilityTheme, stereometryPosterPortraitUrl, stereometryPosterUrl, type IntroSound, type QuestionSwap } from '@/entities/intro-theme'
 
 const props = withDefaults(
   defineProps<{
@@ -207,6 +213,7 @@ const props = withDefaults(
     theme?: 'night' | 'light'
     // Тема кодом (ADR 0015): интро рисует сцена темы, ролик не нужен. Тон темы перекрывает theme
     introTheme?: string | null
+    totalStops?: number
     typeLabel: string
     title: string
     hint: string
@@ -230,6 +237,7 @@ const props = withDefaults(
     skippable: false,
     theme: 'night',
     introTheme: null,
+    totalStops: 1,
     rules: () => [],
     rulesNote: '',
     rulesLabel: '',
@@ -242,6 +250,7 @@ const emit = defineEmits<{ done: [] }>()
 type Phase = 'start' | 'playing' | 'done'
 
 const LONG_TITLE_LENGTH = 50
+const TITLE_GLYPH_WIDTH_FACTOR = 1.05
 // Запас, после которого считается, что слот долистан до конца
 const SCROLL_END_TOLERANCE_PX = 1
 
@@ -251,9 +260,20 @@ const themeSceneRef = ref<InstanceType<typeof IntroTheme> | null>(null)
 const themeSound = shallowRef<IntroSound | null>(props.introTheme ? createIntroSound(props.introTheme) : null)
 let soundUnlocked = false
 const probability = computed(() => isProbabilityTheme(props.introTheme))
+const coverBackdropStyle = computed(() => (
+  props.introTheme === 'stereometry'
+    ? {
+        '--stereometry-poster': `url('${stereometryPosterUrl}')`,
+        '--stereometry-poster-portrait': `url('${stereometryPosterPortraitUrl}')`,
+      }
+    : undefined
+))
 const isLight = computed(() => (props.introTheme ? findTheme(props.introTheme).tone === 'light' : props.theme === 'light'))
 // Без темы кадр за карточкой и «Пропустить» заранее не известен (ролик), поэтому подложка для контраста есть всегда
 const hasStartScrim = computed(() => (props.introTheme ? findTheme(props.introTheme).startScrim : true))
+const titleWordUnits = computed(() => Math.max(
+  1, ...props.title.split(/\s+/u).map(word => Array.from(word).length * TITLE_GLYPH_WIDTH_FACTOR),
+))
 const rootRef = ref<HTMLElement | null>(null)
 const scrollRef = ref<HTMLElement | null>(null)
 const timerRef = ref<HTMLElement | null>(null)
@@ -268,30 +288,41 @@ const isVideoUnavailable = ref(!props.src)
 let resizeObserver: ResizeObserver | null = null
 
 const scrollReleased = ref(false)
+const finished = ref(false)
 
-// Вылет только у первого вопроса после интро (при reduced motion — плавное проявление); рамка у темы кодом на всех вопросах
-let entranceTaken = false
+// undefined — первый вопрос ещё не запросил вылет, null — вылет уже использован или его нет.
+let firstEntrance: ReturnType<typeof createIntroEntrance> | undefined
 let unmounted = false
-// Стиль можно сменить во время игры: смена вопроса перестраивается под новый тон, звук сохраняется внутри того же kind
-let questionSwap: { key: string | null; swap: QuestionSwap | null } | null = null
+// При смене тона внутри одной темы сохраняем разблокированный звук.
+let questionSwap: { key: string | null; reduced: boolean; swap: QuestionSwap | null } | null = null
 
-function themeKind(key: string | null | undefined) {
-  return key ? findTheme(key).kind : null
+function soundFamily(key: string | null | undefined) {
+  if (!key) return null
+  if (isNataskiumTheme(key)) return 'nataskium'
+  return isProbabilityTheme(key) ? 'probability' : key
+}
+
+function preloadSound(sound: IntroSound | null) {
+  if (!isReducedMotion() && !isNataskiumTheme(props.introTheme)) sound?.preload?.()
 }
 
 watch(
   () => props.introTheme,
   (next, prev) => {
     if (next === prev) return
+    if (firstEntrance) {
+      firstEntrance.cancel()
+      firstEntrance = null
+    }
     questionSwap?.swap?.cancel()
     questionSwap = null
-    if (themeKind(next) === themeKind(prev) && isProbabilityTheme(next) === isProbabilityTheme(prev)) return
+    if (soundFamily(next) === soundFamily(prev)) return
     themeSound.value?.dispose()
     const created = next ? createIntroSound(next) : null
     if (created) {
       created.setMuted(isMuted.value)
-      if (!isReducedMotion() && isProbabilityTheme(next)) created.preload?.()
-      if (soundUnlocked) created.unlock()
+      preloadSound(created)
+      if (soundUnlocked && !isReducedMotion()) created.unlock()
     }
     themeSound.value = created
   },
@@ -299,17 +330,26 @@ watch(
 
 provide(PLAYER_ENTRANCE_KEY, {
   get framed() {
-    return !!props.introTheme && findTheme(props.introTheme).kind === 'code' && !isProbabilityTheme(props.introTheme)
+    return !!props.introTheme && isNataskiumTheme(props.introTheme)
   },
   take: () => {
-    if (entranceTaken || !props.introTheme || !rootRef.value) return null
-    entranceTaken = true
-    return createIntroEntrance(props.introTheme, rootRef.value, isReducedMotion(), themeSound.value)
+    if (firstEntrance !== undefined || !props.introTheme || !rootRef.value) return null
+    firstEntrance = createIntroEntrance(props.introTheme, rootRef.value, isReducedMotion(), themeSound.value)
+    return firstEntrance
   },
   swap: () => {
-    if (questionSwap?.key !== props.introTheme) {
+    const reduced = isReducedMotion()
+    if (questionSwap?.key !== props.introTheme || questionSwap.reduced !== reduced) {
       questionSwap?.swap?.cancel()
-      questionSwap = { key: props.introTheme, swap: createQuestionSwap(props.introTheme, isReducedMotion(), themeSound.value) }
+      const stage = rootRef.value
+      const camera = stage && props.introTheme === 'stereometry'
+        ? { stage, advance: (index?: number) => themeSceneRef.value?.advance(index) }
+        : undefined
+      questionSwap = {
+        key: props.introTheme,
+        reduced,
+        swap: createQuestionSwap(props.introTheme, reduced, themeSound.value, camera),
+      }
     }
     return questionSwap.swap
   },
@@ -317,6 +357,7 @@ provide(PLAYER_ENTRANCE_KEY, {
 
 const rulesOpen = ref(false)
 provide(PLAYER_PAUSE_KEY, computed(() => rulesOpen.value && phase.value === 'done'))
+provide(PLAYER_RESULT_KEY, finished)
 provide(PLAYER_SOUND_KEY, (name) => themeSound.value?.play(name))
 
 provide(PLAYER_SCROLL_KEY, scrollRef)
@@ -485,9 +526,24 @@ watch(scrollRef, async (element) => {
   observeContent(element)
 })
 
+// Ввод букв и перетаскивание могут происходить без звука выбора.
+watch(
+  () => props.introTheme === 'stereometry' ? scrollRef.value : null,
+  (slot, _, onCleanup) => {
+    if (!slot) return
+    const interact = () => themeSceneRef.value?.interact()
+    slot.addEventListener('pointerdown', interact, true)
+    slot.addEventListener('keydown', interact, true)
+    onCleanup(() => {
+      slot.removeEventListener('pointerdown', interact, true)
+      slot.removeEventListener('keydown', interact, true)
+    })
+  },
+)
+
 onMounted(() => {
   canFullscreen.value = document.fullscreenEnabled
-  if (!isReducedMotion() && isProbabilityTheme(props.introTheme)) themeSound.value?.preload?.()
+  preloadSound(themeSound.value)
   document.addEventListener('fullscreenchange', syncFullscreen)
   // Ошибка могла случиться до гидрации, пока слушателей ещё не было
   if (videoRef.value?.error || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -497,6 +553,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   unmounted = true
+  firstEntrance?.cancel()
   questionSwap?.swap?.cancel()
   themeSound.value?.dispose()
   document.removeEventListener('fullscreenchange', syncFullscreen)
@@ -712,6 +769,48 @@ $controls-bottom-wide: 18px;
   background: linear-gradient(var(--g-scrim-top), var(--g-scrim-bottom));
 }
 
+.intro-player--stereometry {
+  --g-text: #242744;
+  --g-muted: #60617d;
+  --g-line: #b5b3ca;
+  --g-surface: var(--color-white);
+  --g-surface-hover: #edf5ff;
+  --g-card-scrim: #fffaf3;
+  --g-sticky: var(--g-card-scrim);
+  --entrance-bleed: 0px;
+  --entrance-bg: var(--g-card-scrim);
+  --entrance-padding: 14px 14px 22px;
+  --entrance-radius: 24px;
+  --entrance-shadow: inset 0 0 0 2px var(--color-white), 0 4px 0 #eae2df, 0 12px 30px rgb(var(--rgb-night) / 0.13);
+
+  background: var(--g-card-scrim);
+
+  .intro-player__scrim {
+    background: radial-gradient(ellipse at center, rgb(var(--rgb-white) / 0.86) 28%, transparent 76%);
+  }
+
+  .intro-player__console {
+    align-items: center;
+    border: 0;
+    box-shadow: var(--entrance-shadow);
+    text-align: center;
+  }
+
+  .intro-player__type {
+    margin-top: 0;
+    background: #d8ebff;
+  }
+
+  .intro-player__dots {
+    display: none;
+  }
+
+  @include tablet {
+    --entrance-padding: 20px 24px 28px;
+    --entrance-radius: 32px;
+  }
+}
+
 .intro-player--probability {
   --probability-center: rgb(8 9 12 / 0.94);
   --probability-edge: rgb(8 9 12 / 0.26);
@@ -736,15 +835,6 @@ $controls-bottom-wide: 18px;
   display: contents;
 }
 
-.intro-player__cover-art {
-  display: block;
-  width: min(100%, 188px);
-  height: auto;
-  margin-inline: auto;
-  pointer-events: none;
-  mask-image: radial-gradient(ellipse at center, #000 45%, transparent 72%);
-}
-
 .intro-player__start-arrow {
   width: 22px;
   height: 22px;
@@ -757,21 +847,69 @@ $controls-bottom-wide: 18px;
 }
 
 .intro-player--probability-start {
-  &.intro-player--light .intro-player__cover-backdrop {
-    background: #eeeeee;
+  --cover-pair: url('./cover-pair-dark.webp');
+  --cover-orbit: rgb(var(--rgb-white) / 0.095);
+
+  .intro-player__cover-backdrop {
+    background: radial-gradient(ellipse at 28% 42%, #202125, transparent 56%), #131517;
+
+    @include desktop {
+      &::after {
+        content: '';
+        position: absolute;
+        inset: 20% 5%;
+        max-width: 1540px;
+        margin-inline: auto;
+        border: 1px solid var(--cover-orbit);
+        border-radius: 50%;
+        transform: rotate(-9deg);
+      }
+    }
+  }
+
+  &.intro-player--light {
+    --cover-pair: url('./cover-pair-light.webp');
+    --cover-orbit: rgb(var(--rgb-text) / 0.085);
+
+    .intro-player__cover-backdrop {
+      background: radial-gradient(ellipse at 62% 48%, #f8f6f4, #e6e3e1 80%);
+    }
   }
 
   .intro-player__start {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     align-content: safe center;
-    gap: 4px;
+    gap: 10px;
     padding: 8px 24px 80px;
 
+    &::after {
+      content: '';
+      grid-area: 1 / 1;
+      justify-self: center;
+      width: min(100%, 300px);
+      max-height: 30dvh;
+      aspect-ratio: 18 / 13;
+      background: var(--cover-pair) center / contain no-repeat;
+      pointer-events: none;
+    }
+
     @include tablet {
-      grid-template-columns: minmax(0, 55fr) minmax(0, 45fr);
-      gap: 10px;
+      grid-template-columns: minmax(0, 48fr) minmax(0, 52fr);
+      gap: 16px;
       padding: 8px 6% 52px;
+
+      &::after {
+        grid-area: 1 / 2;
+        width: 100%;
+        max-height: none;
+      }
+    }
+
+    @include desktop {
+      grid-template-columns: minmax(0, 46fr) minmax(0, 54fr);
+      gap: clamp(16px, 2.4vw, 42px);
+      padding-inline: max(7%, calc((100% - 1500px) / 2));
     }
   }
 
@@ -789,15 +927,6 @@ $controls-bottom-wide: 18px;
     }
   }
 
-  .intro-player__cover-art {
-    grid-row: 1;
-
-    @include tablet {
-      grid-column: 2;
-      width: 100%;
-    }
-  }
-
   .intro-player__type {
     min-height: 32px;
     margin: 0;
@@ -810,17 +939,21 @@ $controls-bottom-wide: 18px;
 
   .intro-player__title {
     margin-top: 16px;
-    font-size: clamp(24px, 5.5vw, 46px);
+    --title-target-size: 30px;
 
     &--long {
-      font-size: 23px;
+      --title-target-size: 23px;
+    }
+
+    @include tablet {
+      --title-target-size: clamp(24px, 5.5vw, 46px);
     }
 
     @include desktop {
-      font-size: clamp(34px, 4vw, 64px);
+      --title-target-size: clamp(34px, 4.25vw, 70px);
 
       &--long {
-        font-size: clamp(24px, 2.8vw, 38px);
+        --title-target-size: clamp(24px, 2.8vw, 38px);
       }
     }
   }
@@ -849,6 +982,186 @@ $controls-bottom-wide: 18px;
 
     @media (hover: hover) {
       &:hover {
+        box-shadow: inset 0 0 0 100vmax rgb(0 0 0 / 0.06);
+      }
+    }
+
+    &:active {
+      background: var(--color-orange);
+    }
+  }
+}
+
+
+.intro-player--stereometry-start {
+  @media (orientation: landscape) {
+    min-height: 0;
+  }
+
+  .intro-player__cover-backdrop {
+    background:
+      linear-gradient(180deg, rgb(255 250 243 / 0.34), rgb(255 250 243 / 0.16) 36%, transparent 58%),
+      var(--stereometry-poster-portrait) center / cover no-repeat;
+
+    @media (orientation: landscape) {
+      background:
+        linear-gradient(90deg, rgb(255 250 243 / 0.75) 0%, rgb(255 250 243 / 0.60) 24%, rgb(255 250 243 / 0.22) 49%, transparent 76%),
+        var(--stereometry-poster) center / cover no-repeat;
+    }
+
+    @include tablet {
+      background:
+        linear-gradient(90deg, rgb(255 250 243 / 0.75) 0%, rgb(255 250 243 / 0.60) 24%, rgb(255 250 243 / 0.22) 49%, transparent 76%),
+        var(--stereometry-poster) center / cover no-repeat;
+    }
+  }
+
+  .intro-player__skip {
+    background: transparent;
+  }
+
+  .intro-player__start {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: clamp(16px, 5dvh, 48px) 26px 84px;
+
+    @media (orientation: landscape) {
+      align-items: safe center;
+      padding: 8px 26px 52px;
+    }
+
+    @include tablet {
+      align-items: center;
+      justify-content: flex-start;
+      padding: 8px 7% 52px;
+    }
+
+    @include desktop {
+      padding-inline: max(7%, calc((100% - 1500px) / 2));
+    }
+  }
+
+  .intro-player__console {
+    align-items: center;
+    width: 100%;
+    max-width: 430px;
+    min-width: 0;
+    margin: 0 auto;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    text-align: center;
+
+    @include tablet {
+      align-items: flex-start;
+      flex: 0 1 48%;
+      max-width: 620px;
+      margin: auto auto auto 0;
+      text-align: left;
+    }
+  }
+
+  &:fullscreen {
+    @media (orientation: portrait) {
+      .intro-player__cover-backdrop {
+        background:
+          linear-gradient(180deg, rgb(255 250 243 / 0.34), rgb(255 250 243 / 0.16) 36%, transparent 58%),
+          var(--stereometry-poster-portrait) center / cover no-repeat;
+      }
+
+      .intro-player__start {
+        align-items: flex-start;
+        justify-content: center;
+        padding-top: clamp(16px, 5dvh, 48px);
+      }
+
+      .intro-player__console {
+        flex: 1;
+        align-items: center;
+        max-width: 560px;
+        margin: 0 auto;
+        text-align: center;
+      }
+
+      .intro-player__actions {
+        justify-content: center;
+      }
+    }
+  }
+
+  .intro-player__type {
+    min-height: 28px;
+    margin: 0;
+    padding-inline: 12px;
+    border: 1px solid rgb(91 87 111 / 0.33);
+    background: transparent;
+    color: var(--g-muted);
+    font-size: 13px;
+    text-transform: none;
+  }
+
+  .intro-player__title {
+    --title-target-size: 30px;
+
+    margin-top: 12px;
+
+    &--long {
+      --title-target-size: 23px;
+    }
+
+    @media (orientation: landscape) {
+      --title-target-size: 24px;
+      margin-top: 8px;
+    }
+
+    @include tablet {
+      --title-target-size: clamp(26px, 5vw, 44px);
+    }
+
+    @include desktop {
+      --title-target-size: clamp(34px, 4vw, 66px);
+
+      &--long {
+        --title-target-size: clamp(26px, 2.8vw, 38px);
+      }
+    }
+  }
+
+  .intro-player__hint {
+    margin-bottom: 16px;
+  }
+
+  .intro-player__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 4px 16px;
+    max-width: 100%;
+
+    @include tablet {
+      justify-content: flex-start;
+      max-width: none;
+    }
+  }
+
+  .intro-player__start-button {
+    width: auto;
+    min-height: 48px;
+    padding-inline: 18px;
+    border-radius: 14px;
+    background: var(--color-orange);
+    color: var(--color-text);
+    font-family: var(--font-body);
+    font-size: 17px;
+    text-transform: none;
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--color-orange);
         box-shadow: inset 0 0 0 100vmax rgb(0 0 0 / 0.06);
       }
     }
@@ -942,6 +1255,7 @@ $controls-bottom-wide: 18px;
 
 // Тот же вид, что у карточки задания после вылета (EntranceCard): синяя рамка, скругление, точки окна
 .intro-player__console {
+  container-type: inline-size;
   position: relative;
   display: flex;
   flex: 1;
@@ -1005,21 +1319,25 @@ $controls-bottom-wide: 18px;
 }
 
 .intro-player__title {
+  --title-target-size: 26px;
+
   margin: 14px 0 0;
+  max-width: 100%;
   color: var(--g-text);
   font-family: var(--font-display);
-  font-size: 26px;
+  font-size: max(18px, min(var(--title-target-size), calc(100cqi / var(--title-word-units))));
+  hyphens: manual;
   font-weight: 700;
   line-height: 1.22;
   overflow-wrap: anywhere;
 
   &--long {
-    font-size: 20px;
+    --title-target-size: 20px;
   }
 
   @include tablet {
     margin-top: 12px;
-    font-size: 22px;
+    --title-target-size: 22px;
   }
 }
 

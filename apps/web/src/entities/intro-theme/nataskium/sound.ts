@@ -8,12 +8,15 @@ import selectUrl from './sounds/select.mp3?no-inline'
 import signalUrl from './sounds/signal.mp3?no-inline'
 import swapUrl from './sounds/swap.mp3?no-inline'
 import wrongUrl from './sounds/wrong.mp3?no-inline'
-import type { IntroSound, IntroSoundName } from '../types'
+import type { GameSoundName, IntroSound, IntroSoundName } from '../types'
+
+type SoundCue = { url: string; volume: number }
+type AnswerCues = Record<GameSoundName, SoundCue>
 
 // ?no-inline: файлы всегда отдельными адресами, не data:-URI (fetch подчиняется connect-src в CSP)
 // Громкость каждого звука подобрана в прототипе hyperframes-lab (набор A, источники — sounds/SOURCES.md)
 const PROBABILITY_LANDING_VOLUME = 0.23
-const SOUNDS: Record<Exclude<IntroSoundName, 'probabilityLanding'>, { url: string; volume: number }> = {
+const SOUNDS: Partial<Record<IntroSoundName, SoundCue>> = {
   head: { url: headUrl, volume: 0.7 },
   antenna: { url: antennaUrl, volume: 0.45 },
   eye: { url: eyeUrl, volume: 0.35 },
@@ -41,7 +44,13 @@ function decodeAudio(audio: AudioContext, data: ArrayBuffer): Promise<AudioBuffe
 
 // Звуки темы через Web Audio: точный момент старта и общий выключатель.
 // unlock вызывается в обработчике нажатия «Начать»: браузеры разрешают звук только после жеста пользователя
-export function createNataskiumSound(introUrl?: string, landingUrl?: string): IntroSound {
+export function createNataskiumSound(introUrl?: string, landingUrl?: string, answerCues?: AnswerCues): IntroSound {
+  const cues = { ...SOUNDS, ...answerCues }
+  if (landingUrl) cues.probabilityLanding = { url: landingUrl, volume: PROBABILITY_LANDING_VOLUME }
+  return createThemeSound(cues, introUrl)
+}
+
+export function createThemeSound(cues: Partial<Record<IntroSoundName, SoundCue>>, introUrl?: string): IntroSound {
   let context: AudioContext | null = null
   let master: GainNode | null = null
   let enabled = true
@@ -52,9 +61,8 @@ export function createNataskiumSound(introUrl?: string, landingUrl?: string): In
   const playing = new Set<AudioBufferSourceNode>()
 
   function uniqueUrls(): string[] {
-    const urls = Object.values(SOUNDS).map(sound => sound.url)
+    const urls = Object.values(cues).map(sound => sound.url)
     if (introUrl) urls.push(introUrl)
-    if (landingUrl) urls.push(landingUrl)
     return [...new Set(urls)]
   }
 
@@ -112,9 +120,7 @@ export function createNataskiumSound(introUrl?: string, landingUrl?: string): In
   }
 
   function play(name: IntroSoundName, playbackRate?: number): void {
-    const cue = name === 'probabilityLanding'
-      ? landingUrl && { url: landingUrl, volume: PROBABILITY_LANDING_VOLUME }
-      : SOUNDS[name]
+    const cue = cues[name]
     if (!cue) return
     const buffer = buffers.get(cue.url)
     if (!enabled || !context || !master || !buffer) return

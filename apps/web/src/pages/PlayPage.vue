@@ -5,6 +5,7 @@
       :intro="intro !== null"
       skippable
       :intro-theme="intro ? introTheme : null"
+      :total-stops="totalStops"
       :type-label="intro?.typeLabel ?? ''"
       :title="intro?.title ?? ''"
       :hint="intro?.hint ?? ''"
@@ -226,6 +227,23 @@ const intro = computed(() => {
       return { typeLabel: t('play.intro.comboType'), title: current.initial.title, hint: t('play.intro.comboHint') }
     default:
       return assertNever(current)
+  }
+})
+
+// Only formats which move between separate cards have more than one street stop.
+const totalStops = computed(() => {
+  const current = view.value
+  switch (current.kind) {
+    case 'quiz': return current.initial.quiz.questions.length
+    case 'truefalse': return current.initial.trueFalse.statements.length
+    case 'anagram': return current.initial.items.length
+    case 'shortanswer': return current.initial.questions.length
+    case 'missingletters': {
+      const content = current.initial.content
+      return content.format === 'words' ? content.items.length : 1
+    }
+    case 'combo': return current.initial.blocks.length
+    default: return 1
   }
 })
 

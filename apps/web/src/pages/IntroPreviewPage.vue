@@ -7,9 +7,10 @@
     :key="runKey"
     :src="videoSrc"
     :intro-theme="themeKey"
+    :total-stops="isStereometry ? STEREOMETRY_PREVIEW_STOPS : 1"
     :style="{ '--header-height': '0px' }"
     :type-label="intro.typeLabel"
-    title="Математика цивилизаций"
+    :title="isStereometry ? 'Геометрия куба' : 'Математика цивилизаций'"
     :hint="intro.hint"
     start-label="Начать"
     skip-label="Пропустить заставку"
@@ -19,7 +20,8 @@
     unmute-label="Включить звук"
     mute-label="Выключить звук"
   >
-    <main class="intro-preview-page">
+    <StereometryPreview v-if="isStereometry" @restart="runKey++" />
+    <main v-else class="intro-preview-page">
       <div class="intro-preview-page__banner">
         <h1 class="intro-preview-page__title">Математика цивилизаций</h1>
         <p class="intro-preview-page__subtitle">{{ intro.hint }}</p>
@@ -41,6 +43,7 @@
 import { computed, onMounted, ref, useTemplateRef } from 'vue'
 import { useRoute, useSeoMeta } from '#imports'
 import { IntroPlayer } from '@/widgets/intro-player'
+import { StereometryPreview, STEREOMETRY_PREVIEW_STOPS } from '@/widgets/stereometry-preview'
 import { IntroTheme } from '@/entities/intro-theme'
 
 useSeoMeta({ robots: 'noindex, nofollow' })
@@ -64,11 +67,11 @@ function isAllowedSrc(value: string): boolean {
   return SAFE_SRC.test(value) && !value.includes('..')
 }
 
-const intro = computed(() => (route.query.type === 'match' ? INTROS.match : INTROS.quiz))
-
 // Тема кодом: ?theme=<ключ> — в проигрывателе со стартовым экраном (неизвестный ключ — тема по умолчанию).
 // Только сцена: ?frame=logo — кадр с собранным лого, ?frame=intro — интро сразу после загрузки (повтор — перезагрузить)
 const themeKey = computed(() => (typeof route.query.theme === 'string' ? route.query.theme : null))
+const isStereometry = computed(() => themeKey.value === 'stereometry')
+const intro = computed(() => (!isStereometry.value && route.query.type === 'match' ? INTROS.match : INTROS.quiz))
 const themeFrame = computed(() => route.query.frame === 'logo' || route.query.frame === 'intro')
 const themeState = computed(() => (route.query.frame === 'logo' ? 'assembled' : 'clean'))
 const themePreview = useTemplateRef<InstanceType<typeof IntroTheme>>('themePreview')

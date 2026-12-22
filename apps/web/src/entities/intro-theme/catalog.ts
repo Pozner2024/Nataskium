@@ -7,6 +7,7 @@ const INTRO_THEMES: Record<IntroThemeKey, Omit<IntroThemeEntry, 'key'>> = {
   'nataskium-day': { kind: 'code', tone: 'light', nameKey: 'play.intro.themes.nataskiumDay', startScrim: false },
   'probability-light': { kind: 'code', tone: 'light', nameKey: 'play.intro.themes.probabilityLight', startScrim: true },
   'probability-dark': { kind: 'code', tone: 'dark', nameKey: 'play.intro.themes.probabilityDark', startScrim: true },
+  stereometry: { kind: 'code', tone: 'light', nameKey: 'play.intro.themes.stereometry', startScrim: true },
 }
 
 // Неизвестный или пустой ключ (тема не выбрана, тему убрали из каталога) — тема по умолчанию
@@ -18,4 +19,9 @@ export function findTheme(key: unknown): IntroThemeEntry {
 
 export function isProbabilityTheme(key: string | null | undefined): boolean {
   return key === 'probability-light' || key === 'probability-dark'
+}
+
+export function isNataskiumTheme(key: string | null | undefined): boolean {
+  const resolved = findTheme(key).key
+  return resolved === 'nataskium-night' || resolved === 'nataskium-day'
 }

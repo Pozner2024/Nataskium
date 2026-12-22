@@ -94,7 +94,17 @@ onMounted(() => focusInPlace(heading.value))
   padding: 24px 0;
 
   &--graded {
-    justify-content: flex-start;
+    justify-content: safe center;
+  }
+
+  &--graded:not(:has(.rank-order-result__review)) {
+    gap: 16px;
+    padding-block: 16px;
+
+    .rank-order-result__summary {
+      gap: 11px;
+      padding-block: 20px;
+    }
   }
 }
 

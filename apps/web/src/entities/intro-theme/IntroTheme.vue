@@ -8,37 +8,60 @@
     :sound="sound"
     @clean="emit('clean')"
   />
-  <NataskiumScene v-else-if="theme.kind === 'code'" ref="scene" :tone="theme.tone" :state="state" :sound="sound" @clean="emit('clean')" />
+  <StereometryScene
+    v-else-if="theme.key === 'stereometry'"
+    ref="stereometry"
+    :state="state"
+    :sound="sound"
+    :active="active"
+    :finished="finished"
+    :total-stops="totalStops"
+    @clean="emit('clean')"
+  />
+  <NataskiumScene v-else-if="isNataskiumTheme(theme.key)" ref="scene" :tone="theme.tone" :state="state" :sound="sound" @clean="emit('clean')" />
 </template>
 
 <script setup lang="ts">
 import { computed, useTemplateRef } from 'vue'
-import { findTheme, isProbabilityTheme } from './catalog'
+import { findTheme, isNataskiumTheme, isProbabilityTheme } from './catalog'
 import type { IntroSound } from './types'
 import NataskiumScene from './nataskium/NataskiumScene.vue'
-
 import ProbabilityScene from './probability/ProbabilityScene.vue'
-const { themeKey = null, state = 'clean', sound = null } = defineProps<{
+import StereometryScene from './stereometry/StereometryScene.vue'
+
+const { themeKey = null, state = 'clean', sound = null, active = false, finished = false, totalStops = 1 } = defineProps<{
   themeKey?: string | null
   state?: 'clean' | 'assembled'
   sound?: IntroSound | null
+  active?: boolean
+  finished?: boolean
+  totalStops?: number
 }>()
 
 const emit = defineEmits<{ clean: [] }>()
 
 const scene = useTemplateRef<InstanceType<typeof NataskiumScene>>('scene')
 const probability = useTemplateRef<InstanceType<typeof ProbabilityScene>>('probability')
+const stereometry = useTemplateRef<InstanceType<typeof StereometryScene>>('stereometry')
 const theme = computed(() => findTheme(themeKey))
+const current = computed(() => stereometry.value ?? probability.value ?? scene.value)
 
 // Резолвится, когда интро дошло до чистой сцены (или пропущено)
 async function play(): Promise<void> {
-  await (probability.value ?? scene.value)?.play()
+  await current.value?.play()
 }
 
 function skip() {
-  const current = probability.value ?? scene.value
-  current?.skip()
+  current.value?.skip()
 }
 
-defineExpose({ play, skip })
+function advance(index?: number) {
+  stereometry.value?.advance(index)
+}
+
+function interact() {
+  stereometry.value?.interact()
+}
+
+defineExpose({ play, skip, advance, interact })
 </script>

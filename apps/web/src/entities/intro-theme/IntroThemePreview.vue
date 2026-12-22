@@ -1,10 +1,21 @@
 <template>
   <!-- Кусочек экрана вопроса в стиле: фон, узор платы, карточка с рамкой, вопрос и четыре ответа.
        Слот заменяет полоски вопроса и ответов настоящим содержимым (превью в библиотеке) -->
-  <span class="intro-theme-preview" :class="[`intro-theme-preview--${tone}`, { 'intro-theme-preview--probability': isProbabilityTheme(themeKey), 'intro-theme-preview--schematic': isProbabilityTheme(themeKey) && !$slots.default }]" aria-hidden="true">
-    <span v-if="!isProbabilityTheme(themeKey)" class="intro-theme-preview__pcb" />
+  <span
+    class="intro-theme-preview"
+    :class="[
+      `intro-theme-preview--${tone}`,
+      {
+        'intro-theme-preview--probability': isProbabilityTheme(themeKey),
+        'intro-theme-preview--schematic': isProbabilityTheme(themeKey) && !$slots.default,
+        'intro-theme-preview--stereometry': themeKey === 'stereometry',
+      },
+    ]"
+    aria-hidden="true"
+  >
+    <span v-if="showBoard" class="intro-theme-preview__pcb" />
     <span class="intro-theme-preview__card">
-      <span v-if="!isProbabilityTheme(themeKey)" class="intro-theme-preview__dots"><i /><i /><i /></span>
+      <span v-if="showBoard" class="intro-theme-preview__dots"><i /><i /><i /></span>
       <slot>
         <span class="intro-theme-preview__question" />
         <span class="intro-theme-preview__options"><i /><i /><i /><i /></span>
@@ -14,13 +25,15 @@
 </template>
 
 <script setup lang="ts">
-import { isProbabilityTheme } from './catalog'
+import { computed } from 'vue'
+import { isNataskiumTheme, isProbabilityTheme } from './catalog'
 import type { IntroThemeTone } from './types'
 
 const { themeKey = null } = defineProps<{
   tone: IntroThemeTone
   themeKey?: string | null
 }>()
+const showBoard = computed(() => isNataskiumTheme(themeKey))
 </script>
 
 <style scoped lang="scss">
@@ -79,6 +92,26 @@ $preview-tile-size: 120px;
 
   &.intro-theme-preview--light {
     --preview-game-bg: rgb(255 255 255 / 0.78);
+  }
+}
+
+.intro-theme-preview--stereometry {
+  --preview-line: #b5b3ca;
+  --preview-surface: var(--color-white);
+  --preview-text: #242744;
+
+  background: #fffaf3 url('./stereometry/poster.webp') center / cover no-repeat;
+
+  .intro-theme-preview__card {
+    width: 65%;
+    height: 68%;
+    border-color: var(--color-white);
+    background: #fffaf3;
+    box-shadow: 0 3px 8px rgb(var(--rgb-night) / 0.14);
+  }
+
+  .intro-theme-preview__question {
+    align-self: center;
   }
 }
 

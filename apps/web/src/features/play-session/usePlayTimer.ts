@@ -2,6 +2,7 @@ import type { QuizTimer } from '@nataskium/shared/schemas'
 import { computed, onScopeDispose, ref, watch, type ComputedRef, type InjectionKey, type Ref } from 'vue'
 import { useI18n } from '#imports'
 import { formatClock } from './formatClock'
+import { usePlayerResult } from './usePlayerResult'
 
 const TICK_MS = 1000
 const MS_PER_SECOND = 1000
@@ -32,6 +33,7 @@ export const PLAY_TIMER_KEY: InjectionKey<PlayTimerView> = Symbol('play-timer')
 
 // Остаток считается по меткам Date.now(): в фоновой вкладке setInterval замедляется, а устройство может заснуть
 export function usePlayTimer(source: PlayTimerSource): PlayTimerView {
+  usePlayerResult(() => source.isFinished.value)
   const { t } = useI18n()
   const now = ref(Date.now())
   const announcement = ref('')

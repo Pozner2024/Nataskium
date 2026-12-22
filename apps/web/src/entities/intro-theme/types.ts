@@ -20,7 +20,7 @@ export type IntroEntranceTargets = {
 }
 
 // Звуки темы кодом (ADR 0015): набор коротких звуков к событиям анимации
-export type IntroSoundName = 'head' | 'antenna' | 'eye' | 'letter' | 'dot' | 'signal' | 'frame' | 'answer' | 'swap' | 'probabilityLanding' | GameSoundName
+export type IntroSoundName = 'head' | 'antenna' | 'eye' | 'letter' | 'dot' | 'signal' | 'frame' | 'answer' | 'swap' | 'probabilityLanding' | 'paper' | 'ascent' | GameSoundName
 
 // Звуки ответа в игре: выбор варианта, верный и неверный ответ
 export type GameSoundName = 'select' | 'correct' | 'wrong'
@@ -44,7 +44,7 @@ export type IntroEntrance = {
 // Смена вопроса в игре: содержимое карточки обновляется на месте (фокус не теряется), новое появляется анимацией.
 // Своя у темы кодом, общая у остальных
 export type QuestionSwap = {
-  enter: (targets: { card: HTMLElement; items: HTMLElement[] }) => Promise<void>
+  enter: (targets: { card: HTMLElement; items: HTMLElement[]; index?: number }) => Promise<void>
   cancel: () => void
 }
 

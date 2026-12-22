@@ -1,5 +1,5 @@
 <template>
-  <div v-if="store.result" class="matching-result">
+  <div v-if="store.result" class="matching-result" :class="{ 'matching-result--with-review': store.review !== null }">
     <div class="matching-result__summary">
       <h1 ref="heading" class="matching-result__title" tabindex="-1">{{ t('matchingPlay.result.finished', { title: store.title }) }}</h1>
       <p v-if="store.timedOut" class="matching-result__note">{{ t('matchingPlay.result.timedOutNote') }}</p>
@@ -63,6 +63,7 @@ onMounted(() => focusInPlace(heading.value))
 .matching-result {
   display: flex;
   flex-direction: column;
+  margin-block: auto;
   padding-top: 8px;
   color: var(--g-text);
 
@@ -70,12 +71,14 @@ onMounted(() => focusInPlace(heading.value))
     padding: 24px 24px 28px;
   }
 
-  @include desktop {
-    display: grid;
-    grid-template-columns: 300px minmax(0, 1fr);
-    gap: 32px;
-    align-items: start;
-    padding: 32px 24px;
+  &--with-review {
+    @include desktop {
+      display: grid;
+      grid-template-columns: 300px minmax(0, 1fr);
+      gap: 32px;
+      align-items: start;
+      padding: 32px 24px;
+    }
   }
 }
 
@@ -91,15 +94,17 @@ onMounted(() => focusInPlace(heading.value))
     margin: 0 auto 8px;
   }
 
-  @include desktop {
-    position: sticky;
-    top: 16px;
-    max-width: none;
-    margin: 0;
-    padding: 24px 16px;
-    border-radius: 20px;
-    background: var(--g-surface);
-    box-shadow: inset 0 0 0 1px var(--g-divider);
+  .matching-result--with-review & {
+    @include desktop {
+      position: sticky;
+      top: 16px;
+      max-width: none;
+      margin: 0;
+      padding: 24px 16px;
+      border-radius: 20px;
+      background: var(--g-surface);
+      box-shadow: inset 0 0 0 1px var(--g-divider);
+    }
   }
 }
 
