@@ -2326,15 +2326,15 @@ const messages: Messages = {
     sendAria: 'Envoyer la question',
     typingAria: 'Nat rédige une réponse',
     rateLimitGuest:
-      'La limite horaire de questions libres pour les visiteurs est atteinte. Choisissez une question ci-dessous ou connectez-vous à votre compte enseignant.',
+      'La limite horaire de questions pour les visiteurs est atteinte. Choisissez une question ci-dessous ou connectez-vous à votre compte enseignant.',
     rateLimitTeacher:
-      'Trop de questions libres pour le moment — réessayez un peu plus tard ou choisissez l’une des questions fréquentes ci-dessous.',
+      'Cela fait beaucoup de questions d’un coup. Réessayez un peu plus tard ou choisissez l’une des questions fréquentes ci-dessous.',
     privacyNotice: 'Si l’aide ne contient pas la réponse, votre question peut être envoyée à un service d’IA externe. N’indiquez aucune donnée personnelle.',
-    guestLocalOnly: 'L’aide intégrée est disponible pour les visiteurs. Choisissez un sujet dans la liste.',
+    guestLocalOnly: 'Je n’ai pas de réponse toute prête à cette question. Choisissez un sujet dans la liste ou connectez-vous à votre compte enseignant.',
     timedOut: 'L’assistant a mis trop de temps à répondre. Réessayez.',
     busy: 'L’assistant est occupé. Patientez un instant et réessayez.',
     unavailableAnswer:
-      'Je ne peux pas répondre aux questions libres pour le moment — réessayez dans un instant ou choisissez une question ci-dessous.',
+      'Je ne peux pas répondre à cette question pour le moment. Réessayez dans un instant ou choisissez une question ci-dessous.',
     contextSub: {
       home: 'Comment puis-je vous aider\u00a0?',
       library: 'Je peux vous aider à choisir une activité prête à l’emploi et à l’ajouter aux vôtres.',
@@ -2345,59 +2345,94 @@ const messages: Messages = {
     articles: {
       gradingScale: {
         chip: 'Comment régler le barème\u00a0?',
-        title: 'Barèmes de notation\u00a0: prêts et personnalisés',
+        title: 'Barèmes\u00a0: prêts à l’emploi et personnalisés',
         answer:
-          'Activez la notation dans les paramètres de l’activité et choisissez un barème (sur 10, sur 5, A–F) ou créez le vôtre. La note dépend uniquement du pourcentage de bonnes réponses — la vitesse n’intervient pas.',
-        keywords: 'bareme, note, notation, pourcentage, personnalis, echelle',
+          'Dans les paramètres de l’activité, activez «\u00a0Donner une note\u00a0», puis choisissez un barème existant ou créez le vôtre. La note dépend uniquement du pourcentage de bonnes réponses, pas de la vitesse ni des points. «\u00a0Cartes à retourner\u00a0» et «\u00a0Puzzle\u00a0» ne sont pas notés.',
+        keywords: 'bareme, note, notation, noter, echelle',
       },
       shareLink: {
         chip: 'Comment partager une activité\u00a0?',
-        title: 'Partager le lien avec la classe',
+        title: 'Envoyer une activité aux élèves',
         answer:
-          'Cliquez sur «\u00a0Partager\u00a0» pour copier un lien unique et envoyez-le à votre classe. Les élèves ouvrent la page d’activité directement, sans inscription.',
-        keywords: 'partag, lien, envoy, classe, acces, url',
+          'Enregistrez l’activité, ouvrez «\u00a0Mes activités\u00a0» et cliquez sur «\u00a0Partager\u00a0» sur sa carte pour afficher un code, un lien et un QR code. Choisissez ce qui convient le mieux à votre classe. Les élèves n’ont pas besoin de s’inscrire.',
+        keywords: 'partag, lien, envoyer une activite, envoyer l activite, envoyer mon activite, envoyer aux eleves, qr code, code de l activite, avec le code',
       },
       resultsPrivacy: {
         chip: 'Les résultats sont-ils enregistrés\u00a0?',
-        title: 'Pourquoi les résultats ne sont pas stockés',
+        title: 'Pourquoi les résultats ne sont pas conservés',
         answer:
-          'Nous ne collectons ni ne stockons les données des élèves. Le serveur vérifie les réponses et affiche immédiatement le pourcentage et la note sur l’écran de l’élève — rien n’est conservé dans l’espace enseignant.',
-        keywords: 'resultat, enregistr, donnee, confidentialit, eleve, stock',
+          'Nous ne conservons ni les réponses ni les résultats des élèves. Chaque élève voit son pourcentage et sa note sur son écran, juste après l’activité. Vous disposez d’un rapport global, sans aucun nom.',
+        keywords: 'resultat, confidentialit, vie privee, donnees personnelles, donnees des',
+      },
+      libraryVisibility: {
+        chip: 'Qui peut voir mon activité\u00a0?',
+        title: 'Votre activité dans la bibliothèque',
+        answer:
+          'Une nouvelle activité apparaît dans la bibliothèque publique, où d’autres enseignants peuvent la trouver. Pour la masquer, activez «\u00a0Masquer cette activité dans la bibliothèque\u00a0» dans ses paramètres, puis enregistrez. Le lien et le code continueront de fonctionner.',
+        keywords: 'qui peut voir, qui voit, masquer mon activite, masquer une activite, masquer l activite, cacher mon activite, cacher une activite, cacher l activite, publier, visible par, de la bibliotheque, pas dans la bibliotheque',
       },
       createActivity: {
         chip: 'Par où commencer\u00a0?',
         title: 'Créer votre première activité',
         answer:
-          'Connectez-vous à votre espace enseignant, choisissez un type de jeu (quiz, associations, mots croisés, tri par groupes, etc.), ajoutez vos questions et partagez le lien.',
-        keywords: 'commenc, creer, enseignant, jeu, quiz, mots croises, premier',
+          'Connectez-vous à votre compte enseignant et cliquez sur «\u00a0Créer une activité\u00a0». Choisissez un modèle, par exemple un quiz ou des mots croisés, ajoutez vos questions et enregistrez. L’IA peut aussi préparer un brouillon.',
+        keywords: 'commenc, creer une activite, nouvelle activite, premiere activite, creer un quiz, creer des mots',
       },
       libraryTake: {
         chip: 'Comment ajouter une activité aux miennes\u00a0?',
-        title: 'Activités prêtes de la bibliothèque',
+        title: 'Les activités de la bibliothèque',
         answer:
-          'Ouvrez l’activité qui vous plaît dans la bibliothèque — vous pouvez l’essayer immédiatement ou la copier dans votre espace enseignant pour l’adapter à votre classe.',
-        keywords: 'bibliotheque, pret, copi, reprendr, modele',
+          'Ouvrez une activité de la bibliothèque pour l’essayer. Si elle vous convient, cliquez sur «\u00a0Ajouter à mes activités\u00a0». Vous obtenez votre propre copie, à adapter à votre classe.',
+        keywords: 'bibliotheque, copier, reprendre, aux miennes, prete a l emploi',
+      },
+      activityReport: {
+        chip: 'Où trouver le rapport\u00a0?',
+        title: 'Le rapport d’activité',
+        answer:
+          'Dans «\u00a0Mes activités\u00a0», cliquez sur «\u00a0…\u00a0» sur la carte, puis sur «\u00a0Rapport\u00a0». Il apparaît après 5 participations, puis se met à jour toutes les 5 participations. «\u00a0Cartes à retourner\u00a0», «\u00a0Remettre dans l’ordre\u00a0» et «\u00a0Puzzle\u00a0» n’ont pas de rapport.',
+        keywords: 'rapport, statistique, bilan',
+      },
+      switchTemplate: {
+        chip: 'Comment changer de modèle\u00a0?',
+        title: 'Un autre jeu à partir de la même activité',
+        answer:
+          'Dans «\u00a0Mes activités\u00a0», cliquez sur «\u00a0…\u00a0» sur la carte, puis sur «\u00a0Changer de modèle\u00a0». Seuls les modèles adaptés vous sont proposés. Une copie séparée est créée et l’activité d’origine ne change pas.',
+        keywords: 'changer de modele, changer le modele, autre modele, changement de modele',
+      },
+      folders: {
+        chip: 'Comment utiliser les dossiers\u00a0?',
+        title: 'Des dossiers pour vos activités',
+        answer:
+          'Dans votre espace enseignant, cliquez sur «\u00a0Créer un dossier\u00a0». Pour déplacer une activité, cliquez sur «\u00a0…\u00a0» sur sa carte, puis sur «\u00a0Déplacer dans un dossier…\u00a0». Supprimer un dossier ne supprime pas les activités qu’il contient.',
+        keywords: 'dossier',
+      },
+      trash: {
+        chip: 'Comment récupérer une activité supprimée\u00a0?',
+        title: 'La corbeille',
+        answer:
+          'Une activité supprimée reste 30 jours dans la corbeille. Pendant ce temps, son lien ne fonctionne plus. Pour la récupérer, ouvrez la «\u00a0Corbeille\u00a0» dans votre espace enseignant et cliquez sur «\u00a0Restaurer\u00a0». Après 30 jours, elle est définitivement supprimée.',
+        keywords: 'corbeille, supprimee, supprimer une activite, supprimer mon activite, supprimer l activite, restaurer une activite, restaurer mon activite, restaurer l activite, recuperer une activite',
       },
       authStudentNoAccount: {
         chip: 'Les élèves ont-ils besoin d’un compte\u00a0?',
-        title: 'Accès élève sans inscription',
+        title: 'Pas de compte pour les élèves',
         answer:
-          'Non, aucune inscription n’est nécessaire pour les élèves. Ils ouvrent simplement le lien envoyé par l’enseignant et commencent tout de suite.',
-        keywords: 'eleve, compte, inscript, besoin, sans compte',
+          'Non, les élèves n’ont pas besoin de s’inscrire. Ils ouvrent l’activité avec votre lien, votre code ou votre QR code et commencent tout de suite.',
+        keywords: 'besoin d un compte, sans compte, sans inscription, compte eleve, eleves se connect, eleves doivent, doivent ils se connecter, eleves s inscri',
       },
       authHowToSignIn: {
         chip: 'Comment se connecter\u00a0?',
-        title: 'Connexion et inscription enseignant',
+        title: 'Connexion et inscription des enseignants',
         answer:
-          'Vous pouvez vous inscrire avec votre adresse e-mail et un mot de passe, ou vous connecter en un clic avec votre compte Google.',
-        keywords: 'connect, connexion, inscript, google, email, mail',
+          'Connectez-vous avec votre adresse e-mail et votre mot de passe, ou avec Google. Si vous n’avez pas encore de compte, inscrivez-vous\u00a0: c’est gratuit.',
+        keywords: 'me connecter, se connecter, m inscrire, connecter avec google, creer un compte',
       },
       authForgotPassword: {
         chip: 'Mot de passe oublié\u00a0?',
         title: 'Réinitialiser le mot de passe',
         answer:
-          'Cliquez sur «\u00a0Mot de passe oublié\u00a0?\u00a0» sous le formulaire de connexion et saisissez votre e-mail — nous vous enverrons un lien pour en choisir un nouveau.',
-        keywords: 'mot de passe, oubli, reinitialis, recuper',
+          'Cliquez sur «\u00a0Mot de passe oublié\u00a0?\u00a0» dans le formulaire de connexion et saisissez votre adresse e-mail. Nous vous enverrons un lien pour choisir un nouveau mot de passe.',
+        keywords: 'mot de passe oubli, oublie mon mot de passe, oublie le mot de passe, reinitialiser mon mot de passe, reinitialiser le mot de passe, recuperer mon mot de passe',
       },
     },
   },

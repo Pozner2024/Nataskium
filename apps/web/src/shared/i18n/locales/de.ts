@@ -2325,15 +2325,15 @@ const messages: Messages = {
     sendAria: 'Frage senden',
     typingAria: 'Nat schreibt eine Antwort',
     rateLimitGuest:
-      'Das stündliche Limit für freie Fragen ohne Anmeldung ist erreicht. Wählen Sie eine Frage unten oder melden Sie sich mit Ihrem Lehrerkonto an.',
+      'Das stündliche Fragenlimit für Gäste ist erreicht. Wählen Sie unten eine Frage aus oder melden Sie sich mit Ihrem Lehrerkonto an.',
     rateLimitTeacher:
-      'Zu viele freie Fragen in kurzer Zeit — versuchen Sie es etwas später erneut oder wählen Sie eine der häufigen Fragen unten.',
+      'Das waren viele Fragen auf einmal. Versuchen Sie es etwas später erneut oder wählen Sie unten eine der häufigen Fragen.',
     privacyNotice: 'Wenn die Hilfe keine Antwort enthält, kann Ihre Frage an einen externen KI-Dienst gesendet werden. Geben Sie keine persönlichen Daten ein.',
-    guestLocalOnly: 'Gäste können die integrierte Hilfe nutzen. Wählen Sie ein Thema aus der Liste.',
+    guestLocalOnly: 'Darauf habe ich keine fertige Antwort. Wählen Sie ein Thema aus der Liste oder melden Sie sich mit Ihrem Lehrerkonto an.',
     timedOut: 'Der Assistent hat zu lange für die Antwort gebraucht. Versuchen Sie es erneut.',
     busy: 'Der Assistent ist gerade beschäftigt. Warten Sie kurz und versuchen Sie es erneut.',
     unavailableAnswer:
-      'Derzeit kann ich leider keine freien Fragen beantworten — versuchen Sie es gleich noch einmal oder wählen Sie eine Frage unten.',
+      'Diese Frage kann ich gerade nicht beantworten. Versuchen Sie es gleich noch einmal oder wählen Sie unten eine der häufigen Fragen.',
     contextSub: {
       home: 'Wie kann ich helfen?',
       library: 'Ich helfe Ihnen, eine fertige Aufgabe auszuwählen und zu Ihren hinzuzufügen.',
@@ -2344,59 +2344,94 @@ const messages: Messages = {
     articles: {
       gradingScale: {
         chip: 'Wie funktionieren Notenskalen?',
-        title: 'Notenskalen: vorgegeben & eigene',
+        title: 'Notenskalen: vorgegeben und eigene',
         answer:
-          'Aktivieren Sie die Bewertung in den Aufgabeneinstellungen und wählen Sie eine 10er-, 5er-, A–F-Skala oder erstellen Sie Ihre eigene. Die Note richtet sich ausschließlich nach dem Anteil richtiger Antworten — Tempo und Punkte zählen nicht.',
-        keywords: 'note, skala, bewert, prozent, eigene, punkte',
+          'Aktivieren Sie in den Einstellungen der Aufgabe „Note vergeben“ und wählen Sie eine vorgegebene Skala oder erstellen Sie eine eigene. Die Note hängt nur vom Anteil richtiger Antworten ab, nicht von Tempo oder Punkten. „Paare aufdecken“ und „Puzzle“ werden nicht benotet.',
+        keywords: 'note, skala, skalen, notenskal, bewert, benot',
       },
       shareLink: {
         chip: 'Wie teile ich eine Aufgabe?',
-        title: 'Link mit der Klasse teilen',
+        title: 'Aufgabe an Lernende weitergeben',
         answer:
-          'Klicken Sie auf „Teilen“, um einen eindeutigen Link zu kopieren, und senden Sie ihn an Ihre Klasse. Lernende öffnen die Aufgabenseite direkt ohne Registrierung.',
-        keywords: 'teil, link, senden, klasse, zugang, url',
+          'Speichern Sie die Aufgabe, öffnen Sie „Meine Aufgaben“ und klicken Sie auf der Karte auf „Teilen“. Dort finden Sie einen Code, einen Link und einen QR-Code und wählen, was für Ihre Klasse am besten passt. Lernende müssen sich nicht registrieren.',
+        keywords: 'teile ich, aufgabe teilen, lernenden teilen, klasse teilen, link, aufgabe senden, aufgabe schick, qr code, code der aufgabe, per code',
       },
       resultsPrivacy: {
         chip: 'Werden Ergebnisse gespeichert?',
         title: 'Warum Ergebnisse nicht gespeichert werden',
         answer:
-          'Wir erheben und speichern keine Daten von Lernenden. Der Server prüft die Antworten und zeigt Prozentwert und Note direkt auf dem Bildschirm an — im Lehrerbereich werden keine Ergebnisse gespeichert.',
-        keywords: 'ergebnis, speicher, daten, datenschutz, lernend, schuler',
+          'Wir speichern weder Antworten noch Ergebnisse der Lernenden. Prozentwert und Note sehen sie direkt nach der Aufgabe auf ihrem eigenen Bildschirm. Sie erhalten einen Bericht mit Gesamtwerten, ohne Namen.',
+        keywords: 'ergebnis, datenschutz, personliche daten, daten der, notenbuch',
+      },
+      libraryVisibility: {
+        chip: 'Wer sieht meine Aufgabe?',
+        title: 'Ihre Aufgabe in der Bibliothek',
+        answer:
+          'Eine neue Aufgabe erscheint in der öffentlichen Bibliothek, wo andere Lehrkräfte sie finden können. Um sie auszublenden, aktivieren Sie in den Einstellungen der Aufgabe „Aufgabe nicht in der Bibliothek anzeigen“ und speichern Sie. Link und Code funktionieren weiterhin.',
+        keywords: 'wer sieht, wer kann meine, sichtbar, veroffentlich, offentliche bibliothek, aufgabe ausblend, aufgabe verberg, aufgabe versteck, bibliothek ausblend, nicht in der bibliothek, meine aufgabe in der bibliothek',
       },
       createActivity: {
         chip: 'Wie fange ich an?',
-        title: 'Erste Aufgabe erstellen',
+        title: 'Die erste Aufgabe erstellen',
         answer:
-          'Melden Sie sich im Lehrerbereich an, wählen Sie einen Spieltyp (Quiz, Zuordnung, Kreuzworträtsel, Sortieren usw.), fügen Sie Fragen hinzu und teilen Sie den Link.',
-        keywords: 'anfang, start, erstell, lehrer, spiel, quiz, kreuzwort',
+          'Melden Sie sich mit Ihrem Lehrerkonto an und klicken Sie auf „Aufgabe erstellen“. Wählen Sie eine Vorlage, zum Beispiel Quiz oder Kreuzworträtsel, fügen Sie Fragen hinzu und speichern Sie. Auch die KI kann einen Entwurf vorbereiten.',
+        keywords: 'fange ich an, anfangen, aufgabe erstellen, neue aufgabe, erste aufgabe, quiz erstell, kreuzwortratsel erstell, erstelle ich eine aufgabe, erstelle ich ein quiz, erstelle ich ein kreuzwort',
       },
       libraryTake: {
         chip: 'Wie füge ich eine Aufgabe zu meinen hinzu?',
         title: 'Fertige Aufgaben aus der Bibliothek',
         answer:
-          'Öffnen Sie eine passende Aufgabe in der Bibliothek — Sie können sie sofort testen oder in Ihren Lehrerbereich kopieren und für Ihre Klasse anpassen.',
-        keywords: 'bibliothek, fertig, kopier, ubernehm, vorlage',
+          'Öffnen Sie eine Aufgabe in der Bibliothek und probieren Sie sie selbst aus. Wenn sie passt, klicken Sie auf „Zu meinen Aufgaben hinzufügen“. Sie erhalten eine eigene Kopie, die Sie für Ihre Klasse anpassen können.',
+        keywords: 'bibliothek, fertige aufgabe, kopier, ubernehm, zu meinen',
+      },
+      activityReport: {
+        chip: 'Wo finde ich den Bericht?',
+        title: 'Bericht zur Aufgabe',
+        answer:
+          'Klicken Sie unter „Meine Aufgaben“ auf der Karte auf „…“ und wählen Sie „Bericht“. Er erscheint nach 5 Durchläufen und wird danach alle 5 Durchläufe aktualisiert. Für „Paare aufdecken“, „In Reihenfolge“ und „Puzzle“ gibt es keinen Bericht.',
+        keywords: 'bericht, statistik, auswertung',
+      },
+      switchTemplate: {
+        chip: 'Wie wechsle ich die Vorlage?',
+        title: 'Ein anderes Spiel aus derselben Aufgabe',
+        answer:
+          'Klicken Sie unter „Meine Aufgaben“ auf der Karte auf „…“ und wählen Sie „Vorlage wechseln“. Angezeigt werden nur passende Vorlagen. Dabei entsteht eine eigene Kopie, das Original bleibt unverändert.',
+        keywords: 'vorlage wechseln, vorlage ander, andere vorlage, wechsle ich die vorlage',
+      },
+      folders: {
+        chip: 'Wie nutze ich Ordner?',
+        title: 'Ordner für Ihre Aufgaben',
+        answer:
+          'Klicken Sie im Lehrerbereich auf „Ordner erstellen“. Um eine Aufgabe zu verschieben, klicken Sie auf der Karte auf „…“ und wählen „In Ordner verschieben…“. Wenn Sie einen Ordner löschen, bleiben die Aufgaben darin erhalten.',
+        keywords: 'ordner',
+      },
+      trash: {
+        chip: 'Wie stelle ich eine gelöschte Aufgabe wieder her?',
+        title: 'Papierkorb',
+        answer:
+          'Eine gelöschte Aufgabe bleibt 30 Tage im Papierkorb. In dieser Zeit funktioniert ihr Link nicht. Um sie zurückzuholen, öffnen Sie im Lehrerbereich den „Papierkorb“ und klicken Sie auf „Wiederherstellen“. Nach 30 Tagen wird sie endgültig gelöscht.',
+        keywords: 'papierkorb, geloscht, aufgabe loschen, aufgabe wiederherstell',
       },
       authStudentNoAccount: {
         chip: 'Brauchen Lernende ein Konto?',
-        title: 'Zugang ohne Registrierung',
+        title: 'Lernende brauchen kein Konto',
         answer:
-          'Nein, Lernende benötigen kein Konto. Sie erhalten einfach den Link zur Aufgabenseite und können sofort starten.',
-        keywords: 'lernend, schuler, konto, registrier, account',
+          'Nein, Lernende müssen sich nicht registrieren. Sie öffnen die Aufgabe über Ihren Link, Code oder QR-Code und legen sofort los.',
+        keywords: 'lernende ein konto, schuler ein konto, ohne konto, ohne registrier, ohne anmeld, lernende sich registrier, sich lernende an, sich schuler an, lernende anmeld, lernende sich anmeld, schuler sich anmeld',
       },
       authHowToSignIn: {
         chip: 'Wie melden sich Lehrkräfte an?',
-        title: 'Anmeldung & Registrierung',
+        title: 'Anmeldung und Registrierung',
         answer:
-          'Lehrkräfte können sich mit E-Mail und Passwort registrieren oder mit einem Klick über Google anmelden.',
-        keywords: 'anmeld, login, registrier, google, email, lehrkraft',
+          'Melden Sie sich mit E-Mail und Passwort oder mit Google an. Wenn Sie noch kein Konto haben, registrieren Sie sich kostenlos.',
+        keywords: 'melden sich lehrkrafte, melde ich mich, registriere ich mich, einlogg, login, mit google anmeld, konto erstell',
       },
       authForgotPassword: {
         chip: 'Passwort vergessen?',
         title: 'Passwort zurücksetzen',
         answer:
-          'Klicken Sie unter dem Anmeldeformular auf „Passwort vergessen?“ und geben Sie Ihre E-Mail ein — wir senden Ihnen einen Link für ein neues Passwort.',
-        keywords: 'passwort, vergess, zurucksetz, wiederherstell',
+          'Klicken Sie im Anmeldeformular auf „Passwort vergessen?“ und geben Sie Ihre E-Mail-Adresse ein. Wir senden Ihnen einen Link, mit dem Sie ein neues Passwort festlegen.',
+        keywords: 'passwort vergess, passwort zurucksetz, passwort wiederherstell',
       },
     },
   },

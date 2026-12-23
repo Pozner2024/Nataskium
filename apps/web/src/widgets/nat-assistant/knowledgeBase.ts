@@ -3,21 +3,25 @@ import type { AssistantArticleConfig, AssistantContext, ResolvedAssistantArticle
 
 export { isHiddenAssistantRoute, stripLocalePrefix }
 
-const TEACHER_NON_EDITOR_SEGMENTS = new Set(['', 'create', 'ai', 'settings'])
+const TEACHER_NON_EDITOR_SEGMENTS = new Set(['', 'create', 'ai', 'settings', 'trash', 'plan', 'activities'])
 
 const KEYWORD_MATCH_WEIGHT = 4
 const TITLE_MATCH_WEIGHT = 3
 const CHIP_MATCH_WEIGHT = 2
 const CONTEXT_MATCH_BONUS = 1
 const MIN_TOKEN_LENGTH = 4
-const MIN_MATCH_SCORE = KEYWORD_MATCH_WEIGHT
 
 export const ASSISTANT_ARTICLES: readonly AssistantArticleConfig[] = [
   { id: 'createActivity', contexts: ['home', 'teacher'] },
   { id: 'libraryTake', contexts: ['library'] },
   { id: 'gradingScale', contexts: ['editor', 'library', 'home'] },
   { id: 'shareLink', contexts: ['editor', 'teacher'] },
+  { id: 'libraryVisibility', contexts: ['editor'] },
   { id: 'resultsPrivacy', contexts: ['editor', 'teacher', 'library', 'home'] },
+  { id: 'activityReport', contexts: ['teacher'] },
+  { id: 'switchTemplate', contexts: ['teacher'] },
+  { id: 'folders', contexts: ['teacher'] },
+  { id: 'trash', contexts: ['teacher'] },
   { id: 'authStudentNoAccount', contexts: ['auth'] },
   { id: 'authHowToSignIn', contexts: ['auth'] },
   { id: 'authForgotPassword', contexts: ['auth'] },
@@ -72,27 +76,32 @@ function scoreArticle(
   const chipTokens = tokenize(chip)
 
   let score = 0
+  let isRelevant = false
 
   if (normalizedQuery.length >= MIN_TOKEN_LENGTH) {
     if (title.includes(normalizedQuery)) score += TITLE_MATCH_WEIGHT * 2
     if (chip.includes(normalizedQuery)) score += CHIP_MATCH_WEIGHT * 2
+    isRelevant = score > 0
   }
 
   for (const keyword of article.keywords) {
     if (keyword.includes(' ') && normalizedQuery.includes(keyword)) {
       score += KEYWORD_MATCH_WEIGHT
+      isRelevant = true
     }
   }
 
   for (const token of tokens) {
     if (article.keywords.some((kw) => !kw.includes(' ') && token.startsWith(kw))) {
       score += KEYWORD_MATCH_WEIGHT
+      isRelevant = true
     }
     if (titleTokens.some((word) => word.startsWith(token))) score += TITLE_MATCH_WEIGHT
     if (chipTokens.some((word) => word.startsWith(token))) score += CHIP_MATCH_WEIGHT
   }
 
-  if (score < MIN_MATCH_SCORE) return 0
+  // Общие слова вроде «задание» есть почти в каждом заголовке: без ключевого слова вопрос уходит ИИ
+  if (!isRelevant) return 0
 
   if (article.contexts.includes(context)) {
     score += CONTEXT_MATCH_BONUS

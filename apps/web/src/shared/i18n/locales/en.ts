@@ -2325,15 +2325,15 @@ const messages: Messages = {
     sendAria: 'Send question',
     typingAria: 'Nat is typing an answer',
     rateLimitGuest:
-      'You’ve reached the hourly limit for guest questions. Pick a question below or sign in to a teacher account to keep asking.',
+      'The hourly question limit for guests has been reached. Pick one from the list below, or sign in to a teacher account to keep asking.',
     rateLimitTeacher:
-      'Too many custom questions right now — please try again a bit later, or pick one of the quick questions below.',
+      'That’s a lot of questions at once. Try again a little later, or pick one of the quick questions below.',
     privacyNotice: 'If the help topics have no answer, your question may be sent to an external AI service. Leave out personal information.',
-    guestLocalOnly: 'Guests can use the built-in help. Try choosing a topic from the list.',
+    guestLocalOnly: 'I don’t have a ready answer to that. Pick a topic from the list, or sign in to a teacher account.',
     timedOut: 'The assistant took too long to reply. Try again.',
     busy: 'The assistant is busy. Wait a moment and try again.',
     unavailableAnswer:
-      'I can’t answer custom questions right now — please try again in a moment or pick one of the quick questions below.',
+      'I can’t answer that right now. Try again in a moment, or pick one of the quick questions below.',
     contextSub: {
       home: 'How can I help?',
       library: 'I can help you pick a ready-made activity and add it to yours.',
@@ -2344,59 +2344,94 @@ const messages: Messages = {
     articles: {
       gradingScale: {
         chip: 'How do grading scales work?',
-        title: 'Grading scales: built-in & custom',
+        title: 'Grading scales: built-in and custom',
         answer:
-          'Enable grading in your activity settings and pick 10-point, 5-point, US A–F, or create your own scale. Grades depend only on the percentage of correct answers — speed and points do not affect them.',
-        keywords: 'grade, grading, scale, score, percent, custom, mark',
+          'In the activity settings, turn on “Give a grade” and pick a ready-made scale or create your own. The grade depends only on the percentage of correct answers, not on speed or points. Memory match and Jigsaw puzzle are not graded.',
+        keywords: 'grade, grading, graded, scale, marks',
       },
       shareLink: {
         chip: 'How do I share an activity?',
-        title: 'Sharing a link with your class',
+        title: 'Sending an activity to students',
         answer:
-          'Click “Share” to copy a unique link and send it to your class chat. Students open the activity page right away without signing up.',
-        keywords: 'share, link, send, class, token, student, url',
+          'Save the activity, open “My Activities” and click “Share” on its card to see a code, a link and a QR code. Use whichever suits your class. Students don’t need to sign up.',
+        keywords: 'share, sharing, link, send an activity, send the activity, send my activity, send it to, send to students, qr code, join code, activity code',
       },
       resultsPrivacy: {
         chip: 'Are student results saved?',
         title: 'Why results are not stored',
         answer:
-          'We do not collect or store student data. The server checks answers and immediately shows the percentage and grade on the student’s screen — results are not saved in the teacher dashboard.',
-        keywords: 'result, save, store, data, privacy, student, report',
+          'We don’t store students’ answers or results. Students see their percentage and grade on their own screen right after the activity. You get a report with overall totals and no names.',
+        keywords: 'result, privacy, private, personal data, student data, gradebook',
+      },
+      libraryVisibility: {
+        chip: 'Who can see my activity?',
+        title: 'Your activity in the library',
+        answer:
+          'A new activity appears in the public library, where other teachers can find it. To hide it, turn on “Hide this activity from the library” in the activity settings and save. The link and code will keep working.',
+        keywords: 'who can see, hide my activity, hide an activity, hide the activity, hide activity, from the library, not in the library, publish, public library, activity public, visible to',
       },
       createActivity: {
         chip: 'How do I get started?',
         title: 'Creating your first activity',
         answer:
-          'Sign in to the teacher dashboard, pick a game type (quiz, matching, crossword, group sort, and more), add your questions, and share the link with your students.',
-        keywords: 'start, create, teacher, game, quiz, crossword, first',
+          'Sign in to your teacher account and click “Create an activity”. Choose a template, such as a quiz or a crossword, add your questions and save. AI can also prepare a draft for you.',
+        keywords: 'get started, how to start, create an activity, create activity, new activity, make an activity, first activity, create a quiz, create a crossword',
       },
       libraryTake: {
         chip: 'How do I add a library activity to mine?',
         title: 'Ready-made library activities',
         answer:
-          'Open any activity in the library — you can try it right away or copy it to your teacher dashboard to customize it for your class.',
-        keywords: 'library, ready, copy, reuse, add, template',
+          'Open an activity in the library to try it yourself. If you like it, click “Add to my activities”. You’ll get your own copy to adapt for your class.',
+        keywords: 'library, ready made, copy an activity, reuse',
+      },
+      activityReport: {
+        chip: 'Where can I find the report?',
+        title: 'Activity report',
+        answer:
+          'In “My Activities”, click “…” on the card and choose “Report”. It appears after 5 completions and then updates after every 5 more. Memory match, Put in order and Jigsaw puzzle have no report.',
+        keywords: 'report, statistic, stats, analytics',
+      },
+      switchTemplate: {
+        chip: 'How do I switch the template?',
+        title: 'Another game from the same activity',
+        answer:
+          'In “My Activities”, click “…” on the card and choose “Switch template”. You’ll only see templates that fit. This creates a separate copy, and the original stays as it is.',
+        keywords: 'switch template, switch the template, change template, change the template, different template, another template',
+      },
+      folders: {
+        chip: 'How do I use folders?',
+        title: 'Folders for your activities',
+        answer:
+          'In your dashboard, click “Create folder”. To move an activity, click “…” on its card and choose “Move to folder…”. Deleting a folder doesn’t delete the activities in it.',
+        keywords: 'folder',
+      },
+      trash: {
+        chip: 'How do I restore a deleted activity?',
+        title: 'Trash',
+        answer:
+          'A deleted activity stays in the trash for 30 days, and its link doesn’t work during that time. To bring it back, open “Trash” in your dashboard and click “Restore”. After 30 days it is deleted for good.',
+        keywords: 'trash, deleted activit, deleted an activit, deleted my activit, restore an activity, restore my activity, restore activity, undelete, delete an activity, delete activity, delete my activity',
       },
       authStudentNoAccount: {
         chip: 'Do students need an account?',
-        title: 'No registration for students',
+        title: 'Students don’t need an account',
         answer:
-          'No, students do not need an account. Just send them the activity link — they open it and start playing right away.',
-        keywords: 'student, account, register, signup, sign up',
+          'No, students don’t need to sign up. They open the activity with your link, code or QR code and start right away.',
+        keywords: 'students need an account, need an account, without an account, student account, students sign up, students register, students log in, students sign in, students login, student log in, student sign in',
       },
       authHowToSignIn: {
         chip: 'How do teachers sign in?',
-        title: 'Teacher sign-in & registration',
+        title: 'Teacher sign-in and registration',
         answer:
-          'Teachers can register with an email and password or sign in with one click using a Google account.',
-        keywords: 'sign in, login, register, google, email, teacher',
+          'Sign in with your email and password or with Google. If you don’t have an account yet, sign up: it’s free.',
+        keywords: 'teachers sign in, do i sign in, to sign in, do i log in, to log in, sign in with, log in with, do i sign up, do i register, create an account',
       },
       authForgotPassword: {
         chip: 'Forgot your password?',
         title: 'Resetting your password',
         answer:
-          'Click “Forgot password?” below the sign-in form and enter your email — we will send you a link to set a new password.',
-        keywords: 'password, forgot, reset, recover',
+          'Click “Forgot your password?” in the sign-in form and enter your email. We’ll send you a link to set a new password.',
+        keywords: 'forgot my password, forgot your password, forgot the password, forgotten password, reset my password, reset the password, reset password, recover my password, recover password, lost my password',
       },
     },
   },

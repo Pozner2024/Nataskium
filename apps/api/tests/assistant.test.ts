@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { setTimeout as wait } from 'node:timers/promises'
 import { ASSISTANT_ANSWER_MAX_LENGTH, ASSISTANT_QUESTION_MAX_LENGTH } from '@nataskium/shared/schemas'
@@ -108,6 +109,16 @@ describe('buildAssistantPrompt', () => {
       role: 'user',
       content: '<user_question>\nКак создать комбо-задание?\n</user_question>',
     })
+  })
+
+  it.each(['ru', 'en', 'de', 'fr'] as const)('%s: подписи кнопок в инструкции совпадают с интерфейсом', (locale) => {
+    const [system] = buildAssistantPrompt({ question: 'Test', context: 'teacher', locale })
+    const line = system?.content.match(/Exact interface labels in this language: (.*)/)?.[1] ?? ''
+    const labels = [...line.matchAll(/"([^"]+)"/g)].map((match) => match[1])
+    const interfaceTexts = readFileSync(new URL(`../../web/src/shared/i18n/locales/${locale}.ts`, import.meta.url), 'utf8')
+
+    expect(labels.length).toBeGreaterThan(15)
+    expect(labels.filter((label) => !interfaceTexts.includes(`: '${label}'`))).toEqual([])
   })
 
   it('удаляет встроенные и вложенные теги <user_question> из пользовательского ввода', () => {

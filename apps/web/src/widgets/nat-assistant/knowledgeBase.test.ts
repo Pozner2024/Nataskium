@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
+import de from '../../shared/i18n/locales/de'
+import en from '../../shared/i18n/locales/en'
+import fr from '../../shared/i18n/locales/fr'
+import ru from '../../shared/i18n/locales/ru'
 import {
+  ASSISTANT_ARTICLES,
   findAssistantAnswer,
   isHiddenAssistantRoute,
   parseKeywords,
@@ -72,6 +77,9 @@ describe('resolveAssistantContext', () => {
     expect(resolveAssistantContext('/teacher/create')).toBe('teacher')
     expect(resolveAssistantContext('/de/teacher/ai')).toBe('teacher')
     expect(resolveAssistantContext('/teacher/settings')).toBe('teacher')
+    expect(resolveAssistantContext('/teacher/trash')).toBe('teacher')
+    expect(resolveAssistantContext('/teacher/plan')).toBe('teacher')
+    expect(resolveAssistantContext('/fr/teacher/activities/42/stats')).toBe('teacher')
     expect(resolveAssistantContext('/teacher/quiz/new')).toBe('editor')
     expect(resolveAssistantContext('/en/teacher/combo/123')).toBe('editor')
     expect(resolveAssistantContext('/auth/login')).toBe('auth')
@@ -139,5 +147,81 @@ describe('findAssistantAnswer', () => {
 
     expect(findAssistantAnswer('Comment régler le barème ?', intlArticles, 'editor')?.id).toBe('gradingScale')
     expect(findAssistantAnswer('Brauchen Schüler ein Konto?', intlArticles, 'auth')?.id).toBe('authStudentNoAccount')
+  })
+})
+
+const LOCALES = { ru, en, de, fr }
+
+function resolveArticles(locale: keyof typeof LOCALES): ResolvedAssistantArticle[] {
+  const texts = LOCALES[locale].natAssistant.articles
+  return ASSISTANT_ARTICLES.map(({ id, contexts }) => ({ id, contexts, ...texts[id], keywords: parseKeywords(texts[id].keywords) }))
+}
+
+describe('тексты справки', () => {
+  it.each(['ru', 'en', 'de', 'fr'] as const)('%s: вопрос с кнопки находит свой же ответ', (locale) => {
+    const articles = resolveArticles(locale)
+    for (const { id, chip } of articles) {
+      expect(findAssistantAnswer(chip, articles, 'home')?.id, chip).toBe(id)
+    }
+  })
+
+  it.each([
+    ['ru', 'Как удалить задание?', 'trash'],
+    ['ru', 'Как скрыть задание из библиотеки?', 'libraryVisibility'],
+    ['ru', 'Где статистика по заданию?', 'activityReport'],
+    ['ru', 'Как создать папку?', 'folders'],
+    ['ru', 'Как создать кроссворд?', 'createActivity'],
+    ['ru', 'Как создать свою шкалу?', 'gradingScale'],
+    ['ru', 'Где взять QR-код?', 'shareLink'],
+    ['ru', 'Как опубликовать задание в библиотеке?', 'libraryVisibility'],
+    ['ru', 'Почему моего задания нет в библиотеке?', 'libraryVisibility'],
+    ['ru', 'Как учащемуся войти в задание?', 'authStudentNoAccount'],
+    ['ru', 'Как учащиеся входят в игру?', 'authStudentNoAccount'],
+    ['ru', 'Учащийся не может войти', 'authStudentNoAccount'],
+    ['ru', 'Как зарегистрировать учащихся?', 'authStudentNoAccount'],
+    ['ru', 'Как войти через Google?', 'authHowToSignIn'],
+    ['en', 'How do students log in?', 'authStudentNoAccount'],
+    ['en', 'How do I reset statistics?', 'activityReport'],
+    ['de', 'Wie melden sich Lernende an?', 'authStudentNoAccount'],
+    ['de', 'Wie erstelle ich eine Aufgabe?', 'createActivity'],
+    ['fr', 'Comment les élèves se connectent-ils ?', 'authStudentNoAccount'],
+    ['fr', 'Les élèves doivent-ils se connecter ?', 'authStudentNoAccount'],
+    ['en', 'How do I delete an activity?', 'trash'],
+    ['en', 'How do I hide my activity from the library?', 'libraryVisibility'],
+    ['de', 'Wie kann ich eine Aufgabe löschen?', 'trash'],
+    ['de', 'Wie kann ich meine Aufgabe in der Bibliothek ausblenden?', 'libraryVisibility'],
+    ['fr', 'Comment supprimer une activité ?', 'trash'],
+    ['fr', 'Comment masquer mon activité dans la bibliothèque ?', 'libraryVisibility'],
+  ] as const)('%s: «%s» → %s', (locale, question, expected) => {
+    expect(findAssistantAnswer(question, resolveArticles(locale), 'teacher')?.id).toBe(expected)
+  })
+
+  // Готовый ответ был бы не о том: такие вопросы должны дойти до ИИ
+  it.each([
+    ['ru', 'Как сменить пароль?'],
+    ['ru', 'Как удалить аккаунт?'],
+    ['ru', 'Сколько заданий можно создать?'],
+    ['ru', 'Увидят ли учащиеся правильные ответы?'],
+    ['ru', 'Как включить таймер в задании?'],
+    ['ru', 'Как удалить аккаунт Google?'],
+    ['ru', 'Как подключить Google Classroom?'],
+    ['ru', 'Можно ли ограничить вход по времени?'],
+    ['ru', 'Что будет, если забыл сохранить?'],
+    ['en', 'How do I hide correct answers?'],
+    ['en', 'How do I hide the timer?'],
+    ['en', 'Can I restore my account?'],
+    ['en', 'How do I send feedback?'],
+    ['de', 'Wie kann ich die richtigen Antworten verstecken?'],
+    ['de', 'Wie viele Teile hat ein Puzzle?'],
+    ['fr', 'Comment cacher les bonnes réponses ?'],
+    ['fr', 'Comment masquer le minuteur ?'],
+    ['fr', 'J’ai oublié d’enregistrer'],
+    ['fr', 'Comment envoyer un message au support ?'],
+    ['en', 'How do I change my password?'],
+    ['en', 'Can students see the correct answers?'],
+    ['de', 'Wie ändere ich mein Passwort?'],
+    ['fr', 'Comment changer mon mot de passe ?'],
+  ] as const)('%s: «%s» не получает готового ответа', (locale, question) => {
+    expect(findAssistantAnswer(question, resolveArticles(locale), 'teacher')).toBeNull()
   })
 })

@@ -163,14 +163,14 @@ describe('NatAssistant', () => {
     await nextTick()
 
     const botMessagesAfter429 = wrapper!.findAll('.nat-assistant__msg--bot .nat-assistant__msg-text')
-    expect(botMessagesAfter429.at(-1)?.text()).toContain('Слишком много свободных вопросов')
+    expect(botMessagesAfter429.at(-1)?.text()).toContain('Вопросов пока слишком много')
 
     await askFreeQuestion('Есть ли тёмная тема интерфейса?')
     await flushPromises()
     await nextTick()
 
     const botMessagesAfter503 = wrapper!.findAll('.nat-assistant__msg--bot .nat-assistant__msg-text')
-    expect(botMessagesAfter503.at(-1)?.text()).toContain('временно не могу')
+    expect(botMessagesAfter503.at(-1)?.text()).toContain('не могу ответить')
   })
 
   it('отменяет активный запрос через AbortController при закрытии', async () => {
