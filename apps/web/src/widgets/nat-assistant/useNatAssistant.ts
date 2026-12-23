@@ -19,7 +19,7 @@ const REPLY_DELAY_MS = 480
 const OPEN_HAPPY_DELAY_MS = 340
 const OPEN_HAPPY_DURATION_MS = 950
 const REPLY_HAPPY_DURATION_MS = 950
-const MAX_CHIPS_PER_CONTEXT = 3
+const MAX_STARTER_CHIPS = 3
 const UNAUTHORIZED_STATUS = 401
 const GUEST_AI_DISABLED_STATUS = 403
 const RATE_LIMIT_STATUS = 429
@@ -63,10 +63,9 @@ export function useNatAssistant(options: UseNatAssistantOptions = {}) {
   )
 
   const contextArticles = computed(() =>
-    allArticles.value
-      .filter((article) => article.contexts.includes(currentContext.value))
-      .slice(0, MAX_CHIPS_PER_CONTEXT),
+    allArticles.value.filter((article) => article.contexts.includes(currentContext.value)),
   )
+  const starterArticles = computed(() => contextArticles.value.slice(0, MAX_STARTER_CHIPS))
 
   const greetingSub = computed(() => t(`natAssistant.contextSub.${currentContext.value}`))
 
@@ -283,6 +282,7 @@ export function useNatAssistant(options: UseNatAssistantOptions = {}) {
     messages,
     currentContext,
     contextArticles,
+    starterArticles,
     greetingSub,
     open,
     close,

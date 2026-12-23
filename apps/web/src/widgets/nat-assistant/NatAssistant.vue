@@ -82,7 +82,7 @@
 
       <div v-if="!hasConversation" class="nat-assistant__chips">
         <button
-          v-for="(article, index) in contextArticles"
+          v-for="(article, index) in starterArticles"
           :key="article.id"
           type="button"
           class="nat-assistant__chip"
@@ -215,6 +215,7 @@ const {
   inputText,
   messages,
   contextArticles,
+  starterArticles,
   greetingSub,
   open,
   close,
@@ -856,10 +857,25 @@ onBeforeUnmount(() => {
     transform 0.4s cubic-bezier(0.34, 1.4, 0.64, 1) calc(0.24s + var(--chip-index, 0) * 0.07s);
 }
 
+.nat-assistant__chips--inline {
+  /* Две с половиной строки по 44px: обрезанная третья показывает, что список прокручивается */
+  max-height: 124px;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--rgb-blue-light) / 0.35) transparent;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 .nat-assistant__chips--inline .nat-assistant__chip {
+  flex-shrink: 0;
   opacity: 1;
   transform: none;
   transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+
+  // Список с прокруткой обрезал бы рамку фокуса снаружи кнопки
+  &:focus-visible {
+    outline-offset: -3px;
+  }
 }
 
 @media (hover: hover) {

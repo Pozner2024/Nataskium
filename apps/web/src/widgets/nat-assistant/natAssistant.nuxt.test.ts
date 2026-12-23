@@ -6,7 +6,13 @@ import { useRouter } from '#imports'
 import { authApi, useAuthStore } from '@/features/auth'
 import { ApiError, useNatAssistantControl } from '@/shared'
 import { assistantApi } from './assistantApi'
+import { resolveAssistantContext } from './knowledgeBase'
 import NatAssistant from './NatAssistant.vue'
+
+vi.mock('./knowledgeBase', async (importOriginal) => {
+  const original = await importOriginal<typeof import('./knowledgeBase')>()
+  return { ...original, resolveAssistantContext: vi.fn(original.resolveAssistantContext) }
+})
 
 let wrapper: VueWrapper | null = null
 
@@ -35,6 +41,7 @@ afterEach(async () => {
   wrapper = null
   useAuthStore().clearSession()
   vi.restoreAllMocks()
+  vi.mocked(resolveAssistantContext).mockReset()
   vi.useRealTimers()
   await useRouter().push('/')
 })
@@ -224,6 +231,25 @@ describe('NatAssistant', () => {
     const remainingChips = wrapper!.findAll('.nat-assistant__chips--inline .nat-assistant__chip-text')
     expect(remainingChips).toHaveLength(2)
     expect(remainingChips.map((node) => node.text())).not.toContain(firstChipText)
+  })
+
+  it('в кабинете показывает 3 стартовых вопроса, а после ответа — все остальные', async () => {
+    vi.mocked(resolveAssistantContext).mockReturnValue('teacher')
+    vi.useFakeTimers()
+
+    await mountAssistant()
+    await openAssistant()
+
+    expect(wrapper!.findAll('.nat-assistant__chip')).toHaveLength(3)
+
+    await wrapper!.find('.nat-assistant__chip').trigger('click')
+    vi.advanceTimersByTime(600)
+    await nextTick()
+    await wrapper!.find('.nat-assistant__faq-toggle').trigger('click')
+
+    const questions = wrapper!.findAll('.nat-assistant__chips--inline .nat-assistant__chip-text').map((node) => node.text())
+    expect(questions).toHaveLength(6)
+    expect(questions).toEqual(expect.arrayContaining(['Где посмотреть отчёт?', 'Как вернуть удалённое задание?']))
   })
 
   it('переключает шапку в компактный вид при ≥ 3 сообщениях и сбрасывает диалог по «Сначала»', async () => {
