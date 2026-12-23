@@ -19,7 +19,10 @@ const cardTextSchema = z
   .string()
   .trim()
   .overwrite(normalizeWhitespace)
-  .max(FLIP_PAIRS_CARD_TEXT_MAX_LENGTH, `Text must be at most ${FLIP_PAIRS_CARD_TEXT_MAX_LENGTH} characters`)
+  .max(FLIP_PAIRS_CARD_TEXT_MAX_LENGTH, {
+    error: `Text must be at most ${FLIP_PAIRS_CARD_TEXT_MAX_LENGTH} characters`,
+    abort: true,
+  })
   .refine((text) => hasNoUnsafeChars(text), INVALID_CHARS_MESSAGE)
   .default('')
 

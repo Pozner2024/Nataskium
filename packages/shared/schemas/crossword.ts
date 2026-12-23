@@ -20,6 +20,7 @@ import {
 } from './quiz'
 import { quizResultSchema } from './quizResponses'
 import { hasNoUnsafeChars } from './textChars'
+import { rawTextLimit } from './rawTextLimit'
 
 // Дублируются в CHECK quizzes_crossword_questions_check
 export const MIN_CROSSWORD_WORDS = 3
@@ -34,6 +35,7 @@ const INVALID_CHARS_MESSAGE = 'Text contains invalid characters'
 export const crosswordWordTextSchema = z
   .string()
   .trim()
+  .max(...rawTextLimit(CROSSWORD_WORD_MAX_LENGTH, `Word must be between ${CROSSWORD_WORD_MIN_LENGTH} and ${CROSSWORD_WORD_MAX_LENGTH} letters`))
   .transform((value) => value.normalize('NFC'))
   .refine((text) => text.length > 0, 'Word is required')
   .refine((text) => hasNoUnsafeChars(text), INVALID_CHARS_MESSAGE)

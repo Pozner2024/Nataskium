@@ -127,7 +127,7 @@ export const playFillBlanksFinishInputSchema = z
   .object({
     version: versionSchema,
     answers: z
-      .array(z.string().min(1).max(MAX_BLANK_WORD_LENGTH).nullable())
+      .array(z.string().min(1).max(MAX_BLANK_WORD_LENGTH, { abort: true }).nullable())
       .max(MAX_FILL_BLANKS)
       .refine((answers) => {
         const seen = new Set<string>()

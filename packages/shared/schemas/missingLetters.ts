@@ -23,6 +23,7 @@ import {
 } from './quiz'
 import { quizResultSchema } from './quizResponses'
 import { CONTROL_CHARS_EXCEPT_NEWLINE, hasNoUnsafeChars } from './textChars'
+import { rawTextLimit } from './rawTextLimit'
 
 export const MISSING_LETTERS_FORMATS = ['words', 'text'] as const
 export const MISSING_LETTERS_ANSWER_MODES = ['keyboard', 'choices'] as const
@@ -53,6 +54,7 @@ export const missingLettersAnswerModeSchema = z.enum(MISSING_LETTERS_ANSWER_MODE
 
 export const missingLettersOptionSchema = z
   .string()
+  .max(...rawTextLimit(MAX_MISSING_LETTERS_OPTION_LENGTH, `Option must be ${MIN_MISSING_LETTERS_GAP_LENGTH} to ${MAX_MISSING_LETTERS_OPTION_LENGTH} letters`))
   .overwrite(normalizeMissingLettersLine)
   .refine((text) => {
     const chars = toCodePoints(text)
@@ -68,6 +70,10 @@ export const missingLettersGapSchema = z.strictObject({
 
 const missingLettersWordTextSchema = z
   .string()
+  .max(...rawTextLimit(
+    MISSING_LETTERS_WORD_MAX_LENGTH,
+    `Word must be ${MISSING_LETTERS_WORD_MIN_LENGTH} to ${MISSING_LETTERS_WORD_MAX_LENGTH} characters`,
+  ))
   .refine(
     (text) => {
       const len = toCodePoints(normalizeMissingLettersLine(text)).length
@@ -79,6 +85,7 @@ const missingLettersWordTextSchema = z
 
 const missingLettersHintSchema = z
   .string()
+  .max(...rawTextLimit(MISSING_LETTERS_HINT_MAX_LENGTH, `Hint must be at most ${MISSING_LETTERS_HINT_MAX_LENGTH} characters`))
   .overwrite(normalizeMissingLettersLine)
   .max(MISSING_LETTERS_HINT_MAX_LENGTH, `Hint must be at most ${MISSING_LETTERS_HINT_MAX_LENGTH} characters`)
   .refine((text) => hasNoUnsafeChars(text), INVALID_CHARS_MESSAGE)
@@ -86,6 +93,10 @@ const missingLettersHintSchema = z
 
 const missingLettersTextBodySchema = z
   .string()
+  .max(...rawTextLimit(
+    MAX_MISSING_LETTERS_TEXT_LENGTH,
+    `Text must be ${MISSING_LETTERS_WORD_MIN_LENGTH} to ${MAX_MISSING_LETTERS_TEXT_LENGTH} characters`,
+  ))
   .refine(
     (text) => {
       const len = toCodePoints(normalizeMissingLettersMultiline(text)).length

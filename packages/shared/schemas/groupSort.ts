@@ -111,7 +111,7 @@ export const playGroupSortResponseSchema = z
   .strict()
 
 export const playGroupSortAnswerSchema = z.strictObject({
-  item: z.string().min(1).max(GROUP_SORT_ITEM_TEXT_MAX_LENGTH),
+  item: z.string().min(1).max(GROUP_SORT_ITEM_TEXT_MAX_LENGTH, { abort: true }),
   groupIndex: z.number().int().min(0).max(MAX_GROUP_SORT_GROUPS - 1).nullable(),
 })
 

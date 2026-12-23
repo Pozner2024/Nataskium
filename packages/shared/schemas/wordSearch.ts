@@ -20,6 +20,7 @@ import {
 } from './quiz'
 import { quizResultSchema } from './quizResponses'
 import { hasNoUnsafeChars } from './textChars'
+import { rawTextLimit } from './rawTextLimit'
 
 // Дублируются в CHECK quizzes_wordsearch_questions_check
 export const MIN_WORD_SEARCH_WORDS = 3
@@ -33,6 +34,7 @@ const INVALID_CHARS_MESSAGE = 'Text contains invalid characters'
 export const wordSearchWordTextSchema = z
   .string()
   .trim()
+  .max(...rawTextLimit(WORD_SEARCH_WORD_MAX_LENGTH, `Word must be between ${WORD_SEARCH_WORD_MIN_LENGTH} and ${WORD_SEARCH_WORD_MAX_LENGTH} letters`))
   .transform((value) => value.normalize('NFC'))
   .refine((text) => text.length > 0, 'Word is required')
   .refine((text) => hasNoUnsafeChars(text), INVALID_CHARS_MESSAGE)
@@ -67,7 +69,7 @@ export const wordSearchPlacedWordSchema = z.strictObject({
 const wordSearchGridCellSchema = z
   .string()
   .min(1)
-  .max(4)
+  .max(4, { abort: true })
   .refine((cell) => cell === cell.trim(), 'Grid cell must not contain spaces')
   .refine((cell) => hasNoUnsafeChars(cell), INVALID_CHARS_MESSAGE)
   .refine((cell) => LETTERS_ONLY_RE.test(cell), 'Grid cell must contain only letters')

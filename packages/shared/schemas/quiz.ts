@@ -47,7 +47,7 @@ const safeText = (maxLength: number, allowNewline = false) =>
     .string()
     .trim()
     .overwrite(normalizeWhitespace)
-    .max(maxLength, `Text must be at most ${maxLength} characters`)
+    .max(maxLength, { error: `Text must be at most ${maxLength} characters`, abort: true })
     .refine((text) => hasNoUnsafeChars(text, allowNewline ? CONTROL_CHARS_EXCEPT_NEWLINE : undefined), {
       error: INVALID_CHARS_MESSAGE,
     })

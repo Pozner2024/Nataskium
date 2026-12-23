@@ -5,6 +5,7 @@ import { customGradingScaleResponseSchema, refineCustomGradingScale } from './cu
 import { joinCodeSchema, quizBaseSettingsSchema, quizIdSchema, quizTimerSchema, shareTokenSchema, versionSchema } from './quiz'
 import { quizResultSchema } from './quizResponses'
 import { hasNoUnsafeChars } from './textChars'
+import { rawTextLimit } from './rawTextLimit'
 
 // Дублируются в CHECK quizzes_anagram_questions_check
 export const MIN_ANAGRAM_ITEMS = 2
@@ -23,6 +24,7 @@ const anagramWordSchema = z
   .string()
   .trim()
   .min(1, 'Text is required')
+  .max(...rawTextLimit(ANAGRAM_WORD_MAX_LENGTH, `Text must be at most ${ANAGRAM_WORD_MAX_LENGTH} characters`))
   .refine((text) => !WHITESPACE_PATTERN.test(text), 'Word must not contain spaces')
   .refine((text) => [...text.normalize('NFC').toUpperCase()].length >= ANAGRAM_WORD_MIN_LENGTH, `Word must be at least ${ANAGRAM_WORD_MIN_LENGTH} characters`)
   .refine((text) => [...text.normalize('NFC').toUpperCase()].length <= ANAGRAM_WORD_MAX_LENGTH, `Text must be at most ${ANAGRAM_WORD_MAX_LENGTH} characters`)

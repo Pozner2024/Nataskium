@@ -2,6 +2,7 @@ import { z } from './zod'
 import { SUPPORTED_LOCALES } from '../locales'
 import { isCommonPassword } from './passwordBlocklist'
 import { LONE_SURROGATE, hasNoUnsafeChars } from './textChars'
+import { rawTextLimit } from './rawTextLimit'
 
 export const MAX_EMAIL_LENGTH = 254
 // RFC 5321: имя ящика до 64 октетов; оно только из ASCII, поэтому символы = октеты
@@ -48,6 +49,7 @@ function toAsciiDomain(domain: string): string | null {
 export const emailSchema = z
   .string({ error: 'Email must be a string' })
   .trim()
+  .max(...rawTextLimit(MAX_EMAIL_LENGTH, `Email must be at most ${MAX_EMAIL_LENGTH} characters`))
   .normalize('NFC')
   .toLowerCase()
   .transform((email, ctx) => {
@@ -81,6 +83,7 @@ export const emailSchema = z
 // normalize оставляет одиночные суррогаты как есть, поэтому проверка ниже их по-прежнему ловит
 export const passwordSchema = z
   .string({ error: 'Password must be a string' })
+  .max(...rawTextLimit(MAX_PASSWORD_LENGTH, `Password must be at most ${MAX_PASSWORD_LENGTH} characters`))
   .normalize('NFC')
   .min(MIN_PASSWORD_LENGTH, { error: `Password must be at least ${MIN_PASSWORD_LENGTH} characters` })
   .max(MAX_PASSWORD_LENGTH, { error: `Password must be at most ${MAX_PASSWORD_LENGTH} characters` })
@@ -96,6 +99,7 @@ export const passwordSchema = z
 // иначе учитель со старым паролем не войдёт, если список популярных паролей расширится
 export const loginPasswordSchema = z
   .string({ error: 'Password must be a string' })
+  .max(...rawTextLimit(MAX_PASSWORD_LENGTH, `Password must be at most ${MAX_PASSWORD_LENGTH} characters`))
   .normalize('NFC')
   .min(1, { error: 'Password is required' })
   .max(MAX_PASSWORD_LENGTH, { error: `Password must be at most ${MAX_PASSWORD_LENGTH} characters` })
@@ -110,6 +114,7 @@ function hasOnlyAllowedChars(name: string): boolean {
 export const displayNameSchema = z
   .string({ error: 'Display name must be a string' })
   .trim()
+  .max(...rawTextLimit(DISPLAY_NAME_MAX_LENGTH, `Display name must be at most ${DISPLAY_NAME_MAX_LENGTH} characters`))
   .normalize('NFC')
   .min(1, { error: 'Display name must not be empty' })
   .max(DISPLAY_NAME_MAX_LENGTH, { error: `Display name must be at most ${DISPLAY_NAME_MAX_LENGTH} characters` })
