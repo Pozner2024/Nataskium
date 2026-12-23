@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   AI_SHORT_ANSWER_MAX_QUESTIONS,
   SHORT_ANSWER_ACTIVITY,
+  SHORT_ANSWER_TEXT_MAX_LENGTH,
   aiGenerateInputSchema,
   aiGenerateResponseSchema,
   playShortAnswerResponseSchema,
@@ -30,6 +31,22 @@ describe('shortAnswer schemas', () => {
   it('отклоняет ответ длиннее 2 слов и ответ из одной пунктуации', () => {
     expect(shortAnswerQuestionSchema.safeParse({ text: 'Q?', imageId: null, answers: ['один два три'] }).success).toBe(false)
     expect(shortAnswerQuestionSchema.safeParse({ text: 'Q?', imageId: null, answers: ['...'] }).success).toBe(false)
+  })
+
+  it('слишком длинный ответ отклоняется сразу по длине: разбор на слова не запускается', () => {
+    // Без остановки на лимите добавились бы ошибки о числе слов, а время разбора росло бы как квадрат длины
+    const longAnswer = `${'а '.repeat(SHORT_ANSWER_TEXT_MAX_LENGTH)}б`
+    const result = shortAnswerQuestionSchema.safeParse({ text: 'Q?', imageId: null, answers: [longAnswer, longAnswer] })
+
+    expect(result.error?.issues.map(({ code, path }) => ({ code, path }))).toEqual([
+      { code: 'too_big', path: ['answers', 0] },
+      { code: 'too_big', path: ['answers', 1] },
+    ])
+  })
+
+  it('ответ ровно предельной длины проходит', () => {
+    const answers = ['а'.repeat(SHORT_ANSWER_TEXT_MAX_LENGTH)]
+    expect(shortAnswerQuestionSchema.safeParse({ text: 'Q?', imageId: null, answers }).success).toBe(true)
   })
 
   it('отклоняет больше 2 вариантов ответа и дубликат синонима', () => {

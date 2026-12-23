@@ -12,6 +12,7 @@ export const QUIZ_IMAGE_ROUTES_BASE_PATH = '/api/quiz-images'
 
 const CREATED_STATUS = 201
 const UPLOADS_BUSY_RETRY_AFTER_SECONDS = 5
+const MULTIPART_MEDIA_TYPE = 'multipart/form-data'
 
 export type ImageRouterDeps = {
   uploadImage: (teacherId: string, bytes: Uint8Array) => Promise<UploadedImage>
@@ -23,6 +24,13 @@ export type ImageRouterDeps = {
   bodyReadTimeoutMs: number
   // Лимит тела (16 МБ) — параметром из app.ts: тот же формат 413, что и у остальных маршрутов
   bodyLimit: MiddlewareHandler
+}
+
+function isMultipart(c: Context): boolean {
+  const contentType = c.req.header('content-type')?.toLowerCase() ?? ''
+  // Парсер делит заголовок по запятым и берёт последний тип: составной заголовок разобрался бы как urlencoded
+  if (contentType.includes(',')) return false
+  return contentType.split(';')[0]?.trim() === MULTIPART_MEDIA_TYPE
 }
 
 // Ровно один файл в поле IMAGE_UPLOAD_FIELD; битое multipart-тело — та же 400, что и отсутствие файла
@@ -41,6 +49,8 @@ async function readSingleFile(c: Context): Promise<File> {
 // Лимит размера и разбор multipart — одним шагом: тело без Content-Length bodyLimit читает сам, до разбора.
 // Обрыв соединения при чтении — ошибка клиента, а не 500 с записью в лог
 async function readLimitedFile(c: Context, bodyLimit: MiddlewareHandler): Promise<File> {
+  // parseBody разбирает и urlencoded: 16 МБ мелких полей исчерпали бы память процесса, поэтому отказ до чтения тела
+  if (!isMultipart(c)) throw imageFileRequired()
   const read: { file?: File } = {}
   try {
     await bodyLimit(c, async () => {

@@ -83,3 +83,40 @@ describe.each<Transport>(['Content-Length', 'поток'])('лимиты тел�
     expect((await sendJson('POST', '/api/quizzes', 1 * MB, transport)).status).toBe(413)
   })
 })
+
+describe('/api/quiz-images: тип тела', () => {
+  async function sendImageBody(contentType: string | null, body: string) {
+    const headers: Record<string, string> = { authorization: `Bearer ${await tokens.signAccessToken(randomUUID())}` }
+    if (contentType !== null) headers['content-type'] = contentType
+    const request = new Request(`${TEST_WEB_ORIGIN}/api/quiz-images`, {
+      method: 'POST',
+      headers,
+      body: new TextEncoder().encode(body),
+    })
+    const response = await createTestApp().request(request, undefined, fromIp())
+    return { request, response }
+  }
+
+  it.each([
+    'application/x-www-form-urlencoded',
+    'text/plain',
+    'multipart/form-data-x; boundary=x',
+    'multipart/form-data; a=b, application/x-www-form-urlencoded',
+    null,
+  ])(
+    '%s — 400, тело не читается',
+    async (contentType) => {
+      const { request, response } = await sendImageBody(contentType, 'a&'.repeat(KB))
+
+      expect(response.status).toBe(400)
+      expect(request.bodyUsed).toBe(false)
+    },
+  )
+
+  it('multipart в другом регистре и с параметрами доходит до разбора', async () => {
+    const { request, response } = await sendImageBody('Multipart/Form-Data; boundary=x', '--x--\r\n')
+
+    expect(response.status).toBe(400)
+    expect(request.bodyUsed).toBe(true)
+  })
+})

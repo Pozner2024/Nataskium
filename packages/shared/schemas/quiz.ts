@@ -58,7 +58,8 @@ export const requiredText = (maxLength: number, allowNewline = false) =>
     .trim()
     .overwrite(normalizeWhitespace)
     .min(1, 'Text is required')
-    .max(maxLength, `Text must be at most ${maxLength} characters`)
+    // abort: дальше схемы разбирают текст регулярными выражениями, и на длинном вводе это заняло бы секунды
+    .max(maxLength, { error: `Text must be at most ${maxLength} characters`, abort: true })
     .refine((text) => hasNoUnsafeChars(text, allowNewline ? CONTROL_CHARS_EXCEPT_NEWLINE : undefined), {
       error: INVALID_CHARS_MESSAGE,
     })
