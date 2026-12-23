@@ -41,14 +41,14 @@ export function makeAiRouter(deps: AiRouterDeps): Hono {
 
   router.post('/generate', deps.limiters.perTeacherMinute.middleware(byTeacher), async (c) => {
     const teacherId = c.get('teacherId')
+    // Тело — до слота: иначе недосланный запрос держал бы общий слот до таймаута сервера
+    const input = await readJsonBody(c, aiGenerateInputSchema)
     const releaseSlot = slots.tryAcquire(teacherId)
     if (releaseSlot === null) {
       throw new ServiceBusyError(deps.busyRetryAfterSeconds)
     }
 
     try {
-      const input = await readJsonBody(c, aiGenerateInputSchema)
-
       // Локальное суточное окно после перезапуска не совпадает с окном PostgreSQL.
       const result = await withAiBudget({
         reserveBudget: deps.reserveBudget,

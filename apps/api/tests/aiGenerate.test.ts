@@ -11,6 +11,18 @@ import { TEST_ENV, TEST_WEB_ORIGIN, createTestApp, fromIp } from './fakes/testAp
 
 const tokens = makeTokenService({ jwtSecret: TEST_ENV.JWT_SECRET, hmacSecret: TEST_ENV.HMAC_SECRET })
 
+// Тело, которое клиент начал и не дослал
+function unfinishedBody() {
+  let close = () => {}
+  const stream = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode('{'))
+      close = () => controller.close()
+    },
+  })
+  return { stream, close }
+}
+
 const VALID_QUIZ_JSON = JSON.stringify({
   title: 'Фотосинтез',
   questions: [
@@ -345,6 +357,28 @@ describe('POST /api/ai/generate', () => {
     }
     expect((await first).status).toBe(200)
     expect(complete).toHaveBeenCalledTimes(1)
+  })
+
+  it('недосланные тела не занимают места генерации', async () => {
+    const app = createTestApp({ aiProvider: { complete: async () => VALID_QUIZ_JSON } })
+    const stuck = await Promise.all(
+      Array.from({ length: 12 }, async () => {
+        const body = unfinishedBody()
+        const init = { method: 'POST', headers: await authHeaders(randomUUID()), body: body.stream, duplex: 'half' }
+        return { body, response: app.request('/api/ai/generate', init as RequestInit, fromIp()) }
+      }),
+    )
+    try {
+      const complete = await app.request(
+        '/api/ai/generate',
+        { method: 'POST', headers: await authHeaders(randomUUID()), body: JSON.stringify(VALID_REQUEST) },
+        fromIp(),
+      )
+      expect(complete.status).toBe(200)
+    } finally {
+      stuck.forEach(({ body }) => body.close())
+    }
+    for (const { response } of stuck) expect((await response).status).toBe(400)
   })
 
   it('применяет минутный лимит (3/мин на учителя → 4-й получает 429)', async () => {

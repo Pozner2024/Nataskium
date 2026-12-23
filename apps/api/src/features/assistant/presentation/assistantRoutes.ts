@@ -76,6 +76,8 @@ export function makeAssistantRouter(deps: AssistantRouterDeps): Hono {
       throw new RateLimitedError(minuteDecision.retryAfterSeconds)
     }
 
+    // Тело — до слота: иначе недосланный запрос держал бы общий слот до таймаута сервера
+    const input = await readJsonBody(c, assistantAskInputSchema)
     const callerKey = caller.kind === 'teacher' ? `teacher:${caller.id}` : `guest:${caller.ip}`
     const releaseSlot = slots.tryAcquire(callerKey)
     if (releaseSlot === null) {
@@ -83,7 +85,6 @@ export function makeAssistantRouter(deps: AssistantRouterDeps): Hono {
     }
 
     try {
-      const input = await readJsonBody(c, assistantAskInputSchema)
       const result = await withAiBudget({
         reserveBudget: deps.reserveBudget,
         teacherId,

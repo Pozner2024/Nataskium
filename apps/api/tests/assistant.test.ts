@@ -80,6 +80,18 @@ async function postAsk(
   })
 }
 
+// Тело, которое клиент начал и не дослал
+function unfinishedBody() {
+  let close = () => {}
+  const stream = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode('{'))
+      close = () => controller.close()
+    },
+  })
+  return { stream, close }
+}
+
 describe('buildAssistantPrompt', () => {
   it('подставляет контекст страницы, язык и оборачивает вопрос в <user_question>', () => {
     const messages = buildAssistantPrompt({
@@ -256,6 +268,25 @@ describe('POST /api/assistant/ask', () => {
 
     const burstBlocked = await postAsk(app, { ...VALID_BODY, question: '' })
     expect(burstBlocked.status).toBe(429)
+  })
+
+  it('недосланное тело не занимает место помощника', async () => {
+    const app = buildTestApp({ concurrent: { total: 1, perCaller: 1 } })
+    const body = unfinishedBody()
+    const init = {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-test-ip': '203.0.113.20' },
+      body: body.stream,
+      duplex: 'half',
+    }
+    const stuck = app.request('/api/assistant/ask', init as RequestInit)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    try {
+      expect((await postAsk(app, VALID_BODY, { 'x-test-ip': '203.0.113.21' })).status).toBe(200)
+    } finally {
+      body.close()
+    }
+    expect((await stuck).status).toBe(400)
   })
 
   it('возвращает квоты при 503 от askAssistant', async () => {
