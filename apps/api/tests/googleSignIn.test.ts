@@ -233,6 +233,15 @@ describe('googleSignIn: учителя удалили между поиском 
     expect(refresh.rows).toEqual([])
   })
 
+  it('вход сразу: в createFamily уходит Google, через который вошли', async () => {
+    const { signIn, refresh } = setup({ accounts: [{ ...TEACHER_WITH_PASSWORD, googleId: GOOGLE_ID }] })
+    const createFamily = vi.spyOn(refresh.repository, 'createFamily')
+
+    await signIn(INPUT)
+
+    expect(createFamily).toHaveBeenCalledWith(expect.anything(), expect.any(Number), undefined, GOOGLE_ID)
+  })
+
   it('вход сразу: createFamily → false — 401 AppError, сессии нет', async () => {
     const { signIn, refresh } = setup({ accounts: [{ ...TEACHER_WITH_PASSWORD, googleId: GOOGLE_ID }] })
     refresh.state.teacherGone = true

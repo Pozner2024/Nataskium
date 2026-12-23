@@ -180,6 +180,19 @@ describe('выдача и ротация сессии параллельно с 
     expect(await prisma.refreshToken.count({ where: { teacherId: teacher.id } })).toBe(0)
   })
 
+  it('вход через Google нашёл учителя, сброс отвязал Google раньше выдачи — семья не создаётся', async () => {
+    const { teacher } = await teacherWithToken()
+    await prisma.teacher.update({ where: { id: teacher.id }, data: { googleId: 'google-1' } })
+    const sessions = makeRefreshTokenRepository(prisma)
+    expect(await sessions.createFamily(nextToken(teacher.id), MAX_ACTIVE_SESSIONS, undefined, 'google-1')).toBe(true)
+
+    const { reset, tokenHash } = await resetFor(teacher.id)
+    await makePasswordResetRepository(prisma).completeReset(reset, tokenHash, NEW_HASH, new Date())
+
+    expect(await sessions.createFamily(nextToken(teacher.id), MAX_ACTIVE_SESSIONS, undefined, 'google-1')).toBe(false)
+    expect(await prisma.refreshToken.count({ where: { teacherId: teacher.id } })).toBe(0)
+  })
+
   it('сверенный хэш ещё текущий — семья создаётся', async () => {
     const { teacher } = await teacherWithToken()
 

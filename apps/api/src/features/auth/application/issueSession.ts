@@ -33,7 +33,13 @@ export function toTeacherView(teacher: TeacherAccount): TeacherView {
 
 // Вход, подтверждение email и вход через Google: новая семья refresh-токенов и access-токен.
 // verifiedPasswordHash — хэш, с которым сверили пароль: если его успели сменить, сессия не выдаётся
-export async function issueSession(deps: IssueSessionDeps, teacher: TeacherAccount, verifiedPasswordHash?: string): Promise<AuthSession> {
+// verifiedGoogleId — Google, через который вошли: если сброс пароля успел его отвязать, сессия тоже не выдаётся
+export async function issueSession(
+  deps: IssueSessionDeps,
+  teacher: TeacherAccount,
+  verifiedPasswordHash?: string,
+  verifiedGoogleId?: string,
+): Promise<AuthSession> {
   const now = deps.now()
   const familyExpiresAt = new Date(now.getTime() + SESSION_ABSOLUTE_TTL_MS)
   const refreshTokenExpiresAt = refreshTokenExpiry(now, familyExpiresAt)
@@ -49,6 +55,7 @@ export async function issueSession(deps: IssueSessionDeps, teacher: TeacherAccou
     },
     MAX_ACTIVE_SESSIONS,
     verifiedPasswordHash,
+    ...(verifiedGoogleId === undefined ? [] : [verifiedGoogleId]),
   )
   // Учителя удалили или сменили пароль, пока шла проверка пароля или ссылки: сессии нет
   if (!created) throw sessionInvalid()

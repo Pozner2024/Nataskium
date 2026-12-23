@@ -13,8 +13,8 @@ const REFRESH_SESSION_SELECT = {
   revokedAt: true,
 } satisfies Prisma.RefreshTokenSelect
 
-// Пароль сменили после сверки: откат транзакции, семья не создаётся
-class StalePasswordHash extends Error {}
+// Пароль сменили или Google отвязали после сверки: откат транзакции, семья не создаётся
+class StaleCredential extends Error {}
 
 // Взаимоблокировка создания семьи: одна повторная попытка, затем 503
 const CREATE_FAMILY_ATTEMPTS = 2
@@ -24,16 +24,22 @@ const CREATE_FAMILY_RETRY_AFTER_SECONDS = 1
 // Нарушение FK (P2003) при создании токена — учителя удалили между проверкой в use-case и записью
 export function makeRefreshTokenRepository(prisma: PrismaClient): RefreshTokenRepository {
   return {
-    async createFamily(token, maxFamilies, verifiedPasswordHash) {
+    async createFamily(token, maxFamilies, verifiedPasswordHash, verifiedGoogleId) {
       for (let attempt = 1; ; attempt++) {
         try {
           await prisma.$transaction(async (tx) => {
             await lockTeacherSessions(tx, token.teacherId)
             // Под блокировкой: сброс или смена пароля, закоммиченные после сверки, видны — сессию по старому паролю
-            // не выдаём
-            if (verifiedPasswordHash !== undefined) {
-              const teacher = await tx.teacher.findUnique({ where: { id: token.teacherId }, select: { passwordHash: true } })
-              if (teacher !== null && teacher.passwordHash !== verifiedPasswordHash) throw new StalePasswordHash()
+            // или отвязанному Google не выдаём
+            if (verifiedPasswordHash !== undefined || verifiedGoogleId !== undefined) {
+              const teacher = await tx.teacher.findUnique({
+                where: { id: token.teacherId },
+                select: { passwordHash: true, googleId: true },
+              })
+              if (teacher !== null) {
+                if (verifiedPasswordHash !== undefined && teacher.passwordHash !== verifiedPasswordHash) throw new StaleCredential()
+                if (verifiedGoogleId !== undefined && teacher.googleId !== verifiedGoogleId) throw new StaleCredential()
+              }
             }
             // Сначала вытеснение, потом вставка: блокировки «токены → строка учителя» (FK новой строки) в том же
             // порядке, что у deleteAccount и rotate, — иначе вставка держала бы учителя, ожидая токены удаления.
@@ -52,7 +58,7 @@ export function makeRefreshTokenRepository(prisma: PrismaClient): RefreshTokenRe
           })
           return true
         } catch (error) {
-          if (error instanceof StalePasswordHash) return false
+          if (error instanceof StaleCredential) return false
           if (isForeignKeyViolation(error)) return false
           if (!isTransactionConflict(error)) throw error
           // Взаимоблокировка (обычно с удалением аккаунта): повтор увидит, что учителя нет (P2003 → false)

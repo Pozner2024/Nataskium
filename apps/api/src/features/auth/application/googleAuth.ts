@@ -45,7 +45,9 @@ export function makeGoogleSignIn(deps: GoogleSignInDeps) {
     const now = deps.now()
     const result = await deps.teachers.signInWithGoogle({ googleId: profile.googleId, email: email.data, displayName }, now)
     if (result.status === 'conflict') return { ok: false, reason: 'conflict' }
-    if (result.status === 'signedIn') return { ok: true, kind: 'session', session: await issueSession(deps, result.teacher) }
+    if (result.status === 'signedIn') {
+      return { ok: true, kind: 'session', session: await issueSession(deps, result.teacher, undefined, profile.googleId) }
+    }
 
     // Сырые токен и секрет — только во фрагмент ссылки и в cookie, в базе — их HMAC
     const linkToken = deps.tokens.generateOpaqueToken()

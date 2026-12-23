@@ -70,7 +70,8 @@ export type RefreshTokenRepository = {
   // Новая семья при входе; самые старые семьи сверх maxFamilies удаляются в той же транзакции.
   // false — учителя удалили между проверкой и записью или (при verifiedPasswordHash) пароль сменили после сверки;
   // взаимоблокировка — один повтор, затем ServiceBusyError (503)
-  createFamily(token: NewRefreshToken, maxFamilies: number, verifiedPasswordHash?: string): Promise<boolean>
+  // verifiedGoogleId — то же для входа через Google: false, если сброс пароля успел отвязать этот Google
+  createFamily(token: NewRefreshToken, maxFamilies: number, verifiedPasswordHash?: string, verifiedGoogleId?: string): Promise<boolean>
   findByHash(tokenHash: string): Promise<RefreshSession | null>
   // CAS: отзывает старый токен, только если он ещё не отозван, и создаёт преемника. alreadyUsed — токен уже
   // использован, teacherGone — учителя удалили между проверкой и записью, conflict — транзакцию прервал PostgreSQL
