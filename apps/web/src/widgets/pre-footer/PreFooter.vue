@@ -127,6 +127,11 @@ const SMALL_STARS: StarPoint[] = [
   animation-play-state: paused !important;
 }
 
+// Почему скрываем, а не только ставим на паузу — см. NatRobot.vue
+.pre-footer--paused .pre-footer__stars {
+  visibility: hidden;
+}
+
 .pre-footer__content {
   @include container;
 

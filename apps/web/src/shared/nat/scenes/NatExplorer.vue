@@ -257,7 +257,7 @@
           v-for="item in ITEMS"
           :key="item.name"
           :transform="item.home"
-          :visibility="active === item ? 'hidden' : 'visible'"
+          :visibility="active === item ? 'hidden' : 'inherit'"
         >
           <g class="nat-explorer__float" :style="{ animationDelay: item.delay }">
             <use :href="`#${ids[item.name]}`" />

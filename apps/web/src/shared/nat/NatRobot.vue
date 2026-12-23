@@ -1,5 +1,5 @@
 <template>
-  <button ref="root" class="nat-robot" :class="{ 'nat-robot--paused': isPaused || isStill }" type="button" :aria-label="label" :style="{ width: `calc(var(--nat-unit) * ${viewBoxWidth})` }" @click="onClick">
+  <button ref="root" class="nat-robot" :class="{ 'nat-robot--paused': isPaused || isStill, 'nat-robot--offscreen': isPaused }" type="button" :aria-label="label" :style="{ width: `calc(var(--nat-unit) * ${viewBoxWidth})` }" @click="onClick">
     <svg ref="svg" class="nat-robot__svg" :viewBox="viewBox" aria-hidden="true">
       <defs>
         <slot name="defs" />
@@ -98,6 +98,11 @@ defineExpose({ rejoice, calm })
   &--paused,
   &--paused :deep(*) {
     animation-play-state: paused !important;
+  }
+
+  // Анимация на паузе всё равно держит слой у каждой детали; у скрытых деталей слоёв нет
+  &--offscreen &__svg {
+    visibility: hidden;
   }
 
   &__svg {

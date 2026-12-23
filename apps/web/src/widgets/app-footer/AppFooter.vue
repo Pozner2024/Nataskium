@@ -1,6 +1,6 @@
 <template>
   <footer ref="root" class="app-footer" :class="{ 'app-footer--paused': isPaused }">
-    <FooterCity />
+    <FooterCity class="app-footer__city" />
     <div class="app-footer__nav">
       <FooterNav class="app-footer__nav-inner" />
     </div>
@@ -45,6 +45,11 @@ const currentYear = useState('footer-year', () => new Date().getFullYear())
 .app-footer--paused :deep(*::before),
 .app-footer--paused :deep(*::after) {
   animation-play-state: paused !important;
+}
+
+// Почему скрываем, а не только ставим на паузу — см. NatRobot.vue
+.app-footer--paused .app-footer__city {
+  visibility: hidden;
 }
 
 .app-footer__nav {

@@ -80,7 +80,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, useId, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, useId } from 'vue'
 import { useI18n } from '#imports'
 import { useOffscreenPause } from '../../lib'
 import NatFigure from '../NatFigure.vue'
@@ -188,7 +188,7 @@ const loop = useFrameLoop((dt) => {
   elapsed.value += dt
   if (previous < SOLVED_S && elapsed.value >= SOLVED_S) figure.value?.rejoice(SMILE_MS)
   if (elapsed.value >= END_S) silence()
-})
+}, { onPause: silence })
 
 function silence() {
   stopSound?.()
@@ -215,7 +215,6 @@ function onVisibilityChange() {
   if (document.hidden) silence()
 }
 
-watch(isPaused, paused => { if (paused) silence() })
 onMounted(() => {
   reducedMotion.value = loop.isReducedMotion()
   document.addEventListener('visibilitychange', onVisibilityChange)

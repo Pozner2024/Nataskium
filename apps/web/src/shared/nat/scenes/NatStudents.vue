@@ -466,6 +466,11 @@ function onPress() {
     animation-play-state: paused !important;
   }
 
+  // Почему скрываем, а не только ставим на паузу — см. NatRobot.vue
+  &--paused &__svg {
+    visibility: hidden;
+  }
+
   &__svg {
     display: block;
     width: 100%;

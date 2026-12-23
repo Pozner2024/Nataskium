@@ -1,9 +1,10 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import type { VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { nextTick } from 'vue'
+import { nextTick, ref } from 'vue'
 import NatFigure from './NatFigure.vue'
 import NatRobot from './NatRobot.vue'
+import { NAT_STILL } from './lib/natStill'
 
 const FRAME_STEP_MS = 20
 const SETTLE_FRAMES = 80
@@ -62,6 +63,16 @@ afterEach(() => {
 })
 
 describe('NatRobot', () => {
+  it('неразбуженный Нат на экране стоит на паузе, но не скрыт', async () => {
+    wrapper = await mountSuspended(NatRobot, {
+      props: { label: 'Нат' },
+      global: { provide: { [NAT_STILL as symbol]: { isAwake: ref(false) } } },
+    })
+
+    expect(wrapper.classes()).toContain('nat-robot--paused')
+    expect(wrapper.classes()).not.toContain('nat-robot--offscreen')
+  })
+
   it('в покое не обновляет gaze и не вызывает лишних ререндеров', async () => {
     wrapper = await mountSuspended(NatRobot, { props: { label: 'Нат', followsCursor: true } })
     const figure = wrapper.findComponent(NatFigure)

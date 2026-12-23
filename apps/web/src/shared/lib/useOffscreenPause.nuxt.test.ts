@@ -62,6 +62,14 @@ describe('useOffscreenPause', () => {
     expect(isPaused.value).toBe(false)
   })
 
+  it('из нескольких записей за один вызов берёт последнюю', async () => {
+    await mountScene()
+
+    notifyObserver([{ isIntersecting: false }, { isIntersecting: true }])
+
+    expect(isPaused.value).toBe(false)
+  })
+
   it('не меняет состояние на пустое уведомление', async () => {
     await mountScene()
     notifyObserver([{ isIntersecting: false }])
