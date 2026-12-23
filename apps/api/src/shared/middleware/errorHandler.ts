@@ -2,7 +2,7 @@ import { STATUS_CODES } from 'node:http'
 import type { Context, ErrorHandler, MiddlewareHandler, NotFoundHandler } from 'hono'
 import { HTTPException } from 'hono/http-exception'
 import { routePath } from 'hono/route'
-import { AppError, ValidationError } from '../errors'
+import { AppError, ServiceBusyError, ValidationError } from '../errors'
 
 const INTERNAL_ERROR_MESSAGE = 'Internal Server Error'
 const NOT_FOUND_MESSAGE = 'Not Found'
@@ -10,7 +10,20 @@ const SERVER_ERROR_STATUS = 500
 // Из HTTPException переносим только эти: остальные заголовки её ответа клиенту не предназначены
 const FORWARDED_HTTP_EXCEPTION_HEADERS = ['Retry-After', 'WWW-Authenticate']
 
+const BUSY_LOG_INTERVAL_MS = 60_000
+let lastBusyLogAt = Number.NEGATIVE_INFINITY
+
+// Перегрузку отдаёт и проверка, стоящая до лимитов запросов: строка на каждый отказ вытеснила бы из лога всё остальное
+function isRepeatedBusy(error: Error): boolean {
+  if (!(error instanceof ServiceBusyError)) return false
+  const now = performance.now()
+  if (now - lastBusyLogAt < BUSY_LOG_INTERVAL_MS) return true
+  lastBusyLogAt = now
+  return false
+}
+
 function shouldLog(error: Error): boolean {
+  if (isRepeatedBusy(error)) return false
   const isExpected = error instanceof AppError || error instanceof HTTPException
   return !isExpected || error.status >= SERVER_ERROR_STATUS
 }

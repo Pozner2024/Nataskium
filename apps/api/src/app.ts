@@ -322,10 +322,10 @@ export type AppDeps = {
 }
 
 // С одного адреса больше, чем нужно классу за школьным NAT: обычное тело приходит за доли секунды.
-// Замер: 3000 недосланных тел по 90 КБ — около 360 МБ, это помещается в API_MEMORY_LIMIT 1 ГБ
+// Самое большое тело — 160 КБ: 1500 недосланных занимают около 280 МБ при API_MEMORY_LIMIT 1 ГБ
 const BODY_RECEPTION_LIMITS: BodyReceptionLimits = {
   timeoutMs: 30_000,
-  concurrent: { total: 3000, perIp: 60 },
+  concurrent: { total: 1500, perIp: 60 },
 }
 
 function isImageUpload(c: Context): boolean {

@@ -90,6 +90,14 @@ describe('makeBodyReceptionGuard', () => {
     }
   })
 
+  it('ответ без чтения недосланного тела освобождает место, не дожидаясь таймера', async () => {
+    const { port, post } = await start({ timeoutMs: LONG_TIMEOUT_MS, total: 1, perIp: 1 })
+    const socket = await sendUnfinished(port, 'a', '/ignore')
+    socket.resume()
+
+    await expect.poll(async () => (await post('a')).status, { timeout: 5_000 }).toBe(200)
+  })
+
   it('маршрут-исключение ни времени, ни мест не тратит', async () => {
     const { port, post } = await start({ timeoutMs: TIMEOUT_MS, total: 1, perIp: 1 })
     const socket = await sendUnfinished(port, 'a', '/upload')

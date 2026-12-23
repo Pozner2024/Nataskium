@@ -1,4 +1,4 @@
-import { IncomingMessage } from 'node:http'
+import { IncomingMessage, ServerResponse } from 'node:http'
 import type { Context, MiddlewareHandler } from 'hono'
 import { ServiceBusyError } from '../errors'
 import { makeConcurrencySlots } from '../utils'
@@ -25,6 +25,7 @@ export function makeBodyReceptionGuard(deps: BodyReceptionDeps): MiddlewareHandl
 
   return async (c, next) => {
     const incoming: unknown = c.env?.incoming
+    const outgoing: unknown = c.env?.outgoing
     if (!(incoming instanceof IncomingMessage) || !hasBody(incoming) || deps.isExempt(c)) return next()
 
     const release = slots.tryAcquire(deps.clientIp(c))
@@ -35,9 +36,12 @@ export function makeBodyReceptionGuard(deps: BodyReceptionDeps): MiddlewareHandl
       clearTimeout(timer)
       release()
     }
-    // end — тело пришло целиком, close — обрыв соединения или ответ без чтения тела
+    // end — тело пришло целиком, close — обрыв соединения
     incoming.once('end', finish)
     incoming.once('close', finish)
+    // Ответ ушёл раньше тела (401, 404, 429): у недосланного тела close не приходит, и место держалось бы до таймера.
+    // Таймер остаётся: он закроет соединение, если тело так и не дойдёт
+    if (outgoing instanceof ServerResponse) outgoing.once('close', release)
     return next()
   }
 }
