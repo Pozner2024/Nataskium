@@ -59,7 +59,7 @@ onBeforeUnmount(() => {
   align-items: center;
   width: 120px;
   min-height: 44px;
-  border-radius: 12px;
+  border-radius: var(--radius-s);
 }
 
 .auth-layout__footer {

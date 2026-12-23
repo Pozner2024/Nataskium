@@ -129,7 +129,7 @@ onBeforeUnmount(() => {
   height: 100%;
   padding: 16px;
   overflow-y: auto;
-  border-radius: 0 24px 24px 0;
+  border-radius: 0 var(--radius-l) var(--radius-l) 0;
   background: var(--color-white);
   box-shadow: 12px 0 32px rgb(var(--rgb-night) / 0.22);
 }
@@ -144,7 +144,7 @@ onBeforeUnmount(() => {
 
 .teacher-layout__drawer-title {
   font-family: var(--font-display);
-  font-size: 16px;
+  font-size: var(--text-m);
   font-weight: 700;
 }
 
