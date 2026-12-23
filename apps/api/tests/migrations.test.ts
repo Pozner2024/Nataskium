@@ -54,7 +54,7 @@ const MANUAL_CHECKS = [
   ],
   ['pending_google_reauths', 'pending_google_reauths_state_hash_format_check', `CHECK ("state_hash" ~ '^[0-9a-f]{64}$')`],
   ['pending_google_reauths', 'pending_google_reauths_expires_after_created_check', 'CHECK ("expires_at" > "created_at")'],
-  ['quizzes', 'quizzes_grading_scale_check', `CHECK ("grading_scale" IN ('ten', 'five', 'letter', 'custom'))`],
+  ['quizzes', 'quizzes_grading_scale_check', `CHECK ( "grading_scale" IN ('ten', 'five', 'letter', 'twelve', 'german', 'passfail', 'custom') )`],
   [
     'quizzes',
     'quizzes_custom_grading_scale_check',
@@ -70,7 +70,7 @@ const MANUAL_CHECKS = [
     'quizzes_time_limit_check',
     `CHECK ( ("timer_mode" = 'limit' AND "time_limit_seconds" IS NOT NULL AND "time_limit_seconds" BETWEEN 60 AND 10800) OR ("timer_mode" <> 'limit' AND "time_limit_seconds" IS NULL) )`,
   ],
-  ['quizzes', 'quizzes_intro_theme_check', `CHECK ("intro_theme" IN ('nataskium-night', 'nataskium-day'))`],
+  ['quizzes', 'quizzes_intro_theme_check', `CHECK ("intro_theme" IN ('nataskium-night', 'nataskium-day', 'probability-light', 'probability-dark', 'stereometry'))`],
   ['quizzes', 'quizzes_type_check', `CHECK ("type" IN ('quiz', 'matching', 'truefalse', 'fillblanks', 'groupsort', 'anagram', 'flippairs', 'crossword', 'wordsearch', 'rankorder', 'shortanswer', 'missingletters', 'puzzle', 'combo'))`],
   // CASE обязателен: в AND jsonb_array_length на не-массиве может вычислиться первым и бросить ошибку
   [
@@ -127,7 +127,7 @@ const MANUAL_CHECKS = [
   [
     'quizzes',
     'quizzes_rankorder_questions_check',
-    `CHECK ( "type" <> 'rankorder' OR ( jsonb_typeof("questions") = 'object' AND jsonb_typeof("questions"->'items') = 'array' AND jsonb_array_length("questions"->'items') BETWEEN 3 AND 10 AND "grading_scale" IS NULL AND "show_answers" = false ) )`,
+    `CHECK ( "type" <> 'rankorder' OR ( jsonb_typeof("questions") = 'object' AND jsonb_typeof("questions"->'items') = 'array' AND jsonb_array_length("questions"->'items') BETWEEN 3 AND 10 ) )`,
   ],
   [
     'quizzes',
@@ -156,6 +156,12 @@ const MANUAL_CHECKS = [
   ['quiz_item_stats', 'quiz_item_stats_index_check', 'CHECK ("item_index" >= 0 AND "item_index" < 100)'],
   ['quiz_item_stats', 'quiz_item_stats_attempts_check', 'CHECK ("attempts" >= 0)'],
   ['quiz_item_stats', 'quiz_item_stats_correct_check', 'CHECK ("correct" >= 0 AND "correct" <= "attempts")'],
+  ['ai_budgets', 'ai_budgets_used_check', `CHECK ("used" >= 0)`],
+  ['folders', 'folders_name_check', `CHECK (char_length("name") BETWEEN 1 AND 60 AND "name" = btrim("name"))`],
+  ['pending_registrations', 'pending_registrations_delivery_valid', `CHECK ( delivery_attempts >= 0 AND ((delivery_at IS NULL AND delivery_nonce IS NULL AND delivery_locale IS NULL) OR (delivery_at IS NOT NULL AND delivery_nonce IS NOT NULL AND delivery_locale IS NOT NULL)) )`],
+  ['password_resets', 'password_resets_delivery_valid', `CHECK ( delivery_attempts >= 0 AND ((delivery_at IS NULL AND delivery_nonce IS NULL AND delivery_locale IS NULL) OR (delivery_at IS NOT NULL AND delivery_nonce IS NOT NULL AND delivery_locale IS NOT NULL)) )`],
+  ['quiz_stats', 'quiz_stats_publication_check', `CHECK ( baseline_completions BETWEEN 0 AND completions AND baseline_percent_sum BETWEEN 0 AND LEAST(percent_sum, baseline_completions::bigint * 100) AND published_completions BETWEEN 0 AND completions - baseline_completions AND published_completions % 5 = 0 AND published_percent_sum BETWEEN 0 AND LEAST(percent_sum - baseline_percent_sum, published_completions::bigint * 100) )`],
+  ['quiz_item_stats', 'quiz_item_stats_publication_check', `CHECK ( baseline_attempts BETWEEN 0 AND attempts AND baseline_correct BETWEEN 0 AND LEAST(correct, baseline_attempts) AND published_attempts BETWEEN 0 AND attempts - baseline_attempts AND published_correct BETWEEN 0 AND LEAST(correct - baseline_correct, published_attempts) )`],
 ]
 // Без каскада удаление учителя оставило бы его сессии в базе (GDPR)
 const PASSWORD_RESETS_CASCADE =
@@ -189,7 +195,7 @@ describe('миграции', () => {
 
   // Новый CHECK без строки в списке остался бы без защиты от пересоздания миграций
   it('все CHECK из миграций перечислены в списке', () => {
-    // Set: quizzes_type_check пересоздаётся последующими миграциями, имя встречается несколько раз
+    // Set: последующие миграции могут пересоздать CHECK, тогда имя встретится несколько раз
     const inMigrations = [...new Set([...readAllMigrations().matchAll(/ADD CONSTRAINT "([^"]+)" CHECK/g)].map((match) => match[1]))]
 
     expect(inMigrations.sort()).toEqual(MANUAL_CHECKS.map(([, name]) => name).sort())
@@ -199,8 +205,8 @@ describe('миграции', () => {
     expect(readAllMigrations()).toContain(PASSWORD_RESETS_UNIQUE_TEACHER)
   })
 
-  it('неуникальный индекс по teacher_id удалён: его заменил уникальный', () => {
-    expect(readAllMigrations()).toContain('DROP INDEX "password_resets_teacher_id_idx";')
+  it('неуникального индекса по teacher_id нет: его заменяет уникальный', () => {
+    expect(readAllMigrations()).not.toContain('"password_resets_teacher_id_idx"')
   })
 
   it('незавершённая привязка Google — одна на учителя и удаляется вместе с ним', () => {
@@ -208,6 +214,19 @@ describe('миграции', () => {
     expect(readAllMigrations()).toContain(
       'ALTER TABLE "pending_google_links" ADD CONSTRAINT "pending_google_links_teacher_id_fkey" FOREIGN KEY ("teacher_id") REFERENCES "teachers"("id") ON DELETE CASCADE',
     )
+  })
+
+  // Prisma не описывает в схеме частичные индексы, триггеры и данные: при пересоздании миграций они пропадут молча
+  it.each([
+    'INDEX "quizzes_deleted_at_idx"',
+    'INDEX "quizzes_public_created_at_idx"',
+    'INDEX "quizzes_public_group_created_at_idx"',
+    'INDEX "quizzes_public_type_created_at_idx"',
+    'CREATE TRIGGER queue_image_deletion AFTER DELETE ON quiz_images',
+    'CREATE TRIGGER update_quiz_revision BEFORE UPDATE OF updated_at, questions, type ON quizzes',
+    'INSERT INTO "library_groups"',
+  ])('содержат добавленное вручную: %s', (sql) => {
+    expect(readAllMigrations()).toContain(sql)
   })
 
   it('ссылки сброса пароля удаляются вместе с учителем', () => {
@@ -223,14 +242,14 @@ describe('миграции', () => {
     )
   })
 
-  // GDPR: строки картинок удаляются с учителем; при удалении викторины картинка становится «осиротевшей»
-  it('картинки викторин: каскад от учителя, SET NULL от викторины, индексы по FK', () => {
+  // GDPR: строки картинок удаляются с учителем и с викториной; файлы попадают в очередь удаления через триггер
+  it('картинки викторин: каскад от учителя и от викторины, индексы по FK', () => {
     const migrations = readAllMigrations()
     expect(migrations).toContain(
       'ALTER TABLE "quiz_images" ADD CONSTRAINT "quiz_images_teacher_id_fkey" FOREIGN KEY ("teacher_id") REFERENCES "teachers"("id") ON DELETE CASCADE',
     )
     expect(migrations).toContain(
-      'ALTER TABLE "quiz_images" ADD CONSTRAINT "quiz_images_quiz_id_fkey" FOREIGN KEY ("quiz_id") REFERENCES "quizzes"("id") ON DELETE SET NULL',
+      'ALTER TABLE "quiz_images" ADD CONSTRAINT "quiz_images_quiz_id_fkey" FOREIGN KEY ("quiz_id") REFERENCES "quizzes"("id") ON DELETE CASCADE',
     )
     expect(migrations).toContain('CREATE INDEX "quiz_images_teacher_id_idx" ON "quiz_images"("teacher_id");')
     expect(migrations).toContain('CREATE INDEX "quiz_images_quiz_id_idx" ON "quiz_images"("quiz_id");')

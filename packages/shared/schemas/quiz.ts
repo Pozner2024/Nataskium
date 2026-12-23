@@ -30,7 +30,7 @@ export const UNKNOWN_IMAGE_REASON = 'Unknown image'
 const SHARE_TOKEN_PATTERN = /^[A-Za-z0-9_-]{22}$/
 export const JOIN_CODE_MIN_LENGTH = 4
 export const JOIN_CODE_MAX_LENGTH = 8
-// Дублируется в CHECK миграции add_quiz_join_code (quizzes_join_code_check)
+// Дублируется в CHECK начальной миграции (quizzes_join_code_check)
 const JOIN_CODE_PATTERN = /^\d{4,8}$/
 
 export const normalizeJoinCode = (raw: string): string => raw.replace(/[\s-]+/g, '')

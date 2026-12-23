@@ -8,14 +8,14 @@ datasource db {
 }
 
 // Аккаунт удаляется полностью (GDPR), поэтому без deletedAt.
-// CHECK добавлены вручную в миграции create_teachers: email в нижнем регистре, непустой и без пробелов
+// CHECK добавлены вручную в начальной миграции: email в нижнем регистре, непустой и без пробелов
 // по краям, есть способ входа, password_hash и google_id не пустые
 model Teacher {
   id              String    @id @default(uuid()) @db.Uuid
   email           String    @unique
   passwordHash    String?   @map("password_hash")
   googleId        String?   @unique @map("google_id")
-  // Необязательное имя для писем и кабинета; длина и пробелы по краям — CHECK в миграции add_auth_sessions
+  // Необязательное имя для писем и кабинета; длина и пробелы по краям — CHECK в начальной миграции
   displayName     String?   @map("display_name")
   emailVerifiedAt DateTime? @map("email_verified_at") @db.Timestamptz
   createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz
@@ -158,14 +158,14 @@ model PendingGoogleReauth {
 }
 
 // Викторина учителя. Вопросы — jsonb, их форму и длины проверяет Zod (packages/shared/schemas/quiz).
-// CHECK добавлены вручную в миграции create_quizzes: grading_scale только ten/five/letter, title и share_token не пустые.
+// CHECK добавлены вручную в начальной миграции: допустимые grading_scale, title и share_token не пустые.
 // Мягкое удаление через deleted_at; при удалении аккаунта строки удаляются каскадом (GDPR)
 model Quiz {
   id                 String    @id @default(uuid()) @db.Uuid
   teacherId          String    @map("teacher_id") @db.Uuid
   title              String
   shareToken         String    @unique @map("share_token")
-  // Короткий цифровой код для входа учащихся (4–8 цифр, старт с 4); CHECK quizzes_join_code_check в миграции add_quiz_join_code
+  // Короткий цифровой код для входа учащихся (4–8 цифр, старт с 4); CHECK quizzes_join_code_check в начальной миграции
   joinCode           String    @unique @map("join_code")
   showAnswers        Boolean   @default(true) @map("show_answers")
   shuffleQuestions   Boolean   @default(false) @map("shuffle_questions")
@@ -173,7 +173,7 @@ model Quiz {
   // Собственная шкала оценок [{ minPercent, label }] при grading_scale = 'custom' (2–12 ступеней)
   customGradingScale Json?     @map("custom_grading_scale")
   // Тип задания: quiz | matching | truefalse | fillblanks | groupsort | anagram | flippairs | crossword | wordsearch | rankorder | shortanswer | missingletters | combo | puzzle (ADR-0013, ADR-0016, ADR-0017, ADR-0021).
-  // CHECK quizzes_type_check и проверки содержимого по типу добавлены вручную в миграциях
+  // CHECK quizzes_type_check и проверки содержимого по типу добавлены вручную в начальной миграции
   type               String    @default("quiz")
   // Содержимое задания по типу: quiz — массив вопросов, matching — массив пар { term, definition } (2–10),
   // truefalse — массив утверждений { statement, answer } (2–30),
@@ -202,11 +202,11 @@ model Quiz {
   // Заготовка модерации: задание скрыто из библиотеки, пока стоит дата. Ставить её пока нечему
   moderationHiddenAt DateTime? @map("moderation_hidden_at") @db.Timestamptz
   // Таймер: none | stopwatch | limit. CHECK quizzes_timer_mode_check и quizzes_time_limit_check добавлены вручную
-  // в миграции add_quiz_timer; секунды заданы только при limit
+  // в начальной миграции; секунды заданы только при limit
   timerMode          String    @default("none") @map("timer_mode")
   timeLimitSeconds   Int?      @map("time_limit_seconds")
   // Визуальный стиль проигрывателя (ADR 0015), выбирает учитель. CHECK quizzes_intro_theme_check добавлен вручную
-  // в миграциях тем; список дублирует INTRO_THEME_KEYS из packages/shared
+  // в начальной миграции; список дублирует INTRO_THEME_KEYS из packages/shared
   introTheme         String    @default("nataskium-night") @map("intro_theme")
   // Необязательная папка учителя в кабинете; при удалении папки задания остаются в «Моих заданиях»
   folderId           String?   @map("folder_id") @db.Uuid
@@ -221,11 +221,11 @@ model Quiz {
   @@index([teacherId, folderId])
   // Частичные индексы библиотеки (quizzes_public_created_at_idx, quizzes_public_group_created_at_idx,
   // quizzes_public_type_created_at_idx с WHERE is_public AND deleted_at IS NULL AND moderation_hidden_at IS NULL)
-  // и корзины (quizzes_deleted_at_idx с WHERE deleted_at IS NOT NULL) заданы в миграции add_library_and_cleanup_indexes
+  // и корзины (quizzes_deleted_at_idx с WHERE deleted_at IS NOT NULL) заданы в начальной миграции
   @@map("quizzes")
 }
 
-// Папка учителя в кабинете (один уровень, без вложенности). CHECK по длине и пробелам — в миграции add_folders
+// Папка учителя в кабинете (один уровень, без вложенности). CHECK по длине и пробелам — в начальной миграции
 model Folder {
   id        String   @id @default(uuid()) @db.Uuid
   teacherId String   @map("teacher_id") @db.Uuid
@@ -241,7 +241,7 @@ model Folder {
 }
 
 // Разделы библиотеки — данные, а не enum: новая группа добавляется миграцией без правки кода.
-// CHECK в миграции create_library: названия на всех языках сайта и непустые, формат slug, slug `quiz` запрещён
+// CHECK в начальной миграции: названия на всех языках сайта и непустые, формат slug, slug `quiz` запрещён
 model LibraryGroup {
   slug      String @id
   sortOrder Int    @unique @map("sort_order")
