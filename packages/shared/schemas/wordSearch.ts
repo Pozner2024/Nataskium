@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from './zod'
 import { playSwitchMetaShape } from './playSwitchMeta'
 import {
   MAX_WORD_SEARCH_GRID_SIZE,

@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from './zod'
 import { playSwitchMetaShape } from './playSwitchMeta'
 import { ANAGRAM_WORD_MAX_LENGTH, anagramItemSchema } from './anagram'
 import {

@@ -40,7 +40,7 @@ const S3_REQUEST_TIMEOUT_MS = 10000
 const S3_MAX_ATTEMPTS = 3
 // Предел S3 на один запрос DeleteObjects
 const S3_DELETE_BATCH_SIZE = 1000
-const IMAGE_CACHE_CONTROL = 'private, no-store'
+const IMAGE_CACHE_CONTROL = 'private, max-age=3600'
 const S3_OPERATION_TIMEOUT_MS = S3_REQUEST_TIMEOUT_MS * S3_MAX_ATTEMPTS
 
 function requestOptions() {

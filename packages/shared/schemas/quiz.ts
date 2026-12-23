@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from './zod'
 import { customGradingScaleSchema, gradingScaleValueSchema, refineCustomGradingScale } from './customGradingScale'
 import { DEFAULT_INTRO_THEME_KEY, introThemeKeySchema } from './introTheme'
 import { DEFAULT_GROUP_SLUG, groupSlugSchema } from './library'

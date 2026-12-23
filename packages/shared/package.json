@@ -3,6 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "sideEffects": [
+    "./schemas/zod.ts",
+    "./schemas/configureBrowserZod.ts"
+  ],
   "exports": {
     "./crossword": "./crossword/index.ts",
     "./word-search": "./word-search/index.ts",

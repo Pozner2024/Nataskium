@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from './zod'
 import { playSwitchMetaShape } from './playSwitchMeta'
 import { shortAnswerKey, tokenizeShortAnswer } from '../short-answer'
 import { customGradingScaleResponseSchema, refineCustomGradingScale } from './customGradingScale'

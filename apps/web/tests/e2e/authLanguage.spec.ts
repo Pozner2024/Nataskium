@@ -71,12 +71,12 @@ test.describe('авторизация на двух языках', () => {
   test('пустая форма: подсказки у полей на языке страницы', async ({ page }) => {
     await page.goto('/en/auth/login')
     await waitForHydration(page)
-    await page.locator('button[type="submit"]').click()
+    await page.locator('.auth-card button[type="submit"]').click()
     await expect(page.locator('.auth-field__error')).toHaveText(['Enter your email', 'Enter a password'])
 
     await page.goto('/auth/login')
     await waitForHydration(page)
-    await page.locator('button[type="submit"]').click()
+    await page.locator('.auth-card button[type="submit"]').click()
     await expect(page.locator('.auth-field__error')).toHaveText(['Введите почту', 'Введите пароль'])
   })
 
@@ -85,7 +85,7 @@ test.describe('авторизация на двух языках', () => {
     await waitForHydration(page)
     await page.getByLabel('Email').fill('qa-anna@example.test')
     await page.getByLabel('Password', { exact: true }).fill('abc')
-    await page.locator('button[type="submit"]').click()
+    await page.locator('.auth-card button[type="submit"]').click()
 
     await expect(page.locator('.auth-field__error')).toHaveText('The password must be at least 4 characters')
   })
@@ -99,11 +99,11 @@ test.describe('авторизация на двух языках', () => {
     await page.getByLabel('Email').fill('qa-anna@example.test')
     await page.getByLabel('Password', { exact: true }).fill('qa-correct-horse')
 
-    await page.locator('button[type="submit"]').click()
+    await page.locator('.auth-card button[type="submit"]').click()
     await expect(page.locator('.auth-card__alert-text')).toHaveText('Wrong email or password')
 
     status = 429
-    await page.locator('button[type="submit"]').click()
+    await page.locator('.auth-card button[type="submit"]').click()
     await expect(page.locator('.auth-card__alert-text')).toHaveText('Too many attempts. Try again in 3 min.')
   })
 
@@ -115,7 +115,7 @@ test.describe('авторизация на двух языках', () => {
     await page.getByLabel('Email').fill('qa-anna@example.test')
     await page.getByLabel('Password', { exact: true }).fill('qa-correct-horse')
 
-    await page.locator('button[type="submit"]').click()
+    await page.locator('.auth-card button[type="submit"]').click()
 
     await expect(page).toHaveURL(/\/en\/teacher$/)
   })
@@ -145,7 +145,7 @@ test.describe('авторизация на двух языках', () => {
         await page.locator('input[type="email"]').fill('qa-anna@example.test')
         await page.locator('input[type="password"]').fill('qa-correct-horse-1957')
 
-        await page.locator('button[type="submit"]').click()
+        await page.locator('.auth-card button[type="submit"]').click()
 
         await expect.poll(() => body).toMatchObject({ email: 'qa-anna@example.test', locale })
       })
@@ -160,7 +160,7 @@ test.describe('авторизация на двух языках', () => {
         await waitForHydration(page)
         await page.locator('input[type="email"]').fill('qa-anna@example.test')
 
-        await page.locator('button[type="submit"]').click()
+        await page.locator('.auth-card button[type="submit"]').click()
 
         await expect.poll(() => body).toEqual({ email: 'qa-anna@example.test', locale })
       })
@@ -175,7 +175,7 @@ test.describe('авторизация на двух языках', () => {
         await waitForHydration(page)
         await page.locator('input[type="password"]').fill('qa-new-staple-battery-2026')
 
-        await page.locator('button[type="submit"]').click()
+        await page.locator('.auth-card button[type="submit"]').click()
 
         await expect.poll(() => body).toEqual({ token: TOKEN, password: 'qa-new-staple-battery-2026', locale })
       })

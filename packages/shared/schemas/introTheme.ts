@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from './zod'
 
 // Темы интро (ADR 0015). Тему задания выбирает учитель, ключ хранится в задании и проверяется на сервере
 export const INTRO_THEME_KEYS = ['nataskium-night', 'nataskium-day', 'probability-light', 'probability-dark', 'stereometry'] as const

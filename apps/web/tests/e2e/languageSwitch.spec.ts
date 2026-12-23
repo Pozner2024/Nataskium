@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
+import { useBurgerViewport } from './helpers/burger'
 
 const LOCALE_COOKIE = 'nataskium-locale'
+const DESKTOP_VIEWPORT = { width: 1280, height: 720 }
 
 async function waitForHydration(page: Page) {
   await page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
@@ -18,6 +20,8 @@ async function chooseLanguage(page: Page, name: 'Русский' | 'English') {
 }
 
 test.describe('язык интерфейса', () => {
+  test.beforeEach(({ page }, testInfo) => useBurgerViewport(page, testInfo))
+
   test('русский браузер остаётся на /, английский уходит на /en', async ({ browser }) => {
     const russian = await browser.newPage({ locale: 'ru-RU' })
     await russian.goto('/')
@@ -71,7 +75,7 @@ test.describe('язык интерфейса', () => {
     await page.goto('/')
     await waitForHydration(page)
 
-    const switcher = page.locator('.footer-nav__item--language .language-switcher')
+    const switcher = page.locator('.app-footer__language')
     await switcher.locator('summary').click()
     const footerLink = switcher.getByRole('link', { name: 'English' })
     await footerLink.scrollIntoViewIfNeeded()
@@ -80,21 +84,22 @@ test.describe('язык интерфейса', () => {
     await expect(page).toHaveURL(/\/en$/)
   })
 
-  test('английская версия: шапка и футер на английском, ссылки с префиксом /en', async ({ page }) => {
+  test('английская версия: шапка и футер на английском, ссылки с префиксом /en', async ({ page }, testInfo) => {
+    if (testInfo.project.name === 'desktop') await page.setViewportSize(DESKTOP_VIEWPORT)
     await page.goto('/en')
     await waitForHydration(page)
     const burger = page.locator('.app-header__burger')
     if (await burger.isVisible()) {
       await burger.click()
       const menu = page.locator('.app-header__menu')
-      await expect(menu.locator('.app-header__list a')).toHaveText(['Home', 'Activity library', 'How to start'])
+      await expect(menu.locator('.app-header__list a')).toHaveText(['Home', 'Activity library', 'Pricing plans', 'How to start', 'FAQ', 'Help center'])
       await expect(menu.locator('.app-header__login')).toHaveText('Sign in')
       await expect(menu.locator('.app-header__login')).toHaveAttribute('href', '/en/auth/login')
       await expect(menu.getByRole('link', { name: 'Sign up' })).toHaveAttribute('href', '/en/auth/register')
     } else {
-      await expect(page.locator('.app-header__nav > a')).toHaveText(['Activity library'])
+      await expect(page.locator('.app-header__nav > a')).toHaveText(['Activity library', 'Pricing plans'])
       await page.locator('.app-header__dropdown summary').click()
-      await expect(page.locator('.app-header__dropdown-menu a')).toHaveText(['How to start'])
+      await expect(page.locator('.app-header__dropdown-menu a')).toHaveText(['How to start', 'FAQ', 'Help center'])
       await expect(page.locator('.app-header__bar').getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/en/auth/login')
       await expect(page.locator('.app-header__bar').getByRole('link', { name: 'Sign up' })).toHaveAttribute('href', '/en/auth/register')
     }

@@ -2,14 +2,11 @@ import type { QuizTimer } from '@nataskium/shared/schemas'
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import type { PlayFlipPairsCard, PlayFlipPairsResponse } from '@/entities/flip-pairs'
-import { playApi } from '@/entities/quiz'
-import { ApiError, isPlaySourceValid, type PlaySource } from '@/shared'
+import { usePlayClock, usePlayLoader, type PlayLoadStatus } from '@/features/play-core'
 
-export type FlipPairsPlayStatus = 'loading' | 'ready' | 'notFound' | 'failed'
+export type FlipPairsPlayStatus = PlayLoadStatus
 export type FlipPairsPlayPhase = 'playing' | 'result'
 
-const NOT_FOUND_STATUS = 404
-const MS_PER_SECOND = 1000
 const MISMATCH_DELAY_MS = 800
 export const MATCH_HIDE_DELAY_MS = 2350
 
@@ -28,8 +25,6 @@ function shuffleCards<T>(items: readonly T[]): T[] {
 }
 
 export const useFlipPairsPlayStore = defineStore('flip-pairs-play', () => {
-  const source = ref<PlaySource | null>(null)
-  const status = ref<FlipPairsPlayStatus>('loading')
   const phase = ref<FlipPairsPlayPhase>('playing')
   const title = ref('')
   const timer = ref<QuizTimer>({ mode: 'none' })
@@ -38,16 +33,16 @@ export const useFlipPairsPlayStore = defineStore('flip-pairs-play', () => {
   const matchedPairIds = ref<number[]>([])
   const justMatchedPairId = ref<number | null>(null)
   const isLocked = ref(false)
-  const startedAt = ref<number | null>(null)
-  const elapsedSeconds = ref<number | null>(null)
   const timedOut = ref(false)
   const lastAnnouncement = ref<'matched' | 'mismatch' | null>(null)
 
-  let paused = false
-  let pausedElapsedMs: number | null = null
+  // Последняя пара открыта: победа уже засчитана, пауза и конец времени её не меняют
   let isCompleting = false
   let pendingTimeout: ReturnType<typeof setTimeout> | null = null
-  let epoch = 0
+
+  const clock = usePlayClock(() => phase.value === 'result' || isCompleting)
+  const loader = usePlayLoader({ type: 'flippairs', apply })
+  const { status } = loader
 
   const totalPairs = computed(() => Math.floor(cards.value.length / 2))
   const matchedCount = computed(() => matchedPairIds.value.length)
@@ -59,84 +54,24 @@ export const useFlipPairsPlayStore = defineStore('flip-pairs-play', () => {
     }
   }
 
-  function freezeClock(): void {
-    if (startedAt.value !== null) {
-      elapsedSeconds.value = Math.max(0, Math.floor((Date.now() - startedAt.value) / MS_PER_SECOND))
-      startedAt.value = null
-    } else if (pausedElapsedMs !== null) {
-      elapsedSeconds.value = Math.max(0, Math.floor(pausedElapsedMs / MS_PER_SECOND))
-    }
-    paused = false
-    pausedElapsedMs = null
-  }
-
-  function reset(): void {
-    epoch++
+  function clearBoard(): void {
     clearPendingTimeout()
-    source.value = null
-    phase.value = 'playing'
-    title.value = ''
-    timer.value = { mode: 'none' }
-    cards.value = []
     openIndexes.value = []
     matchedPairIds.value = []
     justMatchedPairId.value = null
     isLocked.value = false
-    startedAt.value = null
-    elapsedSeconds.value = null
     timedOut.value = false
     lastAnnouncement.value = null
-    paused = false
-    pausedElapsedMs = null
+    phase.value = 'playing'
     isCompleting = false
   }
 
-  function applyLoaded(response: PlayFlipPairsResponse): void {
-    clearPendingTimeout()
+  function apply(response: PlayFlipPairsResponse): void {
+    clearBoard()
     title.value = response.title
     timer.value = response.timer
     cards.value = [...response.cards]
-    openIndexes.value = []
-    matchedPairIds.value = []
-    justMatchedPairId.value = null
-    isLocked.value = false
-    timedOut.value = false
-    lastAnnouncement.value = null
-    phase.value = 'playing'
-    elapsedSeconds.value = null
-    paused = false
-    pausedElapsedMs = null
-    isCompleting = false
-    startedAt.value = Date.now()
-    status.value = 'ready'
-  }
-
-  async function load(nextSource?: PlaySource, initial?: PlayFlipPairsResponse): Promise<void> {
-    clearPendingTimeout()
-    if (nextSource !== undefined) source.value = nextSource
-    const currentSource = source.value
-    if (initial !== undefined) {
-      applyLoaded(initial)
-      return
-    }
-    if (!isPlaySourceValid(currentSource)) {
-      status.value = 'notFound'
-      return
-    }
-    status.value = 'loading'
-    const startedEpoch = ++epoch
-    try {
-      const response = await playApi.get(currentSource)
-      if (startedEpoch !== epoch) return
-      if (response.type !== 'flippairs') {
-        status.value = 'notFound'
-        return
-      }
-      applyLoaded(response)
-    } catch (error) {
-      if (startedEpoch !== epoch) return
-      status.value = error instanceof ApiError && error.status === NOT_FOUND_STATUS ? 'notFound' : 'failed'
-    }
+    clock.start()
   }
 
   function isCardMatched(index: number): boolean {
@@ -180,7 +115,7 @@ export const useFlipPairsPlayStore = defineStore('flip-pairs-play', () => {
       lastAnnouncement.value = 'matched'
       if (willComplete) {
         isCompleting = true
-        freezeClock()
+        clock.stop()
       }
       clearPendingTimeout()
       pendingTimeout = setTimeout(() => {
@@ -208,20 +143,9 @@ export const useFlipPairsPlayStore = defineStore('flip-pairs-play', () => {
   }
 
   function restart(): void {
-    clearPendingTimeout()
+    clearBoard()
     cards.value = shuffleCards(cards.value)
-    openIndexes.value = []
-    matchedPairIds.value = []
-    justMatchedPairId.value = null
-    isLocked.value = false
-    timedOut.value = false
-    lastAnnouncement.value = null
-    phase.value = 'playing'
-    elapsedSeconds.value = null
-    paused = false
-    pausedElapsedMs = null
-    isCompleting = false
-    startedAt.value = Date.now()
+    clock.start()
   }
 
   function expire(): void {
@@ -231,40 +155,18 @@ export const useFlipPairsPlayStore = defineStore('flip-pairs-play', () => {
     justMatchedPairId.value = null
     openIndexes.value = []
     timedOut.value = true
-    if (timer.value.mode === 'limit') {
-      elapsedSeconds.value = timer.value.seconds
-      startedAt.value = null
-      paused = false
-      pausedElapsedMs = null
-    } else {
-      freezeClock()
-    }
+    if (timer.value.mode === 'limit') clock.stopAt(timer.value.seconds)
+    else clock.stop()
     phase.value = 'result'
   }
 
-  function pauseClock(): void {
-    if (paused || phase.value === 'result' || isCompleting) return
-    paused = true
-    if (startedAt.value === null) return
-    pausedElapsedMs = Date.now() - startedAt.value
-    elapsedSeconds.value = Math.max(0, Math.floor(pausedElapsedMs / MS_PER_SECOND))
-    startedAt.value = null
-  }
-
-  function resumeClock(): void {
-    if (!paused) return
-    paused = false
-    if (pausedElapsedMs === null) return
-    if (phase.value !== 'result' && !isCompleting) {
-      startedAt.value = Date.now() - pausedElapsedMs
-      elapsedSeconds.value = null
-    }
-    pausedElapsedMs = null
-  }
-
   function dispose(): void {
-    reset()
-    status.value = 'loading'
+    loader.dispose()
+    clearBoard()
+    clock.reset()
+    title.value = ''
+    timer.value = { mode: 'none' }
+    cards.value = []
   }
 
   return {
@@ -277,21 +179,21 @@ export const useFlipPairsPlayStore = defineStore('flip-pairs-play', () => {
     matchedPairIds,
     justMatchedPairId,
     isLocked,
-    startedAt,
-    elapsedSeconds,
+    startedAt: clock.startedAt,
+    elapsedSeconds: clock.elapsedSeconds,
     timedOut,
     lastAnnouncement,
     totalPairs,
     matchedCount,
-    load,
+    load: loader.load,
     isCardMatched,
     isCardJustMatched,
     isCardOpen,
     flipCard,
     restart,
     expire,
-    pauseClock,
-    resumeClock,
+    pauseClock: clock.pauseClock,
+    resumeClock: clock.resumeClock,
     dispose,
   }
 })

@@ -99,4 +99,21 @@ describe('useCrosswordPlayStore', () => {
     expect(store.startedAt).toBeNull()
     expect(store.words).toEqual([])
   })
+
+  it('«Ещё раз»: опоздавшая проверка из прошлой игры не закрывает слово на новом поле', async () => {
+    const store = useCrosswordPlayStore()
+    await store.load(SOURCE, GAME)
+    const late = Promise.withResolvers<{ correct: boolean }>()
+    vi.spyOn(crosswordPlayApi, 'check').mockReturnValueOnce(late.promise)
+    store.selectCell(0, 0)
+    const pending = store.typeText('КОТ')
+
+    store.restart()
+    late.resolve({ correct: true })
+    await pending
+
+    expect(store.solvedWords).toEqual({})
+    expect(store.lockedCells).toEqual({})
+    expect(store.isChecking).toBe(false)
+  })
 })

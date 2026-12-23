@@ -93,7 +93,7 @@ describe('makeS3ImageStorage: put', () => {
       Key: KEY_A,
       Body: BODY,
       ContentType: 'image/webp',
-      CacheControl: 'private, no-store',
+      CacheControl: 'private, max-age=3600',
     })
   })
 

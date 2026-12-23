@@ -7,7 +7,7 @@
     :aria-label="t('play.timer.label')"
   >
     <span class="play-timer__caption">{{ isLimit ? t('play.timer.remainingCaption') : t('play.timer.elapsedCaption') }}</span>
-    <span class="play-timer__dial" :style="dialStyle">
+    <span ref="dial" class="play-timer__dial" :style="dialStyle">
       <svg class="play-timer__svg" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
         <circle class="play-timer__track" cx="50" cy="50" :r="RADIUS" />
         <!-- Новый круг на каждом обороте секундомера: дуга не «отматывается» назад анимацией -->
@@ -22,7 +22,7 @@
 
 <script setup lang="ts">
 import type { QuizTimer } from '@nataskium/shared/schemas'
-import { computed, inject, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, inject, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from '#imports'
 import { formatClock } from './formatClock'
 import { PLAYER_TIMER_SLOT_KEY } from './playerKeys'
@@ -38,6 +38,8 @@ const MS_PER_SECOND = 1000
 // Остаток лимита показывают цифры
 const TURN_SECONDS = 60
 const TICK_SECONDS = 1
+// Дуга проходит за кадр доли пикселя: 20 кадров в секунду на глаз не отличить от 60
+const FRAME_INTERVAL_MS = 50
 const TABLET_MEDIA_QUERY = '(min-width: 768px)'
 
 const { t } = useI18n()
@@ -52,26 +54,31 @@ const limitSeconds = computed(() => {
   return timer.limitSeconds?.value ?? (timer.remainingSeconds.value ?? 0) + timer.elapsedSeconds.value
 })
 
-// Кольцо движется каждый кадр по реальному времени, как в исходнике (requestAnimationFrame).
+// Кольцо движется по реальному времени, как в исходнике. Положение дуги пишется прямо в стиль: иначе Vue
+// перерисовывал бы компонент на каждом кадре всю игру.
 // Цифры — из usePlayTimer: оба считают от одной метки старта по Date.now(), поэтому совпадают.
 // При reduced-motion кадров нет: кольцо шагает раз в секунду вместе с цифрами
-const frameElapsed = ref<number | null>(null)
+const dial = useTemplateRef<HTMLElement>('dial')
 const prefersReducedMotion = ref(false)
 const isTabletOrLarger = ref(false)
 const isDocumentHidden = ref(false)
 let tabletQuery: MediaQueryList | null = null
 let frame: number | null = null
+let lastDrawnAt = 0
 
 function drawFrame(): void {
-  const startedAt = timer?.startedAt?.value ?? null
-  frameElapsed.value = startedAt === null ? null : Math.max(0, (Date.now() - startedAt) / MS_PER_SECOND)
   frame = requestAnimationFrame(drawFrame)
+  const now = Date.now()
+  const startedAt = timer?.startedAt?.value ?? null
+  if (startedAt === null || now - lastDrawnAt < FRAME_INTERVAL_MS) return
+  lastDrawnAt = now
+  dial.value?.style.setProperty('--offset', ringOffset(Math.max(0, (now - startedAt) / MS_PER_SECOND)))
 }
 
 function stopFrames(): void {
   if (frame !== null) cancelAnimationFrame(frame)
   frame = null
-  frameElapsed.value = null
+  lastDrawnAt = 0
 }
 
 function onTabletChange(event: MediaQueryListEvent): void {
@@ -91,13 +98,15 @@ const isAnimated = computed(
     !isDocumentHidden.value,
 )
 
-watch(isAnimated, (animated) => {
-  if (animated) {
-    if (frame === null) frame = requestAnimationFrame(drawFrame)
-  } else {
+// После обновления DOM: рендер убирает --offset из привязки, и кадры дальше задают его сами
+watch(
+  isAnimated,
+  (animated) => {
     stopFrames()
-  }
-})
+    if (animated) drawFrame()
+  },
+  { flush: 'post' },
+)
 
 onMounted(() => {
   prefersReducedMotion.value = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -106,24 +115,24 @@ onMounted(() => {
   tabletQuery.addEventListener?.('change', onTabletChange)
   isDocumentHidden.value = document.hidden
   document.addEventListener('visibilitychange', onVisibilityChange)
-  if (isAnimated.value && frame === null) frame = requestAnimationFrame(drawFrame)
 })
 
-const ringElapsed = computed(() => frameElapsed.value ?? timer?.elapsedSeconds.value ?? 0)
+const ringElapsed = computed(() => timer?.elapsedSeconds.value ?? 0)
 const isActive = computed(() => !isLimit.value || (timer?.remainingSeconds.value ?? 0) > 0)
 const turn = computed(() => Math.floor(ringElapsed.value / TURN_SECONDS))
 
 // Доля дуги — секунды текущей минуты: полоса растёт от верха по часовой, как в исходнике
-const share = computed(() => {
+function ringOffset(elapsed: number): string {
   // Лимит истёк — полоса сбрасывается в пустую, как stop() в исходнике
-  if (isLimit.value && ringElapsed.value >= limitSeconds.value) return 0
-  return (ringElapsed.value % TURN_SECONDS) / TURN_SECONDS
-})
+  const isOver = isLimit.value && elapsed >= limitSeconds.value
+  const share = isOver ? 0 : (elapsed % TURN_SECONDS) / TURN_SECONDS
+  return `${LENGTH * (1 - share)}px`
+}
 
 const ticks = { duration: TURN_SECONDS, step: TICK_SECONDS }
 
 const dialStyle = computed(() => ({
-  '--offset': `${LENGTH * (1 - share.value)}px`,
+  ...(isAnimated.value ? {} : { '--offset': ringOffset(ringElapsed.value) }),
   '--duration': ticks.duration,
   '--step': ticks.step,
 }))

@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from './zod'
 
 // Типы заданий в колонке quizzes.type; дублируются в CHECK quizzes_type_check
 export const ACTIVITY_KINDS = ['quiz', 'matching', 'truefalse', 'fillblanks', 'groupsort', 'anagram', 'flippairs', 'crossword', 'wordsearch', 'rankorder', 'shortanswer', 'missingletters', 'puzzle', 'combo'] as const

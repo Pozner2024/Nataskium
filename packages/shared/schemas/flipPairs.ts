@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from './zod'
 import { playSwitchMetaShape } from './playSwitchMeta'
 import { introThemeKeySchema } from './introTheme'
 import { imageIdSchema, joinCodeSchema, quizBaseSettingsSchema, quizIdSchema, quizTimerSchema, shareTokenSchema } from './quiz'

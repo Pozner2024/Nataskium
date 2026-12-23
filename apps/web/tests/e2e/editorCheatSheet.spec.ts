@@ -20,6 +20,8 @@ const formatPaths = {
 } satisfies Record<ActivityKind, string>
 
 test('в каждом конструкторе свой совет и иллюстрация на листе в клетку', async ({ page }, testInfo) => {
+  // Открывает все 14 конструкторов подряд
+  test.slow()
   await signInOnReload(page)
   await page.route('**/api/library/groups', route => route.fulfill({ json: { groups: [] } }))
   if (testInfo.project.name === 'phone') await page.setViewportSize({ width: 375, height: 812 })
@@ -35,7 +37,7 @@ test('в каждом конструкторе свой совет и иллюс
     const paragraphs = sheet.locator('p')
     await expect(paragraphs).toHaveCount(kind === 'puzzle' ? 2 : 3)
     const tip = (await paragraphs.allInnerTexts()).join(' ').trim()
-    if (kind === 'quiz') await expect(paragraphs.nth(2)).toContainText('выставлять ли отметку')
+    if (kind === 'quiz') await expect(paragraphs.nth(2)).toContainText('выставлять ли оценку')
     if (testInfo.project.name === 'desktop') {
       const guide = (await sheet.boundingBox())!
       const side = (await page.locator('.editor-workspace__aside').boundingBox())!
@@ -52,11 +54,11 @@ test('в каждом конструкторе свой совет и иллюс
     expect(metrics.background).toContain('linear-gradient')
     expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.windowWidth)
     const defaults = page.locator('.activity-settings__cheat-sheet--defaults')
-    if (['puzzle', 'flippairs', 'rankorder'].includes(kind)) {
+    if (['puzzle', 'flippairs'].includes(kind)) {
       await expect(defaults).toHaveCount(0)
     } else {
       await expect(defaults).toBeVisible()
-      await expect(defaults).toContainText('отметка не будет выставляться')
+      await expect(defaults).toContainText('оценка не будет выставляться')
       await expect(defaults).toContainText('«Nataskium: ночь»')
       await expect(defaults).toContainText('По умолчанию таймер выключен, поэтому время выполнения задания не ограничено.')
       await expect(page.locator('input[name="quiz-timer"][value="none"]')).toBeChecked()

@@ -163,13 +163,13 @@ test.describe('библиотека: игра', () => {
     for (const body of bodies) expect(body).not.toContain(SHARE_TOKEN)
   })
 
-  test('404 от API: «не найдено» внутри проигрывателя', async ({ page }) => {
+  test('404 от API: «не найдено» вместо проигрывателя', async ({ page }) => {
     await mockLibrary(page, { playStatus: 404 })
 
     await page.goto(`/library/quiz/${NUMBER}-stolitsy`)
     await waitForHydration(page)
 
-    await expect(page.locator('.quiz-play [role="alert"]')).toHaveText('Задание не найдено или удалено')
+    await expect(page.locator('.play-page [role="alert"]')).toHaveText('Задание не найдено или удалено')
     await expect(page.locator('.intro-player__start-button')).toHaveCount(0)
   })
 
@@ -223,7 +223,7 @@ test.describe('библиотека: «Взять себе» на карточк
     await expect(page.locator('.app-dialog')).toBeVisible()
     expect(await isLocked()).toBe(true)
 
-    await page.getByRole('button', { name: 'Закрыть' }).click()
+    await page.locator('.app-dialog').getByRole('button', { name: 'Закрыть' }).click()
     await expect(page.locator('.app-dialog')).toBeHidden()
     expect(await isLocked()).toBe(false)
 

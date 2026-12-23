@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from './zod'
 import { activityKindSchema } from './activity'
 
 export const playSwitchMetaShape = {

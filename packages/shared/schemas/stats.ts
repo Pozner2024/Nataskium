@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from './zod'
 import {
   FLIP_PAIRS_ACTIVITY,
   PUZZLE_ACTIVITY,

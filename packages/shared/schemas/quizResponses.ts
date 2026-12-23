@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from './zod'
 import { playSwitchMetaShape } from './playSwitchMeta'
 import type { QuizResult } from '../grading'
 import { activityKindSchema } from './activity'

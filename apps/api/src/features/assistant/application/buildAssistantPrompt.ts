@@ -1,6 +1,7 @@
 import type { Locale } from '@nataskium/shared/locales'
 import type { AssistantAskInput, AssistantContext } from '@nataskium/shared/schemas'
 import type { AiMessage } from '../../../shared/application/aiProvider'
+import { removeTags } from '../../../shared/utils'
 
 const LANGUAGE_INSTRUCTIONS: Record<Locale, string> = {
   ru: 'Russian (friendly informal tone "ты"; always use "учащийся" instead of "ученик" and "страница задания" for the play page)',
@@ -19,7 +20,7 @@ const CONTEXT_DESCRIPTIONS: Record<AssistantContext, string> = {
 
 const PLATFORM_FACTS = [
   'Nataskium is a platform of educational games and interactive activities for teachers.',
-  'Supported activity types (13): quiz, matching, true/false, fill in the blanks, group sort, anagram, memory match, crossword, word search, rank order, short answer, missing letters (words list or coherent text, keyboard input or multiple-choice options), and combo (multi-block activity).',
+  'Supported activity types (14): quiz, matching, true/false, fill in the blanks, group sort, anagram, memory match, crossword, word search, rank order, short answer, missing letters (words list or coherent text, keyboard input or multiple-choice options), jigsaw puzzle (assembled from a picture), and combo (multi-block activity).',
   'Grading is optional and configured by the teacher per activity. The grade is calculated strictly from the percentage of correct answers (speed and points never affect the grade). Built-in scales: 10-point, 5-point, A-F, 12-point, German (1 is highest), and pass/fail. Teachers can also define their own scales.',
   'Sharing and privacy: the teacher shares a unique link or a join code for the activity page. Students open the link directly without registration, accounts, or entering names. Individual results are checked on the server, shown to the learner, and never stored. Teachers can view anonymous counts and aggregate results for their own activities, where available. There is no gradebook or per-learner history.',
   'No live classroom mode or homework assignment tracking in v1.',
@@ -35,11 +36,7 @@ const URL_PATTERN = /https?:\/\/[^\s]+/giu
 const QUESTION_TAG_PATTERN = /<\/?user_question>/gi
 
 function sanitizeQuestion(text: string): string {
-  let cleaned = text
-  while (QUESTION_TAG_PATTERN.test(cleaned)) {
-    cleaned = cleaned.replace(QUESTION_TAG_PATTERN, '')
-  }
-  return cleaned
+  return removeTags(text, QUESTION_TAG_PATTERN)
     .replace(URL_PATTERN, '[URL removed]')
     .replace(CONTACT_EMAIL_PATTERN, '[email removed]')
     .replace(CONTACT_PHONE_PATTERN, '[phone removed]')

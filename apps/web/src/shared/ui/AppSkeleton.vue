@@ -22,33 +22,36 @@ const style = computed(() => ({
 
 <style scoped lang="scss">
 .app-skeleton {
+  position: relative;
   display: block;
   width: 100%;
+  overflow: hidden;
   border-radius: 10px;
-  background: linear-gradient(
-    90deg,
-    rgb(var(--rgb-blue) / 0.08) 25%,
-    rgb(var(--rgb-blue) / 0.16) 50%,
-    rgb(var(--rgb-blue) / 0.08) 75%
-  );
-  background-size: 200% 100%;
-  animation: app-skeleton-shimmer 1.5s ease-in-out infinite;
+  background: rgb(var(--rgb-blue) / 0.08);
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgb(var(--rgb-blue) / 0.08), transparent);
+    transform: translateX(-100%);
+    animation: app-skeleton-shimmer 1.5s ease-in-out infinite;
+  }
 }
 
 @keyframes app-skeleton-shimmer {
-  0% {
-    background-position: 200% 0;
-  }
-
   100% {
-    background-position: -200% 0;
+    transform: translateX(100%);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .app-skeleton {
     background: rgb(var(--rgb-blue) / 0.1);
-    animation: none;
+
+    &::after {
+      content: none;
+    }
   }
 }
 </style>

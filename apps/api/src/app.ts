@@ -3,7 +3,7 @@ import { type Context, Hono, type MiddlewareHandler } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { cors } from 'hono/cors'
 import { secureHeaders } from 'hono/secure-headers'
-import type { PrismaClient } from './generated/prisma/client'
+import type { Prisma, PrismaClient } from './generated/prisma/client'
 import {
   AI_LIMITS,
   AI_ROUTES_BASE_PATH,
@@ -381,6 +381,9 @@ export function createQuizCleanup(prisma: PrismaClient): () => Promise<void> {
   return makePurgeDeletedQuizzes({ quizzes: makeQuizRepository(prisma), now: () => new Date() })
 }
 
+const limiterFactory = (maxTrackedKeys: number) => (limit: { max: number; windowMs: number }) =>
+  createRateLimiter({ ...limit, maxTrackedKeys })
+
 // Composition root: единственное место, где application связывается с infrastructure
 export function createApp({
   env, prisma, limits, passwordHasher, emailSender, emailDelivery, googleIdentity,
@@ -429,6 +432,9 @@ export function createApp({
   const deviceTrust = makeDeviceTrust(env.HMAC_SECRET)
   const limiters = makeAuthLimiters(limits)
   const now = () => new Date()
+  const requireAuth = makeRequireAuth(tokens.verifyAccessToken)
+  const optionalAuth = makeOptionalAuth(tokens.verifyAccessToken)
+  const clientIp = makeClientIpResolver(env.TRUSTED_PROXY_IPS)
   const sessionDeps = { refreshTokens, tokens, now }
   // Файлы картинок удаляемого аккаунта: строки уходят каскадом, файлы — после коммита удаления
   const teacherImageFiles: TeacherImageFiles | null =
@@ -520,8 +526,8 @@ export function createApp({
               }),
               cancelReauth: makeCancelGoogleReauth({ pendingGoogleReauths, tokens }),
             },
-      requireAuth: makeRequireAuth(tokens.verifyAccessToken),
-      clientIp: makeClientIpResolver(env.TRUSTED_PROXY_IPS),
+      requireAuth,
+      clientIp,
       webOrigin: env.WEB_ORIGIN,
       limiters,
     }),
@@ -530,9 +536,12 @@ export function createApp({
   // Викторины и их картинки
   const quizzes = makeQuizRepository(prisma)
   const quizImages = makeQuizImageRepository(prisma)
-  // Оба репозитория на одном клиенте транзакции: викторина и привязка картинок фиксируются вместе
-  const quizTransaction: QuizTransaction = (work) =>
-    prisma.$transaction((tx) => work({ quizzes: makeQuizRepository(tx), images: makeQuizImageRepository(tx) }))
+  // Репозитории на одном клиенте транзакции: задание и привязка картинок фиксируются вместе
+  const withImages =
+    <R extends object>(makeRepositories: (tx: Prisma.TransactionClient) => R) =>
+    <T>(work: (repositories: R & { images: ReturnType<typeof makeQuizImageRepository> }) => Promise<T>): Promise<T> =>
+      prisma.$transaction((tx) => work({ ...makeRepositories(tx), images: makeQuizImageRepository(tx) }))
+  const quizTransaction: QuizTransaction = withImages((tx) => ({ quizzes: makeQuizRepository(tx) }))
   const imageFiles: QuizImageFiles | null =
     imageStorage === null
       ? null
@@ -543,14 +552,14 @@ export function createApp({
         }
   const imageUrl = (imageId: string) => imageFiles?.publicUrl(imageId) ?? null
   const quizWriteDeps = { quizzes, transaction: quizTransaction, imageFiles }
-  const quizLimiter = (limit: { max: number; windowMs: number }) =>
-    createRateLimiter({ ...limit, maxTrackedKeys: QUIZ_LIMITS.maxTrackedKeys })
+  const quizLimiter = limiterFactory(QUIZ_LIMITS.maxTrackedKeys)
   // Одни экземпляры на викторины и сопоставления: квота учителя общая на все типы заданий (ADR-0013, ADR-0016)
   const teacherActivityLimiters = {
     read: quizLimiter(QUIZ_LIMITS.read),
     write: quizLimiter(QUIZ_LIMITS.write),
     create: quizLimiter(QUIZ_LIMITS.create),
   }
+  const teacherAccess = { requireAuth, limiters: teacherActivityLimiters }
   // Анонимная статистика по заданиям (ADR-0022): только по личной ссылке/коду учителя, никогда не для библиотеки
   const stats = makeStatsRepository(prisma)
   const recordCompletionStats = makeRecordCompletionStats({ stats })
@@ -564,102 +573,99 @@ export function createApp({
       createFolder: makeCreateFolder({ folders }),
       renameFolder: makeRenameFolder({ folders }),
       deleteFolder: makeDeleteFolder({ folders }),
-      requireAuth: makeRequireAuth(tokens.verifyAccessToken),
-      limiters: teacherActivityLimiters,
+      ...teacherAccess,
     }),
   )
 
   // Сопоставления: тот же кабинет, лимит 100 заданий и лимитеры общие с викторинами
   const matchings = makeMatchingRepository(prisma)
+  const createMatching = makeCreateMatching({ matchings })
   app.route(
     MATCHING_ROUTES_BASE_PATH,
     makeMatchingRouter({
       getMatching: makeGetMatching({ matchings }),
-      createMatching: makeCreateMatching({ matchings }),
+      createMatching,
       updateMatching: makeUpdateMatching({ matchings }),
       deleteMatching: makeDeleteMatching({ matchings }),
-      requireAuth: makeRequireAuth(tokens.verifyAccessToken),
-      limiters: teacherActivityLimiters,
+      ...teacherAccess,
     }),
   )
 
   // Да/нет: тот же кабинет, лимит 100 заданий и лимитеры общие с викторинами
   const trueFalse = makeTrueFalseRepository(prisma)
+  const createTrueFalse = makeCreateTrueFalse({ trueFalse })
   app.route(
     TRUE_FALSE_ROUTES_BASE_PATH,
     makeTrueFalseRouter({
       getTrueFalse: makeGetTrueFalse({ trueFalse }),
-      createTrueFalse: makeCreateTrueFalse({ trueFalse }),
+      createTrueFalse,
       updateTrueFalse: makeUpdateTrueFalse({ trueFalse }),
       deleteTrueFalse: makeDeleteTrueFalse({ trueFalse }),
-      requireAuth: makeRequireAuth(tokens.verifyAccessToken),
-      limiters: teacherActivityLimiters,
+      ...teacherAccess,
     }),
   )
 
   // Заполнение пропусков: тот же кабинет, лимит 100 заданий и лимитеры общие с викторинами
   const fillBlanks = makeFillBlanksRepository(prisma)
+  const createFillBlanks = makeCreateFillBlanks({ fillBlanks })
   app.route(
     FILL_BLANKS_ROUTES_BASE_PATH,
     makeFillBlanksRouter({
       getFillBlanks: makeGetFillBlanks({ fillBlanks }),
-      createFillBlanks: makeCreateFillBlanks({ fillBlanks }),
+      createFillBlanks,
       updateFillBlanks: makeUpdateFillBlanks({ fillBlanks }),
       deleteFillBlanks: makeDeleteFillBlanks({ fillBlanks }),
-      requireAuth: makeRequireAuth(tokens.verifyAccessToken),
-      limiters: teacherActivityLimiters,
+      ...teacherAccess,
     }),
   )
 
   // Сортировка по группам: тот же кабинет, лимит 100 заданий и лимитеры общие с викторинами
   const groupSort = makeGroupSortRepository(prisma)
+  const createGroupSort = makeCreateGroupSort({ groupSort })
   app.route(
     GROUP_SORT_ROUTES_BASE_PATH,
     makeGroupSortRouter({
       getGroupSort: makeGetGroupSort({ groupSort }),
-      createGroupSort: makeCreateGroupSort({ groupSort }),
+      createGroupSort,
       updateGroupSort: makeUpdateGroupSort({ groupSort }),
       deleteGroupSort: makeDeleteGroupSort({ groupSort }),
-      requireAuth: makeRequireAuth(tokens.verifyAccessToken),
-      limiters: teacherActivityLimiters,
+      ...teacherAccess,
     }),
   )
 
   // Анаграмма: тот же кабинет, лимит 100 заданий и лимитеры общие с викторинами
   const anagram = makeAnagramRepository(prisma)
+  const createAnagram = makeCreateAnagram({ anagram })
   app.route(
     ANAGRAM_ROUTES_BASE_PATH,
     makeAnagramRouter({
       getAnagram: makeGetAnagram({ anagram }),
-      createAnagram: makeCreateAnagram({ anagram }),
+      createAnagram,
       updateAnagram: makeUpdateAnagram({ anagram }),
       deleteAnagram: makeDeleteAnagram({ anagram }),
-      requireAuth: makeRequireAuth(tokens.verifyAccessToken),
-      limiters: teacherActivityLimiters,
+      ...teacherAccess,
     }),
   )
 
   // Открой пары: тот же кабинет, лимит 100 заданий, картинки и лимитеры общие с викторинами (ADR-0021)
   const flipPairs = makeFlipPairsRepository(prisma)
-  const flipPairsTransaction: FlipPairsTransaction = (work) =>
-    prisma.$transaction((tx) => work({ flipPairs: makeFlipPairsRepository(tx), images: makeQuizImageRepository(tx) }))
+  const flipPairsTransaction: FlipPairsTransaction = withImages((tx) => ({ flipPairs: makeFlipPairsRepository(tx) }))
   const flipPairsWriteDeps = { flipPairs, transaction: flipPairsTransaction, imageFiles }
+  const createFlipPairs = makeCreateFlipPairs(flipPairsWriteDeps)
   app.route(
     FLIP_PAIRS_ROUTES_BASE_PATH,
     makeFlipPairsRouter({
       getFlipPairs: makeGetFlipPairs(flipPairs),
-      createFlipPairs: makeCreateFlipPairs(flipPairsWriteDeps),
+      createFlipPairs,
       updateFlipPairs: makeUpdateFlipPairs(flipPairsWriteDeps),
       deleteFlipPairs: makeDeleteFlipPairs(flipPairsWriteDeps),
       imageUrl,
-      requireAuth: makeRequireAuth(tokens.verifyAccessToken),
-      limiters: teacherActivityLimiters,
+      ...teacherAccess,
     }),
   )
 
   const puzzle = makePuzzleRepository(prisma)
-  const puzzleTransaction: PuzzleTransaction = (work) =>
-    prisma.$transaction((tx) => work({ puzzle: makePuzzleRepository(tx), images: makeQuizImageRepository(tx) }))
+  const puzzleTransaction: PuzzleTransaction = withImages((tx) => ({ puzzle: makePuzzleRepository(tx) }))
   const puzzleWriteDeps = { puzzle, transaction: puzzleTransaction, imageFiles }
   const createPuzzle = makeCreatePuzzle(puzzleWriteDeps)
   app.route(
@@ -670,116 +676,108 @@ export function createApp({
       updatePuzzle: makeUpdatePuzzle(puzzleWriteDeps),
       deletePuzzle: makeDeletePuzzle(puzzle),
       imageUrl,
-      requireAuth: makeRequireAuth(tokens.verifyAccessToken),
-      limiters: teacherActivityLimiters,
+      ...teacherAccess,
     }),
   )
 
   // Кроссворд: тот же кабинет, лимит 100 заданий и лимитеры общие с викторинами
   const crossword = makeCrosswordRepository(prisma)
+  const createCrossword = makeCreateCrossword({ crossword })
   app.route(
     CROSSWORD_ROUTES_BASE_PATH,
     makeCrosswordRouter({
       getCrossword: makeGetCrossword(crossword),
-      createCrossword: makeCreateCrossword({ crossword }),
+      createCrossword,
       updateCrossword: makeUpdateCrossword({ crossword }),
       deleteCrossword: makeDeleteCrossword({ crossword }),
-      requireAuth: makeRequireAuth(tokens.verifyAccessToken),
-      limiters: teacherActivityLimiters,
+      ...teacherAccess,
     }),
   )
 
   // Поиск слов: тот же кабинет, лимит 100 заданий и лимитеры общие с викторинами
   const wordSearch = makeWordSearchRepository(prisma)
+  const createWordSearch = makeCreateWordSearch({ wordSearch })
   app.route(
     WORD_SEARCH_ROUTES_BASE_PATH,
     makeWordSearchRouter({
       getWordSearch: makeGetWordSearch(wordSearch),
-      createWordSearch: makeCreateWordSearch({ wordSearch }),
+      createWordSearch,
       updateWordSearch: makeUpdateWordSearch({ wordSearch }),
       deleteWordSearch: makeDeleteWordSearch({ wordSearch }),
-      requireAuth: makeRequireAuth(tokens.verifyAccessToken),
-      limiters: teacherActivityLimiters,
+      ...teacherAccess,
     }),
   )
 
   // Расставь по порядку: тот же кабинет, лимит 100 заданий, картинки и лимитеры общие с викторинами
   const rankOrder = makeRankOrderRepository(prisma)
-  const rankOrderTransaction: RankOrderTransaction = (work) =>
-    prisma.$transaction((tx) => work({ rankOrder: makeRankOrderRepository(tx), images: makeQuizImageRepository(tx) }))
+  const rankOrderTransaction: RankOrderTransaction = withImages((tx) => ({ rankOrder: makeRankOrderRepository(tx) }))
   const rankOrderWriteDeps = { rankOrder, transaction: rankOrderTransaction, imageFiles }
+  const createRankOrder = makeCreateRankOrder(rankOrderWriteDeps)
   app.route(
     RANK_ORDER_ROUTES_BASE_PATH,
     makeRankOrderRouter({
       getRankOrder: makeGetRankOrder(rankOrder),
-      createRankOrder: makeCreateRankOrder(rankOrderWriteDeps),
+      createRankOrder,
       updateRankOrder: makeUpdateRankOrder(rankOrderWriteDeps),
       deleteRankOrder: makeDeleteRankOrder(rankOrderWriteDeps),
       imageUrl,
-      requireAuth: makeRequireAuth(tokens.verifyAccessToken),
-      limiters: teacherActivityLimiters,
+      ...teacherAccess,
     }),
   )
 
   // Короткий ответ: тот же кабинет, лимит 100 заданий, картинки и лимитеры общие с викторинами
   const shortAnswer = makeShortAnswerRepository(prisma)
-  const shortAnswerTransaction: ShortAnswerTransaction = (work) =>
-    prisma.$transaction((tx) => work({ shortAnswer: makeShortAnswerRepository(tx), images: makeQuizImageRepository(tx) }))
+  const shortAnswerTransaction: ShortAnswerTransaction = withImages((tx) => ({ shortAnswer: makeShortAnswerRepository(tx) }))
   const shortAnswerWriteDeps = { shortAnswer, transaction: shortAnswerTransaction, imageFiles }
+  const createShortAnswer = makeCreateShortAnswer(shortAnswerWriteDeps)
   app.route(
     SHORT_ANSWER_ROUTES_BASE_PATH,
     makeShortAnswerRouter({
       getShortAnswer: makeGetShortAnswer({ shortAnswer }),
-      createShortAnswer: makeCreateShortAnswer(shortAnswerWriteDeps),
+      createShortAnswer,
       updateShortAnswer: makeUpdateShortAnswer(shortAnswerWriteDeps),
       deleteShortAnswer: makeDeleteShortAnswer(shortAnswerWriteDeps),
       imageUrl,
-      requireAuth: makeRequireAuth(tokens.verifyAccessToken),
-      limiters: teacherActivityLimiters,
+      ...teacherAccess,
     }),
   )
 
   // Пропущенные буквы: тот же кабинет, лимит 100 заданий, картинки (для списка слов) и лимитеры общие с викторинами
   const missingLetters = makeMissingLettersRepository(prisma)
-  const missingLettersTransaction: MissingLettersTransaction = (work) =>
-    prisma.$transaction((tx) =>
-      work({ missingLetters: makeMissingLettersRepository(tx), images: makeQuizImageRepository(tx) }),
-    )
+  const missingLettersTransaction: MissingLettersTransaction = withImages((tx) => ({ missingLetters: makeMissingLettersRepository(tx) }))
   const missingLettersWriteDeps = { missingLetters, transaction: missingLettersTransaction, imageFiles }
+  const createMissingLetters = makeCreateMissingLetters(missingLettersWriteDeps)
   app.route(
     MISSING_LETTERS_ROUTES_BASE_PATH,
     makeMissingLettersRouter({
       getMissingLetters: makeGetMissingLetters({ missingLetters }),
-      createMissingLetters: makeCreateMissingLetters(missingLettersWriteDeps),
+      createMissingLetters,
       updateMissingLetters: makeUpdateMissingLetters(missingLettersWriteDeps),
       deleteMissingLetters: makeDeleteMissingLetters(missingLettersWriteDeps),
       imageUrl,
-      requireAuth: makeRequireAuth(tokens.verifyAccessToken),
-      limiters: teacherActivityLimiters,
+      ...teacherAccess,
     }),
   )
 
   // Комбинированный тест: тот же кабинет, лимит 100 заданий, картинки и лимитеры общие с викторинами
   const combo = makeComboRepository(prisma)
-  const comboTransaction: ComboTransaction = (work) =>
-    prisma.$transaction((tx) => work({ combo: makeComboRepository(tx), images: makeQuizImageRepository(tx) }))
+  const comboTransaction: ComboTransaction = withImages((tx) => ({ combo: makeComboRepository(tx) }))
   const comboWriteDeps = { combo, transaction: comboTransaction, imageFiles }
+  const createCombo = makeCreateCombo(comboWriteDeps)
   app.route(
     COMBO_ROUTES_BASE_PATH,
     makeComboRouter({
       getCombo: makeGetCombo({ combo }),
-      createCombo: makeCreateCombo(comboWriteDeps),
+      createCombo,
       updateCombo: makeUpdateCombo(comboWriteDeps),
       deleteCombo: makeDeleteCombo(comboWriteDeps),
       imageUrl,
-      requireAuth: makeRequireAuth(tokens.verifyAccessToken),
-      limiters: teacherActivityLimiters,
+      ...teacherAccess,
     }),
   )
 
   // Картинки викторин: загрузка учителем
-  const uploadLimiter = (limit: { max: number; windowMs: number }) =>
-    createRateLimiter({ ...limit, maxTrackedKeys: IMAGE_UPLOAD_LIMITS.maxTrackedKeys })
+  const uploadLimiter = limiterFactory(IMAGE_UPLOAD_LIMITS.maxTrackedKeys)
   app.route(
     QUIZ_IMAGE_ROUTES_BASE_PATH,
     makeImageRouter({
@@ -788,8 +786,8 @@ export function createApp({
         storage: imageStorage,
         processImage: makeImageProcessor(),
       }),
-      requireAuth: makeRequireAuth(tokens.verifyAccessToken),
-      clientIp: makeClientIpResolver(env.TRUSTED_PROXY_IPS),
+      requireAuth,
+      clientIp,
       limiters: {
         perIp: uploadLimiter(IMAGE_UPLOAD_LIMITS.perIp),
         perTeacher: uploadLimiter(IMAGE_UPLOAD_LIMITS.perTeacher),
@@ -802,8 +800,7 @@ export function createApp({
 
   // Игра ученика: публичные маршруты по shareToken, только лимиты по IP.
   // Те же use-cases и экземпляры лимитеров у игры из библиотеки (ADR-0019): бюджет на IP общий
-  const playLimiter = (limit: { max: number; windowMs: number }) =>
-    createRateLimiter({ ...limit, maxTrackedKeys: PLAY_LIMITS.maxTrackedKeys })
+  const playLimiter = limiterFactory(PLAY_LIMITS.maxTrackedKeys)
   const playLimiters = {
     get: playLimiter(PLAY_LIMITS.get),
     check: playLimiter(PLAY_LIMITS.check),
@@ -852,8 +849,8 @@ export function createApp({
     makePlayRouter({
       ...makePlayHandlers(sharePlayResolver, recordCompletionStats),
       resolveJoinCode: makeResolveJoinCode({ quizzes, failureLimiter: resolveFailureLimiter }),
-      optionalAuth: makeOptionalAuth(tokens.verifyAccessToken),
-      clientIp: makeClientIpResolver(env.TRUSTED_PROXY_IPS),
+      optionalAuth,
+      clientIp,
       limiters: playLimiters,
     }),
   )
@@ -867,7 +864,7 @@ export function createApp({
     makeLibraryPlayRouter({
       ...makePlayHandlers(libraryPlayResolver),
       findShareToken: makeFindLibraryShareToken({ library }),
-      clientIp: makeClientIpResolver(env.TRUSTED_PROXY_IPS),
+      clientIp,
       limiters: playLimiters,
     }),
   )
@@ -886,16 +883,16 @@ export function createApp({
         }
   const activityCopyCreators = {
     createQuiz: makeCreateQuiz(quizWriteDeps),
-    createMatching: makeCreateMatching({ matchings }),
-    createTrueFalse: makeCreateTrueFalse({ trueFalse }),
-    createFillBlanks: makeCreateFillBlanks({ fillBlanks }),
-    createGroupSort: makeCreateGroupSort({ groupSort }),
-    createAnagram: makeCreateAnagram({ anagram }),
-    createFlipPairs: makeCreateFlipPairs(flipPairsWriteDeps),
-    createCrossword: makeCreateCrossword({ crossword }),
-    createWordSearch: makeCreateWordSearch({ wordSearch }),
-    createShortAnswer: makeCreateShortAnswer(shortAnswerWriteDeps),
-    createMissingLetters: makeCreateMissingLetters(missingLettersWriteDeps),
+    createMatching,
+    createTrueFalse,
+    createFillBlanks,
+    createGroupSort,
+    createAnagram,
+    createFlipPairs,
+    createCrossword,
+    createWordSearch,
+    createShortAnswer,
+    createMissingLetters,
   }
 
   // Маршруты кабинета учителя (/api/quizzes): монтируются после всех типов, т.к. /convert создаёт копию любого шаблона
@@ -937,14 +934,12 @@ export function createApp({
         ...activityCopyCreators,
       }),
       imageUrl,
-      requireAuth: makeRequireAuth(tokens.verifyAccessToken),
-      limiters: teacherActivityLimiters,
+      ...teacherAccess,
     }),
   )
 
   // Библиотека: чтение публичное, «Взять себе» — под Bearer
-  const libraryLimiter = (limit: { max: number; windowMs: number }) =>
-    createRateLimiter({ ...limit, maxTrackedKeys: LIBRARY_LIMITS.maxTrackedKeys })
+  const libraryLimiter = limiterFactory(LIBRARY_LIMITS.maxTrackedKeys)
   app.route(
     LIBRARY_ROUTES_BASE_PATH,
     makeLibraryRouter({
@@ -956,11 +951,11 @@ export function createApp({
         imageCopier: activityImageCopier,
         ...activityCopyCreators,
         createPuzzle,
-        createRankOrder: makeCreateRankOrder(rankOrderWriteDeps),
-        createCombo: makeCreateCombo(comboWriteDeps),
+        createRankOrder,
+        createCombo,
       }),
-      requireAuth: makeRequireAuth(tokens.verifyAccessToken),
-      clientIp: makeClientIpResolver(env.TRUSTED_PROXY_IPS),
+      requireAuth,
+      clientIp,
       limiters: {
         groups: libraryLimiter(LIBRARY_LIMITS.groups),
         list: libraryLimiter(LIBRARY_LIMITS.list),
@@ -977,14 +972,13 @@ export function createApp({
         assistant: makeAiBudget(prisma, 'assistant', ASSISTANT_LIMITS),
       }
     : undefined
-  const aiLimiter = (limit: { max: number; windowMs: number }) =>
-    createRateLimiter({ ...limit, maxTrackedKeys: AI_LIMITS.maxTrackedKeys })
+  const aiLimiter = limiterFactory(AI_LIMITS.maxTrackedKeys)
   app.route(
     AI_ROUTES_BASE_PATH,
     makeAiRouter({
       reserveBudget: budgets?.generation,
       generateActivity: makeGenerateActivity({ provider: aiProvider, timeoutMs: env.AI_TIMEOUT_MS }),
-      requireAuth: makeRequireAuth(tokens.verifyAccessToken),
+      requireAuth,
       limiters: {
         perTeacherMinute: aiLimiter(AI_LIMITS.perTeacherMinute),
         perTeacherDay: aiLimiter(AI_LIMITS.perTeacherDay),
@@ -995,16 +989,15 @@ export function createApp({
     }),
   )
 
-  const assistantLimiter = (limit: { max: number; windowMs: number }) =>
-    createRateLimiter({ ...limit, maxTrackedKeys: ASSISTANT_LIMITS.maxTrackedKeys })
+  const assistantLimiter = limiterFactory(ASSISTANT_LIMITS.maxTrackedKeys)
   app.route(
     ASSISTANT_ROUTES_BASE_PATH,
     makeAssistantRouter({
       reserveBudget: budgets?.assistant,
       guestAiEnabled: env.ASSISTANT_GUEST_AI_ENABLED,
       askAssistant: makeAskAssistant({ provider: aiProvider, timeoutMs: Math.min(env.AI_TIMEOUT_MS, ASSISTANT_MAX_BUDGET_MS) }),
-      optionalAuth: makeOptionalAuth(tokens.verifyAccessToken),
-      clientIp: makeClientIpResolver(env.TRUSTED_PROXY_IPS),
+      optionalAuth,
+      clientIp,
       limiters: {
         perGuestMinute: assistantLimiter(ASSISTANT_LIMITS.perGuestMinute),
         perGuestHour: assistantLimiter(ASSISTANT_LIMITS.perGuestHour),

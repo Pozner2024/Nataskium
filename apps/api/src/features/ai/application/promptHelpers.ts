@@ -1,5 +1,6 @@
 import type { Locale } from '@nataskium/shared/locales'
 import type { AiAgeRange } from '@nataskium/shared/schemas'
+import { removeTags } from '../../../shared/utils'
 
 export const LANGUAGE_NAMES: Record<Locale, string> = {
   ru: 'Russian',
@@ -27,7 +28,7 @@ const THINK_BLOCK_PATTERN = /<think>[\s\S]*?<\/think>/gi
 const CODE_FENCE_PATTERN = /^```(?:json)?\s*([\s\S]*?)\s*```$/i
 
 export function sanitizeTopic(prompt: string): string {
-  return prompt.replace(TEACHER_TOPIC_TAG_PATTERN, '')
+  return removeTags(prompt, TEACHER_TOPIC_TAG_PATTERN)
 }
 
 export function extractJsonRecord(raw: string): Record<string, unknown> | null {

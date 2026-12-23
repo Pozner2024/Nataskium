@@ -28,9 +28,9 @@ test.describe('F1 редактор учителя: Fill in the blanks — Tier 1
     await typeButton.click()
 
     await expect(page).toHaveURL(/\/teacher\/fill-blanks\/new$/)
-    await expect(page.locator('form input[type="text"]').first()).toBeVisible()
+    await expect(page.locator('#fill-blanks-title')).toBeVisible()
     await expect(page.locator('#quiz-group')).toBeVisible()
-    await expect(page.locator('form textarea').first()).toBeVisible()
+    await expect(page.locator('#fill-blanks-text')).toBeVisible()
     expect(calls.unexpected).toEqual([])
   })
 
@@ -70,7 +70,7 @@ test.describe('F1 редактор учителя: Fill in the blanks — Tier 1
     await page.goto(`/teacher/fill-blanks/${ACTIVITY_ID}`)
     await waitForHydration(page)
 
-    await expect(page.locator('form input[type="text"]').first()).toHaveValue(SIMPLE_THREE.title)
+    await expect(page.locator('#fill-blanks-title')).toHaveValue(SIMPLE_THREE.title)
     expect(calls.gets).toEqual([ACTIVITY_ID])
 
     const updatedSegments = [...SIMPLE_THREE.segments.slice(0, 3), ' and ', ' home.']
@@ -92,7 +92,7 @@ test.describe('F1 редактор учителя: Fill in the blanks — Tier 1
     expect(calls.unexpected).toEqual([])
   })
 
-  test('T1-F1-04: экран настроек — автосохранение showAnswers, шкалы 5 баллов, лимита 5 мин и светлой темы', async ({ page }) => {
+  test('T1-F1-04: настройки на странице редактора — «Сохранить» отправляет показ ответов, шкалу 5 баллов, лимит 5 мин и светлую тему', async ({ page }) => {
     await signInOnReload(page)
     const calls = await mockTeacherApi(page, {
       activity: buildTeacherPayload({
@@ -106,39 +106,30 @@ test.describe('F1 редактор учителя: Fill in the blanks — Tier 1
     await page.goto(`/teacher/fill-blanks/${ACTIVITY_ID}`)
     await waitForHydration(page)
 
-    await page.getByRole('button', { name: /Сохранить и открыть настройки/i }).click()
-    await expect(page.locator('#quiz-show-answers')).toBeVisible()
-
+    await expect(page.locator('#quiz-show-answers')).not.toBeChecked()
     await page.locator('#quiz-show-answers').click()
-    await expect.poll(() => calls.patches.some((p) => p.body.showAnswers === true)).toBe(true)
-
     await page.locator('#quiz-grading').click()
     await page.locator('input[name="quiz-scale"][value="five"]').check()
-    await expect.poll(() => calls.patches.some((p) => p.body.gradingScale === 'five')).toBe(true)
-
     await page.locator('input[name="quiz-timer"][value="limit"]').check()
     const limitInput = page.locator('#quiz-time-limit')
     await limitInput.fill('5')
     await limitInput.dispatchEvent('change')
-    await expect
-      .poll(() =>
-        calls.patches.some((p) => {
-          const timer = p.body.timer as { mode?: string; seconds?: number } | undefined
-          return timer?.mode === 'limit' && timer.seconds === 300
-        }),
-      )
-      .toBe(true)
-
     await page
       .locator('label', { has: page.locator('input[name="quiz-style"][value="nataskium-day"]') })
       .click()
-    await expect.poll(() => calls.patches.some((p) => p.body.introTheme === 'nataskium-day')).toBe(true)
 
-    await expect(page.getByText(/Сохранено ✓|Saved ✓/i)).toBeVisible()
-    await expect(page.getByRole('link', { name: /Посмотреть глазами ученика|View as a student/i })).toHaveAttribute(
-      'href',
-      `/play/${SHARE_TOKEN}`,
-    )
+    await expect(page.locator('.fill-blanks-editor__unsaved')).toBeVisible()
+    expect(calls.patches).toHaveLength(0)
+    await page.getByRole('button', { name: /^Сохранить$/i }).click()
+
+    await expect.poll(() => calls.patches.length).toBe(1)
+    expect(calls.patches[0]?.body).toMatchObject({
+      showAnswers: true,
+      gradingScale: 'five',
+      timer: { mode: 'limit', seconds: 300 },
+      introTheme: 'nataskium-day',
+    })
+    await expect(page.locator('.fill-blanks-editor__unsaved')).toHaveCount(0)
     expect(calls.unexpected).toEqual([])
   })
 
@@ -156,7 +147,9 @@ test.describe('F1 редактор учителя: Fill in the blanks — Tier 1
     await expect(card).toContainText(/3/)
     await expect(card).toContainText(/5 баллов|5-point/i)
 
-    await card.getByRole('button', { name: new RegExp(`Скопировать ссылку.*${SIMPLE_THREE.title}`, 'i') }).click()
+    await card.getByRole('button', { name: `Поделиться заданием «${SIMPLE_THREE.title}»` }).click()
+    await page.locator('.app-dialog[open]').getByRole('button', { name: 'Скопировать ссылку' }).click()
+    await expect(page.locator('.app-dialog[open]').getByRole('status')).toHaveText('Ссылка скопирована')
     expect(await readCopiedText(page)).toContain(`/play/${SHARE_TOKEN}`)
     expect(calls.unexpected).toEqual([])
   })
@@ -174,7 +167,7 @@ test.describe('F1 редактор учителя: Fill in the blanks — Tier 1
     await card.locator('.activity-menu__trigger').click()
     await card.getByRole('button', { name: /Удалить|Delete/i }).click()
 
-    const dialog = page.getByRole('dialog')
+    const dialog = page.locator('.app-dialog[open]')
     await expect(dialog).toBeVisible()
     await dialog.getByRole('button', { name: /Удалить|Delete/i }).click()
 
@@ -330,14 +323,14 @@ test.describe('Tier 3 редактор: комбинация защиты от �
     const savedNotice = page.locator('[role="status"]').filter({ hasText: /Задание сохранено|Activity saved/i })
     await expect(savedNotice).toBeVisible()
 
-    const titleInput = page.locator('form input[type="text"]').first()
+    const titleInput = page.locator('#fill-blanks-title')
     await titleInput.fill(`${SIMPLE_THREE.title}!`)
 
     await expect(savedNotice).toHaveCount(0)
     await expect(page.locator('form').getByText(/Есть несохранённые изменения|You have unsaved changes/i)).toBeVisible()
 
-    await page.getByRole('link', { name: /^Задания$|^Activities$/i }).click()
-    const dialog = page.getByRole('dialog')
+    await page.locator('a[href="/teacher"]:visible').first().click()
+    const dialog = page.locator('.app-dialog[open]')
     await expect(dialog).toBeVisible()
 
     await dialog.getByRole('button', { name: /Остаться|Stay/i }).click()
@@ -345,7 +338,7 @@ test.describe('Tier 3 редактор: комбинация защиты от �
     await expect(page).toHaveURL(new RegExp(`/teacher/fill-blanks/${ACTIVITY_ID}$`))
     await expect(titleInput).toHaveValue(`${SIMPLE_THREE.title}!`)
 
-    await page.getByRole('link', { name: /^Задания$|^Activities$/i }).click()
+    await page.locator('a[href="/teacher"]:visible').first().click()
     await expect(dialog).toBeVisible()
     await dialog.getByRole('button', { name: /Уйти без сохранения|Leave without saving/i }).click()
     await expect(page).toHaveURL(/\/teacher$/)

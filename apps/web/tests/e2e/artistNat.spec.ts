@@ -83,8 +83,12 @@ test.describe('Нат-художник', () => {
     await expect(card).toHaveCount(1)
     const artist = card.getByRole('button', { name: ARTIST_BUTTON })
     await expect(artist).toBeEnabled()
-    await artist.press('Enter')
-    await expect(artist.locator('.nat-painter__scene')).toHaveAttribute('data-phase', 'dip')
+    // Появление сцены на экране сбрасывает её в начало: нажатие до этого момента теряется
+    await artist.scrollIntoViewIfNeeded()
+    await expect(async () => {
+      await artist.press('Enter')
+      await expect(artist.locator('.nat-painter__scene')).toHaveAttribute('data-phase', 'dip', { timeout: 200 })
+    }).toPass()
     await expect(page.getByRole('heading', { name: 'Музыка', exact: true })).toBeVisible()
   })
 })

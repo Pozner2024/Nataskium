@@ -1,28 +1,25 @@
 import type { QuizTimer } from '@nataskium/shared/schemas'
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
-import { playApi, type QuizResult } from '@/entities/quiz'
+import type { QuizResult } from '@/entities/quiz'
 import {
   rankOrderPlayApi,
   type PlayRankOrderFinishResponse,
   type PlayRankOrderItem,
   type PlayRankOrderResponse,
 } from '@/entities/rank-order'
-import { ApiError, isPlaySourceValid, type PlaySource } from '@/shared'
+import { usePlayClock, usePlayLoader, type PlayLoadStatus } from '@/features/play-core'
+import { ApiError } from '@/shared'
 
-export type RankOrderPlayStatus = 'loading' | 'ready' | 'notFound' | 'failed'
+export type RankOrderPlayStatus = PlayLoadStatus
 export type RankOrderPlayPhase = 'playing' | 'result'
 export type RankOrderReview = NonNullable<PlayRankOrderFinishResponse['review']>
 export type RankOrderCheckError = '' | 'failed' | 'changed'
 
-const NOT_FOUND_STATUS = 404
 const CONFLICT_STATUS = 409
-const MS_PER_SECOND = 1000
 const WIN_DELAY_MS = 650
 
 export const useRankOrderPlayStore = defineStore('rank-order-play', () => {
-  const source = ref<PlaySource | null>(null)
-  const status = ref<RankOrderPlayStatus>('loading')
   const phase = ref<RankOrderPlayPhase>('playing')
   const title = ref('')
   const version = ref('')
@@ -37,17 +34,16 @@ export const useRankOrderPlayStore = defineStore('rank-order-play', () => {
   const isChecking = ref(false)
   const isCompleting = ref(false)
   const checkError = ref<RankOrderCheckError>('')
-  const startedAt = ref<number | null>(null)
-  const elapsedSeconds = ref<number | null>(null)
   const timedOut = ref(false)
   const result = ref<QuizResult | null>(null)
   const review = ref<RankOrderReview | null>(null)
   const submittedOrder = ref<string[]>([])
 
-  let paused = false
-  let pausedElapsedMs: number | null = null
   let pendingTimeout: ReturnType<typeof setTimeout> | null = null
-  let epoch = 0
+
+  const clock = usePlayClock(() => phase.value === 'result' || isCompleting.value)
+  const loader = usePlayLoader({ type: 'rankorder', apply })
+  const { source, status } = loader
 
   // Оценка или скрытые ответы: один ответ через finish, без промежуточных проверок
   const isSingleAnswer = computed(() => isGraded.value || !showAnswers.value)
@@ -61,98 +57,31 @@ export const useRankOrderPlayStore = defineStore('rank-order-play', () => {
     }
   }
 
-  function freezeClock(): void {
-    if (startedAt.value !== null) {
-      elapsedSeconds.value = Math.max(0, Math.floor((Date.now() - startedAt.value) / MS_PER_SECOND))
-      startedAt.value = null
-    } else if (pausedElapsedMs !== null) {
-      elapsedSeconds.value = Math.max(0, Math.floor(pausedElapsedMs / MS_PER_SECOND))
-    }
-    paused = false
-    pausedElapsedMs = null
-  }
-
-  function reset(): void {
-    epoch++
+  function clearProgress(): void {
     clearPendingTimeout()
-    source.value = null
     phase.value = 'playing'
-    title.value = ''
-    version.value = ''
-    showAnswers.value = true
-    isGraded.value = false
     result.value = null
     review.value = null
     submittedOrder.value = []
-    timer.value = { mode: 'none' }
-    prompt.value = ''
-    startLabel.value = ''
-    endLabel.value = ''
-    items.value = []
     correctPositions.value = null
     isChecking.value = false
-    checkError.value = ''
-    startedAt.value = null
-    elapsedSeconds.value = null
-    timedOut.value = false
-    paused = false
-    pausedElapsedMs = null
     isCompleting.value = false
+    checkError.value = ''
+    timedOut.value = false
   }
 
-  function applyLoaded(response: PlayRankOrderResponse): void {
-    clearPendingTimeout()
+  function apply(response: PlayRankOrderResponse): void {
+    clearProgress()
     title.value = response.title
     version.value = response.version
     showAnswers.value = response.showAnswers
     isGraded.value = response.isGraded
-    result.value = null
-    review.value = null
-    submittedOrder.value = []
     timer.value = response.timer
     prompt.value = response.prompt
     startLabel.value = response.startLabel
     endLabel.value = response.endLabel
     items.value = response.items.map((item) => ({ ...item }))
-    correctPositions.value = null
-    isChecking.value = false
-    checkError.value = ''
-    timedOut.value = false
-    phase.value = 'playing'
-    elapsedSeconds.value = null
-    paused = false
-    pausedElapsedMs = null
-    isCompleting.value = false
-    startedAt.value = Date.now()
-    status.value = 'ready'
-  }
-
-  async function load(nextSource?: PlaySource, initial?: PlayRankOrderResponse): Promise<void> {
-    clearPendingTimeout()
-    if (nextSource !== undefined) source.value = nextSource
-    const currentSource = source.value
-    if (initial !== undefined) {
-      applyLoaded(initial)
-      return
-    }
-    if (!isPlaySourceValid(currentSource)) {
-      status.value = 'notFound'
-      return
-    }
-    status.value = 'loading'
-    const startedEpoch = ++epoch
-    try {
-      const response = await playApi.get(currentSource)
-      if (startedEpoch !== epoch) return
-      if (response.type !== 'rankorder') {
-        status.value = 'notFound'
-        return
-      }
-      applyLoaded(response)
-    } catch (error) {
-      if (startedEpoch !== epoch) return
-      status.value = error instanceof ApiError && error.status === NOT_FOUND_STATUS ? 'notFound' : 'failed'
-    }
+    clock.start()
   }
 
   function moveItem(fromIndex: number, toIndex: number): void {
@@ -178,11 +107,11 @@ export const useRankOrderPlayStore = defineStore('rank-order-play', () => {
   async function check(): Promise<void> {
     if (status.value !== 'ready' || phase.value !== 'playing' || isChecking.value || isCompleting.value) return
     const currentSource = source.value
-    if (!isPlaySourceValid(currentSource)) return
+    if (currentSource === null) return
 
     isChecking.value = true
     checkError.value = ''
-    const startedEpoch = epoch
+    const isCurrent = loader.track()
     const order = items.value.map((item) => item.text)
 
     try {
@@ -190,11 +119,11 @@ export const useRankOrderPlayStore = defineStore('rank-order-play', () => {
         version: version.value,
         order,
       })
-      if (startedEpoch !== epoch || phase.value !== 'playing') return
+      if (!isCurrent() || phase.value !== 'playing') return
       correctPositions.value = response.correctPositions
       if (response.allCorrect) {
         isCompleting.value = true
-        freezeClock()
+        clock.stop()
         clearPendingTimeout()
         pendingTimeout = setTimeout(() => {
           pendingTimeout = null
@@ -203,41 +132,41 @@ export const useRankOrderPlayStore = defineStore('rank-order-play', () => {
         }, WIN_DELAY_MS)
       }
     } catch (error) {
-      if (startedEpoch !== epoch) return
+      if (!isCurrent()) return
       checkError.value = error instanceof ApiError && error.status === CONFLICT_STATUS ? 'changed' : 'failed'
     } finally {
-      if (startedEpoch === epoch) isChecking.value = false
+      if (isCurrent()) isChecking.value = false
     }
   }
 
   async function finish(): Promise<void> {
     if (status.value !== 'ready' || phase.value !== 'playing' || isChecking.value || isCompleting.value) return
     const currentSource = source.value
-    if (!isPlaySourceValid(currentSource)) return
+    if (currentSource === null) return
 
     isChecking.value = true
     checkError.value = ''
-    const startedEpoch = epoch
+    const isCurrent = loader.track()
     const order = items.value.map((item) => item.text)
 
     try {
       const response = await rankOrderPlayApi.finish(currentSource, { version: version.value, order })
-      if (startedEpoch !== epoch || phase.value !== 'playing') return
+      if (!isCurrent() || phase.value !== 'playing') return
       result.value = response.result
       review.value = response.review ?? null
       submittedOrder.value = order
-      freezeClock()
+      clock.stop()
       phase.value = 'result'
     } catch (error) {
-      if (startedEpoch !== epoch) return
+      if (!isCurrent()) return
       checkError.value = error instanceof ApiError && error.status === CONFLICT_STATUS ? 'changed' : 'failed'
     } finally {
-      if (startedEpoch === epoch) isChecking.value = false
+      if (isCurrent()) isChecking.value = false
     }
   }
 
   async function restart(): Promise<void> {
-    await load()
+    await loader.load()
   }
 
   function expire(): void {
@@ -250,64 +179,48 @@ export const useRankOrderPlayStore = defineStore('rank-order-play', () => {
   function showTimedOutResult(): void {
     isChecking.value = false
     timedOut.value = true
-    if (timer.value.mode === 'limit') {
-      elapsedSeconds.value = timer.value.seconds
-      startedAt.value = null
-      paused = false
-      pausedElapsedMs = null
-    } else {
-      freezeClock()
-    }
+    if (timer.value.mode === 'limit') clock.stopAt(timer.value.seconds)
+    else clock.stop()
     phase.value = 'result'
   }
 
   async function finishOnExpire(): Promise<void> {
     const currentSource = source.value
-    const startedEpoch = epoch
-    if (!isPlaySourceValid(currentSource)) return showTimedOutResult()
+    const isCurrent = loader.track()
+    if (currentSource === null) return showTimedOutResult()
     timedOut.value = true
     isChecking.value = true
     checkError.value = ''
     try {
       const order = items.value.map((item) => item.text)
       const response = await rankOrderPlayApi.finish(currentSource, { version: version.value, order })
-      if (startedEpoch !== epoch || phase.value !== 'playing') return
+      if (!isCurrent() || phase.value !== 'playing') return
       result.value = response.result
       review.value = response.review ?? null
       submittedOrder.value = order
       showTimedOutResult()
     } catch (error) {
-      if (startedEpoch !== epoch || phase.value !== 'playing') return
+      if (!isCurrent() || phase.value !== 'playing') return
       timedOut.value = false
       checkError.value = error instanceof ApiError && error.status === CONFLICT_STATUS ? 'changed' : 'failed'
     } finally {
-      if (startedEpoch === epoch) isChecking.value = false
+      if (isCurrent()) isChecking.value = false
     }
-  }
-
-  function pauseClock(): void {
-    if (paused || phase.value === 'result' || isCompleting.value) return
-    paused = true
-    if (startedAt.value === null) return
-    pausedElapsedMs = Date.now() - startedAt.value
-    elapsedSeconds.value = Math.max(0, Math.floor(pausedElapsedMs / MS_PER_SECOND))
-    startedAt.value = null
-  }
-
-  function resumeClock(): void {
-    if (!paused) return
-    paused = false
-    if (pausedElapsedMs === null) return
-    if (phase.value !== 'result' && !isCompleting.value) {
-      startedAt.value = Date.now() - pausedElapsedMs
-      elapsedSeconds.value = null
-    }
-    pausedElapsedMs = null
   }
 
   function dispose(): void {
-    reset()
-    status.value = 'loading'
+    loader.dispose()
+    clearProgress()
+    clock.reset()
+    title.value = ''
+    version.value = ''
+    showAnswers.value = true
+    isGraded.value = false
+    timer.value = { mode: 'none' }
+    prompt.value = ''
+    startLabel.value = ''
+    endLabel.value = ''
+    items.value = []
   }
 
   return {
@@ -331,17 +244,17 @@ export const useRankOrderPlayStore = defineStore('rank-order-play', () => {
     isChecking,
     isCompleting,
     checkError,
-    startedAt,
-    elapsedSeconds,
+    startedAt: clock.startedAt,
+    elapsedSeconds: clock.elapsedSeconds,
     timedOut,
-    load,
+    load: loader.load,
     moveItem,
     check,
     finish,
     restart,
     expire,
-    pauseClock,
-    resumeClock,
+    pauseClock: clock.pauseClock,
+    resumeClock: clock.resumeClock,
     dispose,
   }
 })

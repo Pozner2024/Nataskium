@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from './zod'
 import {
   ALL_GRADING_SCALE_TYPES,
   CUSTOM_GRADING_SCALE,

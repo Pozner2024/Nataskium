@@ -24,10 +24,11 @@ async function openScene(page: Page, path: '/' | '/nat') {
 
 async function goToEarth(explorer: Locator) {
   const sample = explorer.locator('.nat-explorer__sample')
-  for (const object of [/-atom$/, /-cube$/, /-earth$/]) {
+  // Сцена листает предметы и сама: сколько нажатий останется до Земли, заранее неизвестно
+  await expect(async () => {
     await explorer.press('Enter')
-    await expect(sample).toHaveAttribute('href', object)
-  }
+    await expect(sample).toHaveAttribute('href', /-earth$/, { timeout: 100 })
+  }).toPass({ intervals: [100] })
   return sample
 }
 
@@ -80,7 +81,7 @@ test('на главной Нат не следит за курсором, в г�
     await expect(homeLean).toHaveAttribute('transform', rest)
   }
   await homeExplorer.click()
-  await expect(homeExplorer.locator('.nat-explorer__sample')).toHaveAttribute('href', /-atom$/)
+  await expect(homeExplorer.locator('.nat-explorer__sample')).toHaveAttribute('href', /-(atom|cube)$/)
 
   await page.unrouteAll({ behavior: 'ignoreErrors' })
   const galleryExplorer = await openScene(page, '/nat')

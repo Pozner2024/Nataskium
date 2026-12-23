@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
 
 const HYDRATION_MESSAGE = /hydrat/i
-const ROWS = '.footer-nav__list > .footer-nav__item:not(.footer-nav__item--language) > *'
-const ROWS_COUNT = 11
+const ROWS = '.footer-nav__list > .footer-nav__item > *'
+const ROWS_COUNT = 12
 // 32px — решение пользователя 2026-11-12, ниже рекомендуемых 44px
 const MIN_ROW_HEIGHT_PX = 32
 const NARROW_WIDTHS = [320, 375]
@@ -51,7 +51,7 @@ test.describe('AppFooter', () => {
   test('ссылка другого языка — ссылка и отзывается на наведение', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'desktop', 'нужна мышь')
     await page.goto('/')
-    const switcher = page.locator('.footer-nav__item--language .language-switcher')
+    const switcher = page.locator('.app-footer__language')
     await switcher.locator('summary').click()
     const language = switcher.getByRole('link', { name: 'English' })
     await language.scrollIntoViewIfNeeded()

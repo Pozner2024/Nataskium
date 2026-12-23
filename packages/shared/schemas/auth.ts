@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from './zod'
 import { SUPPORTED_LOCALES } from '../locales'
 import { isCommonPassword } from './passwordBlocklist'
 import { LONE_SURROGATE, hasNoUnsafeChars } from './textChars'

@@ -9,16 +9,14 @@ import {
   type PlayCrosswordResponse,
   type PlayCrosswordWord,
 } from '@/entities/crossword'
-import { playApi } from '@/entities/quiz'
-import { ApiError, isPlaySourceValid, type PlaySource } from '@/shared'
+import { usePlayClock, usePlayLoader, type PlayLoadStatus } from '@/features/play-core'
+import { ApiError } from '@/shared'
 
-export type CrosswordPlayStatus = 'loading' | 'ready' | 'notFound' | 'failed'
+export type CrosswordPlayStatus = PlayLoadStatus
 export type CrosswordPlayPhase = 'playing' | 'result'
 export type CrosswordCheckOutcome = 'correct' | 'wrong' | null
 
-const NOT_FOUND_STATUS = 404
 const CONFLICT_STATUS = 409
-const MS_PER_SECOND = 1000
 const WRONG_CLEAR_DELAY_MS = 480
 const SOLVED_ANIM_DELAY_MS = 680
 
@@ -35,8 +33,6 @@ export function wordCellsOf(word: PlayCrosswordWord): Array<{ row: number; col: 
 }
 
 export const useCrosswordPlayStore = defineStore('crossword-play', () => {
-  const source = ref<PlaySource | null>(null)
-  const status = ref<CrosswordPlayStatus>('loading')
   const phase = ref<CrosswordPlayPhase>('playing')
   const title = ref('')
   const showAnswers = ref(true)
@@ -62,14 +58,13 @@ export const useCrosswordPlayStore = defineStore('crossword-play', () => {
 
   const result = ref<QuizResult | null>(null)
   const review = ref<PlayCrosswordFinishResponse['review']>(undefined)
-  const startedAt = ref<number | null>(null)
-  const elapsedSeconds = ref<number | null>(null)
   const timedOut = ref(false)
 
-  let paused = false
-  let pausedElapsedMs: number | null = null
   let pendingTimeout: ReturnType<typeof setTimeout> | null = null
-  let epoch = 0
+
+  const clock = usePlayClock(() => phase.value === 'result' || isCompleting.value)
+  const loader = usePlayLoader({ type: 'crossword', apply })
+  const { source, status } = loader
 
   const totalWords = computed(() => words.value.length)
   const solvedCount = computed(() => Object.keys(solvedWords.value).length)
@@ -84,29 +79,9 @@ export const useCrosswordPlayStore = defineStore('crossword-play', () => {
     }
   }
 
-  function freezeClock(): void {
-    if (startedAt.value !== null) {
-      elapsedSeconds.value = Math.max(0, Math.floor((Date.now() - startedAt.value) / MS_PER_SECOND))
-      startedAt.value = null
-    } else if (pausedElapsedMs !== null) {
-      elapsedSeconds.value = Math.max(0, Math.floor(pausedElapsedMs / MS_PER_SECOND))
-    }
-    paused = false
-    pausedElapsedMs = null
-  }
-
-  function reset(): void {
-    epoch++
+  function clearBoard(): void {
     clearPendingTimeout()
-    source.value = null
     phase.value = 'playing'
-    title.value = ''
-    showAnswers.value = true
-    version.value = ''
-    timer.value = { mode: 'none' }
-    width.value = 0
-    height.value = 0
-    words.value = []
     cells.value = {}
     lockedCells.value = {}
     solvedWords.value = {}
@@ -117,15 +92,11 @@ export const useCrosswordPlayStore = defineStore('crossword-play', () => {
     wrongWordIndex.value = null
     isChecking.value = false
     isFinishing.value = false
+    isCompleting.value = false
     actionError.value = null
     result.value = null
     review.value = undefined
-    startedAt.value = null
-    elapsedSeconds.value = null
     timedOut.value = false
-    paused = false
-    pausedElapsedMs = null
-    isCompleting.value = false
   }
 
   function firstEditableOffset(wordIndex: number): number {
@@ -138,8 +109,8 @@ export const useCrosswordPlayStore = defineStore('crossword-play', () => {
     return unlockedIdx !== -1 ? unlockedIdx : 0
   }
 
-  function applyLoaded(response: PlayCrosswordResponse): void {
-    clearPendingTimeout()
+  function apply(response: PlayCrosswordResponse): void {
+    clearBoard()
     title.value = response.title
     showAnswers.value = response.showAnswers
     version.value = response.version
@@ -147,55 +118,7 @@ export const useCrosswordPlayStore = defineStore('crossword-play', () => {
     width.value = response.width
     height.value = response.height
     words.value = response.words
-    cells.value = {}
-    lockedCells.value = {}
-    solvedWords.value = {}
-    firstWrongAnswers.value = {}
-    activeWordIndex.value = null
-    cursorOffset.value = 0
-    justSolvedWordIndex.value = null
-    wrongWordIndex.value = null
-    isChecking.value = false
-    isFinishing.value = false
-    actionError.value = null
-    result.value = null
-    review.value = undefined
-    timedOut.value = false
-    phase.value = 'playing'
-    elapsedSeconds.value = null
-    paused = false
-    pausedElapsedMs = null
-    isCompleting.value = false
-    startedAt.value = Date.now()
-    status.value = 'ready'
-  }
-
-  async function load(nextSource?: PlaySource, initial?: PlayCrosswordResponse): Promise<void> {
-    clearPendingTimeout()
-    if (nextSource !== undefined) source.value = nextSource
-    const currentSource = source.value
-    if (initial !== undefined) {
-      applyLoaded(initial)
-      return
-    }
-    if (!isPlaySourceValid(currentSource)) {
-      status.value = 'notFound'
-      return
-    }
-    status.value = 'loading'
-    const startedEpoch = ++epoch
-    try {
-      const response = await playApi.get(currentSource)
-      if (startedEpoch !== epoch) return
-      if (response.type !== 'crossword') {
-        status.value = 'notFound'
-        return
-      }
-      applyLoaded(response)
-    } catch (error) {
-      if (startedEpoch !== epoch) return
-      status.value = error instanceof ApiError && error.status === NOT_FOUND_STATUS ? 'notFound' : 'failed'
-    }
+    clock.start()
   }
 
   function wordsAtCell(row: number, col: number): number[] {
@@ -302,14 +225,14 @@ export const useCrosswordPlayStore = defineStore('crossword-play', () => {
 
     isChecking.value = true
     actionError.value = null
-    const startedEpoch = epoch
+    const isCurrent = loader.track()
     try {
       const response = await crosswordPlayApi.check(currentSource, {
         version: version.value,
         wordIndex,
         answer,
       })
-      if (startedEpoch !== epoch || phase.value !== 'playing' || timedOut.value) {
+      if (!isCurrent() || phase.value !== 'playing' || timedOut.value) {
         isChecking.value = false
         return null
       }
@@ -338,7 +261,7 @@ export const useCrosswordPlayStore = defineStore('crossword-play', () => {
         const allSolved = Object.keys(nextSolved).length >= words.value.length
         if (allSolved) {
           isCompleting.value = true
-          freezeClock()
+          clock.stop()
           clearPendingTimeout()
           pendingTimeout = setTimeout(() => {
             pendingTimeout = null
@@ -380,7 +303,7 @@ export const useCrosswordPlayStore = defineStore('crossword-play', () => {
       }, WRONG_CLEAR_DELAY_MS)
       return 'wrong'
     } catch (error) {
-      if (startedEpoch !== epoch || phase.value !== 'playing' || timedOut.value) {
+      if (!isCurrent() || phase.value !== 'playing' || timedOut.value) {
         isChecking.value = false
         return null
       }
@@ -465,9 +388,9 @@ export const useCrosswordPlayStore = defineStore('crossword-play', () => {
     isFinishing.value = true
     actionError.value = null
 
-    const prevStartedAt = startedAt.value
-    const prevElapsed = elapsedSeconds.value
-    if (!timedOut.value) freezeClock()
+    const prevStartedAt = clock.startedAt.value
+    const prevElapsed = clock.elapsedSeconds.value
+    if (!timedOut.value) clock.stop()
 
     // Для честной оценки: если слово было проверено с ошибкой на 1-й попытке, отправляем тот первый неверный ответ
     const answers = words.value.map((_, index) => {
@@ -475,52 +398,35 @@ export const useCrosswordPlayStore = defineStore('crossword-play', () => {
       return wordValue(index)
     })
 
-    const startedEpoch = epoch
+    const isCurrent = loader.track()
     try {
       const response = await crosswordPlayApi.finish(currentSource, {
         version: version.value,
         answers,
       })
-      if (startedEpoch !== epoch) return
+      if (!isCurrent()) return
       result.value = response.result
       review.value = response.review
       isFinishing.value = false
       isCompleting.value = false
       phase.value = 'result'
     } catch (error) {
-      if (startedEpoch !== epoch) return
+      if (!isCurrent()) return
       isFinishing.value = false
       isCompleting.value = false
       if (!timedOut.value) {
-        startedAt.value = prevStartedAt
-        elapsedSeconds.value = prevElapsed
+        clock.startedAt.value = prevStartedAt
+        clock.elapsedSeconds.value = prevElapsed
       }
       actionError.value = error instanceof ApiError && error.status === CONFLICT_STATUS ? 'conflict' : 'failed'
     }
   }
 
+  // Проверка слова, отправленная до «Ещё раз», к новому полю не относится
   function restart(): void {
-    clearPendingTimeout()
-    cells.value = {}
-    lockedCells.value = {}
-    solvedWords.value = {}
-    firstWrongAnswers.value = {}
-    activeWordIndex.value = null
-    cursorOffset.value = 0
-    justSolvedWordIndex.value = null
-    wrongWordIndex.value = null
-    isChecking.value = false
-    isFinishing.value = false
-    actionError.value = null
-    result.value = null
-    review.value = undefined
-    timedOut.value = false
-    phase.value = 'playing'
-    elapsedSeconds.value = null
-    paused = false
-    pausedElapsedMs = null
-    isCompleting.value = false
-    startedAt.value = Date.now()
+    loader.invalidate()
+    clearBoard()
+    clock.start()
   }
 
   function expire(): void {
@@ -528,40 +434,22 @@ export const useCrosswordPlayStore = defineStore('crossword-play', () => {
     clearPendingTimeout()
     isChecking.value = false
     timedOut.value = true
-    if (timer.value.mode === 'limit') {
-      elapsedSeconds.value = timer.value.seconds
-      startedAt.value = null
-      paused = false
-      pausedElapsedMs = null
-    } else {
-      freezeClock()
-    }
+    if (timer.value.mode === 'limit') clock.stopAt(timer.value.seconds)
+    else clock.stop()
     void finish()
   }
 
-  function pauseClock(): void {
-    if (paused || phase.value === 'result' || isCompleting.value) return
-    paused = true
-    if (startedAt.value === null) return
-    pausedElapsedMs = Date.now() - startedAt.value
-    elapsedSeconds.value = Math.max(0, Math.floor(pausedElapsedMs / MS_PER_SECOND))
-    startedAt.value = null
-  }
-
-  function resumeClock(): void {
-    if (!paused) return
-    paused = false
-    if (pausedElapsedMs === null) return
-    if (phase.value !== 'result' && !isCompleting.value) {
-      startedAt.value = Date.now() - pausedElapsedMs
-      elapsedSeconds.value = null
-    }
-    pausedElapsedMs = null
-  }
-
   function dispose(): void {
-    reset()
-    status.value = 'loading'
+    loader.dispose()
+    clearBoard()
+    clock.reset()
+    title.value = ''
+    showAnswers.value = true
+    version.value = ''
+    timer.value = { mode: 'none' }
+    width.value = 0
+    height.value = 0
+    words.value = []
   }
 
   return {
@@ -586,13 +474,13 @@ export const useCrosswordPlayStore = defineStore('crossword-play', () => {
     actionError,
     result,
     review,
-    startedAt,
-    elapsedSeconds,
+    startedAt: clock.startedAt,
+    elapsedSeconds: clock.elapsedSeconds,
     timedOut,
     totalWords,
     solvedCount,
     activeWord,
-    load,
+    load: loader.load,
     selectWord,
     selectCell,
     stepWord,
@@ -603,8 +491,8 @@ export const useCrosswordPlayStore = defineStore('crossword-play', () => {
     finish,
     restart,
     expire,
-    pauseClock,
-    resumeClock,
+    pauseClock: clock.pauseClock,
+    resumeClock: clock.resumeClock,
     dispose,
   }
 })

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-const BUTTONS = [
+const LINKS = [
   { place: 'первый экран', name: 'Создать задание бесплатно' },
   { place: 'PreFooter', name: 'Начните сейчас — это бесплатно' },
 ]
@@ -10,18 +10,18 @@ async function waitForHydration(page: Page) {
 }
 
 test.describe('Кнопки на главной', () => {
-  for (const { place, name } of BUTTONS) {
-    test(`${place}: остаётся кнопкой и нажатие ничего не ломает`, async ({ page }) => {
+  for (const { place, name } of LINKS) {
+    test(`${place}: ведёт гостя через вход к созданию задания`, async ({ page }) => {
       const errors: string[] = []
       page.on('pageerror', error => errors.push(error.message))
       await page.goto('/')
       await waitForHydration(page)
-      const button = page.getByRole('button', { name })
+      const link = page.getByRole('link', { name })
 
-      await expect(button).toHaveAttribute('type', 'button')
-      await button.click()
+      await expect(link).toHaveAttribute('href', '/teacher/create')
+      await link.click()
 
-      await expect(page).toHaveURL('/')
+      await expect(page).toHaveURL(/\/auth\/login\?next=\/teacher\/create$/)
       expect(errors).toEqual([])
     })
   }

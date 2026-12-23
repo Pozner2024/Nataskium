@@ -1,5 +1,3 @@
-import './configureBrowserZod'
-
 export {
   AUTH_TOKEN_BYTES,
   AUTH_TOKEN_LENGTH,

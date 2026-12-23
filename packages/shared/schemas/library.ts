@@ -1,5 +1,4 @@
-import './configureBrowserZod'
-import { z } from 'zod'
+import { z } from './zod'
 import { SUPPORTED_LOCALES } from '../locales'
 import { type ActivityKind, activityKindSchema } from './activity'
 import { introThemeKeySchema } from './introTheme'

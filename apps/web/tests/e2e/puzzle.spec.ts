@@ -58,7 +58,7 @@ async function openPuzzle(page: Page, size: PuzzleSize) {
   await page.locator(start).click()
   const pieces = page.locator('.puzzle-board__piece')
   await expect(pieces).toHaveCount(size * size, { timeout: INTRO_TIMEOUT_MS })
-  await expect(pieces.first()).toBeEnabled()
+  await expect(pieces.first()).toBeEnabled({ timeout: INTRO_TIMEOUT_MS })
   return {
     piece: (n: number) => page.locator(`.puzzle-board__piece[data-index="${n}"]`),
     slot: (n: number) => page.locator(`.puzzle-board__slot[data-index="${n}"]`),

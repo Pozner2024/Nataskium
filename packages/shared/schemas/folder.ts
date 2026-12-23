@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from './zod'
 
 export const MAX_FOLDERS_PER_TEACHER = 50
 export const MAX_FOLDER_NAME_LENGTH = 60

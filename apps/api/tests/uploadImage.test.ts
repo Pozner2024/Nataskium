@@ -356,7 +356,8 @@ describe('POST /api/quiz-images (без базы)', () => {
     const app = createTestApp({ imageStorage: makeMemoryImageStorage().storage })
     const running = []
     // Разные адреса: лимит на IP не должен сработать раньше общего
-    for (let i = 0; i < MAX_CONCURRENT_UPLOADS; i++) running.push(await occupy(app, await auth(), `198.51.100.${i + 1}`))
+    const ips = Array.from({ length: MAX_CONCURRENT_UPLOADS }, (_, i) => `198.51.100.${i + 1}`)
+    for (const ip of ips) running.push(await occupy(app, await auth(), ip))
 
     const extra = stalledBody()
     const busy = await postStream(app, await auth(), extra.stream, '198.51.100.9')
@@ -366,7 +367,7 @@ describe('POST /api/quiz-images (без базы)', () => {
 
     for (const upload of running) upload.abort()
     await Promise.all(running.map((upload) => upload.response))
-    const afterwards = await Promise.all(Array.from({ length: MAX_CONCURRENT_UPLOADS }, async () => post(app, await auth(), form(HTML))))
+    const afterwards = await Promise.all(ips.map(async (ip) => post(app, await auth(), form(HTML), ip)))
     expect(afterwards.map((response) => response.status)).toEqual(Array(MAX_CONCURRENT_UPLOADS).fill(400))
   })
 

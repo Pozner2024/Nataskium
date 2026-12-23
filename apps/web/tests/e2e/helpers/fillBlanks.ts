@@ -38,6 +38,7 @@ export type TeacherFillBlanksPayload = {
   id: string
   title: string
   shareToken: string
+  joinCode: string
   showAnswers: boolean
   gradingScale: GradingScaleType | null
   group: string
@@ -137,6 +138,7 @@ export function buildTeacherPayload(overrides: Partial<TeacherFillBlanksPayload>
     id: ACTIVITY_ID,
     title: SIMPLE_THREE.title,
     shareToken: SHARE_TOKEN,
+    joinCode: '5678',
     showAnswers: true,
     gradingScale: 'five',
     group: 'english',
@@ -296,13 +298,24 @@ export async function dragByPointer(page: Page, source: Locator, destination: Lo
   }
   const startX = sourceBox.x + sourceBox.width / 2
   const startY = sourceBox.y + sourceBox.height / 2
-  const endX = destBox.x + destBox.width / 2
-  const endY = destBox.y + destBox.height / 2
 
   await page.mouse.move(startX, startY)
   await page.mouse.down()
   await page.mouse.move(startX, startY + DRAG_LIFT_OFFSET_PX, { steps: DRAG_LIFT_STEPS })
-  await page.mouse.move(endX, endY, { steps: DRAG_MOVE_STEPS })
+  await page.mouse.move(destBox.x + destBox.width / 2, destBox.y + destBox.height / 2, { steps: DRAG_MOVE_STEPS })
+  // У края экрана текст прокручивается сам: ведём слово за пропуском, пока он не остановится
+  let aimedY = destBox.y
+  await expect(async () => {
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+    // Подсказка в пустом банке исчезает, когда слово поднято: тогда остаёмся на прежнем месте
+    if ((await destination.count()) === 0) return
+    const box = await destination.boundingBox()
+    if (box === null) return
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    const isSettled = box.y === aimedY
+    aimedY = box.y
+    expect(isSettled).toBe(true)
+  }).toPass({ intervals: [50], timeout: 5000 })
   await page.mouse.up()
 }
 
@@ -352,10 +365,10 @@ export function formatMarkedText(segments: readonly string[], blanks: readonly s
 }
 
 export async function setEditorContent(page: Page, title: string, groupSlug: string, segments: readonly string[], blanks: readonly string[]): Promise<void> {
-  const titleInput = page.locator('form input[type="text"]').first()
+  const titleInput = page.locator('#fill-blanks-title')
   await titleInput.fill(title)
   await page.locator('#quiz-group').selectOption(groupSlug)
-  const bodyTextbox = page.locator('form textarea').first()
+  const bodyTextbox = page.locator('#fill-blanks-text')
   await bodyTextbox.fill(formatMarkedText(segments, blanks))
 }
 
@@ -422,6 +435,9 @@ export async function mockTeacherApi(page: Page, options: MockTeacherApiOptions 
     if (pathname === '/api/library/groups' && method === 'GET') {
       return route.fulfill({ json: LIBRARY_GROUPS })
     }
+    if (pathname === '/api/folders' && method === 'GET') {
+      return route.fulfill({ json: { folders: [] } })
+    }
     if (pathname === '/api/quizzes' && method === 'GET') {
       const items = options.quizzesList ?? [
         {
@@ -429,6 +445,8 @@ export async function mockTeacherApi(page: Page, options: MockTeacherApiOptions 
           type: 'fillblanks',
           title: current.title,
           shareToken: current.shareToken,
+          joinCode: current.joinCode,
+          folderId: null,
           questionCount: current.blanks.length,
           gradingScale: current.gradingScale,
           groupSlug: current.group,
@@ -449,13 +467,7 @@ export async function mockTeacherApi(page: Page, options: MockTeacherApiOptions 
           json: { error: options.createStatus === 409 ? 'Quiz limit reached' : 'Save failed' },
         })
       }
-      current = {
-        ...current,
-        title: typeof body.title === 'string' ? body.title : current.title,
-        group: typeof body.group === 'string' ? body.group : current.group,
-        segments: Array.isArray(body.segments) ? (body.segments as string[]) : current.segments,
-        blanks: Array.isArray(body.blanks) ? (body.blanks as string[]) : current.blanks,
-      }
+      current = { ...current, ...body } as TeacherFillBlanksPayload
       return route.fulfill({ status: 201, headers: { etag: etag() }, json: current })
     }
     if (pathname.startsWith('/api/fill-blanks/')) {

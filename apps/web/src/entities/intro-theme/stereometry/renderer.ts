@@ -1,3 +1,4 @@
+import { CONTACT_MAP_HEIGHT, CONTACT_MAP_WIDTH, bakeContactMap } from './contactMap'
 import { CITY_FRAGMENT, CITY_VERTEX } from './shaders'
 
 export const CITY_INTRO_SECONDS = 8.5
@@ -269,30 +270,18 @@ export function createStereometryRenderer(canvas: HTMLCanvasElement) {
   }
 
   // Bake the narrow contact shadows once in ground coordinates.
-  const contactMap = texture(1,'contactMap')
-  function bakeContacts(extended: boolean) {
+  function contactTexture(bodies: Building[]) {
+    const map = texture(1,'contactMap')
+    const data = bakeContactMap(bodies.map(([kind,x,z,width,length]) => ({ round: kind===CYLINDER, x, z, width, length })))
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,CONTACT_MAP_WIDTH,CONTACT_MAP_HEIGHT,0,gl.RED,gl.UNSIGNED_BYTE,data)
+    return map
+  }
+  // Both maps are ready before the first frame: moving between questions only switches the texture.
+  const streetContacts = contactTexture(buildings.slice(0,outlines.length))
+  const cityContacts = contactTexture(buildings)
+  function useContacts(wide: boolean) {
     gl.activeTexture(gl.TEXTURE1)
-    gl.bindTexture(gl.TEXTURE_2D,contactMap)
-    const scale = 32, w = 40*scale, h = 128*scale
-    const data = new Uint8Array(w*h)
-    for (const body of buildings.slice(0,extended ? buildings.length : outlines.length)) {
-      const [kind,x,z,width,length] = body
-      if(z>128) continue
-      const cx = (x+20)*scale, cz = (z+length/2)*scale
-      const rx = width/2*scale, rz = length/2*scale
-      const span = 3*scale
-      for(let j=Math.max(0,Math.floor(cz-rz-span)); j<Math.min(h,cz+rz+span); j++) {
-        for(let i=Math.max(0,Math.floor(cx-rx-span)); i<Math.min(w,cx+rx+span); i++) {
-          const dx=Math.abs(i+.5-cx), dz=Math.abs(j+.5-cz)
-          const dist = kind===CYLINDER ? Math.sqrt(dx*dx+dz*dz)-rx :
-            Math.sqrt(Math.max(0,dx-rx)**2+Math.max(0,dz-rz)**2)
-          const d = Math.max(0,dist)/scale
-          const a = .63*Math.exp(-d*15)+.37*Math.exp(-d*1.74)
-          data[j*w+i] = Math.max(data[j*w+i] ?? 0,Math.round(a*255))
-        }
-      }
-    }
-    gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,w,h,0,gl.RED,gl.UNSIGNED_BYTE,data)
+    gl.bindTexture(gl.TEXTURE_2D,wide ? cityContacts : streetContacts)
   }
 
   function draw(mode: number, start: number, size: number) {
@@ -391,7 +380,7 @@ export function createStereometryRenderer(canvas: HTMLCanvasElement) {
     const count = rise>0 ? cityCount : next ? nextCount : streetCount
     if (extended!==next) {
       extended = next
-      bakeContacts(next)
+      useContacts(next)
       bakeSun(next ? nextCount : streetCount)
     }
     const idle = waiting>=idleDelay && waiting<idleDelay+2*turnSpacing
@@ -453,7 +442,8 @@ export function createStereometryRenderer(canvas: HTMLCanvasElement) {
   function dispose() {
     if (disposed) return
     disposed = true
-    gl.deleteTexture(contactMap)
+    gl.deleteTexture(streetContacts)
+    gl.deleteTexture(cityContacts)
     gl.deleteTexture(sunMap)
     gl.deleteTexture(fibres)
     gl.deleteFramebuffer(sunBuffer)

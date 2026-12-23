@@ -58,10 +58,17 @@ function onContextLost(event: Event) {
   }
 }
 
+// Кадры в скрытой вкладке не рисуются: без этого интро после возврата продолжилось бы с пропуском
+function skipIfHidden() {
+  if (!document.hidden || !run) return
+  sound?.stop()
+  skip()
+}
+
 async function start() {
   await ready
   if (disposed || !run) return
-  if (!renderer || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (!renderer || document.hidden || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     skip()
     return
   }
@@ -99,6 +106,7 @@ onMounted(() => {
   const element = canvas.value
   if (!element || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
   element.addEventListener('webglcontextlost', onContextLost)
+  document.addEventListener('visibilitychange', skipIfHidden)
   ready = (async () => {
     try {
       const { createProbabilityRenderer, PROBABILITY_INTRO_SECONDS } = await import('./renderer')
@@ -128,6 +136,7 @@ onBeforeUnmount(() => {
   disposed = true
   cancelAnimationFrame(frame)
   resizeObserver?.disconnect()
+  document.removeEventListener('visibilitychange', skipIfHidden)
   canvas.value?.removeEventListener('webglcontextlost', onContextLost)
   renderer?.dispose()
   settle?.()

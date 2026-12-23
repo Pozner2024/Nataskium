@@ -40,7 +40,7 @@ describe('PRODUCTION_LIMITS', () => {
       loginFailuresPerEmail: { max: 10, windowMs: WINDOW_MS },
       loginFailuresPerDevice: { max: 10, windowMs: WINDOW_MS },
       accountFailuresPerTeacher: { max: 10, windowMs: WINDOW_MS },
-      registerPerIp: { max: 30, windowMs: 60 * MS_PER_MINUTE },
+      registerPerIp: { max: 10, windowMs: 60 * MS_PER_MINUTE },
       verifyEmailPerIp: { max: 30, windowMs: WINDOW_MS },
       registrationEmailsPerHour: { max: 3, windowMs: 60 * MS_PER_MINUTE },
       registrationEmailsPerDay: { max: 5, windowMs: 24 * 60 * MS_PER_MINUTE },

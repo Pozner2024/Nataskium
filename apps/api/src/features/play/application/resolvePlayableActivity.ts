@@ -80,423 +80,97 @@ function seedKeyOf(row: RawActivityRow): string {
   return `${row.id}:${row.updatedAt.toISOString()}`
 }
 
-function parsedToPlayable(parsed: ParsedActivity, meta: { id: string; updatedAt: Date }): PlayableActivityEntry {
-  const { settings } = parsed
+type PlayableMeta = { id: string; updatedAt: Date }
+type PlayableSettings = Pick<PlayableQuiz, 'title' | 'showAnswers' | 'timer' | 'introTheme' | 'shuffleQuestions' | 'gradingScale' | 'customGradingScale'>
+
+// Общие поля заданий: timed — у всех типов, graded — у оцениваемых, shuffled — ещё и со случайным порядком вопросов
+function playableFields(settings: PlayableSettings, meta: PlayableMeta) {
+  const timed = { title: settings.title, timer: settings.timer, introTheme: settings.introTheme, updatedAt: meta.updatedAt }
+  const graded = {
+    ...timed,
+    id: meta.id,
+    showAnswers: settings.showAnswers,
+    gradingScale: settings.gradingScale,
+    customGradingScale: settings.customGradingScale,
+  }
+  return { timed, graded, shuffled: { ...graded, shuffleQuestions: settings.shuffleQuestions } }
+}
+
+function parsedToPlayable(parsed: ParsedActivity, meta: PlayableMeta): PlayableActivityEntry {
+  const { timed, graded, shuffled } = playableFields(parsed.settings, meta)
+  const isSwitched = false
   switch (parsed.type) {
     case 'quiz':
-      return {
-        type: 'quiz',
-        activity: {
-          id: meta.id,
-          title: settings.title,
-          showAnswers: settings.showAnswers,
-          shuffleQuestions: settings.shuffleQuestions,
-          gradingScale: settings.gradingScale,
-          customGradingScale: settings.customGradingScale,
-          timer: settings.timer,
-          introTheme: settings.introTheme,
-          questions: parsed.questions,
-          updatedAt: meta.updatedAt,
-          isSwitched: false,
-        },
-      }
+      return { type: 'quiz', activity: { ...shuffled, questions: parsed.questions, isSwitched } }
     case 'matching':
-      return {
-        type: 'matching',
-        activity: {
-          id: meta.id,
-          title: settings.title,
-          showAnswers: settings.showAnswers,
-          gradingScale: settings.gradingScale,
-          customGradingScale: settings.customGradingScale,
-          timer: settings.timer,
-          introTheme: settings.introTheme,
-          pairs: parsed.pairs,
-          updatedAt: meta.updatedAt,
-          isSwitched: false,
-        },
-      }
+      return { type: 'matching', activity: { ...graded, pairs: parsed.pairs, isSwitched } }
     case 'truefalse':
-      return {
-        type: 'truefalse',
-        activity: {
-          id: meta.id,
-          title: settings.title,
-          showAnswers: settings.showAnswers,
-          shuffleQuestions: settings.shuffleQuestions,
-          gradingScale: settings.gradingScale,
-          customGradingScale: settings.customGradingScale,
-          timer: settings.timer,
-          introTheme: settings.introTheme,
-          items: parsed.items,
-          updatedAt: meta.updatedAt,
-          isSwitched: false,
-        },
-      }
-    case 'fillblanks':
-      return {
-        type: 'fillblanks',
-        activity: {
-          id: meta.id,
-          title: settings.title,
-          showAnswers: settings.showAnswers,
-          gradingScale: settings.gradingScale,
-          customGradingScale: settings.customGradingScale,
-          timer: settings.timer,
-          introTheme: settings.introTheme,
-          segments: parsed.content.segments,
-          blanks: parsed.content.blanks,
-          updatedAt: meta.updatedAt,
-          isSwitched: false,
-        },
-      }
+      return { type: 'truefalse', activity: { ...shuffled, items: parsed.items, isSwitched } }
+    case 'fillblanks': {
+      const { segments, blanks } = parsed.content
+      return { type: 'fillblanks', activity: { ...graded, segments, blanks, isSwitched } }
+    }
     case 'groupsort':
-      return {
-        type: 'groupsort',
-        activity: {
-          id: meta.id,
-          title: settings.title,
-          showAnswers: settings.showAnswers,
-          gradingScale: settings.gradingScale,
-          customGradingScale: settings.customGradingScale,
-          timer: settings.timer,
-          introTheme: settings.introTheme,
-          groups: parsed.groups,
-          updatedAt: meta.updatedAt,
-          isSwitched: false,
-        },
-      }
+      return { type: 'groupsort', activity: { ...graded, groups: parsed.groups, isSwitched } }
     case 'anagram':
-      return {
-        type: 'anagram',
-        activity: {
-          id: meta.id,
-          title: settings.title,
-          showAnswers: settings.showAnswers,
-          shuffleQuestions: settings.shuffleQuestions,
-          gradingScale: settings.gradingScale,
-          customGradingScale: settings.customGradingScale,
-          timer: settings.timer,
-          introTheme: settings.introTheme,
-          items: parsed.items,
-          updatedAt: meta.updatedAt,
-          isSwitched: false,
-        },
-      }
+      return { type: 'anagram', activity: { ...shuffled, items: parsed.items, isSwitched } }
     case 'flippairs':
-      return {
-        type: 'flippairs',
-        activity: {
-          title: settings.title,
-          timer: settings.timer,
-          introTheme: settings.introTheme,
-          cards: parsed.cards,
-          updatedAt: meta.updatedAt,
-          isSwitched: false,
-        },
-      }
+      return { type: 'flippairs', activity: { ...timed, cards: parsed.cards, isSwitched } }
     case 'puzzle':
-      return {
-        type: 'puzzle',
-        activity: {
-          title: settings.title,
-          timer: settings.timer,
-          introTheme: settings.introTheme,
-          content: parsed.content,
-          updatedAt: meta.updatedAt,
-        },
-      }
+      return { type: 'puzzle', activity: { ...timed, content: parsed.content } }
     case 'crossword':
-      return {
-        type: 'crossword',
-        activity: {
-          id: meta.id,
-          title: settings.title,
-          showAnswers: settings.showAnswers,
-          gradingScale: settings.gradingScale,
-          customGradingScale: settings.customGradingScale,
-          timer: settings.timer,
-          introTheme: settings.introTheme,
-          content: parsed.content,
-          updatedAt: meta.updatedAt,
-          isSwitched: false,
-        },
-      }
+      return { type: 'crossword', activity: { ...graded, content: parsed.content, isSwitched } }
     case 'wordsearch':
-      return {
-        type: 'wordsearch',
-        activity: {
-          id: meta.id,
-          title: settings.title,
-          showAnswers: settings.showAnswers,
-          gradingScale: settings.gradingScale,
-          customGradingScale: settings.customGradingScale,
-          timer: settings.timer,
-          introTheme: settings.introTheme,
-          content: parsed.content,
-          updatedAt: meta.updatedAt,
-          isSwitched: false,
-        },
-      }
-    case 'rankorder':
-      return {
-        type: 'rankorder',
-        activity: {
-          id: meta.id,
-          title: settings.title,
-          showAnswers: settings.showAnswers,
-          gradingScale: settings.gradingScale,
-          customGradingScale: settings.customGradingScale,
-          timer: settings.timer,
-          introTheme: settings.introTheme,
-          prompt: parsed.content.prompt,
-          startLabel: parsed.content.startLabel,
-          endLabel: parsed.content.endLabel,
-          items: parsed.content.items,
-          updatedAt: meta.updatedAt,
-          isSwitched: false,
-        },
-      }
+      return { type: 'wordsearch', activity: { ...graded, content: parsed.content, isSwitched } }
+    case 'rankorder': {
+      const { prompt, startLabel, endLabel, items } = parsed.content
+      return { type: 'rankorder', activity: { ...graded, prompt, startLabel, endLabel, items, isSwitched } }
+    }
     case 'shortanswer':
-      return {
-        type: 'shortanswer',
-        activity: {
-          id: meta.id,
-          title: settings.title,
-          showAnswers: settings.showAnswers,
-          shuffleQuestions: settings.shuffleQuestions,
-          gradingScale: settings.gradingScale,
-          customGradingScale: settings.customGradingScale,
-          timer: settings.timer,
-          introTheme: settings.introTheme,
-          questions: parsed.questions,
-          updatedAt: meta.updatedAt,
-          isSwitched: false,
-        },
-      }
+      return { type: 'shortanswer', activity: { ...shuffled, questions: parsed.questions, isSwitched } }
     case 'missingletters':
-      return {
-        type: 'missingletters',
-        activity: {
-          id: meta.id,
-          title: settings.title,
-          showAnswers: settings.showAnswers,
-          shuffleQuestions: settings.shuffleQuestions,
-          gradingScale: settings.gradingScale,
-          customGradingScale: settings.customGradingScale,
-          timer: settings.timer,
-          introTheme: settings.introTheme,
-          content: parsed.content,
-          updatedAt: meta.updatedAt,
-          isSwitched: false,
-        },
-      }
+      return { type: 'missingletters', activity: { ...shuffled, content: parsed.content, isSwitched } }
     case 'combo':
-      return {
-        type: 'combo',
-        activity: {
-          id: meta.id,
-          title: settings.title,
-          showAnswers: settings.showAnswers,
-          shuffleQuestions: settings.shuffleQuestions,
-          gradingScale: settings.gradingScale,
-          customGradingScale: settings.customGradingScale,
-          timer: settings.timer,
-          introTheme: settings.introTheme,
-          blocks: parsed.blocks,
-          updatedAt: meta.updatedAt,
-          isSwitched: false,
-        },
-      }
+      return { type: 'combo', activity: { ...shuffled, blocks: parsed.blocks, isSwitched } }
     default:
       return assertNever(parsed)
   }
 }
 
-function convertedToPlayable(converted: ConvertedActivity, meta: { id: string; updatedAt: Date }): PlayableActivityEntry {
+function convertedToPlayable(converted: ConvertedActivity, meta: PlayableMeta): PlayableActivityEntry {
+  const { timed, graded, shuffled } = playableFields(converted.input, meta)
+  const isSwitched = true
   switch (converted.type) {
     case 'quiz':
-      return {
-        type: 'quiz',
-        activity: {
-          id: meta.id,
-          title: converted.input.title,
-          showAnswers: converted.input.showAnswers,
-          shuffleQuestions: converted.input.shuffleQuestions,
-          gradingScale: converted.input.gradingScale,
-          customGradingScale: converted.input.customGradingScale,
-          timer: converted.input.timer,
-          introTheme: converted.input.introTheme,
-          questions: converted.input.questions,
-          updatedAt: meta.updatedAt,
-          isSwitched: true,
-        },
-      }
+      return { type: 'quiz', activity: { ...shuffled, questions: converted.input.questions, isSwitched } }
     case 'matching':
-      return {
-        type: 'matching',
-        activity: {
-          id: meta.id,
-          title: converted.input.title,
-          showAnswers: converted.input.showAnswers,
-          gradingScale: converted.input.gradingScale,
-          customGradingScale: converted.input.customGradingScale,
-          timer: converted.input.timer,
-          introTheme: converted.input.introTheme,
-          pairs: converted.input.pairs,
-          updatedAt: meta.updatedAt,
-          isSwitched: true,
-        },
-      }
+      return { type: 'matching', activity: { ...graded, pairs: converted.input.pairs, isSwitched } }
     case 'truefalse':
-      return {
-        type: 'truefalse',
-        activity: {
-          id: meta.id,
-          title: converted.input.title,
-          showAnswers: converted.input.showAnswers,
-          shuffleQuestions: converted.input.shuffleQuestions,
-          gradingScale: converted.input.gradingScale,
-          customGradingScale: converted.input.customGradingScale,
-          timer: converted.input.timer,
-          introTheme: converted.input.introTheme,
-          items: converted.input.items,
-          updatedAt: meta.updatedAt,
-          isSwitched: true,
-        },
-      }
-    case 'fillblanks':
-      return {
-        type: 'fillblanks',
-        activity: {
-          id: meta.id,
-          title: converted.input.title,
-          showAnswers: converted.input.showAnswers,
-          gradingScale: converted.input.gradingScale,
-          customGradingScale: converted.input.customGradingScale,
-          timer: converted.input.timer,
-          introTheme: converted.input.introTheme,
-          segments: converted.input.segments,
-          blanks: converted.input.blanks,
-          updatedAt: meta.updatedAt,
-          isSwitched: true,
-        },
-      }
+      return { type: 'truefalse', activity: { ...shuffled, items: converted.input.items, isSwitched } }
+    case 'fillblanks': {
+      const { segments, blanks } = converted.input
+      return { type: 'fillblanks', activity: { ...graded, segments, blanks, isSwitched } }
+    }
     case 'groupsort':
-      return {
-        type: 'groupsort',
-        activity: {
-          id: meta.id,
-          title: converted.input.title,
-          showAnswers: converted.input.showAnswers,
-          gradingScale: converted.input.gradingScale,
-          customGradingScale: converted.input.customGradingScale,
-          timer: converted.input.timer,
-          introTheme: converted.input.introTheme,
-          groups: converted.input.groups,
-          updatedAt: meta.updatedAt,
-          isSwitched: true,
-        },
-      }
+      return { type: 'groupsort', activity: { ...graded, groups: converted.input.groups, isSwitched } }
     case 'anagram':
-      return {
-        type: 'anagram',
-        activity: {
-          id: meta.id,
-          title: converted.input.title,
-          showAnswers: converted.input.showAnswers,
-          shuffleQuestions: converted.input.shuffleQuestions,
-          gradingScale: converted.input.gradingScale,
-          customGradingScale: converted.input.customGradingScale,
-          timer: converted.input.timer,
-          introTheme: converted.input.introTheme,
-          items: converted.input.items,
-          updatedAt: meta.updatedAt,
-          isSwitched: true,
-        },
-      }
+      return { type: 'anagram', activity: { ...shuffled, items: converted.input.items, isSwitched } }
     case 'flippairs':
-      return {
-        type: 'flippairs',
-        activity: {
-          title: converted.input.title,
-          timer: converted.input.timer,
-          introTheme: converted.input.introTheme,
-          cards: converted.input.cards,
-          updatedAt: meta.updatedAt,
-          isSwitched: true,
-        },
-      }
+      return { type: 'flippairs', activity: { ...timed, cards: converted.input.cards, isSwitched } }
     case 'crossword':
-      return {
-        type: 'crossword',
-        activity: {
-          id: meta.id,
-          title: converted.input.title,
-          showAnswers: converted.input.showAnswers,
-          gradingScale: converted.input.gradingScale,
-          customGradingScale: converted.input.customGradingScale,
-          timer: converted.input.timer,
-          introTheme: converted.input.introTheme,
-          content: converted.input.content,
-          updatedAt: meta.updatedAt,
-          isSwitched: true,
-        },
-      }
+      return { type: 'crossword', activity: { ...graded, content: converted.input.content, isSwitched } }
     case 'wordsearch':
-      return {
-        type: 'wordsearch',
-        activity: {
-          id: meta.id,
-          title: converted.input.title,
-          showAnswers: converted.input.showAnswers,
-          gradingScale: converted.input.gradingScale,
-          customGradingScale: converted.input.customGradingScale,
-          timer: converted.input.timer,
-          introTheme: converted.input.introTheme,
-          content: converted.input.content,
-          updatedAt: meta.updatedAt,
-          isSwitched: true,
-        },
-      }
+      return { type: 'wordsearch', activity: { ...graded, content: converted.input.content, isSwitched } }
     case 'shortanswer':
-      return {
-        type: 'shortanswer',
-        activity: {
-          id: meta.id,
-          title: converted.input.title,
-          showAnswers: converted.input.showAnswers,
-          shuffleQuestions: converted.input.shuffleQuestions,
-          gradingScale: converted.input.gradingScale,
-          customGradingScale: converted.input.customGradingScale,
-          timer: converted.input.timer,
-          introTheme: converted.input.introTheme,
-          questions: converted.input.questions,
-          updatedAt: meta.updatedAt,
-          isSwitched: true,
-        },
-      }
+      return { type: 'shortanswer', activity: { ...shuffled, questions: converted.input.questions, isSwitched } }
     case 'missingletters':
-      return {
-        type: 'missingletters',
-        activity: {
-          id: meta.id,
-          title: converted.input.title,
-          showAnswers: converted.input.showAnswers,
-          shuffleQuestions: converted.input.shuffleQuestions,
-          gradingScale: converted.input.gradingScale,
-          customGradingScale: converted.input.customGradingScale,
-          timer: converted.input.timer,
-          introTheme: converted.input.introTheme,
-          content: converted.input.content,
-          updatedAt: meta.updatedAt,
-          isSwitched: true,
-        },
-      }
+      return { type: 'missingletters', activity: { ...shuffled, content: converted.input.content, isSwitched } }
     default:
       return assertNever(converted)
   }
 }
+
+type PlayableByType = { [E in PlayableActivityEntry as E['type']]: E['activity'] }
 
 export type PlayActivityResolver = {
   resolveForGet(shareToken: string, context?: PlaySwitchContext): Promise<ResolvedPlayActivity | null>
@@ -547,91 +221,31 @@ export function makePlayActivityResolver(deps: {
     return { entry, originalType: parsed.type, compatibleTemplates }
   }
 
+  function sourceOf<K extends ActivityKind>(type: K) {
+    return {
+      async findByShareToken(token: string, context?: PlaySwitchContext): Promise<PlayableByType[K] | null> {
+        const resolved = await resolveCore(token, context, type)
+        // TypeScript не сужает обобщённый K: соответствие type и activity задаёт PlayableActivityEntry
+        return resolved?.entry.type === type ? (resolved.entry.activity as PlayableByType[K]) : null
+      },
+    }
+  }
+
   const sources: PlayActivitySources = {
-    quizzes: {
-      findByShareToken: async (token, ctx) => {
-        const resolved = await resolveCore(token, ctx, 'quiz')
-        return resolved?.entry.type === 'quiz' ? resolved.entry.activity : null
-      },
-    },
-    matchings: {
-      findByShareToken: async (token, ctx) => {
-        const resolved = await resolveCore(token, ctx, 'matching')
-        return resolved?.entry.type === 'matching' ? resolved.entry.activity : null
-      },
-    },
-    trueFalses: {
-      findByShareToken: async (token, ctx) => {
-        const resolved = await resolveCore(token, ctx, 'truefalse')
-        return resolved?.entry.type === 'truefalse' ? resolved.entry.activity : null
-      },
-    },
-    fillBlanks: {
-      findByShareToken: async (token, ctx) => {
-        const resolved = await resolveCore(token, ctx, 'fillblanks')
-        return resolved?.entry.type === 'fillblanks' ? resolved.entry.activity : null
-      },
-    },
-    groupSort: {
-      findByShareToken: async (token, ctx) => {
-        const resolved = await resolveCore(token, ctx, 'groupsort')
-        return resolved?.entry.type === 'groupsort' ? resolved.entry.activity : null
-      },
-    },
-    anagram: {
-      findByShareToken: async (token, ctx) => {
-        const resolved = await resolveCore(token, ctx, 'anagram')
-        return resolved?.entry.type === 'anagram' ? resolved.entry.activity : null
-      },
-    },
-    flipPairs: {
-      findByShareToken: async (token, ctx) => {
-        const resolved = await resolveCore(token, ctx, 'flippairs')
-        return resolved?.entry.type === 'flippairs' ? resolved.entry.activity : null
-      },
-    },
-    puzzle: {
-      findByShareToken: async (token, ctx) => {
-        const resolved = await resolveCore(token, ctx, 'puzzle')
-        return resolved?.entry.type === 'puzzle' ? resolved.entry.activity : null
-      },
-    },
-    crossword: {
-      findByShareToken: async (token, ctx) => {
-        const resolved = await resolveCore(token, ctx, 'crossword')
-        return resolved?.entry.type === 'crossword' ? resolved.entry.activity : null
-      },
-    },
-    wordSearch: {
-      findByShareToken: async (token, ctx) => {
-        const resolved = await resolveCore(token, ctx, 'wordsearch')
-        return resolved?.entry.type === 'wordsearch' ? resolved.entry.activity : null
-      },
-    },
-    rankOrder: {
-      findByShareToken: async (token, ctx) => {
-        const resolved = await resolveCore(token, ctx, 'rankorder')
-        return resolved?.entry.type === 'rankorder' ? resolved.entry.activity : null
-      },
-    },
-    shortAnswer: {
-      findByShareToken: async (token, ctx) => {
-        const resolved = await resolveCore(token, ctx, 'shortanswer')
-        return resolved?.entry.type === 'shortanswer' ? resolved.entry.activity : null
-      },
-    },
-    missingLetters: {
-      findByShareToken: async (token, ctx) => {
-        const resolved = await resolveCore(token, ctx, 'missingletters')
-        return resolved?.entry.type === 'missingletters' ? resolved.entry.activity : null
-      },
-    },
-    combo: {
-      findByShareToken: async (token, ctx) => {
-        const resolved = await resolveCore(token, ctx, 'combo')
-        return resolved?.entry.type === 'combo' ? resolved.entry.activity : null
-      },
-    },
+    quizzes: sourceOf('quiz'),
+    matchings: sourceOf('matching'),
+    trueFalses: sourceOf('truefalse'),
+    fillBlanks: sourceOf('fillblanks'),
+    groupSort: sourceOf('groupsort'),
+    anagram: sourceOf('anagram'),
+    flipPairs: sourceOf('flippairs'),
+    puzzle: sourceOf('puzzle'),
+    crossword: sourceOf('crossword'),
+    wordSearch: sourceOf('wordsearch'),
+    rankOrder: sourceOf('rankorder'),
+    shortAnswer: sourceOf('shortanswer'),
+    missingLetters: sourceOf('missingletters'),
+    combo: sourceOf('combo'),
   }
 
   return {

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { useBurgerViewport } from './helpers/burger'
 
 // Служебная страница есть только в режиме разработки, E2E идут на dev-сервере
 const OTHER_ROUTE = '/nat'
@@ -10,13 +11,18 @@ const TRANSPARENT = 'rgba(0, 0, 0, 0)'
 const PANEL_MAX_WIDTH_PX = 320
 const PANEL_WIDTH_SHARE = 0.85
 const PANEL_PADDING_PX = 16
+// Шторка начинается под рамками полосы с кодом задания
+const PANEL_TOP_TOLERANCE_PX = 2
 const EMPTY_PANEL_POINT = { x: 4, y: 4 }
 const DIM_POINT_X_PX = 10
 const EDGE_POINT_PX = 10
 const SCROLLED_PAGE_PX = 400
 const MENU_TAB_ORDER = [
   'Библиотека заданий',
+  'Тарифные планы',
   'Как начать',
+  'Вопросы и ответы',
+  'Центр помощи',
   'Язык:🇷🇺 Русский',
   'Войти',
   'Зарегистрироваться',
@@ -43,6 +49,11 @@ async function waitForPanel(page: Page) {
 
 async function scrollPageDown(page: Page) {
   await page.evaluate(top => window.scrollTo({ top, behavior: 'instant' }), SCROLLED_PAGE_PX)
+}
+
+// Без места под полосу прокрутки: scrollbar-gutter держит его всегда, а clientWidth его не вычитает
+function pageWidth(page: Page) {
+  return page.evaluate(() => document.documentElement.getBoundingClientRect().width)
 }
 
 function panelRect(page: Page) {
@@ -72,6 +83,8 @@ async function isCross(page: Page) {
 }
 
 test.describe('AppHeader', () => {
+  test.beforeEach(({ page }, testInfo) => useBurgerViewport(page, testInfo))
+
   test('шторка видна только пока меню открыто', async ({ page }) => {
     await page.goto('/')
     await waitForHydration(page)
@@ -115,18 +128,19 @@ test.describe('AppHeader', () => {
 
   test.describe('боковая панель', () => {
     async function expectPanelAtRightEdge(page: Page) {
-      const { width, height } = page.viewportSize()!
+      const { height } = page.viewportSize()!
+      const width = await pageWidth(page)
       const panel = await panelRect(page)
-      const bar = await page.locator('.app-header__bar').boundingBox()
+      const header = await page.locator('.app-header').boundingBox()
       expect(panel.right).toBeCloseTo(width)
       expect(panel.width).toBeCloseTo(Math.min(PANEL_MAX_WIDTH_PX, width * PANEL_WIDTH_SHARE))
-      expect(panel.top).toBeCloseTo(bar!.y + bar!.height)
+      expect(Math.abs(panel.top - (header!.y + header!.height))).toBeLessThanOrEqual(PANEL_TOP_TOLERANCE_PX)
       expect(panel.bottom).toBeCloseTo(height)
     }
 
     async function expectPanelBeyondRightEdge(page: Page) {
       const panel = await panelRect(page)
-      expect(panel.left).toBeGreaterThanOrEqual(page.viewportSize()!.width)
+      expect(panel.left).toBeGreaterThanOrEqual(await pageWidth(page))
     }
 
     test('закрыта за правым краем, открыта у правого края', async ({ page }) => {
@@ -539,14 +553,16 @@ test.describe('AppHeader', () => {
       await expectMenuClosed(page)
     })
 
-    test('при закрытом меню Tab идёт обычным порядком', async ({ page }) => {
+    test('при закрытом меню Tab идёт обычным порядком', async ({ page }, testInfo) => {
       await page.goto('/')
       await waitForHydration(page)
       await page.locator('.app-header__logo').focus()
 
       await page.keyboard.press('Tab')
 
-      await expect(burger(page)).toBeFocused()
+      // Начиная с планшета между лого и бургером стоит поле кода
+      const next = testInfo.project.name === 'desktop' ? page.locator('.app-header__bar .join-code-bar__input') : burger(page)
+      await expect(next).toBeFocused()
     })
 
     test('смена маршрута закрывает меню', async ({ page }) => {

@@ -1,6 +1,5 @@
 import type { PlayMissingLettersCheckResponse } from '@/entities/missing-letters'
 
-export type MissingLettersPlayStatus = 'loading' | 'ready' | 'notFound' | 'changed' | 'failed'
 export type MissingLettersPlayPhase = 'playing' | 'result'
 export type WordCheckState = PlayMissingLettersCheckResponse
 

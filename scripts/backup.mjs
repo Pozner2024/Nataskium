@@ -1,0 +1,106 @@
+// Резервная копия рабочей БД и картинок. Запускается на сервере по расписанию (docs/architecture.md).
+// Картинки неизменяемы (имя — UUID), поэтому лежат в общей папке и докачиваются, а не копируются заново
+import { spawn } from 'node:child_process'
+import { createReadStream, createWriteStream, existsSync, readFileSync } from 'node:fs'
+import { mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { pipeline } from 'node:stream/promises'
+import { parseArgs, parseEnv } from 'node:util'
+
+const MS_PER_DAY = 24 * 60 * 60 * 1000
+const DEFAULT_RETENTION_DAYS = 14
+const DOWNLOAD_TIMEOUT_MS = 30_000
+const COPY_NAME = /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}Z$/
+const IMAGE_ID = /^[0-9a-f-]{36}$/
+const PRIVATE_DIR = { recursive: true, mode: 0o700 }
+const PRIVATE_FILE_MODE = 0o600
+
+const { values: args } = parseArgs({
+  options: {
+    dir: { type: 'string' },
+    'env-file': { type: 'string', default: '.env.production' },
+    project: { type: 'string', default: 'nataskium-production' },
+    'retention-days': { type: 'string', default: String(DEFAULT_RETENTION_DAYS) },
+  },
+})
+const retentionDays = Number(args['retention-days'])
+if (!args.dir || !Number.isInteger(retentionDays) || retentionDays < 1) {
+  throw new Error('Usage: node scripts/backup.mjs --dir <folder outside the project> [--env-file .env.production] [--retention-days 14]')
+}
+const imagesBaseUrl = parseEnv(readFileSync(args['env-file'], 'utf8')).IMAGES_PUBLIC_BASE_URL
+if (!imagesBaseUrl) throw new Error('IMAGES_PUBLIC_BASE_URL is missing in the env file')
+
+const compose = ['compose', '--env-file', args['env-file'], '-p', args.project, '-f', 'docker-compose.production.yml']
+
+async function inDatabase(command, { input, output }) {
+  const child = spawn('docker', [...compose, 'exec', '-T', 'db', ...command], { stdio: ['pipe', 'pipe', 'inherit'] })
+  const exited = new Promise((resolve, reject) => child.once('error', reject).once('close', resolve))
+  const written = input ? pipeline(createReadStream(input), child.stdin) : child.stdin.end()
+  await Promise.all([pipeline(child.stdout, output), written])
+  const code = await exited
+  if (code !== 0) throw new Error(`${command[0]} failed with code ${code}`)
+}
+
+async function dumpDatabase(folder) {
+  const partial = join(folder, 'database.dump.partial')
+  await inDatabase(['pg_dump', '-U', 'nataskium_owner', '-d', 'nataskium', '--format=custom'], {
+    output: createWriteStream(partial, { mode: PRIVATE_FILE_MODE }),
+  })
+  // Оглавление читается только у целого файла: обрезанная копия не считается удачной
+  await inDatabase(['pg_restore', '--list'], { input: partial, output: createWriteStream('/dev/null') })
+  await rename(partial, join(folder, 'database.dump'))
+}
+
+async function listImageIds(folder) {
+  const file = join(folder, 'images.txt')
+  await inDatabase(['psql', '-XAt', '-v', 'ON_ERROR_STOP=1', '-U', 'nataskium_owner', '-d', 'nataskium', '-c', 'SELECT id FROM quiz_images ORDER BY id'], {
+    output: createWriteStream(file, { mode: PRIVATE_FILE_MODE }),
+  })
+  return (await readFile(file, 'utf8')).split('\n').filter((id) => IMAGE_ID.test(id))
+}
+
+async function downloadImage(id, imagesDir) {
+  const target = join(imagesDir, `${id}.webp`)
+  if (existsSync(target)) return true
+  const response = await fetch(`${imagesBaseUrl}/quiz-images/${id}.webp`, { signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS) })
+  if (!response.ok) return false
+  await writeFile(`${target}.partial`, new Uint8Array(await response.arrayBuffer()), { mode: PRIVATE_FILE_MODE })
+  await rename(`${target}.partial`, target)
+  return true
+}
+
+// Картинка, которой нет ни в одной оставшейся копии, удаляется: иначе данные удалённых учителей хранились бы вечно
+async function removeExpired(root, imagesDir) {
+  const copies = (await readdir(root)).filter((name) => COPY_NAME.test(name))
+  const oldest = Date.now() - retentionDays * MS_PER_DAY
+  const createdAt = (name) => Date.parse(name.replace(/T(\d{2})-(\d{2})-(\d{2})Z/, 'T$1:$2:$3Z'))
+  const expired = copies.filter((name) => createdAt(name) < oldest)
+  for (const name of expired) await rm(join(root, name), { recursive: true })
+
+  const kept = new Set()
+  for (const name of copies.filter((copy) => !expired.includes(copy))) {
+    for (const id of (await readFile(join(root, name, 'images.txt'), 'utf8')).split('\n')) kept.add(`${id}.webp`)
+  }
+  for (const file of await readdir(imagesDir)) if (!kept.has(file)) await rm(join(imagesDir, file))
+}
+
+const imagesDir = join(args.dir, 'images')
+const name = `${new Date().toISOString().slice(0, 19).replaceAll(':', '-')}Z`
+const partial = join(args.dir, `${name}.partial`)
+await mkdir(imagesDir, PRIVATE_DIR)
+await mkdir(partial, PRIVATE_DIR)
+try {
+  await dumpDatabase(partial)
+  const ids = await listImageIds(partial)
+  let missing = 0
+  for (const id of ids) if (!(await downloadImage(id, imagesDir))) missing++
+  await rename(partial, join(args.dir, name))
+  // Старые копии удаляются только после удачной новой
+  await removeExpired(args.dir, imagesDir)
+  console.info(`Backup ${name}: ${ids.length} images, ${missing} missing in storage`)
+  if (missing > 0) process.exitCode = 2
+} catch (error) {
+  await rm(partial, { recursive: true, force: true })
+  console.error('Backup failed:', error instanceof Error ? error.message : 'unknown error')
+  process.exitCode = 1
+}

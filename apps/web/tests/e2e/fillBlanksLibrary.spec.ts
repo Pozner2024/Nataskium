@@ -224,7 +224,8 @@ test.describe('F5 каталог, библиотека и «Взять себе�
     await page.goto('/')
     await waitForHydration(page)
 
-    const link = page.getByRole('link', { name: /Заполнение пропусков/i }).first()
+    await page.locator('.game-types__more').click()
+    const link = page.locator('#games').getByRole('link', { name: /Заполнение пропусков/i })
     await expect(link).toBeVisible()
     await expect(link).toHaveAttribute('href', '/games/fill-blanks')
   })
@@ -239,7 +240,7 @@ test.describe('F5 библиотека: граничные и ошибочные
     await expect(compactTakeButton(page)).toBeEnabled()
     await compactTakeButton(page).click()
 
-    const dialog = page.getByRole('dialog')
+    const dialog = page.locator('.app-dialog[open]')
     await expect(dialog).toBeVisible()
     await expect(dialog.getByRole('heading')).toHaveText('Войдите, чтобы взять задание')
     expect(calls.takeCount).toBe(0)

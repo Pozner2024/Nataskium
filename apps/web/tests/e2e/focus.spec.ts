@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { useBurgerViewport } from './helpers/burger'
 
 const DEFAULT_OUTLINE = 'rgb(26, 33, 64)'
 const FOOTER_OUTLINE = 'rgb(255, 255, 255)'
@@ -55,7 +56,7 @@ test.describe('Фокус с клавиатуры', () => {
   })
 
   test('виден на кнопке', async ({ page }) => {
-    const button = page.getByRole('button', { name: 'Создать задание бесплатно' })
+    const button = page.getByRole('link', { name: 'Создать задание бесплатно' })
 
     await tabTo(page, button)
 
@@ -63,7 +64,7 @@ test.describe('Фокус с клавиатуры', () => {
   })
 
   test('виден на кнопке в PreFooter', async ({ page }) => {
-    const button = page.getByRole('button', { name: 'Начните сейчас — это бесплатно' })
+    const button = page.getByRole('link', { name: 'Начните сейчас — это бесплатно' })
 
     await tabTo(page, button)
 
@@ -104,7 +105,8 @@ test.describe('Фокус с клавиатуры', () => {
     await expectFocusRing(link, FOOTER_OUTLINE)
   })
 
-  test('виден на «Войти» в открытом меню', async ({ page }) => {
+  test('виден на «Войти» в открытом меню', async ({ page }, testInfo) => {
+    await useBurgerViewport(page, testInfo)
     await page.locator('.app-header__burger').focus()
     await page.keyboard.press('Enter')
     const login = page.locator('.app-header__login')
@@ -116,10 +118,12 @@ test.describe('Фокус с клавиатуры', () => {
   })
 
   test('не появляется от клика мышью', async ({ page }) => {
-    const button = page.getByRole('button', { name: 'Создать задание бесплатно' })
+    const button = page.getByRole('link', { name: 'Создать задание бесплатно' })
 
-    await button.click()
+    await button.hover()
+    await page.mouse.down()
 
+    await expect(button).toBeFocused()
     await expect(button).toHaveCSS('outline-style', 'none')
   })
 })

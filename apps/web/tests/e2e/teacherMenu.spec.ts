@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { useBurgerViewport } from './helpers/burger'
 
 const SIGNED_IN_HINT_KEY = 'nataskium-signed-in'
 const SESSION = {
@@ -25,6 +26,8 @@ async function signInOnReload(page: Page) {
 }
 
 test.describe('меню учителя', () => {
+  test.beforeEach(({ page }, testInfo) => useBurgerViewport(page, testInfo))
+
   test('гость не шлёт refresh и видит «Войти»', async ({ page }) => {
     let refreshCalls = 0
     await page.route('**/api/auth/refresh', (route) => {
