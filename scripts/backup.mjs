@@ -127,13 +127,20 @@ try {
   let missing = 0
   for (const id of ids) if (!(await downloadImage(id, imagesDir))) missing++
   await rename(partial, join(args.dir, name))
-  // Старые копии удаляются только после удачной новой
-  await removeExpired(args.dir, imagesDir)
-  await removeAbandoned(args.dir)
   console.info(`Backup ${name}: ${ids.length} images, ${missing} missing in storage`)
   if (missing > 0) process.exitCode = 2
 } catch (error) {
   await rm(partial, { recursive: true, force: true })
   console.error('Backup failed:', error instanceof Error ? error.message : 'unknown error')
   process.exitCode = 1
+}
+
+// Уборка отдельно от копии: её сбой не должен выглядеть как «копия не создана»
+try {
+  await removeAbandoned(args.dir)
+  // Старые копии удаляются только после удачной новой
+  if (process.exitCode !== 1) await removeExpired(args.dir, imagesDir)
+} catch (error) {
+  console.error('Cleanup of old backups failed:', error instanceof Error ? error.message : 'unknown error')
+  process.exitCode ??= 3
 }
