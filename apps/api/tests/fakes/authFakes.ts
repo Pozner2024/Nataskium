@@ -313,11 +313,12 @@ export function makeMemoryPasswordResets(calls: CallLog, options: { refreshToken
   const passwordChanges: { teacherId: string; passwordHash: string }[] = []
   // teacher — кому completeReset сообщит о смене пароля
   // teacherGone — учителя удалили до записи ссылки (P2003): replaceForTeacher → false
-  const state: { teacherExists: boolean; teacherGone: boolean; completedAt: Date | null; teacher: { email: string; displayName: string | null } } = {
+  const state: { teacherExists: boolean; teacherGone: boolean; completedAt: Date | null; teacher: { email: string; displayName: string | null }; googleLinked: boolean } = {
     teacherExists: true,
     teacherGone: false,
     completedAt: null,
     teacher: { email: 'qa-anna@example.test', displayName: 'Анна' },
+    googleLinked: false,
   }
 
   const repository: PasswordResetRepository = {
@@ -344,7 +345,7 @@ export function makeMemoryPasswordResets(calls: CallLog, options: { refreshToken
       const refreshRows = options.refreshTokens?.rows
       if (refreshRows) for (let other = refreshRows.length - 1; other >= 0; other--) if (refreshRows[other]?.teacherId === reset.teacherId) refreshRows.splice(other, 1)
       passwordChanges.push({ teacherId: reset.teacherId, passwordHash })
-      return { status: 'reset', teacher: state.teacher }
+      return { status: 'reset', teacher: state.teacher, googleUnlinked: state.googleLinked }
     },
     async deleteExpired() {
       return 0

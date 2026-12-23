@@ -158,7 +158,7 @@ export type NewPasswordReset = Partial<AuthMailTicket> & {
 
 export type PasswordResetResult =
   // Кому сообщить о смене пароля: адрес и имя учителя на момент сброса
-  | { status: 'reset'; teacher: { email: string; displayName: string | null } }
+  | { status: 'reset'; teacher: { email: string; displayName: string | null }; googleUnlinked: boolean }
   // Запись уже удалена (ссылку использовали или запросили новую), истекла, или учителя уже нет
   | { status: 'invalid' }
 
@@ -270,7 +270,13 @@ export type EmailSender = {
   sendAccountExistsEmail(to: string, displayName: string | null | undefined, locale: Locale): Promise<void>
   sendPasswordResetEmail(to: string, rawToken: string, displayName: string | null | undefined, locale: Locale): Promise<void>
   // После успешного сброса: если это был не владелец, он узнает и сбросит пароль снова. Ссылка — без токена
-  sendPasswordChangedEmail(to: string, displayName: string | null | undefined, locale: Locale): Promise<void>
+  // googleUnlinked — сброс отвязал вход через Google, письмо объясняет, как привязать снова
+  sendPasswordChangedEmail(
+    to: string,
+    displayName: string | null | undefined,
+    locale: Locale,
+    googleUnlinked?: boolean,
+  ): Promise<void>
   // К существующему аккаунту привязан вход через Google. Ссылка — без токена
   sendGoogleLinkedEmail(to: string, displayName: string | null | undefined, locale: Locale): Promise<void>
   // Аккаунт удалён: адрес и имя взяты до удаления. Ссылок нет — входить больше некуда

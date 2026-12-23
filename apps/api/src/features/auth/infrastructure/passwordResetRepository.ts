@@ -56,7 +56,13 @@ export function makePasswordResetRepository(prisma: PrismaClient): PasswordReset
         await tx.refreshToken.deleteMany({ where: { teacherId: reset.teacherId } })
         // Привязку Google, начатую до сброса, тоже нельзя завершить: она ждала старый пароль
         await tx.pendingGoogleLink.deleteMany({ where: { teacherId: reset.teacherId } })
-        const updated = await tx.teacher.updateMany({ where: { id: reset.teacherId }, data: { passwordHash } })
+        const before = await tx.teacher.findUnique({ where: { id: reset.teacherId }, select: { googleId: true } })
+        // Google отвязывается: иначе тот, кто успел привязать свой Google, вошёл бы и после сброса.
+        // Владелец привяжет снова при входе через Google, подтвердив паролем
+        const updated = await tx.teacher.updateMany({
+          where: { id: reset.teacherId },
+          data: { passwordHash, googleId: null },
+        })
         if (updated.count !== 1) return { status: 'invalid' }
 
         await tx.passwordReset.deleteMany({ where: { teacherId: reset.teacherId } })
@@ -64,7 +70,7 @@ export function makePasswordResetRepository(prisma: PrismaClient): PasswordReset
           where: { id: reset.teacherId },
           select: { email: true, displayName: true },
         })
-        return { status: 'reset', teacher }
+        return { status: 'reset', teacher, googleUnlinked: before !== null && before.googleId !== null }
       })
     },
 

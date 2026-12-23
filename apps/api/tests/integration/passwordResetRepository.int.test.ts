@@ -140,6 +140,7 @@ describe('completeReset', () => {
     expect(await repository.completeReset(reset, tokenHash, NEW_HASH, new Date())).toEqual({
       status: 'reset',
       teacher: { email: teacher.email, displayName: 'Анна' },
+      googleUnlinked: false,
     })
 
     expect((await prisma.teacher.findUnique({ where: { id: teacherId } }))?.passwordHash).toBe(NEW_HASH)
@@ -166,6 +167,18 @@ describe('completeReset', () => {
     await repository.completeReset(reset, tokenHash, NEW_HASH, new Date())
 
     expect(await prisma.passwordReset.count({ where: { teacherId } })).toBe(0)
+  })
+
+  it('отвязывает Google этого учителя и сообщает об этом, чужую привязку не трогает', async () => {
+    await prisma.teacher.update({ where: { id: teacherId }, data: { googleId: 'google-own' } })
+    await prisma.teacher.update({ where: { id: otherTeacherId }, data: { googleId: 'google-other' } })
+    const { reset, tokenHash } = await issue()
+
+    const result = await repository.completeReset(reset, tokenHash, NEW_HASH, new Date())
+
+    expect(result).toMatchObject({ status: 'reset', googleUnlinked: true })
+    expect((await prisma.teacher.findUnique({ where: { id: teacherId } }))?.googleId).toBeNull()
+    expect((await prisma.teacher.findUnique({ where: { id: otherTeacherId } }))?.googleId).toBe('google-other')
   })
 
   // Привязка ждала старый пароль: после сброса её нельзя завершить

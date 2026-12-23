@@ -265,6 +265,14 @@ describe('Resend: письмо «пароль изменён»', () => {
     }
   })
 
+  it.each(['en', 'ru', 'de', 'fr'] as const)('%s: про отключённый Google пишет только после отвязки', async (locale) => {
+    await sender().sendPasswordChangedEmail(TO, null, locale)
+    for (const part of [lastBody().html, lastBody().text]) expect(part).not.toContain('Google')
+
+    await sender().sendPasswordChangedEmail(TO, null, locale, true)
+    for (const part of [lastBody().html, lastBody().text]) expect(part).toContain('Google')
+  })
+
   it('сообщает о выходе на всех устройствах и что делать, если это не учитель', async () => {
     await sender().sendPasswordChangedEmail(TO, null, 'en')
 

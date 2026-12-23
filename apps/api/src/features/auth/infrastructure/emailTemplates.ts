@@ -14,7 +14,7 @@ export type EmailTemplates = {
   verification(args: { hello: Greeting; link: string; hours: number }): Mail
   accountExists(args: { hello: Greeting; link: string }): Mail
   passwordReset(args: { hello: Greeting; link: string; hours: number }): Mail
-  passwordChanged(args: { hello: Greeting; link: string }): Mail
+  passwordChanged(args: { hello: Greeting; link: string; googleUnlinked: boolean }): Mail
   googleLinked(args: { hello: Greeting; link: string }): Mail
   accountDeleted(args: { hello: Greeting }): Mail
 }
@@ -104,13 +104,15 @@ const en: EmailTemplates = {
     }
   },
 
-  passwordChanged({ hello, link }) {
+  passwordChanged({ hello, link, googleUnlinked }) {
+    const googleNote = 'Google sign-in was disconnected for security. To connect it again, sign in with Google and confirm with your new password.'
     return {
       subject: `Your password was changed — ${APP_NAME}`,
       html: `
           <p>${hello.html}</p>
           <p>The password for your ${APP_NAME} account was just changed, and you were signed out on all devices.</p>
           <p>If this was you, you can <a href="${link}">sign in</a> with your new password.</p>
+          ${googleUnlinked ? `<p>${googleNote}</p>` : ''}
           <p>If this wasn't you, reset your password immediately: open the <a href="${link}">sign-in page</a> and choose "Forgot password".</p>
         `,
       text: [
@@ -118,6 +120,7 @@ const en: EmailTemplates = {
         '',
         `The password for your ${APP_NAME} account was just changed, and you were signed out on all devices.`,
         `If this was you, you can sign in with your new password: ${link}`,
+        ...(googleUnlinked ? [googleNote] : []),
         `If this wasn't you, reset your password immediately: open ${link} and choose "Forgot password".`,
       ].join('\n'),
     }
@@ -223,13 +226,15 @@ const ru: EmailTemplates = {
     }
   },
 
-  passwordChanged({ hello, link }) {
+  passwordChanged({ hello, link, googleUnlinked }) {
+    const googleNote = 'Вход через Google отключён для безопасности. Чтобы подключить его снова, войдите через Google и подтвердите новым паролем.'
     return {
       subject: `Пароль изменён — ${APP_NAME}`,
       html: `
           <p>${hello.html}</p>
           <p>Пароль от вашего аккаунта ${APP_NAME} только что изменён, и вы вышли на всех устройствах.</p>
           <p>Если это были вы, <a href="${link}">войдите</a> с новым паролем.</p>
+          ${googleUnlinked ? `<p>${googleNote}</p>` : ''}
           <p>Если это были не вы, сразу сбросьте пароль: откройте <a href="${link}">страницу входа</a> и выберите «Забыли пароль?».</p>
         `,
       text: [
@@ -237,6 +242,7 @@ const ru: EmailTemplates = {
         '',
         `Пароль от вашего аккаунта ${APP_NAME} только что изменён, и вы вышли на всех устройствах.`,
         `Если это были вы, войдите с новым паролем: ${link}`,
+        ...(googleUnlinked ? [googleNote] : []),
         `Если это были не вы, сразу сбросьте пароль: откройте ${link} и выберите «Забыли пароль?».`,
       ].join('\n'),
     }
@@ -342,13 +348,15 @@ const de: EmailTemplates = {
     }
   },
 
-  passwordChanged({ hello, link }) {
+  passwordChanged({ hello, link, googleUnlinked }) {
+    const googleNote = 'Die Anmeldung mit Google wurde zur Sicherheit getrennt. Um sie wieder zu verbinden, melden Sie sich mit Google an und bestätigen Sie mit Ihrem neuen Passwort.'
     return {
       subject: `Ihr Passwort wurde geändert — ${APP_NAME}`,
       html: `
           <p>${hello.html}</p>
           <p>das Passwort für Ihr ${APP_NAME}-Konto wurde soeben geändert, und Sie wurden auf allen Geräten abgemeldet.</p>
           <p>Wenn Sie das waren, können Sie sich mit Ihrem neuen Passwort <a href="${link}">anmelden</a>.</p>
+          ${googleUnlinked ? `<p>${googleNote}</p>` : ''}
           <p>Wenn Sie das nicht waren, setzen Sie Ihr Passwort sofort zurück: Öffnen Sie die <a href="${link}">Anmeldeseite</a> und wählen Sie „Passwort vergessen?“.</p>
         `,
       text: [
@@ -356,6 +364,7 @@ const de: EmailTemplates = {
         '',
         `das Passwort für Ihr ${APP_NAME}-Konto wurde soeben geändert, und Sie wurden auf allen Geräten abgemeldet.`,
         `Wenn Sie das waren, können Sie sich mit Ihrem neuen Passwort anmelden: ${link}`,
+        ...(googleUnlinked ? [googleNote] : []),
         `Wenn Sie das nicht waren, setzen Sie Ihr Passwort sofort zurück: Öffnen Sie ${link} und wählen Sie „Passwort vergessen?“.`,
       ].join('\n'),
     }
@@ -462,13 +471,15 @@ const fr: EmailTemplates = {
     }
   },
 
-  passwordChanged({ hello, link }) {
+  passwordChanged({ hello, link, googleUnlinked }) {
+    const googleNote = 'La connexion avec Google a été dissociée par sécurité. Pour la réactiver, connectez-vous avec Google et confirmez avec votre nouveau mot de passe.'
     return {
       subject: `Votre mot de passe a été modifié — ${APP_NAME}`,
       html: `
           <p>${hello.html}</p>
           <p>Le mot de passe de votre compte ${APP_NAME} vient d'être modifié et vos sessions ont été fermées sur tous les appareils.</p>
           <p>Si c'était vous, vous pouvez vous <a href="${link}">connecter</a> avec votre nouveau mot de passe.</p>
+          ${googleUnlinked ? `<p>${googleNote}</p>` : ''}
           <p>Si ce n'était pas vous, réinitialisez immédiatement votre mot de passe\u00a0: ouvrez la <a href="${link}">page de connexion</a> et choisissez «\u00a0Mot de passe oublié\u00a0?\u00a0».</p>
         `,
       text: [
@@ -476,6 +487,7 @@ const fr: EmailTemplates = {
         '',
         `Le mot de passe de votre compte ${APP_NAME} vient d'être modifié et vos sessions ont été fermées sur tous les appareils.`,
         `Si c'était vous, vous pouvez vous connecter avec votre nouveau mot de passe\u00a0: ${link}`,
+        ...(googleUnlinked ? [googleNote] : []),
         `Si ce n'était pas vous, réinitialisez immédiatement votre mot de passe\u00a0: ouvrez ${link} et choisissez «\u00a0Mot de passe oublié\u00a0?\u00a0».`,
       ].join('\n'),
     }

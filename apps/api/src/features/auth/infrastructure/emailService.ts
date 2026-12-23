@@ -106,11 +106,11 @@ export function makeResendEmailSender(options: ResendEmailSenderOptions): EmailS
     },
 
     // Без токена: ссылка ведёт на вход, а сброс учитель запрашивает там сам
-    async sendPasswordChangedEmail(to, displayName, locale) {
+    async sendPasswordChangedEmail(to, displayName, locale, googleUnlinked = false) {
       const link = webPageUrl(options.webOrigin, locale, SIGN_IN_PATH)
       const templates = EMAIL_TEMPLATES[locale]
       const hello = templates.greeting(displayName, escapeHtml)
-      await send({ to, ...templates.passwordChanged({ hello, link }) })
+      await send({ to, ...templates.passwordChanged({ hello, link, googleUnlinked }) })
     },
 
     // Без токена: ссылка ведёт на вход, а сброс учитель запрашивает там сам

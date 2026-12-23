@@ -325,6 +325,16 @@ describe('resetPassword: письмо «пароль изменён»', () => {
     expect(JSON.stringify(email.sent)).not.toContain(raw)
   })
 
+  it('если сброс отвязал Google, письмо об этом знает', async () => {
+    const { resetPassword, seedLink, resets, email } = setupReset()
+    resets.state.googleLinked = true
+
+    await resetPassword(resetInput(seedLink()))
+    await flushBackground()
+
+    expect(email.sent).toEqual([{ kind: 'passwordChanged', to: EMAIL, displayName: 'Анна', locale: 'ru', googleUnlinked: true }])
+  })
+
   it('адрес и имя — из completeReset, то есть из базы на момент сброса', async () => {
     const { resetPassword, seedLink, resets, email } = setupReset()
     resets.state.teacher = { email: 'qa-renamed@example.test', displayName: null }
