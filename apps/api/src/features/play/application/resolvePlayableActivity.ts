@@ -34,6 +34,7 @@ import type {
   PlayableTrueFalse,
   PlayableWordSearch,
 } from '../types'
+import { revealsHiddenAnswers } from './hiddenAnswers'
 import { isShareTokenFormat } from './loadPlayableQuiz'
 import { createSwitchCache, type SwitchCache } from './switchCache'
 
@@ -204,6 +205,10 @@ export function makePlayActivityResolver(deps: {
     const parsed = parseStoredActivityRow(row)
     const effectiveType = requestedTemplate ?? parsed.type
 
+    // Учителю форматы не ограничиваем: копию библиотечного задания с ответами он может взять и так
+    const isGuest = context?.requesterTeacherId === undefined
+    if (isGuest && revealsHiddenAnswers(parsed, effectiveType)) return null
+
     const seedKey = seedKeyOf(row)
     const meta = { id: row.id, updatedAt: row.updatedAt }
 
@@ -217,7 +222,11 @@ export function makePlayActivityResolver(deps: {
     }
 
     const compatibleTemplates =
-      canSwitch && expectedType === undefined ? cache.getCompatible(seedKey, parsed).compatibleTemplates : undefined
+      canSwitch && expectedType === undefined
+        ? cache
+            .getCompatible(seedKey, parsed)
+            .compatibleTemplates.filter((template) => !isGuest || !revealsHiddenAnswers(parsed, template))
+        : undefined
     return { entry, originalType: parsed.type, compatibleTemplates }
   }
 

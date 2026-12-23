@@ -69,7 +69,7 @@ import {
   playWordSearchCheckInputSchema,
   playWordSearchFinishInputSchema,
 } from '@nataskium/shared/schemas'
-import { type Context, Hono } from 'hono'
+import { type Context, Hono, type MiddlewareHandler } from 'hono'
 import { ValidationError } from '../../../shared/errors'
 import type { RateLimiter } from '../../../shared/middleware'
 import { readJsonBody } from '../../../shared/utils'
@@ -78,14 +78,26 @@ import { parseLibraryNumber } from './parseLibraryNumber'
 
 export const LIBRARY_PLAY_ROUTES_BASE_PATH = '/api/library/play'
 
-type LibraryPlayContext = { template?: ActivityKind }
+type LibraryPlayContext = { template?: ActivityKind; requesterTeacherId?: string }
 
-function readLibraryPlayContext(c: Context): LibraryPlayContext | undefined {
+const passThrough: MiddlewareHandler = (_c, next) => next()
+
+function readTemplateQuery(c: Context): ActivityKind | undefined {
   const raw = c.req.query('template')
   if (raw === undefined || raw === '') return undefined
   const parsed = activityKindSchema.safeParse(raw)
   if (!parsed.success) throw new ValidationError([{ path: ['template'], message: 'Invalid template' }])
-  return { template: parsed.data }
+  return parsed.data
+}
+
+function readLibraryPlayContext(c: Context): LibraryPlayContext | undefined {
+  const template = readTemplateQuery(c)
+  const requesterTeacherId = c.get('optionalTeacherId')
+  if (template === undefined && requesterTeacherId === undefined) return undefined
+  return {
+    ...(template !== undefined ? { template } : {}),
+    ...(requesterTeacherId !== undefined ? { requesterTeacherId } : {}),
+  }
 }
 
 // Функции игры — с той же сигнатурой, что в PlayRouterDeps: первым аргументом shareToken
@@ -113,6 +125,8 @@ export type LibraryPlayRouterDeps = {
   finishMissingLetters: (shareToken: string, input: PlayMissingLettersFinishInput, context?: LibraryPlayContext) => Promise<PlayMissingLettersFinishResponse>
   checkCombo: (shareToken: string, input: PlayComboCheckInput, context?: LibraryPlayContext) => Promise<PlayComboCheckResponse>
   finishCombo: (shareToken: string, input: PlayComboFinishInput, context?: LibraryPlayContext) => Promise<PlayComboFinishResponse>
+  // Вошедшему учителю доступны все форматы, гостю — без тех, что показывают скрытые ответы
+  optionalAuth?: MiddlewareHandler
   clientIp: (c: Context) => string
   // Те же экземпляры, что у /api/play: бюджет на IP общий
   limiters: { get: RateLimiter; check: RateLimiter; finish: RateLimiter }
@@ -121,6 +135,7 @@ export type LibraryPlayRouterDeps = {
 export function makeLibraryPlayRouter(deps: LibraryPlayRouterDeps) {
   const router = new Hono()
   const byIp = deps.clientIp
+  const optionalAuth = deps.optionalAuth ?? passThrough
   // Номер разбирается после тела: невалидное тело — 400, как у /api/play
   const shareTokenOf = (c: Context) => deps.findShareToken(parseLibraryNumber(c.req.param('number') ?? '', libraryPlayNotFound))
   const withContext = <TInput, TResult>(
@@ -130,113 +145,113 @@ export function makeLibraryPlayRouter(deps: LibraryPlayRouterDeps) {
     context: LibraryPlayContext | undefined,
   ) => (context ? fn(token, input, context) : fn(token, input))
 
-  router.get('/:number', deps.limiters.get.middleware(byIp), async (c) => {
+  router.get('/:number', deps.limiters.get.middleware(byIp), optionalAuth, async (c) => {
     const context = readLibraryPlayContext(c)
     const token = await shareTokenOf(c)
     return c.json(await (context ? deps.getPlayActivity(token, context) : deps.getPlayActivity(token)))
   })
 
-  router.post('/:number/check', deps.limiters.check.middleware(byIp), async (c) => {
+  router.post('/:number/check', deps.limiters.check.middleware(byIp), optionalAuth, async (c) => {
     const input = await readJsonBody(c, playCheckInputSchema)
     return c.json(await withContext(deps.checkAnswer, await shareTokenOf(c), input, readLibraryPlayContext(c)))
   })
 
-  router.post('/:number/finish', deps.limiters.finish.middleware(byIp), async (c) => {
+  router.post('/:number/finish', deps.limiters.finish.middleware(byIp), optionalAuth, async (c) => {
     const input = await readJsonBody(c, playFinishInputSchema)
     return c.json(await withContext(deps.finishQuiz, await shareTokenOf(c), input, readLibraryPlayContext(c)))
   })
 
-  router.post('/:number/matching/finish', deps.limiters.finish.middleware(byIp), async (c) => {
+  router.post('/:number/matching/finish', deps.limiters.finish.middleware(byIp), optionalAuth, async (c) => {
     const input = await readJsonBody(c, playMatchingFinishInputSchema)
     return c.json(await withContext(deps.finishMatching, await shareTokenOf(c), input, readLibraryPlayContext(c)))
   })
 
-  router.post('/:number/true-false/check', deps.limiters.check.middleware(byIp), async (c) => {
+  router.post('/:number/true-false/check', deps.limiters.check.middleware(byIp), optionalAuth, async (c) => {
     const input = await readJsonBody(c, playTrueFalseCheckInputSchema)
     return c.json(await withContext(deps.checkTrueFalse, await shareTokenOf(c), input, readLibraryPlayContext(c)))
   })
 
-  router.post('/:number/true-false/finish', deps.limiters.finish.middleware(byIp), async (c) => {
+  router.post('/:number/true-false/finish', deps.limiters.finish.middleware(byIp), optionalAuth, async (c) => {
     const input = await readJsonBody(c, playTrueFalseFinishInputSchema)
     return c.json(await withContext(deps.finishTrueFalse, await shareTokenOf(c), input, readLibraryPlayContext(c)))
   })
 
-  router.post('/:number/fill-blanks/finish', deps.limiters.finish.middleware(byIp), async (c) => {
+  router.post('/:number/fill-blanks/finish', deps.limiters.finish.middleware(byIp), optionalAuth, async (c) => {
     const input = await readJsonBody(c, playFillBlanksFinishInputSchema)
     return c.json(await withContext(deps.finishFillBlanks, await shareTokenOf(c), input, readLibraryPlayContext(c)))
   })
 
-  router.post('/:number/group-sort/finish', deps.limiters.finish.middleware(byIp), async (c) => {
+  router.post('/:number/group-sort/finish', deps.limiters.finish.middleware(byIp), optionalAuth, async (c) => {
     const input = await readJsonBody(c, playGroupSortFinishInputSchema)
     return c.json(await withContext(deps.finishGroupSort, await shareTokenOf(c), input, readLibraryPlayContext(c)))
   })
 
-  router.post('/:number/anagram/check', deps.limiters.check.middleware(byIp), async (c) => {
+  router.post('/:number/anagram/check', deps.limiters.check.middleware(byIp), optionalAuth, async (c) => {
     const input = await readJsonBody(c, playAnagramCheckInputSchema)
     return c.json(await withContext(deps.checkAnagram, await shareTokenOf(c), input, readLibraryPlayContext(c)))
   })
 
-  router.post('/:number/anagram/finish', deps.limiters.finish.middleware(byIp), async (c) => {
+  router.post('/:number/anagram/finish', deps.limiters.finish.middleware(byIp), optionalAuth, async (c) => {
     const input = await readJsonBody(c, playAnagramFinishInputSchema)
     return c.json(await withContext(deps.finishAnagram, await shareTokenOf(c), input, readLibraryPlayContext(c)))
   })
 
-  router.post('/:number/crossword/check', deps.limiters.check.middleware(byIp), async (c) => {
+  router.post('/:number/crossword/check', deps.limiters.check.middleware(byIp), optionalAuth, async (c) => {
     const input = await readJsonBody(c, playCrosswordCheckInputSchema)
     return c.json(await withContext(deps.checkCrossword, await shareTokenOf(c), input, readLibraryPlayContext(c)))
   })
 
-  router.post('/:number/crossword/finish', deps.limiters.finish.middleware(byIp), async (c) => {
+  router.post('/:number/crossword/finish', deps.limiters.finish.middleware(byIp), optionalAuth, async (c) => {
     const input = await readJsonBody(c, playCrosswordFinishInputSchema)
     return c.json(await withContext(deps.finishCrossword, await shareTokenOf(c), input, readLibraryPlayContext(c)))
   })
 
-  router.post('/:number/word-search/check', deps.limiters.check.middleware(byIp), async (c) => {
+  router.post('/:number/word-search/check', deps.limiters.check.middleware(byIp), optionalAuth, async (c) => {
     const input = await readJsonBody(c, playWordSearchCheckInputSchema)
     return c.json(await withContext(deps.checkWordSearch, await shareTokenOf(c), input, readLibraryPlayContext(c)))
   })
 
-  router.post('/:number/word-search/finish', deps.limiters.finish.middleware(byIp), async (c) => {
+  router.post('/:number/word-search/finish', deps.limiters.finish.middleware(byIp), optionalAuth, async (c) => {
     const input = await readJsonBody(c, playWordSearchFinishInputSchema)
     return c.json(await withContext(deps.finishWordSearch, await shareTokenOf(c), input, readLibraryPlayContext(c)))
   })
 
-  router.post('/:number/rank-order/check', deps.limiters.check.middleware(byIp), async (c) => {
+  router.post('/:number/rank-order/check', deps.limiters.check.middleware(byIp), optionalAuth, async (c) => {
     const input = await readJsonBody(c, playRankOrderCheckInputSchema)
     return c.json(await withContext(deps.checkRankOrder, await shareTokenOf(c), input, readLibraryPlayContext(c)))
   })
 
-  router.post('/:number/rank-order/finish', deps.limiters.finish.middleware(byIp), async (c) => {
+  router.post('/:number/rank-order/finish', deps.limiters.finish.middleware(byIp), optionalAuth, async (c) => {
     const input = await readJsonBody(c, playRankOrderFinishInputSchema)
     return c.json(await withContext(deps.finishRankOrder, await shareTokenOf(c), input, readLibraryPlayContext(c)))
   })
 
-  router.post('/:number/short-answer/check', deps.limiters.check.middleware(byIp), async (c) => {
+  router.post('/:number/short-answer/check', deps.limiters.check.middleware(byIp), optionalAuth, async (c) => {
     const input = await readJsonBody(c, playShortAnswerCheckInputSchema)
     return c.json(await withContext(deps.checkShortAnswer, await shareTokenOf(c), input, readLibraryPlayContext(c)))
   })
 
-  router.post('/:number/short-answer/finish', deps.limiters.finish.middleware(byIp), async (c) => {
+  router.post('/:number/short-answer/finish', deps.limiters.finish.middleware(byIp), optionalAuth, async (c) => {
     const input = await readJsonBody(c, playShortAnswerFinishInputSchema)
     return c.json(await withContext(deps.finishShortAnswer, await shareTokenOf(c), input, readLibraryPlayContext(c)))
   })
 
-  router.post('/:number/missing-letters/check', deps.limiters.check.middleware(byIp), async (c) => {
+  router.post('/:number/missing-letters/check', deps.limiters.check.middleware(byIp), optionalAuth, async (c) => {
     const input = await readJsonBody(c, playMissingLettersCheckInputSchema)
     return c.json(await withContext(deps.checkMissingLetters, await shareTokenOf(c), input, readLibraryPlayContext(c)))
   })
 
-  router.post('/:number/missing-letters/finish', deps.limiters.finish.middleware(byIp), async (c) => {
+  router.post('/:number/missing-letters/finish', deps.limiters.finish.middleware(byIp), optionalAuth, async (c) => {
     const input = await readJsonBody(c, playMissingLettersFinishInputSchema)
     return c.json(await withContext(deps.finishMissingLetters, await shareTokenOf(c), input, readLibraryPlayContext(c)))
   })
 
-  router.post('/:number/combo/check', deps.limiters.check.middleware(byIp), async (c) => {
+  router.post('/:number/combo/check', deps.limiters.check.middleware(byIp), optionalAuth, async (c) => {
     const input = await readJsonBody(c, playComboCheckInputSchema)
     return c.json(await withContext(deps.checkCombo, await shareTokenOf(c), input, readLibraryPlayContext(c)))
   })
 
-  router.post('/:number/combo/finish', deps.limiters.finish.middleware(byIp), async (c) => {
+  router.post('/:number/combo/finish', deps.limiters.finish.middleware(byIp), optionalAuth, async (c) => {
     const input = await readJsonBody(c, playComboFinishInputSchema)
     return c.json(await withContext(deps.finishCombo, await shareTokenOf(c), input, readLibraryPlayContext(c)))
   })

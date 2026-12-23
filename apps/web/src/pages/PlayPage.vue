@@ -184,7 +184,12 @@ const activeSource = computed<PlaySource | null>(() => {
     originalType.value !== null && activeTemplate.value !== null && activeTemplate.value !== originalType.value
   if (!isSwitched || activeTemplate.value === null) return source
   if (source.kind === 'library') {
-    return { kind: 'library', number: source.number, template: activeTemplate.value }
+    return {
+      kind: 'library',
+      number: source.number,
+      template: activeTemplate.value,
+      ...(auth.isAuthenticated ? { authorize: authorizedRequest } : {}),
+    }
   }
   return { kind: 'share', token: source.token, template: activeTemplate.value, authorize: authorizedRequest }
 })
@@ -319,7 +324,7 @@ function responseToView(response: PlayActivityResponse, playComponent: Component
 }
 
 async function fetchInitialResponse(from: PlaySource): Promise<PlayActivityResponse> {
-  if (from.kind === 'share' && auth.isAuthenticated) {
+  if (auth.isAuthenticated) {
     try {
       return await playApi.get({ ...from, authorize: authorizedRequest })
     } catch (error) {
@@ -345,11 +350,9 @@ async function reload(): Promise<void> {
       view.value = { kind: 'notFound' }
       return
     }
-    if (source.kind === 'share') {
-      // Для учащихся без флага входа restoreSession завершается мгновенно без сетевых запросов
-      await restoreSession()
-      if (unmounted) return
-    }
+    // Для учащихся без флага входа restoreSession завершается мгновенно без сетевых запросов
+    await restoreSession()
+    if (unmounted) return
     const response = await fetchInitialResponse(source)
     if (unmounted) return
 
@@ -381,7 +384,12 @@ async function onSwitchTemplate(target: ActivityKind): Promise<void> {
   const isReturningToOriginal = target === originalType.value
   const requestSource: PlaySource =
     source.kind === 'library'
-      ? { kind: 'library', number: source.number, ...(isReturningToOriginal ? {} : { template: target }) }
+      ? {
+          kind: 'library',
+          number: source.number,
+          ...(isReturningToOriginal ? {} : { template: target }),
+          ...(auth.isAuthenticated ? { authorize: authorizedRequest } : {}),
+        }
       : {
           kind: 'share',
           token: source.token,

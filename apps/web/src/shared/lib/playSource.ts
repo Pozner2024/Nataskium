@@ -5,10 +5,10 @@ export type PlayAuthorize = <T>(request: (accessToken: string) => Promise<T>) =>
 
 // Откуда игра берёт задание: по ссылке учителя (shareToken) или из библиотеки по публичному номеру.
 // shareToken заданий библиотеки клиенту не отдаётся: сервер находит его по номеру сам.
-// template — переключённый «на лету» шаблон; authorize — инжектируется из PlayPage для владельца
+// template — переключённый «на лету» шаблон; authorize — инжектируется из PlayPage для вошедшего учителя
 export type PlaySource =
   | { kind: 'share'; token: string; template?: ActivityKind; authorize?: PlayAuthorize }
-  | { kind: 'library'; number: number; template?: ActivityKind }
+  | { kind: 'library'; number: number; template?: ActivityKind; authorize?: PlayAuthorize }
 
 // Путь маршрутов игры без префикса /api; токен экранируется, чтобы не выйти за пределы /play
 export function playApiPath(source: PlaySource): string {
@@ -35,7 +35,7 @@ export function playRequest<T>(
   options: PlayRequestOptions = {},
 ): Promise<T> {
   const path = `${playApiPath(source)}${suffix}${playQuery(source)}`
-  if (source.kind === 'share' && source.authorize) {
+  if (source.authorize) {
     return source.authorize((accessToken) => apiRequest(path, schema, { ...options, accessToken }))
   }
   return apiRequest(path, schema, options)

@@ -156,6 +156,27 @@ describe('/api/library/play: номер', () => {
   })
 })
 
+describe('/api/library/play: вошедший учитель', () => {
+  it('каждый маршрут игры передаёт id учителя и шаблон в use-case', async () => {
+    const { deps, call } = setup({
+      optionalAuth: async (c, next) => {
+        c.set('optionalTeacherId', 'teacher-1')
+        await next()
+      },
+    })
+    const context = { template: 'anagram', requesterTeacherId: 'teacher-1' }
+
+    for (const route of ROUTES) {
+      expect((await call(route.method, `/${NUMBER}${route.suffix}?template=anagram`, route.body)).status).toBe(200)
+    }
+    expect(deps.getPlayActivity).toHaveBeenCalledWith(SHARE_TOKEN, context)
+    for (const fn of [deps.checkAnswer, deps.finishQuiz, deps.finishMatching, deps.checkTrueFalse, deps.finishTrueFalse,
+      deps.finishFillBlanks, deps.finishGroupSort, deps.checkAnagram, deps.finishAnagram, deps.finishRankOrder]) {
+      expect(fn).toHaveBeenCalledWith(SHARE_TOKEN, expect.anything(), context)
+    }
+  })
+})
+
 describe('/api/library/play: лимиты', () => {
   it('GET под лимитером get, check — под check, finish — под finish', async () => {
     const { call } = setup({ limiters: { get: limiter(1), check: limiter(1), finish: limiter(1) } })

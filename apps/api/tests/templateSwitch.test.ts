@@ -272,6 +272,66 @@ describe('makePlayActivityResolver и отключение статистики 
   })
 })
 
+describe('библиотека: смена шаблона, когда учитель скрыл ответы', () => {
+  function libraryResolver(overrides: Partial<RawActivityRow>) {
+    return makePlayActivityResolver({
+      repository: { findAnyByShareToken: async () => makeRawRow({ showAnswers: false, ...overrides }) },
+      allowSwitch: true,
+    })
+  }
+
+  const PAIRS = [
+    { term: 'молоко', definition: 'Белый напиток' },
+    { term: 'корова', definition: 'Даёт молоко' },
+    { term: 'ворона', definition: 'Серая птица' },
+  ]
+  const SHORT_ANSWERS = PAIRS.map(({ term, definition }) => ({ text: definition, imageId: null, answers: [term] }))
+  const REVEALING = ['matching', 'fillblanks', 'groupsort', 'flippairs', 'missingletters'] as const
+
+  it('викторина: гостю остаются форматы без ответов, остальные — 404 и в GET, и в finish', async () => {
+    const resolver = libraryResolver({})
+
+    const guest = await resolver.resolveForGet(SHARE_TOKEN)
+    expect(guest?.compatibleTemplates).toEqual(['shortanswer', 'anagram', 'crossword', 'wordsearch'])
+    for (const template of REVEALING) {
+      expect(await resolver.resolveForGet(SHARE_TOKEN, { template })).toBeNull()
+    }
+    expect(await resolver.sources.matchings.findByShareToken(SHARE_TOKEN, { template: 'matching' })).toBeNull()
+    expect((await resolver.resolveForGet(SHARE_TOKEN, { template: 'anagram' }))?.entry.type).toBe('anagram')
+  })
+
+  it('вошедший учитель, даже не автор, видит все форматы и переключает на любой', async () => {
+    const resolver = libraryResolver({})
+    const context = { requesterTeacherId: OTHER_ID }
+
+    const teacher = await resolver.resolveForGet(SHARE_TOKEN, context)
+    expect(teacher?.compatibleTemplates).toEqual(expect.arrayContaining(['matching', 'flippairs', 'missingletters']))
+    expect((await resolver.resolveForGet(SHARE_TOKEN, { ...context, template: 'flippairs' }))?.entry.type).toBe('flippairs')
+  })
+
+  it('викторина доступна гостю, только если тексты ответов и так видны в исходном задании', async () => {
+    const matching = libraryResolver({ type: 'matching', questions: PAIRS })
+    const matchingTemplates = (await matching.resolveForGet(SHARE_TOKEN))?.compatibleTemplates
+    expect(matchingTemplates).toContain('quiz')
+    expect(matchingTemplates).not.toContain('flippairs')
+    expect(matchingTemplates).not.toContain('missingletters')
+
+    const shortAnswer = libraryResolver({ type: 'shortanswer', questions: SHORT_ANSWERS })
+    expect((await shortAnswer.resolveForGet(SHARE_TOKEN))?.compatibleTemplates).not.toContain('quiz')
+    expect(await shortAnswer.resolveForGet(SHARE_TOKEN, { template: 'quiz' })).toBeNull()
+  })
+
+  it('«Открой пары»: скрывать нечего, набор форматов гостя такой же, как у учителя', async () => {
+    const cards = PAIRS.map(({ term }) => ({ text: term, imageId: null }))
+    const resolver = libraryResolver({ type: 'flippairs', gradingScale: null, questions: cards })
+
+    const guest = await resolver.resolveForGet(SHARE_TOKEN)
+    const teacher = await resolver.resolveForGet(SHARE_TOKEN, { requesterTeacherId: OTHER_ID })
+    expect(guest?.compatibleTemplates).toContain('missingletters')
+    expect(guest?.compatibleTemplates).toEqual(teacher?.compatibleTemplates)
+  })
+})
+
 describe('makeGetCompatibleTemplates и makeConvertQuiz', () => {
   it('getCompatibleTemplates: 404 для чужого/несуществующего задания и корректный список для владельца', async () => {
     const getCompat = makeGetCompatibleTemplates({

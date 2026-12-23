@@ -864,6 +864,7 @@ export function createApp({
     makeLibraryPlayRouter({
       ...makePlayHandlers(libraryPlayResolver),
       findShareToken: makeFindLibraryShareToken({ library }),
+      optionalAuth,
       clientIp,
       limiters: playLimiters,
     }),

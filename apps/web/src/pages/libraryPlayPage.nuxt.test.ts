@@ -2,6 +2,7 @@ import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { playApi } from '@/entities/quiz'
+import { authorizedRequest, useAuthStore } from '@/features/auth'
 import { ApiError } from '@/shared'
 import PlayPage from './PlayPage.vue'
 
@@ -15,6 +16,8 @@ vi.mock('@/entities/quiz', async (importOriginal) => ({
 
 const NOT_FOUND_TEXT = 'Задание не найдено или удалено'
 const LIBRARY_SOURCE = { kind: 'library', number: 12 } as const
+
+const TEACHER = { id: 't1', email: 'qa-anna@example.test', displayName: 'Анна', hasPassword: true, hasGoogle: false }
 
 const QUIZ = {
   type: 'quiz' as const,
@@ -83,6 +86,7 @@ beforeEach(() => {
 afterEach(() => {
   wrapper?.unmount()
   wrapper = undefined
+  useAuthStore().clearSession()
   vi.restoreAllMocks()
 })
 
@@ -173,6 +177,27 @@ describe('PlayPage: задание библиотеки', () => {
     await mountLibrary('12-столицы-европы')
 
     expect(navigateToMock).not.toHaveBeenCalled()
+  })
+
+  it('вошедший учитель: загрузка и смена шаблона идут от его имени', async () => {
+    useAuthStore().setSession({ accessToken: 'access-1', teacher: TEACHER })
+    vi.mocked(playApi.get).mockResolvedValueOnce({ ...QUIZ, originalType: 'quiz', compatibleTemplates: ['matching'] })
+    const page = await mountLibrary()
+    expect(playApi.get).toHaveBeenCalledWith({ ...LIBRARY_SOURCE, authorize: authorizedRequest })
+
+    vi.mocked(playApi.get).mockResolvedValueOnce({ ...MATCHING, originalType: 'quiz', compatibleTemplates: ['matching'] })
+    await page.get('input[name="play-template"][value="matching"]').trigger('change')
+    await flushPromises()
+    expect(playApi.get).toHaveBeenLastCalledWith({ ...LIBRARY_SOURCE, template: 'matching', authorize: authorizedRequest })
+  })
+
+  it('сессия истекла: задание загружается как для гостя', async () => {
+    useAuthStore().setSession({ accessToken: 'access-1', teacher: TEACHER })
+    vi.mocked(playApi.get).mockRejectedValueOnce(new ApiError(401)).mockResolvedValueOnce(QUIZ)
+    const page = await mountLibrary()
+
+    expect(playApi.get).toHaveBeenLastCalledWith(LIBRARY_SOURCE)
+    expect(page.find('.intro-player__title').text()).toBe('Capitals')
   })
 
   it('панели предпросмотра нет', async () => {

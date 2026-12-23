@@ -75,6 +75,14 @@ describe('playRequest', () => {
     expect(spy).toHaveBeenLastCalledWith(`/play/${TOKEN}`, schema, {})
   })
 
+  it('library с authorize тоже шлёт accessToken', async () => {
+    const spy = vi.spyOn(apiModule, 'apiRequest').mockResolvedValue({ ok: true })
+    const authorize: PlayAuthorize = (run) => run('jwt-teacher')
+
+    await playRequest({ kind: 'library', number: 7, template: 'matching', authorize }, '', schema)
+    expect(spy).toHaveBeenCalledWith('/library/play/7?template=matching', schema, { accessToken: 'jwt-teacher' })
+  })
+
   it('share с authorize пробрасывает accessToken и query-параметр template', async () => {
     const spy = vi.spyOn(apiModule, 'apiRequest').mockResolvedValue({ ok: true })
     const onAuthorize = vi.fn()

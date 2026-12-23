@@ -8,7 +8,7 @@ import {
 import { apiRequest, type PlaySource, playRequest } from '@/shared'
 import type { PlayActivityResponse, PlayCheckInput, PlayCheckResponse, PlayFinishInput, PlayFinishResponse } from './types'
 
-// Публичные маршруты игры /api/play/* и /api/library/play/*: без авторизации (или с авторизацией владельца при смене шаблона)
+// Публичные маршруты игры /api/play/* и /api/library/play/*: без авторизации (или с авторизацией учителя при смене шаблона)
 export const playApi = {
   // Один адрес для задания любого типа: ответ различается по type
   get: (source: PlaySource): Promise<PlayActivityResponse> =>
