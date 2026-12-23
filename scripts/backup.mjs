@@ -11,6 +11,9 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000
 const DEFAULT_RETENTION_DAYS = 14
 const DOWNLOAD_TIMEOUT_MS = 30_000
 const MAX_NETWORK_FAILURES_IN_ROW = 5
+const PARTIAL_SUFFIX = '.partial'
+// Копия другого, ещё идущего запуска моложе суток
+const PARTIAL_MAX_AGE_MS = MS_PER_DAY
 const COPY_NAME = /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}Z$/
 const IMAGE_ID = /^[0-9a-f-]{36}$/
 const PRIVATE_DIR = { recursive: true, mode: 0o700 }
@@ -32,6 +35,8 @@ const imagesBaseUrl = parseEnv(readFileSync(args['env-file'], 'utf8')).IMAGES_PU
 if (!imagesBaseUrl) throw new Error('IMAGES_PUBLIC_BASE_URL is missing in the env file')
 
 const compose = ['compose', '--env-file', args['env-file'], '-p', args.project, '-f', 'docker-compose.production.yml']
+
+const createdAt = (name) => Date.parse(name.replace(/T(\d{2})-(\d{2})-(\d{2})Z/, 'T$1:$2:$3Z'))
 
 async function inDatabase(command, { input, output }) {
   const child = spawn('docker', [...compose, 'exec', '-T', 'db', ...command], { stdio: ['pipe', 'pipe', 'inherit'] })
@@ -87,11 +92,20 @@ async function downloadImage(id, imagesDir) {
   return true
 }
 
+// Внезапная остановка сервера оставляет папку .partial с данными учителей: catch внизу её уже не удалит
+async function removeAbandoned(root) {
+  const oldest = Date.now() - PARTIAL_MAX_AGE_MS
+  for (const folder of await readdir(root)) {
+    const name = folder.slice(0, -PARTIAL_SUFFIX.length)
+    if (!folder.endsWith(PARTIAL_SUFFIX) || !COPY_NAME.test(name) || createdAt(name) >= oldest) continue
+    await rm(join(root, folder), { recursive: true })
+  }
+}
+
 // Картинка, которой нет ни в одной оставшейся копии, удаляется: иначе данные удалённых учителей хранились бы вечно
 async function removeExpired(root, imagesDir) {
   const copies = (await readdir(root)).filter((name) => COPY_NAME.test(name))
   const oldest = Date.now() - retentionDays * MS_PER_DAY
-  const createdAt = (name) => Date.parse(name.replace(/T(\d{2})-(\d{2})-(\d{2})Z/, 'T$1:$2:$3Z'))
   const expired = copies.filter((name) => createdAt(name) < oldest)
   for (const name of expired) await rm(join(root, name), { recursive: true })
 
@@ -104,7 +118,7 @@ async function removeExpired(root, imagesDir) {
 
 const imagesDir = join(args.dir, 'images')
 const name = `${new Date().toISOString().slice(0, 19).replaceAll(':', '-')}Z`
-const partial = join(args.dir, `${name}.partial`)
+const partial = join(args.dir, `${name}${PARTIAL_SUFFIX}`)
 await mkdir(imagesDir, PRIVATE_DIR)
 await mkdir(partial, PRIVATE_DIR)
 try {
@@ -115,6 +129,7 @@ try {
   await rename(partial, join(args.dir, name))
   // Старые копии удаляются только после удачной новой
   await removeExpired(args.dir, imagesDir)
+  await removeAbandoned(args.dir)
   console.info(`Backup ${name}: ${ids.length} images, ${missing} missing in storage`)
   if (missing > 0) process.exitCode = 2
 } catch (error) {
