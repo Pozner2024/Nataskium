@@ -45,6 +45,15 @@
       </section>
       <section v-else class="play-page">
         <p class="play-page__message" role="status">{{ t('play.loading') }}</p>
+        <!-- Тот же каркас сервер отдаёт до загрузки скриптов: server/plugins/playSkeleton.ts -->
+        <div class="play-skeleton__stage" aria-hidden="true">
+          <div class="play-skeleton__card">
+            <span class="play-skeleton__line play-skeleton__line--type" />
+            <span class="play-skeleton__line" />
+            <span class="play-skeleton__line play-skeleton__line--short" />
+            <span class="play-skeleton__line play-skeleton__line--button" />
+          </div>
+        </div>
       </section>
     </IntroPlayer>
     <PlayPanel
@@ -509,12 +518,13 @@ function teacherTheme(current: PlayView): IntroThemeKey {
 }
 
 .play-page__message {
-  margin: 48px 0 0;
-  color: var(--g-muted);
-  font-size: 18px;
-  font-weight: 500;
-  line-height: 1.4;
-  text-align: center;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .play-page__status {

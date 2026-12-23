@@ -1,5 +1,5 @@
 <template>
-  <div class="library-browser" :class="{ 'library-browser--catalog': isCatalog }">
+  <div class="library-browser" :class="{ 'library-browser--catalog': isCatalog, 'library-browser--examples': type }">
     <div v-if="!type || showList" class="library-browser__toolbar">
       <slot v-if="isCatalog" name="title" />
       <form v-if="!type" class="library-browser__search" role="search" @submit.prevent="submitSearch">
@@ -389,6 +389,26 @@ onMounted(async () => {
 
 .library-browser__loading {
   min-height: 45vh;
+}
+
+// На странице игры под списком сразу подвал. Высота у загрузки, пустого списка и ошибки одна, чтобы он не прыгал
+.library-browser--examples {
+  .library-browser__loading,
+  .library-browser__empty,
+  .library-browser__error {
+    min-height: 45vh;
+    margin-top: 0;
+  }
+
+  .library-browser__empty {
+    padding-top: 24px;
+  }
+
+  .library-browser__loading {
+    max-height: 45vh;
+    overflow: hidden;
+    mask-image: linear-gradient(to bottom, #000 60%, transparent);
+  }
 }
 
 .library-browser__sr-only {

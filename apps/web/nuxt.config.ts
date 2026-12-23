@@ -49,7 +49,7 @@ export default defineNuxtConfig({
   alias: {
     '@': fileURLToPath(new URL('./src', import.meta.url)),
   },
-  css: ['@/assets/styles/global.scss'],
+  css: ['@/assets/styles/global.scss', '@/assets/styles/playSkeleton.scss'],
   i18n: {
     // Файлы переводов — в shared ФСД, а не в корне проекта
     restructureDir: 'src/shared/i18n',
