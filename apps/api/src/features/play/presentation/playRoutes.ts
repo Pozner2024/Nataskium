@@ -133,6 +133,12 @@ export function makePlayRouter(deps: PlayRouterDeps) {
   const byIp = deps.clientIp
   const optionalAuth = deps.optionalAuth ?? passThrough
 
+  // Ответ зависит от входа: гостю и учителю по одному адресу отдаётся разное
+  router.use(async (c, next) => {
+    c.header('Cache-Control', 'private, no-store')
+    await next()
+  })
+
   // До /:shareToken, чтобы маршрут не конфликтовал с параметризованными путями; POST, чтобы код не попадал в URL-логи
   router.post('/resolve-code', deps.limiters.resolve.middleware(byIp), async (c) => {
     const input = await readJsonBody(c, playResolveCodeInputSchema)
