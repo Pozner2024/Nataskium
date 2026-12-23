@@ -46,7 +46,7 @@ $board-white: '@/assets/images/pcb-white.webp';
   padding: 10px 24px;
   border: 0;
   border-radius: 999px;
-  background: var(--color-blue);
+  background: var(--color-blue-action);
   box-shadow: 0 8px 20px rgb(var(--rgb-blue) / 0.28);
   color: var(--color-white);
   font: inherit;
@@ -94,6 +94,81 @@ $board-white: '@/assets/images/pcb-white.webp';
     &:active:not(:disabled) {
       transform: none;
     }
+  }
+}
+
+@mixin editor-soft-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.25;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.2s ease;
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+// «Добавить» внутри карточки: вариант ответа, синоним, строка шкалы
+@mixin editor-add-button-small {
+  @include editor-soft-button;
+
+  border: 2px dashed rgb(var(--rgb-blue) / 0.6);
+  background: var(--color-white);
+  color: var(--color-blue-dark);
+
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      background: rgb(var(--rgb-blue) / 0.06);
+    }
+  }
+
+  &:active:not(:disabled) {
+    background: rgb(var(--rgb-blue) / 0.14);
+  }
+}
+
+// «Добавить» новый вопрос, пару, слово или группу
+@mixin editor-add-button {
+  @include editor-add-button-small;
+
+  display: flex;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 20px;
+  border-radius: 16px;
+  font-size: 16px;
+}
+
+@mixin editor-remove-button {
+  @include editor-soft-button;
+
+  background: rgb(var(--rgb-red) / 0.08);
+  color: var(--color-red-dark);
+
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      background: rgb(var(--rgb-red) / 0.14);
+    }
+  }
+
+  &:active:not(:disabled) {
+    background: rgb(var(--rgb-red) / 0.2);
   }
 }
 

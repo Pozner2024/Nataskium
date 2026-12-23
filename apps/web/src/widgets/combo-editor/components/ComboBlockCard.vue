@@ -381,6 +381,7 @@ function changeQuizOption(optionIndex: number): void {
 
 .combo-block-card__head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -453,21 +454,7 @@ function changeQuizOption(optionIndex: number): void {
 }
 
 .combo-block-card__remove {
-  min-height: 44px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 12px;
-  background: transparent;
-  color: var(--color-text-muted);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-
-  &:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-  }
+  @include editor-remove-button;
 }
 
 .combo-block-card__sub-label {

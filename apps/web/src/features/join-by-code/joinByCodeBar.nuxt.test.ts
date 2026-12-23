@@ -50,4 +50,20 @@ describe('JoinByCodeBar', () => {
     expect(rateLimitedText).toBeTruthy()
     expect(rateLimitedText).not.toBe(notFoundText)
   })
+
+  it('сообщает о принятом коде, а при ошибке молчит', async () => {
+    vi.spyOn(playApi, 'resolveCode')
+      .mockRejectedValueOnce(new ApiError(404))
+      .mockResolvedValueOnce({ shareToken: 'A'.repeat(22) })
+    const wrapper = await mountSuspended(JoinByCodeBar, { props: { inMenu: true } })
+
+    await wrapper.find('input').setValue('9999')
+    await wrapper.find('form').trigger('submit')
+    await vi.waitFor(() => expect(wrapper.find('[role="alert"]').exists()).toBe(true))
+    expect(wrapper.emitted('resolved')).toBeUndefined()
+
+    await wrapper.find('input').setValue('1008')
+    await wrapper.find('form').trigger('submit')
+    await vi.waitFor(() => expect(wrapper.emitted('resolved')).toHaveLength(1))
+  })
 })

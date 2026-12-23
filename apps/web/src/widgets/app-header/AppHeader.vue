@@ -13,6 +13,7 @@
           </li>
         </ul>
         <LanguageSwitcher class="app-header__language" />
+        <JoinByCodeBar v-if="isTeacherCabinet" in-menu class="app-header__menu-code" @resolved="closeMenu" />
       </div>
 
       <div class="app-header__auth">
@@ -118,29 +119,31 @@
       :cancel-label="t('teacher.quizEditor.leaveDialog.cancel')"
       @confirm="logout"
     />
-    <JoinByCodeBar />
+    <JoinByCodeBar v-if="!isTeacherCabinet" />
   </header>
 </template>
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { NuxtLink } from '#components'
-import { useI18n, useLocalePath, useRoute } from '#imports'
+import { useHead, useI18n, useLocalePath, useRoute } from '#imports'
 import { logout as signOut, useAuthStore } from '@/features/auth'
 import { JoinByCodeBar } from '@/features/join-by-code'
 import { LanguageSwitcher } from '@/features/language-switcher'
 import { AppButton, AppConfirmDialog, AppLogo, SITE_LINKS, useSiteLink } from '@/shared'
+import { stripLocalePrefix } from '@/shared/config'
 import type { ResolvedSiteLink, SiteLink } from '@/shared'
 
 const HELP_LINKS = [SITE_LINKS.howToStart, SITE_LINKS.faq, SITE_LINKS.help]
 const DESKTOP_GUEST_NAV = [SITE_LINKS.library, SITE_LINKS.pricing]
-const DESKTOP_TEACHER_NAV = [SITE_LINKS.myActivities, ...DESKTOP_GUEST_NAV]
+// Тариф учителя — в меню кабинета: с ним пункты шапки не помещаются в одну строку
+const DESKTOP_TEACHER_NAV = [SITE_LINKS.myActivities, SITE_LINKS.library]
 const SITE_GROUPS: SiteLink[][] = [[SITE_LINKS.home, ...DESKTOP_GUEST_NAV], HELP_LINKS]
 const TEACHER_GROUP: SiteLink[] = [SITE_LINKS.createActivity, SITE_LINKS.myActivities, SITE_LINKS.settings]
 const DESKTOP_MEDIA = '(min-width: 1200px)'
 
 // summary — кнопка переключателя языка (<details>)
-const FOCUSABLE = 'a[href], button:not([disabled]), summary'
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), summary'
 
 const isMenuOpen = ref(false)
 const menu = useTemplateRef<HTMLElement>('menu')
@@ -153,6 +156,10 @@ const auth = useAuthStore()
 const { t } = useI18n()
 const localePath = useLocalePath()
 const resolveLink = useSiteLink()
+
+// Учителю в кабинете строка с кодом нужна редко: на телефоне она уходит в меню и не занимает экран
+const isTeacherCabinet = computed(() => auth.isAuthenticated && /^\/teacher(\/|$)/.test(stripLocalePrefix(route.path)))
+useHead({ htmlAttrs: { class: { 'teacher-cabinet': isTeacherCabinet } } })
 
 const menuGroups = computed(() =>
   (auth.isAuthenticated ? [TEACHER_GROUP, ...SITE_GROUPS] : SITE_GROUPS).map((group) => group.map(resolveLink)),
@@ -598,7 +605,7 @@ $menu-divider: 1px solid rgb(var(--rgb-blue) / 0.13);
 }
 
 .app-header__cta--blue {
-  background: var(--color-blue);
+  background: var(--color-blue-action);
 
   @media (hover: hover) {
     &:hover {
@@ -737,6 +744,13 @@ $menu-divider: 1px solid rgb(var(--rgb-blue) / 0.13);
     top: calc(100% + 6px);
     bottom: auto;
   }
+}
+
+.app-header__groups .app-header__menu-code {
+  flex: none;
+  margin-inline: -16px;
+  padding: 12px 28px 0;
+  border-top: $menu-divider;
 }
 
 .app-header__item {

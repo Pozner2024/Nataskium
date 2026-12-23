@@ -669,7 +669,7 @@ onBeforeUnmount(() => {
 }
 
 .missing-letters-editor__saved-copy {
-  background: var(--color-blue);
+  background: var(--color-blue-action);
   color: var(--color-white);
 
   @media (hover: hover) {
@@ -746,7 +746,7 @@ onBeforeUnmount(() => {
   overflow-wrap: anywhere;
 
   li::marker {
-    color: #294d9b;
+    color: var(--color-blue-dark);
     font-weight: 750;
   }
 }
@@ -797,6 +797,9 @@ onBeforeUnmount(() => {
 }
 
 .missing-letters-editor__segment-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  hyphens: auto;
   display: flex;
   flex: 1;
   align-items: center;
@@ -824,7 +827,7 @@ onBeforeUnmount(() => {
 
   .missing-letters-editor__segment-input:checked + & {
     border-color: var(--color-blue);
-    background: var(--color-blue);
+    background: var(--color-blue-action);
     color: var(--color-white);
   }
 
@@ -892,24 +895,7 @@ onBeforeUnmount(() => {
 }
 
 .missing-letters-editor__add {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 48px;
-  padding: 0 20px;
-  border: 2px dashed rgb(var(--rgb-blue) / 0.45);
-  border-radius: 16px;
-  background: rgb(var(--rgb-blue) / 0.06);
-  color: var(--color-blue-dark);
-  font: inherit;
-  font-size: 16px;
-  font-weight: 700;
-  cursor: pointer;
-
-  &:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-  }
+  @include editor-add-button;
 }
 
 .missing-letters-editor__limit {

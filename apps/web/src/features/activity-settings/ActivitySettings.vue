@@ -593,7 +593,7 @@ $switch-knob: 26px;
 
   .activity-settings__scale-input:checked + & {
     border-color: var(--color-blue);
-    background: var(--color-blue);
+    background: var(--color-blue-action);
     color: var(--color-white);
   }
 
@@ -784,6 +784,7 @@ $switch-knob: 26px;
 .activity-settings__style-card {
   display: flex;
   flex: 1;
+  min-width: 0;
   flex-direction: column;
   gap: 8px;
   padding: 8px;
@@ -814,6 +815,8 @@ $switch-knob: 26px;
 }
 
 .activity-settings__style-name {
+  overflow-wrap: anywhere;
+  hyphens: auto;
   color: var(--color-blue-dark);
   font-size: 15px;
   font-weight: 700;

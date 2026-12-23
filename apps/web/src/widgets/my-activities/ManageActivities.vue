@@ -22,6 +22,7 @@
 
   <AppConfirmDialog
     v-model:open="isDeleteOpen"
+    danger
     :title="t('teacher.activities.deleteDialog.title')"
     :text="t('teacher.activities.deleteDialog.text', { title: pendingDelete?.title ?? '' })"
     :confirm-label="t('teacher.activities.deleteDialog.confirm')"
@@ -110,6 +111,7 @@
 
   <AppConfirmDialog
     v-model:open="isDeleteFolderOpen"
+    danger
     :title="t('teacher.folders.deleteDialog.title')"
     :text="t('teacher.folders.deleteDialog.text', { name: pendingDeleteFolder?.name ?? '' })"
     :confirm-label="t('teacher.folders.deleteDialog.confirm')"

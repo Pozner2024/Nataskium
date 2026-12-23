@@ -581,37 +581,9 @@ onBeforeUnmount(() => {
 }
 
 .true-false-editor__add {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 64px;
+  @include editor-add-button;
+
   margin-top: 16px;
-  padding: 8px 16px;
-  border: 3px dashed rgb(var(--rgb-blue) / 0.6);
-  border-radius: 22px;
-  background: var(--color-white);
-  color: var(--color-blue-dark);
-  font: inherit;
-  font-size: 18px;
-  font-weight: 700;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition: background-color 0.2s ease;
-
-  @media (hover: hover) {
-    &:hover:not(:disabled) {
-      background: rgb(var(--rgb-blue) / 0.06);
-    }
-  }
-
-  &:active:not(:disabled) {
-    background: rgb(var(--rgb-blue) / 0.14);
-  }
-
-  &:disabled {
-    cursor: not-allowed;
-    opacity: 0.45;
-  }
 }
 
 .true-false-editor__saved {
@@ -667,7 +639,7 @@ onBeforeUnmount(() => {
 .true-false-editor__saved-link {
   @extend %pill-button;
 
-  background: var(--color-blue);
+  background: var(--color-blue-action);
   color: var(--color-white);
 
   @media (hover: hover) {

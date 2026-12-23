@@ -139,7 +139,7 @@ $preview-tile-size: 120px;
   overflow: hidden;
   padding: 6% 7%;
   border: 2px solid var(--color-blue);
-  border-radius: 9px;
+  border-radius: 10px;
 }
 
 .intro-theme-preview__dots {

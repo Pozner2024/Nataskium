@@ -106,8 +106,8 @@ useSeoMeta({ title: () => t('teacher.activities.title'), robots: 'noindex, nofol
   &--drop-target,
   &--drop-target:hover {
     border-color: var(--color-white);
-    outline: 2px solid #c73a3a;
-    background: #c73a3a;
+    outline: 2px solid var(--color-red);
+    background: var(--color-red);
     color: var(--color-white);
   }
 }

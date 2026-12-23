@@ -13,6 +13,16 @@
         </span>
       </h1>
 
+      <div class="home-hero__actions">
+        <NuxtLink class="home-hero__action home-hero__action--active" :to="localePath(TEACHER_PATHS.create)">
+          {{ t('home.hero.cta') }}
+        </NuxtLink>
+
+        <NuxtLink class="home-hero__action home-hero__action--inactive" :to="localePath(TEACHER_PATHS.ai)">
+          {{ t('home.hero.ctaAi') }}
+        </NuxtLink>
+      </div>
+
       <div class="home-hero__nat">
         <NatExplorer :follows-cursor="false" />
       </div>
@@ -61,16 +71,6 @@
           </p>
         </li>
       </ul>
-
-      <div class="home-hero__actions">
-        <NuxtLink class="home-hero__action home-hero__action--active" :to="localePath(TEACHER_PATHS.create)">
-          {{ t('home.hero.cta') }}
-        </NuxtLink>
-
-        <NuxtLink class="home-hero__action home-hero__action--inactive" :to="localePath(TEACHER_PATHS.ai)">
-          {{ t('home.hero.ctaAi') }}
-        </NuxtLink>
-      </div>
     </div>
   </section>
 </template>
@@ -170,13 +170,13 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  margin: 0 0 28px;
+  margin: 0;
   padding: 0;
   list-style: none;
 
   @include tablet {
+    grid-row: 2;
     grid-column: 1;
-    margin-bottom: 0;
   }
 
   @include desktop {
@@ -284,6 +284,7 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: 4px;
   width: 100%;
+  margin-bottom: 28px;
   padding: 6px;
   border: 1px solid rgb(var(--rgb-blue) / 0.14);
   border-radius: 26px;
@@ -291,8 +292,10 @@ onBeforeUnmount(() => {
 
   @include tablet {
     grid-column: 1 / -1;
+    grid-row: 3;
     flex-direction: row;
     width: fit-content;
+    margin-bottom: 0;
     max-width: 100%;
     border-radius: 999px;
   }
@@ -351,15 +354,14 @@ onBeforeUnmount(() => {
 }
 
 .home-hero__action--active {
-  border-color: var(--color-blue);
-  background: var(--color-white);
-  color: var(--color-text);
-  box-shadow: 0 4px 12px rgb(var(--rgb-blue) / 0.14);
+  background: var(--color-orange);
+  color: var(--color-white);
+  font-weight: 700;
+  box-shadow: 0 8px 18px rgb(var(--rgb-orange) / 0.36);
 
   @media (hover: hover) {
     &:hover {
-      border-color: var(--color-blue-dark);
-      box-shadow: 0 6px 16px rgb(var(--rgb-blue) / 0.22);
+      box-shadow: 0 10px 22px rgb(var(--rgb-orange) / 0.45);
     }
   }
 }

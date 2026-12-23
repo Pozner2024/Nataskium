@@ -165,6 +165,8 @@ const isExpanded = computed(() => isOpen.value || hasAnyError.value)
 </script>
 
 <style scoped lang="scss">
+@use '@/assets/styles/mixins' as *;
+
 .gap-choices-editor {
   display: flex;
   flex-direction: column;
@@ -372,21 +374,7 @@ const isExpanded = computed(() => isOpen.value || hasAnyError.value)
 }
 
 .gap-choices-editor__add {
-  min-height: 40px;
-  padding: 0 12px;
-  border: 1px dashed rgb(var(--rgb-blue) / 0.4);
-  border-radius: 12px;
-  background: rgb(var(--rgb-blue) / 0.05);
-  color: var(--color-blue-dark);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-
-  &:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-  }
+  @include editor-add-button-small;
 }
 
 .gap-choices-editor__error {

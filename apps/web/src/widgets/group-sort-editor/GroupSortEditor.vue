@@ -619,7 +619,7 @@ onBeforeUnmount(() => {
 }
 
 .group-sort-editor__saved-copy {
-  background: var(--color-blue);
+  background: var(--color-blue-action);
   color: var(--color-white);
 
   @media (hover: hover) {
@@ -748,21 +748,7 @@ onBeforeUnmount(() => {
 }
 
 .group-sort-editor__remove-group {
-  min-height: 36px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 10px;
-  background: rgb(var(--rgb-orange) / 0.12);
-  color: var(--color-orange-dark);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-
-  &:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-  }
+  @include editor-remove-button;
 }
 
 .group-sort-editor__sub-label {
@@ -832,8 +818,8 @@ onBeforeUnmount(() => {
   height: 46px;
   border: 0;
   border-radius: 12px;
-  background: rgb(var(--rgb-night) / 0.08);
-  color: var(--color-text);
+  background: rgb(var(--rgb-red) / 0.08);
+  color: var(--color-red-dark);
   font: inherit;
   font-size: 22px;
   line-height: 1;
@@ -846,31 +832,16 @@ onBeforeUnmount(() => {
 }
 
 .group-sort-editor__add-item {
-  @extend %soft-button;
+  @include editor-add-button-small;
 
   align-self: flex-start;
-  min-height: 42px;
   margin-top: 4px;
-  padding: 0 14px;
-  font-size: 15px;
-
-  &:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-  }
 }
 
 .group-sort-editor__add-group {
-  @extend %soft-button;
+  @include editor-add-button;
 
-  width: 100%;
   margin-top: 14px;
-  border-radius: 18px;
-
-  &:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-  }
 }
 
 .group-sort-editor__limit {

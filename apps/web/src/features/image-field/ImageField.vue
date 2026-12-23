@@ -333,6 +333,21 @@ $large-image-max-height: 34vh;
   }
 }
 
+.image-field__remove {
+  background: rgb(var(--rgb-red) / 0.08);
+  color: var(--color-red-dark);
+
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      background: rgb(var(--rgb-red) / 0.14);
+    }
+  }
+
+  &:active:not(:disabled) {
+    background: rgb(var(--rgb-red) / 0.2);
+  }
+}
+
 .image-field__pick {
   background: none;
 
@@ -527,17 +542,17 @@ $large-image-max-height: 34vh;
     width: 44px;
     padding: 0;
     border-radius: 50%;
-    color: var(--color-text);
+    color: var(--color-red-dark);
     font-size: 18px;
 
     @media (hover: hover) {
       &:hover:not(:disabled) {
-        background: linear-gradient(rgb(var(--rgb-orange) / 0.16), rgb(var(--rgb-orange) / 0.16)), var(--color-white);
+        background: linear-gradient(rgb(var(--rgb-red) / 0.14), rgb(var(--rgb-red) / 0.14)), var(--color-white);
       }
     }
 
     &:active:not(:disabled) {
-      background: linear-gradient(rgb(var(--rgb-orange) / 0.28), rgb(var(--rgb-orange) / 0.28)), var(--color-white);
+      background: linear-gradient(rgb(var(--rgb-red) / 0.2), rgb(var(--rgb-red) / 0.2)), var(--color-white);
     }
   }
 

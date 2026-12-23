@@ -1,7 +1,16 @@
 <template>
   <aside v-if="showCheatSheets" class="editor-cheat-sheet" :aria-label="title ?? t('teacher.editorCheatSheet.label')" :data-kind="kind">
     <span class="editor-cheat-sheet__label">{{ t('teacher.editorCheatSheet.label') }}</span>
-    <div class="editor-cheat-sheet__copy">
+    <button
+      class="editor-cheat-sheet__toggle"
+      type="button"
+      :aria-expanded="isExpanded"
+      :aria-controls="copyId"
+      @click="isExpanded = !isExpanded"
+    >
+      {{ title ?? t('teacher.editorCheatSheet.label') }}
+    </button>
+    <div :id="copyId" class="editor-cheat-sheet__copy" :class="{ 'editor-cheat-sheet__copy--expanded': isExpanded }">
       <h2 v-if="title" class="editor-cheat-sheet__title">{{ title }}</h2>
       <slot>
         <p>{{ t(`teacher.editorCheatSheet.tips.${kind}.play`) }}</p>
@@ -112,7 +121,7 @@
 
 <script setup lang="ts">
 import type { ActivityKind } from '@nataskium/shared/schemas'
-import { useId } from 'vue'
+import { ref, useId } from 'vue'
 import { useI18n } from '#imports'
 import { useEditorCheatSheets } from '../lib/useEditorCheatSheets'
 
@@ -120,10 +129,13 @@ defineProps<{ kind: ActivityKind; title?: string }>()
 const { t } = useI18n()
 const { visible: showCheatSheets } = useEditorCheatSheets()
 const inkId = `editor-ink-${useId()}`
+const copyId = useId()
+// Только для телефона: на планшете и компьютере текст виден всегда
+const isExpanded = ref(false)
 const pencils = [
-  { name: 'blue', paper: '#e7edff', lead: '#6488e4' },
-  { name: 'green', paper: '#e9f2dc', lead: '#6b984a' },
-  { name: 'orange', paper: '#fbe7d0', lead: '#d87e38' },
+  { name: 'blue', paper: '#e7edff', lead: '#4573f4' },
+  { name: 'green', paper: '#e9f2dc', lead: '#5ba339' },
+  { name: 'orange', paper: '#fbe7d0', lead: '#e98d34' },
 ] as const
 const pencilFills = Object.fromEntries(pencils.map(tone => [
   `--cheat-${tone.name}-fill`,
@@ -145,18 +157,18 @@ const pencilFills = Object.fromEntries(pencils.map(tone => [
   gap: 3px 10px;
   min-width: 0;
   margin: 3px 4px 5px 0;
-  padding: 8px 12px 12px 15px;
+  padding: 6px 12px 6px 15px;
   border: 1px solid rgb(var(--rgb-blue) / 0.26);
   border-left: 2px solid rgb(var(--rgb-orange) / 0.7);
   border-radius: 4px 13px 15px 4px;
-  background-color: #fcfdff;
+  background-color: var(--color-white);
   background-image:
     linear-gradient(to right, rgb(var(--rgb-blue) / 0.085) 1px, transparent 1px),
     linear-gradient(to bottom, rgb(var(--rgb-blue) / 0.085) 1px, transparent 1px);
   background-size: 19px 19px;
   background-position: 7px 5px;
-  box-shadow: 3px 4px 0 #eaf0fd, 0 6px 18px rgb(var(--rgb-blue) / 0.08);
-  color: #233357;
+  box-shadow: 3px 4px 0 rgb(var(--rgb-blue) / 0.12), 0 6px 18px rgb(var(--rgb-blue) / 0.08);
+  color: var(--color-text);
 
   @include tablet {
     grid-template:
@@ -190,20 +202,72 @@ const pencilFills = Object.fromEntries(pencils.map(tone => [
   }
 }
 
+.editor-cheat-sheet__toggle {
+  grid-area: label;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-blue-dark);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+
+  &::after {
+    content: '';
+    flex: none;
+    width: 7px;
+    height: 7px;
+    margin-bottom: 4px;
+    border-right: 2px solid currentcolor;
+    border-bottom: 2px solid currentcolor;
+    transform: rotate(45deg);
+  }
+
+  &[aria-expanded='true']::after {
+    margin-bottom: -4px;
+    transform: rotate(225deg);
+  }
+
+  @include tablet {
+    display: none;
+  }
+}
+
 .editor-cheat-sheet__label {
   grid-area: label;
-  color: #294d9b;
+  display: none;
+  color: var(--color-blue-dark);
   font-size: 13px;
   overflow-wrap: anywhere;
   font-weight: 750;
+
+  @include tablet {
+    display: block;
+  }
 }
 
 .editor-cheat-sheet__copy {
   grid-area: copy;
-  display: grid;
+  display: none;
   gap: 7px;
   min-width: 0;
   max-width: 84ch;
+
+  &--expanded {
+    display: grid;
+  }
+
+  @include tablet {
+    display: grid;
+  }
 
   @include desktop {
     max-width: 72ch;
@@ -219,12 +283,17 @@ const pencilFills = Object.fromEntries(pencils.map(tone => [
 }
 
 .editor-cheat-sheet__title {
+  display: none;
   margin: 0;
-  color: #233357;
+  color: var(--color-text);
   font-size: 15px;
   font-weight: 750;
   line-height: 1.35;
   overflow-wrap: anywhere;
+
+  @include tablet {
+    display: block;
+  }
 }
 
 .editor-cheat-sheet__drawing {

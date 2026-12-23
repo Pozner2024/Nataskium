@@ -183,7 +183,7 @@ function isTabActive(tab: TeacherTab): boolean {
 
 // Плюс в оранжевой плашке — той же высоты, что иконки соседних вкладок: панель не становится выше
 .teacher-tabs__tab--create .teacher-tabs__icon {
-  border-radius: 9px;
+  border-radius: 10px;
   background: var(--color-orange);
   box-shadow: 0 4px 10px rgb(var(--rgb-orange) / 0.35);
 

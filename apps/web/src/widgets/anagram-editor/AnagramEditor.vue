@@ -583,7 +583,7 @@ onBeforeUnmount(() => {
 }
 
 .anagram-editor__saved-copy {
-  background: var(--color-blue);
+  background: var(--color-blue-action);
   color: var(--color-white);
 
   @media (hover: hover) {
@@ -712,21 +712,7 @@ onBeforeUnmount(() => {
 }
 
 .anagram-editor__remove {
-  min-height: 36px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 10px;
-  background: rgb(var(--rgb-orange) / 0.12);
-  color: var(--color-orange-dark);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-
-  &:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-  }
+  @include editor-remove-button;
 }
 
 .anagram-editor__sub-label {
@@ -771,16 +757,9 @@ onBeforeUnmount(() => {
 }
 
 .anagram-editor__add {
-  @extend %soft-button;
+  @include editor-add-button;
 
-  width: 100%;
   margin-top: 14px;
-  border-radius: 18px;
-
-  &:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-  }
 }
 
 .anagram-editor__limit {

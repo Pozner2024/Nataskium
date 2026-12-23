@@ -269,7 +269,7 @@ async function retryOpenEditor(): Promise<void> {
   padding: 8px 18px;
   border: 0;
   border-radius: 999px;
-  background: var(--color-blue);
+  background: var(--color-blue-action);
   color: var(--color-white);
   font: inherit;
   font-size: 15px;

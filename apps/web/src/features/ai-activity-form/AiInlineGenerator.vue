@@ -665,7 +665,7 @@ async function onGenerate(): Promise<void> {
 
   .ai-inline-generator__option-input:checked + & {
     border-color: var(--color-blue);
-    background: var(--color-blue);
+    background: var(--color-blue-action);
     color: var(--color-white);
 
     &::before {
@@ -780,7 +780,7 @@ async function onGenerate(): Promise<void> {
   padding: 12px 20px;
   border: 0;
   border-radius: 999px;
-  background: var(--color-blue);
+  background: var(--color-blue-action);
   color: var(--color-white);
   font: inherit;
   font-size: 16px;

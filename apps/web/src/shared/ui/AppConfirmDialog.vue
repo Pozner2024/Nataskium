@@ -2,7 +2,7 @@
   <AppDialog v-model:open="isOpen" :title="title">
     <p class="app-confirm-dialog__text">{{ text }}</p>
     <template #actions>
-      <button class="app-confirm-dialog__confirm" type="button" @click="confirm">{{ confirmLabel }}</button>
+      <button class="app-confirm-dialog__confirm" :class="{ 'app-confirm-dialog__confirm--danger': danger }" type="button" @click="confirm">{{ confirmLabel }}</button>
       <!-- В фокус попадает безопасная кнопка, а не необратимое действие -->
       <button class="app-confirm-dialog__cancel" type="button" autofocus @click="isOpen = false">{{ cancelLabel }}</button>
     </template>
@@ -17,6 +17,8 @@ defineProps<{
   text: string
   confirmLabel: string
   cancelLabel: string
+  // Удаление и другие необратимые действия
+  danger?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -68,6 +70,21 @@ function confirm() {
 
   &:active {
     background: rgb(var(--rgb-orange) / 0.8);
+  }
+}
+
+.app-confirm-dialog__confirm--danger {
+  background: var(--color-red);
+  color: var(--color-white);
+
+  @media (hover: hover) {
+    &:hover {
+      background: var(--color-red-dark);
+    }
+  }
+
+  &:active {
+    background: var(--color-red-dark);
   }
 }
 

@@ -109,15 +109,15 @@ watch(isOpen, (open) => {
 .delete-account__open {
   @extend %action-button;
 
-  background: rgb(var(--rgb-orange) / 0.14);
-  color: var(--color-text);
+  background: rgb(var(--rgb-red) / 0.08);
+  color: var(--color-red-dark);
 
   svg {
     flex: none;
     width: 20px;
     height: 20px;
     fill: none;
-    stroke: var(--color-orange-dark);
+    stroke: currentColor;
     stroke-width: 2.2;
     stroke-linecap: round;
     stroke-linejoin: round;
@@ -125,12 +125,12 @@ watch(isOpen, (open) => {
 
   @media (hover: hover) {
     &:hover {
-      background: rgb(var(--rgb-orange) / 0.22);
+      background: rgb(var(--rgb-red) / 0.14);
     }
   }
 
   &:active {
-    background: rgb(var(--rgb-orange) / 0.3);
+    background: rgb(var(--rgb-red) / 0.2);
   }
 }
 
@@ -158,19 +158,15 @@ watch(isOpen, (open) => {
   font-weight: 500;
 }
 
-// Тёмный текст на оранжевом: 6.23:1. Белый дал бы 2.52:1 — для необратимого действия подпись должна читаться
 .delete-account__confirm {
   @extend %action-button;
 
-  background: var(--color-orange);
-  color: var(--color-text);
+  background: var(--color-red);
+  color: var(--color-white);
 
-  &:hover:not(:disabled) {
-    background: var(--color-orange-light);
-  }
-
+  &:hover:not(:disabled),
   &:active:not(:disabled) {
-    background: rgb(var(--rgb-orange) / 0.8);
+    background: var(--color-red-dark);
   }
 }
 

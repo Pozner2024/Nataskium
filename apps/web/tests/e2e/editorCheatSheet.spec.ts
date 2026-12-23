@@ -119,9 +119,16 @@ test('шпаргалка использует полную ширину для �
   await page.goto('/teacher/puzzle/new')
   await waitForHydration(page)
   const sheet = page.getByRole('complementary', { name: 'Шпаргалка', exact: true })
-  for (const width of (testInfo.project.name === 'phone' ? [320, 375] : [768, 1280, 1440])) {
+  const isPhone = testInfo.project.name === 'phone'
+  const copyText = sheet.locator('.editor-cheat-sheet__copy')
+  if (isPhone) {
+    await expect(copyText).toBeHidden()
+    await sheet.getByRole('button', { name: 'Шпаргалка' }).click()
+  }
+  await expect(copyText).toBeVisible()
+  for (const width of (isPhone ? [320, 375] : [768, 1280, 1440])) {
     await page.setViewportSize({ width, height: 900 })
-    const label = (await sheet.locator('.editor-cheat-sheet__label').boundingBox())!
+    const label = (await sheet.locator(isPhone ? '.editor-cheat-sheet__toggle' : '.editor-cheat-sheet__label').boundingBox())!
     const copy = (await sheet.locator('.editor-cheat-sheet__copy').boundingBox())!
     const art = (await sheet.locator('svg').boundingBox())!
     const paper = (await sheet.boundingBox())!

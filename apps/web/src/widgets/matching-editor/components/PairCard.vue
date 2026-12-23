@@ -151,7 +151,7 @@ function describedBy(field: PairField, error: string | undefined): string {
   place-items: center;
   width: 40px;
   height: 40px;
-  border-radius: 13px;
+  border-radius: 12px;
   background: rgb(var(--rgb-blue) / 0.12);
   color: var(--color-blue-dark);
   font-family: var(--font-display);
@@ -175,42 +175,9 @@ function describedBy(field: PairField, error: string | undefined): string {
 }
 
 .pair-card__remove {
-  display: inline-flex;
+  @include editor-remove-button;
+
   flex: none;
-  align-items: center;
-  justify-content: center;
-  min-height: 48px;
-  padding: 0 16px;
-  border: 0;
-  border-radius: 14px;
-  background: rgb(var(--rgb-orange) / 0.14);
-  color: var(--color-text);
-  font: inherit;
-  font-size: 16px;
-  font-weight: 700;
-  line-height: 1.2;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition: background-color 0.2s ease;
-
-  @media (hover: hover) {
-    &:hover:not(:disabled) {
-      background: rgb(var(--rgb-orange) / 0.22);
-    }
-  }
-
-  &:active:not(:disabled) {
-    background: rgb(var(--rgb-orange) / 0.3);
-  }
-
-  &:disabled {
-    cursor: not-allowed;
-    opacity: 0.45;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    transition: none;
-  }
 }
 
 .pair-card__fields {

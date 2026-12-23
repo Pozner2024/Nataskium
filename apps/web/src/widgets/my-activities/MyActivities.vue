@@ -717,7 +717,7 @@ const trashEvents = {
   padding: 0 18px;
   border: 0;
   border-radius: 14px;
-  background: var(--color-blue);
+  background: var(--color-blue-action);
   box-shadow: 0 8px 18px rgb(var(--rgb-blue) / 0.3);
   color: var(--color-white);
   font: inherit;

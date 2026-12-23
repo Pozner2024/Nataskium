@@ -929,7 +929,7 @@ onBeforeUnmount(() => {
 .fill-blanks-editor__saved-link {
   @extend %pill-button;
 
-  background: var(--color-blue);
+  background: var(--color-blue-action);
   color: var(--color-white);
 
   @media (hover: hover) {

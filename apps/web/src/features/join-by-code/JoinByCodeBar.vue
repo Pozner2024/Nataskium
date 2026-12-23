@@ -1,36 +1,37 @@
 <template>
-  <div ref="root" class="join-code-bar" :class="[{ 'join-code-bar--inline': inline }, { 'join-code-bar--error': errorMessage !== '' }]">
+  <div ref="root" class="join-code-bar" :class="[{ 'join-code-bar--inline': inline }, { 'join-code-bar--menu': inMenu }, { 'join-code-bar--error': errorMessage !== '' }]">
     <form class="join-code-bar__form" novalidate @submit.prevent="submit">
       <label class="join-code-bar__label" :for="inputId">{{ t('joinByCode.label') }}</label>
       <span v-if="inline" class="join-code-bar__divider" aria-hidden="true" />
-      <div class="join-code-bar__field" :class="{ 'join-code-bar__field--error': errorMessage !== '' }">
-        <input
-          :id="inputId"
-          v-model="rawCode"
-          class="join-code-bar__input"
-          type="text"
-          inputmode="numeric"
-          autocomplete="off"
-          enterkeyhint="go"
-          :maxlength="MAX_INPUT_LENGTH"
-          :placeholder="t('joinByCode.placeholder')"
-          :aria-invalid="errorMessage !== '' ? 'true' : undefined"
-          :aria-describedby="errorMessage !== '' ? errorId : undefined"
-          :disabled="isSubmitting"
-          @input="clearError"
-        >
-        <button
-          class="join-code-bar__submit"
-          type="submit"
-          :disabled="isSubmitting"
-          :aria-label="isSubmitting ? t('joinByCode.checking') : t('joinByCode.submit')"
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M5 12h14M13 6l6 6-6 6" />
-          </svg>
-        </button>
-
-        <p v-if="errorMessage !== ''" :id="errorId" class="join-code-bar__error" role="alert">
+      <div class="join-code-bar__control">
+        <div class="join-code-bar__field" :class="{ 'join-code-bar__field--error': errorMessage !== '' }">
+          <input
+            :id="inputId"
+            v-model="rawCode"
+            class="join-code-bar__input"
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            enterkeyhint="go"
+            :maxlength="MAX_INPUT_LENGTH"
+            :placeholder="t('joinByCode.placeholder')"
+            :aria-invalid="errorMessage !== '' ? 'true' : undefined"
+            :aria-describedby="errorMessage !== '' ? errorId : undefined"
+            :disabled="isSubmitting"
+            @input="clearError"
+          >
+          <button
+            class="join-code-bar__submit"
+            type="submit"
+            :disabled="isSubmitting"
+            :aria-label="isSubmitting ? t('joinByCode.checking') : t('joinByCode.submit')"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 12h14M13 6l6 6-6 6" />
+            </svg>
+          </button>
+        </div>
+        <p v-if="errorMessage !== ''" :id="errorId" ref="error" class="join-code-bar__error" role="alert">
           <span class="join-code-bar__error-icon" aria-hidden="true">!</span>
           <span>{{ errorMessage }}</span>
         </p>
@@ -41,7 +42,7 @@
 
 <script setup lang="ts">
 import { JOIN_CODE_MAX_LENGTH, joinCodeSchema, normalizeJoinCode } from '@nataskium/shared/schemas'
-import { onBeforeUnmount, onMounted, ref, useId, useTemplateRef, watch } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref, useId, useTemplateRef, watch } from 'vue'
 import { navigateTo, useI18n, useLocalePath, useRoute } from '#imports'
 import { playApi } from '@/entities/quiz'
 import { ApiError } from '@/shared'
@@ -51,7 +52,12 @@ const RATE_LIMITED_STATUS = 429
 // Запас на пробелы/дефисы при вставке кода
 const MAX_INPUT_LENGTH = JOIN_CODE_MAX_LENGTH + 4
 
-withDefaults(defineProps<{ inline?: boolean }>(), { inline: false })
+const { inline = false, inMenu = false } = defineProps<{ inline?: boolean; inMenu?: boolean }>()
+
+const emit = defineEmits<{
+  // Код принят, дальше переход на страницу задания
+  resolved: []
+}>()
 
 const { t } = useI18n()
 const localePath = useLocalePath()
@@ -60,6 +66,7 @@ const route = useRoute()
 const inputId = useId()
 const errorId = useId()
 const root = useTemplateRef<HTMLElement>('root')
+const error = useTemplateRef<HTMLElement>('error')
 
 const rawCode = ref('')
 const isSubmitting = ref(false)
@@ -92,11 +99,12 @@ async function submit() {
   try {
     const { shareToken } = await playApi.resolveCode(normalized)
     rawCode.value = ''
+    emit('resolved')
     await navigateTo(localePath(`/play/${encodeURIComponent(shareToken)}`))
-  } catch (error) {
-    if (error instanceof ApiError && error.status === NOT_FOUND_STATUS) {
+  } catch (cause) {
+    if (cause instanceof ApiError && cause.status === NOT_FOUND_STATUS) {
       errorMessage.value = t('joinByCode.notFound')
-    } else if (error instanceof ApiError && error.status === RATE_LIMITED_STATUS) {
+    } else if (cause instanceof ApiError && cause.status === RATE_LIMITED_STATUS) {
       errorMessage.value = t('joinByCode.rateLimited')
     } else {
       errorMessage.value = t('joinByCode.failed')
@@ -107,6 +115,12 @@ async function submit() {
 }
 
 watch(() => route.fullPath, clearError)
+
+watch(errorMessage, async (message) => {
+  if (!inMenu || message === '') return
+  await nextTick()
+  error.value?.scrollIntoView({ block: 'nearest' })
+})
 
 onMounted(() => {
   document.addEventListener('pointerdown', onOutsidePointerDown)
@@ -161,6 +175,10 @@ onBeforeUnmount(() => {
   width: 1px;
   height: 18px;
   background: rgb(var(--rgb-green) / 0.3);
+}
+
+.join-code-bar__control {
+  position: relative;
 }
 
 .join-code-bar__field {
@@ -386,6 +404,32 @@ onBeforeUnmount(() => {
   .join-code-bar__submit:active:not(:disabled),
   .join-code-bar__submit:hover:not(:disabled) svg {
     transform: none;
+  }
+}
+
+.join-code-bar--menu {
+  border-bottom: 0;
+  background: none;
+
+  .join-code-bar__form {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+
+  .join-code-bar__control {
+    flex: 1 0 100%;
+  }
+
+  .join-code-bar__field {
+    width: max-content;
+  }
+
+  .join-code-bar__error {
+    position: static;
+    width: auto;
+    max-width: none;
+    margin-top: 8px;
+    box-shadow: none;
   }
 }
 </style>

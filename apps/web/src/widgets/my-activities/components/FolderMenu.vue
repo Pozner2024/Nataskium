@@ -125,7 +125,7 @@ function choose(action: 'rename' | 'delete') {
   min-height: 44px;
   padding: 8px 12px;
   border: 0;
-  border-radius: 9px;
+  border-radius: 10px;
   background: none;
   color: var(--color-text);
   font: inherit;

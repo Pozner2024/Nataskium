@@ -205,8 +205,8 @@ const open = ref(false)
   &[aria-pressed='true'] {
     border-color: transparent;
     background:
-      linear-gradient(180deg, rgb(var(--rgb-white) / 0.16), transparent 55%) border-box,
-      var(--color-blue);
+      linear-gradient(180deg, rgb(var(--rgb-white) / 0.16), transparent 35%) border-box,
+      var(--color-blue-action);
     box-shadow: 0 2px 5px rgb(var(--rgb-blue) / 0.28);
     color: var(--color-white);
 

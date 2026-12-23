@@ -323,4 +323,20 @@ describe('NatAssistant', () => {
     expect(control.isOpen.value).toBe(false)
     expect(document.documentElement.style.overflow).toBe('')
   })
+
+  it('кнопка уменьшается при прокрутке вниз и возвращается при прокрутке вверх', async () => {
+    await mountAssistant()
+    const scrollTo = async (y: number) => {
+      vi.spyOn(window, 'scrollY', 'get').mockReturnValue(y)
+      window.dispatchEvent(new Event('scroll'))
+      await nextTick()
+    }
+
+    await scrollTo(200)
+    expect(wrapper!.find('.nat-assistant--compact').exists()).toBe(true)
+
+    await scrollTo(100)
+    expect(wrapper!.find('.nat-assistant--compact').exists()).toBe(false)
+    vi.restoreAllMocks()
+  })
 })

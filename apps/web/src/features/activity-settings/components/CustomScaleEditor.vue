@@ -131,6 +131,8 @@ defineExpose({ validate })
 </script>
 
 <style scoped lang="scss">
+@use '@/assets/styles/mixins' as *;
+
 .custom-scale-editor {
   display: flex;
   grid-column: 1 / -1;
@@ -218,22 +220,9 @@ defineExpose({ validate })
 }
 
 .custom-scale-editor__add {
-  align-self: flex-start;
-  min-height: 44px;
-  padding: 0 14px;
-  border: 1.5px dashed rgb(var(--rgb-blue) / 0.45);
-  border-radius: 12px;
-  background: rgb(var(--rgb-blue) / 0.05);
-  color: var(--color-blue-dark);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
+  @include editor-add-button-small;
 
-  &:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-  }
+  align-self: flex-start;
 }
 
 .custom-scale-editor__error {

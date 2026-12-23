@@ -507,7 +507,7 @@ onBeforeUnmount(() => {
   cursor: pointer;
 
   &--primary {
-    background: var(--color-blue);
+    background: var(--color-blue-action);
     color: var(--color-white);
   }
 }
@@ -595,39 +595,11 @@ onBeforeUnmount(() => {
 }
 
 .ws-editor__remove {
-  min-height: 36px;
-  padding: 4px 10px;
-  border: none;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--color-orange-dark);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-
-  &:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
+  @include editor-remove-button;
 }
 
 .ws-editor__add {
-  min-height: 46px;
-  padding: 10px 16px;
-  border: 2px dashed var(--color-blue);
-  border-radius: 14px;
-  background: rgb(var(--rgb-blue) / 0.04);
-  color: var(--color-blue-dark);
-  font: inherit;
-  font-size: 15px;
-  font-weight: 700;
-  cursor: pointer;
-
-  &:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
+  @include editor-add-button;
 }
 
 .ws-editor__limit {

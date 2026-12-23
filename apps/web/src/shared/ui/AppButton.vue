@@ -84,8 +84,8 @@ withDefaults(defineProps<{
 
 .app-button--blue {
   background:
-    linear-gradient(180deg, rgb(var(--rgb-white) / 0.16), transparent 55%),
-    var(--color-blue);
+    linear-gradient(180deg, rgb(var(--rgb-white) / 0.16), transparent 35%),
+    var(--color-blue-action);
   box-shadow: 0 10px 24px rgb(var(--rgb-blue) / 0.4);
 
   &:hover:not(:disabled) {

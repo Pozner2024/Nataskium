@@ -20,15 +20,15 @@ const { t } = useI18n()
   border: 1px solid rgb(var(--rgb-blue) / 0.2);
   border-left: 2px solid rgb(var(--rgb-orange) / 0.65);
   border-radius: 4px 10px 10px 4px;
-  background-color: #fcfdff;
+  background-color: var(--color-white);
   background-image:
     linear-gradient(to right, rgb(var(--rgb-blue) / 0.08) 1px, transparent 1px),
     linear-gradient(to bottom, rgb(var(--rgb-blue) / 0.08) 1px, transparent 1px);
   background-size: 16px 16px;
-  color: #233357;
+  color: var(--color-text);
 
   strong {
-    color: #294d9b;
+    color: var(--color-blue-dark);
     font-size: 12px;
   }
 

@@ -278,7 +278,7 @@ onBeforeUnmount(() => {
 .image-crop__done {
   @extend %action-button;
 
-  background: var(--color-blue);
+  background: var(--color-blue-action);
   color: var(--color-white);
 
   @media (hover: hover) {

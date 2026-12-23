@@ -617,16 +617,7 @@ onBeforeUnmount(() => {
 }
 
 .crossword-editor__remove {
-  min-height: 36px;
-  padding: 4px 12px;
-  border: 0;
-  border-radius: 999px;
-  background: rgb(var(--rgb-orange) / 0.12);
-  color: var(--color-text);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
+  @include editor-remove-button;
 }
 
 .crossword-editor__subfields {
@@ -643,20 +634,7 @@ onBeforeUnmount(() => {
 }
 
 .crossword-editor__add {
-  min-height: 46px;
-  padding: 10px 18px;
-  border: 2px dashed var(--color-blue);
-  border-radius: 14px;
-  background: rgb(var(--rgb-blue) / 0.05);
-  color: var(--color-blue-dark);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-
-  &:disabled {
-    cursor: not-allowed;
-    opacity: 0.5;
-  }
+  @include editor-add-button;
 }
 
 .crossword-editor__limit {

@@ -587,7 +587,7 @@ onBeforeUnmount(() => {
 }
 
 .rank-order-editor__saved-copy {
-  background: var(--color-blue);
+  background: var(--color-blue-action);
   color: var(--color-white);
 
   @media (hover: hover) {
@@ -710,6 +710,7 @@ onBeforeUnmount(() => {
 
 .rank-order-editor__item-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -750,21 +751,7 @@ onBeforeUnmount(() => {
 }
 
 .rank-order-editor__remove {
-  min-height: 44px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 12px;
-  background: transparent;
-  color: var(--color-text-muted);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-
-  &:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-  }
+  @include editor-remove-button;
 }
 
 .rank-order-editor__sub-label {
@@ -778,24 +765,7 @@ onBeforeUnmount(() => {
 }
 
 .rank-order-editor__add {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 48px;
-  padding: 0 20px;
-  border: 2px dashed rgb(var(--rgb-blue) / 0.45);
-  border-radius: 16px;
-  background: rgb(var(--rgb-blue) / 0.06);
-  color: var(--color-blue-dark);
-  font: inherit;
-  font-size: 16px;
-  font-weight: 700;
-  cursor: pointer;
-
-  &:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-  }
+  @include editor-add-button;
 }
 
 .rank-order-editor__limit {

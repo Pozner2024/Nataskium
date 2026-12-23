@@ -448,7 +448,7 @@ onBeforeUnmount(() => {
 }
 
 .combo-editor__saved-copy {
-  background: var(--color-blue);
+  background: var(--color-blue-action);
   color: var(--color-white);
 
   @media (hover: hover) {
@@ -564,24 +564,7 @@ onBeforeUnmount(() => {
 }
 
 .combo-editor__add {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  padding: 0 14px;
-  border: 1.5px solid rgb(var(--rgb-blue) / 0.35);
-  border-radius: 12px;
-  background: var(--color-white);
-  color: var(--color-blue-dark);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-
-  &:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-  }
+  @include editor-add-button-small;
 }
 
 .combo-editor__limit {

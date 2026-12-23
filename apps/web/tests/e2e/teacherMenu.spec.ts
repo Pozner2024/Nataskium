@@ -74,4 +74,53 @@ test.describe('меню учителя', () => {
     await expect(page.locator('.app-header__menu').getByText(TEACHER_ITEMS[0]!)).toHaveCount(0)
     expect(await page.evaluate((key) => localStorage.getItem(key), SIGNED_IN_HINT_KEY)).toBeNull()
   })
+
+  test('на телефоне в кабинете код вводится в меню, ошибка видна целиком', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'phone', 'на планшете и компьютере код вводится в шапке')
+    await page.setViewportSize({ width: 375, height: 740 })
+    await signInOnReload(page)
+    await page.route('**/api/play/resolve-code', (route) => route.fulfill({ status: 404, json: { error: 'Not found' } }))
+
+    await page.goto('/teacher/quiz/new')
+    await waitForHydration(page)
+    await expect(page.locator('html')).toHaveClass(/teacher-cabinet/)
+    await expect(page.locator('.app-header > .join-code-bar')).toHaveCount(0)
+
+    await page.locator('.app-header__burger').click()
+    const bar = page.locator('.app-header__menu .join-code-bar')
+    await bar.locator('input').fill('9999')
+    await bar.locator('.join-code-bar__submit').click()
+
+    const alert = bar.getByRole('alert')
+    await expect(alert).toBeInViewport({ ratio: 1 })
+    const panel = (await page.locator('.app-header__menu').boundingBox())!
+    const box = (await alert.boundingBox())!
+    const language = (await page.locator('.app-header__language').boundingBox())!
+    const label = (await bar.locator('.join-code-bar__label').boundingBox())!
+    expect(label.y).toBeGreaterThanOrEqual(language.y + language.height)
+    expect(box.x).toBeGreaterThanOrEqual(panel.x)
+    expect(box.x + box.width).toBeLessThanOrEqual(panel.x + panel.width)
+
+    await page.locator('.app-header__logo').click()
+    await expect(page).toHaveURL('/')
+    await expect(page.locator('html')).not.toHaveClass(/teacher-cabinet/)
+    await expect(page.locator('.app-header > .join-code-bar')).toBeVisible()
+  })
+
+  test('код из меню при несохранённых правках закрывает меню и открывает вопрос об уходе', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'phone', 'на планшете и компьютере код вводится в шапке')
+    await signInOnReload(page)
+    await page.route('**/api/play/resolve-code', (route) => route.fulfill({ json: { shareToken: 'J'.repeat(22) } }))
+
+    await page.goto('/teacher/quiz/new')
+    await waitForHydration(page)
+    await page.locator('#quiz-title').fill('Черновик')
+    await page.locator('.app-header__burger').click()
+    const bar = page.locator('.app-header__menu .join-code-bar')
+    await bar.locator('input').fill('1008')
+    await bar.locator('.join-code-bar__submit').click()
+
+    await expect(page.locator('dialog[open]')).toBeVisible()
+    await expect(page.locator('.app-header__burger')).toHaveAttribute('aria-expanded', 'false')
+  })
 })

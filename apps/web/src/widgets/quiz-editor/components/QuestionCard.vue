@@ -122,6 +122,7 @@
 
       <AppConfirmDialog
         v-model:open="isRemoveOpen"
+        danger
         :title="t('teacher.quizEditor.removeDialog.title', { n: index + 1 })"
         :text="t('teacher.quizEditor.removeDialog.text')"
         :confirm-label="t('teacher.quizEditor.removeDialog.confirm')"
@@ -351,13 +352,14 @@ function errorOf(subPath: string): string | undefined {
 
 .question-card__head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
 }
 
 .question-card__label {
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 700;
   line-height: 1.3;
 }
@@ -365,14 +367,15 @@ function errorOf(subPath: string): string | undefined {
 .question-card__actions {
   display: flex;
   flex: none;
-  gap: 8px;
+  gap: 4px;
 }
 
 .question-card__collapse {
   @extend %soft-button;
 
   gap: 4px;
-  padding: 0 10px 0 14px;
+  padding: 0 8px 0 10px;
+  font-size: 14px;
   background: rgb(var(--rgb-blue) / 0.1);
   color: var(--color-blue-dark);
 
@@ -393,22 +396,10 @@ function errorOf(subPath: string): string | undefined {
 }
 
 .question-card__remove {
-  @extend %soft-button;
+  @include editor-remove-button;
 
+  padding-inline: 10px;
   flex: none;
-  padding: 0 14px;
-  background: rgb(var(--rgb-orange) / 0.14);
-  color: var(--color-text);
-
-  @media (hover: hover) {
-    &:hover:not(:disabled) {
-      background: rgb(var(--rgb-orange) / 0.22);
-    }
-  }
-
-  &:active:not(:disabled) {
-    background: rgb(var(--rgb-orange) / 0.3);
-  }
 }
 
 .question-card__text {
@@ -587,34 +578,20 @@ function errorOf(subPath: string): string | undefined {
 
   @media (hover: hover) {
     &:hover:not(:disabled) {
-      background: rgb(var(--rgb-orange) / 0.14);
-      color: var(--color-text);
+      background: rgb(var(--rgb-red) / 0.14);
+      color: var(--color-red-dark);
     }
   }
 
   &:active:not(:disabled) {
-    background: rgb(var(--rgb-orange) / 0.24);
+    background: rgb(var(--rgb-red) / 0.24);
   }
 }
 
 .question-card__add-option {
-  @extend %soft-button;
+  @include editor-add-button-small;
 
   align-self: flex-start;
-  padding: 0 16px;
-  border: 2px dashed rgb(var(--rgb-blue) / 0.6);
-  background: none;
-  color: var(--color-blue-dark);
-
-  @media (hover: hover) {
-    &:hover:not(:disabled) {
-      background: rgb(var(--rgb-blue) / 0.08);
-    }
-  }
-
-  &:active:not(:disabled) {
-    background: rgb(var(--rgb-blue) / 0.16);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

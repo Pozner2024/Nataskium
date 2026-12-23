@@ -298,6 +298,8 @@ function toggleLetter(letterIndex: number): void {
 </script>
 
 <style scoped lang="scss">
+@use '@/assets/styles/mixins' as *;
+
 .combo-ml-editor {
   display: flex;
   flex-direction: column;
@@ -518,15 +520,7 @@ function toggleLetter(letterIndex: number): void {
 }
 
 .combo-ml-editor__add-distractor {
-  padding: 6px 10px;
-  border: 1px dashed rgb(var(--rgb-blue) / 0.45);
-  border-radius: 8px;
-  background: transparent;
-  color: var(--color-blue-dark);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
+  @include editor-add-button-small;
 }
 
 .combo-ml-editor__error {

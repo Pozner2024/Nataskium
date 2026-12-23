@@ -329,7 +329,7 @@ describe('AppHeader', () => {
 
       expect(wrapper.find('.app-header__logout').text()).toBe('Sign out')
       expect(wrapper.get('.app-header__nav').findAll('a').map(link => link.attributes('href'))).toEqual([
-        '/en/teacher', '/en/library', '/en/pricing', '/en#how-to-start-title', '/en/faq', '/en/help',
+        '/en/teacher', '/en/library', '/en#how-to-start-title', '/en/faq', '/en/help',
       ])
       expect(wrapper.find('.app-header__list').findAll('a').map(item => item.text())).toEqual([
         'Create activity',

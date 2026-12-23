@@ -1697,14 +1697,14 @@ $controls-bottom-wide: 18px;
   border: 1px solid rgb(var(--rgb-blue) / 0.26);
   border-left: 2px solid rgb(var(--rgb-orange) / 0.7);
   border-radius: 4px 13px 15px 4px;
-  background-color: #fcfdff;
+  background-color: var(--color-white);
   background-image:
     linear-gradient(to right, rgb(var(--rgb-blue) / 0.085) 1px, transparent 1px),
     linear-gradient(to bottom, rgb(var(--rgb-blue) / 0.085) 1px, transparent 1px);
   background-size: 19px 19px;
   background-position: 7px 5px;
-  box-shadow: 3px 4px 0 #eaf0fd, 0 6px 18px rgb(var(--rgb-blue) / 0.08);
-  color: #233357;
+  box-shadow: 3px 4px 0 rgb(var(--rgb-blue) / 0.12), 0 6px 18px rgb(var(--rgb-blue) / 0.08);
+  color: var(--color-text);
   overflow-wrap: anywhere;
 
   &::before {
@@ -1730,14 +1730,14 @@ $controls-bottom-wide: 18px;
   line-height: 1.45;
 
   li::marker {
-    color: #294d9b;
+    color: var(--color-blue-dark);
     font-weight: 750;
   }
 }
 
 .intro-player__rules-note {
   margin: 10px 0 0;
-  color: #415477;
+  color: var(--color-text-muted);
   font-size: 14px;
   line-height: 1.4;
 }
@@ -1747,7 +1747,7 @@ $controls-bottom-wide: 18px;
   padding: 8px 16px;
   border: 0;
   border-radius: 999px;
-  background: var(--color-blue);
+  background: var(--color-blue-action);
   color: var(--color-white);
   font: inherit;
   font-weight: 700;

@@ -175,6 +175,8 @@ const block = computed<RankOrderBlock | null>(() => {
 </script>
 
 <style scoped lang="scss">
+@use '@/assets/styles/mixins' as *;
+
 .combo-ro-editor {
   display: flex;
   flex-direction: column;
@@ -285,33 +287,13 @@ const block = computed<RankOrderBlock | null>(() => {
 }
 
 .combo-ro-editor__remove {
-  min-height: 40px;
-  padding: 6px 12px;
-  border: 1px solid rgb(var(--rgb-night) / 0.14);
-  border-radius: 8px;
-  background: var(--color-white);
-  color: var(--color-text-muted);
-  font: inherit;
-  font-size: 13px;
-  cursor: pointer;
-
-  &:disabled {
-    opacity: 0.35;
-    cursor: not-allowed;
-  }
+  @include editor-remove-button;
 }
 
 .combo-ro-editor__add {
+  @include editor-add-button-small;
+
   align-self: flex-start;
-  padding: 8px 14px;
-  border: 1px dashed rgb(var(--rgb-blue) / 0.5);
-  border-radius: 10px;
-  background: transparent;
-  color: var(--color-blue-dark);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
 }
 
 .combo-ro-editor__error {

@@ -247,7 +247,7 @@ async function saveName() {
   width: 56px;
   height: 56px;
   border-radius: 50%;
-  background: var(--color-blue);
+  background: var(--color-blue-action);
   color: var(--color-white);
   font-family: var(--font-display);
   font-size: 20px;
@@ -364,7 +364,7 @@ async function saveName() {
   padding: 0 16px;
   border: 0;
   border-radius: 12px;
-  background: var(--color-blue);
+  background: var(--color-blue-action);
   color: var(--color-white);
   font: inherit;
   font-size: 14px;

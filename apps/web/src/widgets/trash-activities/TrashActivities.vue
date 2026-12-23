@@ -78,12 +78,13 @@
 
     <AppEmptyState v-else :title="t('teacher.trash.emptyTitle')" :text="t('teacher.trash.emptyText')">
       <template #actions>
-        <AppButton :to="localePath(TEACHER_PATHS.activities)">{{ t('teacher.trash.backToActivities') }}</AppButton>
+        <AppButton color="blue" :to="localePath(TEACHER_PATHS.activities)">{{ t('teacher.trash.backToActivities') }}</AppButton>
       </template>
     </AppEmptyState>
 
     <AppConfirmDialog
       v-model:open="isDeleteOpen"
+      danger
       :title="t('teacher.trash.deleteDialog.title')"
       :text="t('teacher.trash.deleteDialog.text', { title: pendingDelete?.title ?? '' })"
       :confirm-label="t('teacher.trash.deleteDialog.confirm')"

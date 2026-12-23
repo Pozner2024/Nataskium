@@ -1,5 +1,5 @@
 <template>
-  <div v-if="!isHidden" class="nat-assistant" :class="{ 'nat-assistant--open': isOpen }">
+  <div v-if="!isHidden" class="nat-assistant" :class="{ 'nat-assistant--open': isOpen, 'nat-assistant--compact': isLauncherCompact }">
     <div class="nat-assistant__launcher-wrap">
       <button
         ref="launcherBtn"
@@ -190,6 +190,7 @@ const FOCUSABLE_SELECTOR = 'button:not([disabled]):not([tabindex="-1"]), input:n
 const PANEL_MODE_QUERY = '(min-width: 768px)'
 const COMPACT_HEADER_MESSAGE_COUNT = 3
 const LAUNCHER_NAT_SIZE = 36
+const SCROLL_STEP_PX = 24
 const NAT_SIZE_NORMAL = 50
 const NAT_SIZE_COMPACT = 28
 
@@ -257,6 +258,16 @@ async function onReset() {
 function onComposerClick(event: MouseEvent) {
   if (event.target instanceof Element && event.target.closest('button')) return
   inputEl.value?.focus()
+}
+
+const isLauncherCompact = ref(false)
+let lastScrollY = 0
+
+function onPageScroll() {
+  const { scrollY } = window
+  if (Math.abs(scrollY - lastScrollY) < SCROLL_STEP_PX) return
+  isLauncherCompact.value = scrollY > lastScrollY && scrollY > SCROLL_STEP_PX
+  lastScrollY = scrollY
 }
 
 let isScrollLocked = false
@@ -347,12 +358,14 @@ watch(isOpen, (opened) => {
 })
 
 onMounted(() => {
+  window.addEventListener('scroll', onPageScroll, { passive: true })
   if (isOpen.value) {
     void activateOpenState()
   }
 })
 
 onBeforeUnmount(() => {
+  window.removeEventListener('scroll', onPageScroll)
   isUnmounted = true
   document.removeEventListener('keydown', onKeydown)
   lockPageScroll(false)
@@ -375,6 +388,15 @@ onBeforeUnmount(() => {
 
   @include desktop {
     right: 32px;
+  }
+}
+
+.nat-assistant--compact .nat-assistant__launcher-wrap {
+  transform: translateY(14px) scale(0.72);
+  transform-origin: 100% 100%;
+
+  @include tablet {
+    transform: none;
   }
 }
 
@@ -514,7 +536,7 @@ onBeforeUnmount(() => {
 .nat-assistant__grab-bar {
   width: 38px;
   height: 4px;
-  border-radius: 99px;
+  border-radius: 999px;
   background: rgb(var(--rgb-footer-night) / 0.55);
 }
 
@@ -690,7 +712,7 @@ onBeforeUnmount(() => {
 .nat-assistant__title {
   margin: 0 0 4px;
   font-family: var(--font-display);
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 600;
   line-height: 1.3;
 }
@@ -698,7 +720,7 @@ onBeforeUnmount(() => {
 .nat-assistant__sub {
   margin: 0;
   color: var(--color-night-text);
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.45;
 }
 
@@ -731,7 +753,7 @@ onBeforeUnmount(() => {
 
 .nat-assistant__msg--user {
   align-self: flex-end;
-  background: var(--color-blue);
+  background: var(--color-blue-action);
   color: var(--color-white);
   border-bottom-right-radius: 6px;
   transform-origin: right bottom;
@@ -837,7 +859,7 @@ onBeforeUnmount(() => {
   background: rgb(var(--rgb-footer-night) / 0.92);
   color: var(--color-white);
   font-family: var(--font-body);
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 500;
   text-align: left;
   cursor: pointer;
@@ -968,7 +990,7 @@ onBeforeUnmount(() => {
   height: 44px;
   border: none;
   border-radius: 50%;
-  background: var(--color-blue);
+  background: var(--color-blue-action);
   color: var(--color-white);
   font-size: 17px;
   font-weight: 700;

@@ -146,6 +146,7 @@
 
       <AppConfirmDialog
         v-model:open="isResetOpen"
+        danger
         :title="t('teacher.stats.resetDialog.title')"
         :text="t('teacher.stats.resetDialog.text')"
         :confirm-label="t('teacher.stats.resetDialog.confirm')"
@@ -411,7 +412,7 @@ async function confirmReset() {
   padding: 0 18px;
   border: 0;
   border-radius: 14px;
-  background: var(--color-blue);
+  background: var(--color-blue-action);
   color: var(--color-white);
   font: inherit;
   font-weight: 700;
