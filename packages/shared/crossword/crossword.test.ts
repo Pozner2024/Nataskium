@@ -45,6 +45,20 @@ describe('generateCrosswordLayout & validateCrosswordLayout', () => {
     expect(numbered.every((w) => w.number >= 1)).toBe(true)
   })
 
+  // Сетка строится заново при каждом запросе игры: смена алгоритма сбила бы уже начатые прохождения
+  it('сетка обычного набора равна эталону', () => {
+    const layout = generateCrosswordLayout(CONNECTED_ITEMS, 1)
+    if (!layout.ok) throw new Error('layout failed')
+
+    expect([layout.width, layout.height]).toEqual([8, 6])
+    expect(layout.words.map(({ word, row, col, direction }) => [word, row, col, direction])).toEqual([
+      ['Космос', 0, 3, 'down'],
+      ['Солнце', 4, 2, 'across'],
+      ['Луна', 2, 5, 'down'],
+      ['Марс', 2, 0, 'across'],
+    ])
+  })
+
   it('слова из одной повторяющейся буквы не вешают подбор, сетка остаётся предсказуемой', () => {
     const items = Array.from({ length: 15 }, (_, i) => ({ word: 'a'.repeat(i) + 'b' + 'a'.repeat(19 - i), clue: `d${i}` }))
     const startedAt = performance.now()
