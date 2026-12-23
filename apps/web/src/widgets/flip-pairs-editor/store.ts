@@ -7,10 +7,10 @@ import {
   flipPairsKey,
 } from '@nataskium/shared/schemas'
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { flipPairsApi, newFlipPairs, type FlipPairsInput, type FlipPairsResponse } from '@/entities/flip-pairs'
 import type { UploadedImage } from '@/entities/quiz'
-import { authorizedRequest } from '@/features/auth'
+import { authorizedRequest, useAuthStore } from '@/features/auth'
 import { ApiError, editorSnapshot, isActivityRevisionConflict } from '@/shared'
 
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'notFound' | 'error'
@@ -291,6 +291,8 @@ export const useFlipPairsEditorStore = defineStore('flip-pairs-editor', () => {
     epoch++
     savedSnapshot.value = editorSnapshot(activity.value)
   }
+
+  watch(() => useAuthStore().loginVersion, reset, { flush: 'sync' })
 
   return {
     activity,

@@ -6,9 +6,9 @@ import {
   anagramKey,
 } from '@nataskium/shared/schemas'
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { anagramApi, newAnagram, type AnagramInput, type AnagramResponse } from '@/entities/anagram'
-import { authorizedRequest } from '@/features/auth'
+import { authorizedRequest, useAuthStore } from '@/features/auth'
 import { ApiError, editorSnapshot, isActivityRevisionConflict } from '@/shared'
 
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'notFound' | 'error'
@@ -238,6 +238,8 @@ export const useAnagramEditorStore = defineStore('anagram-editor', () => {
     epoch++
     savedSnapshot.value = editorSnapshot(activity.value)
   }
+
+  watch(() => useAuthStore().loginVersion, reset, { flush: 'sync' })
 
   return {
     activity,

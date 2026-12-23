@@ -9,9 +9,9 @@ import {
 } from '@nataskium/shared/schemas'
 import { generateWordSearchLayout, wordSearchKey } from '@nataskium/shared/word-search'
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { newWordSearchDraft, wordSearchApi, type WordSearchEditorDraft } from '@/entities/word-search'
-import { authorizedRequest } from '@/features/auth'
+import { authorizedRequest, useAuthStore } from '@/features/auth'
 import { ApiError, editorSnapshot, isActivityRevisionConflict } from '@/shared'
 
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'notFound' | 'error'
@@ -383,6 +383,8 @@ export const useWordSearchEditorStore = defineStore('word-search-editor', () => 
     epoch++
     savedSnapshot.value = currentSnapshot()
   }
+
+  watch(() => useAuthStore().loginVersion, reset, { flush: 'sync' })
 
   return {
     activity,

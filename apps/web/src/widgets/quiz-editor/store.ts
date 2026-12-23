@@ -1,8 +1,8 @@
 import { DEFAULT_GROUP_SLUG, MAX_OPTIONS, MAX_QUESTIONS, MIN_OPTIONS, MIN_QUESTIONS, quizInputSchema, quizWriteInputSchema, UNKNOWN_IMAGE_REASON, type QuizQuestion } from '@nataskium/shared/schemas'
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { newQuestion, newQuiz, quizApi, type QuizInput, type QuizResponse, type UploadedImage } from '@/entities/quiz'
-import { authorizedRequest } from '@/features/auth'
+import { authorizedRequest, useAuthStore } from '@/features/auth'
 import { ApiError, editorSnapshot, isActivityRevisionConflict } from '@/shared'
 
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'notFound' | 'error'
@@ -347,6 +347,8 @@ export const useQuizEditorStore = defineStore('quiz-editor', () => {
     epoch++
     savedSnapshot.value = editorSnapshot(quiz.value)
   }
+
+  watch(() => useAuthStore().loginVersion, reset, { flush: 'sync' })
 
   return {
     quiz,

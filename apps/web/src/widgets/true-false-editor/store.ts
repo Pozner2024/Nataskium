@@ -1,8 +1,8 @@
 import { DEFAULT_GROUP_SLUG, matchingKey, MAX_TRUE_FALSE_ITEMS, MIN_TRUE_FALSE_ITEMS, trueFalseInputSchema } from '@nataskium/shared/schemas'
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { newItem, newTrueFalse, trueFalseApi, type TrueFalseDraft, type TrueFalseInput, type TrueFalseResponse } from '@/entities/true-false'
-import { authorizedRequest } from '@/features/auth'
+import { authorizedRequest, useAuthStore } from '@/features/auth'
 import { ApiError, editorSnapshot, isActivityRevisionConflict } from '@/shared'
 
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'notFound' | 'error'
@@ -278,6 +278,8 @@ export const useTrueFalseEditorStore = defineStore('true-false-editor', () => {
     epoch++
     savedSnapshot.value = editorSnapshot(trueFalse.value)
   }
+
+  watch(() => useAuthStore().loginVersion, reset, { flush: 'sync' })
 
   return {
     trueFalse,

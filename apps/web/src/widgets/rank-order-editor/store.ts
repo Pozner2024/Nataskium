@@ -7,10 +7,10 @@ import {
   rankOrderKey,
 } from '@nataskium/shared/schemas'
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import type { UploadedImage } from '@/entities/quiz'
 import { newRankOrder, rankOrderApi, type RankOrderInput, type RankOrderResponse } from '@/entities/rank-order'
-import { authorizedRequest } from '@/features/auth'
+import { authorizedRequest, useAuthStore } from '@/features/auth'
 import { ApiError, editorSnapshot, isActivityRevisionConflict } from '@/shared'
 
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'notFound' | 'error'
@@ -290,6 +290,8 @@ export const useRankOrderEditorStore = defineStore('rank-order-editor', () => {
     epoch++
     savedSnapshot.value = editorSnapshot(activity.value)
   }
+
+  watch(() => useAuthStore().loginVersion, reset, { flush: 'sync' })
 
   return {
     activity,

@@ -19,7 +19,7 @@ import {
   type MissingLettersGap,
 } from '@nataskium/shared/schemas'
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import {
   comboApi,
   createEmptyComboBlock,
@@ -30,7 +30,7 @@ import {
   type ComboResponse,
 } from '@/entities/combo'
 import type { UploadedImage } from '@/entities/quiz'
-import { authorizedRequest } from '@/features/auth'
+import { authorizedRequest, useAuthStore } from '@/features/auth'
 import { ApiError, editorSnapshot, isActivityRevisionConflict } from '@/shared'
 
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'notFound' | 'error'
@@ -479,6 +479,8 @@ export const useComboEditorStore = defineStore('combo-editor', () => {
     epoch++
     savedSnapshot.value = editorSnapshot(activity.value)
   }
+
+  watch(() => useAuthStore().loginVersion, reset, { flush: 'sync' })
 
   return {
     activity,

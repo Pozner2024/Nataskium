@@ -9,9 +9,9 @@ import {
   groupSortKey,
 } from '@nataskium/shared/schemas'
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { groupSortApi, newGroupSort, type GroupSortInput, type GroupSortResponse } from '@/entities/group-sort'
-import { authorizedRequest } from '@/features/auth'
+import { authorizedRequest, useAuthStore } from '@/features/auth'
 import { ApiError, editorSnapshot, isActivityRevisionConflict } from '@/shared'
 
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'notFound' | 'error'
@@ -268,6 +268,8 @@ export const useGroupSortEditorStore = defineStore('group-sort-editor', () => {
     epoch++
     savedSnapshot.value = editorSnapshot(activity.value)
   }
+
+  watch(() => useAuthStore().loginVersion, reset, { flush: 'sync' })
 
   return {
     activity,

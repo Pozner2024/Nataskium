@@ -1,9 +1,9 @@
 import { UNKNOWN_IMAGE_REASON, puzzleInputSchema } from '@nataskium/shared/schemas'
 import { defineStore } from 'pinia'
-import { computed, ref, shallowRef } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import { newPuzzle, puzzleApi, type PuzzleResponse } from '@/entities/puzzle'
 import type { UploadedImage } from '@/entities/quiz'
-import { authorizedRequest } from '@/features/auth'
+import { authorizedRequest, useAuthStore } from '@/features/auth'
 import { ApiError, editorSnapshot, isActivityRevisionConflict } from '@/shared'
 
 type LoadStatus = 'idle' | 'loading' | 'ready' | 'notFound' | 'error'
@@ -120,6 +120,8 @@ export const usePuzzleEditorStore = defineStore('puzzle-editor', () => {
     fieldErrors.value = {}
     savedSnapshot.value = editorSnapshot(activity.value)
   }
+
+  watch(() => useAuthStore().loginVersion, reset, { flush: 'sync' })
 
   return {
     activity, id, shareToken, imageUrl, sourceFile, loadStatus, saveStatus, handoverId,

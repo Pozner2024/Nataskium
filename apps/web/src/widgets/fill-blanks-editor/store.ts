@@ -7,9 +7,9 @@ import {
   type FillBlanksResponse,
 } from '@nataskium/shared/schemas'
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { fillBlanksApi, newFillBlanks } from '@/entities/fill-blanks'
-import { authorizedRequest } from '@/features/auth'
+import { authorizedRequest, useAuthStore } from '@/features/auth'
 import { ApiError, editorSnapshot, isActivityRevisionConflict } from '@/shared'
 import { SYNTAX_ERROR_MESSAGES, type FieldError } from './fillBlanksErrors'
 import {
@@ -324,6 +324,8 @@ export const useFillBlanksEditorStore = defineStore('fill-blanks-editor', () => 
     epoch++
     savedSnapshot.value = snapshotOf(fillBlanks.value)
   }
+
+  watch(() => useAuthStore().loginVersion, reset, { flush: 'sync' })
 
   return {
     fillBlanks,

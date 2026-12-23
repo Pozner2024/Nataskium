@@ -23,14 +23,14 @@ import {
   type MissingLettersWordItem,
 } from '@nataskium/shared/schemas'
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import {
   missingLettersApi,
   newMissingLetters,
   newMissingLettersWord,
 } from '@/entities/missing-letters'
 import type { UploadedImage } from '@/entities/quiz'
-import { authorizedRequest } from '@/features/auth'
+import { authorizedRequest, useAuthStore } from '@/features/auth'
 import { ApiError, editorSnapshot, isActivityRevisionConflict } from '@/shared'
 
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'notFound' | 'error'
@@ -583,6 +583,8 @@ export const useMissingLettersEditorStore = defineStore('missing-letters-editor'
     epoch++
     savedSnapshot.value = editorSnapshot(activity.value)
   }
+
+  watch(() => useAuthStore().loginVersion, reset, { flush: 'sync' })
 
   return {
     activity,

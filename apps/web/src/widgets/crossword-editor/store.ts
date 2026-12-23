@@ -14,9 +14,9 @@ import {
   type CrosswordResponse,
 } from '@nataskium/shared/schemas'
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { crosswordApi, newCrosswordDraft, type CrosswordEditorDraft } from '@/entities/crossword'
-import { authorizedRequest } from '@/features/auth'
+import { authorizedRequest, useAuthStore } from '@/features/auth'
 import { ApiError, editorSnapshot, isActivityRevisionConflict } from '@/shared'
 
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'notFound' | 'error'
@@ -399,6 +399,8 @@ export const useCrosswordEditorStore = defineStore('crossword-editor', () => {
     epoch++
     savedSnapshot.value = currentSnapshot()
   }
+
+  watch(() => useAuthStore().loginVersion, reset, { flush: 'sync' })
 
   return {
     activity,

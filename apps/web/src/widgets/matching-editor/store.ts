@@ -1,8 +1,8 @@
 import { DEFAULT_GROUP_SLUG, MAX_MATCHING_PAIRS, matchingInputSchema, matchingKey, MIN_MATCHING_PAIRS } from '@nataskium/shared/schemas'
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { matchingApi, newMatching, newPair, type MatchingInput, type MatchingResponse } from '@/entities/matching'
-import { authorizedRequest } from '@/features/auth'
+import { authorizedRequest, useAuthStore } from '@/features/auth'
 import { ApiError, editorSnapshot, isActivityRevisionConflict } from '@/shared'
 
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'notFound' | 'error'
@@ -256,6 +256,8 @@ export const useMatchingEditorStore = defineStore('matching-editor', () => {
     epoch++
     savedSnapshot.value = editorSnapshot(matching.value)
   }
+
+  watch(() => useAuthStore().loginVersion, reset, { flush: 'sync' })
 
   return {
     matching,
