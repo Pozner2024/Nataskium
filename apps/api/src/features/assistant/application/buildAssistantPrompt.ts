@@ -4,7 +4,7 @@ import type { AiMessage } from '../../../shared/application/aiProvider'
 import { removeTags } from '../../../shared/utils'
 
 const LANGUAGE_INSTRUCTIONS: Record<Locale, string> = {
-  ru: 'Russian (friendly informal tone "ты"; always use "учащийся" instead of "ученик" and "страница задания" for the play page)',
+  ru: 'Russian (friendly tone, polite formal address "вы"; always use "учащийся" instead of "ученик" and "страница задания" for the play page)',
   en: 'English (friendly, clear, concise)',
   de: 'German (polite formal address "Sie" for teachers)',
   fr: 'French (polite formal address "vous" for teachers)',

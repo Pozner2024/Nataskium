@@ -1,7 +1,7 @@
 <template>
   <main class="nat-preview-page">
     <h1 class="nat-preview-page__title">Нат</h1>
-    <p class="nat-preview-page__hint">Нажми на Ната</p>
+    <p class="nat-preview-page__hint">Нажмите на Ната</p>
     <div class="nat-preview-page__grid">
       <section
         v-for="scene in SCENES"

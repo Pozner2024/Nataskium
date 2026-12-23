@@ -344,7 +344,7 @@ const messages: Messages = {
     more: 'Show more',
     thumbnail: { yes: 'True', no: 'False' },
     take: {
-      button: 'Take for myself',
+      button: 'Add to my activities',
       taking: 'Copying…',
       taken: 'Done! Opening your copy…',
       takenShort: 'Done',
@@ -357,10 +357,10 @@ const messages: Messages = {
         network: 'No connection to the server. Check your internet and press the button again. If the activity was already copied, it is in My activities',
         notFound: 'This activity has been deleted or hidden and is no longer available',
         invalidCopy: 'This activity can’t be copied because it has duplicate answer options.',
-        failed: 'Could not take the activity. Please try again',
+        failed: 'Could not add the activity. Please try again',
       },
       login: {
-        title: 'Sign in to take this activity',
+        title: 'Sign in to add this activity',
         text: 'The activity will appear in My activities, and you can adapt it to your class.',
         login: 'Sign in',
         register: 'Create an account',
@@ -2336,7 +2336,7 @@ const messages: Messages = {
       'I can’t answer custom questions right now — please try again in a moment or pick one of the quick questions below.',
     contextSub: {
       home: 'How can I help?',
-      library: 'I can help you pick and reuse a ready-made activity.',
+      library: 'I can help you pick a ready-made activity and add it to yours.',
       editor: 'How can I help you in the activity editor?',
       teacher: 'How can I help you in your teacher dashboard?',
       auth: 'Need help signing in or creating a teacher account?',
@@ -2371,11 +2371,11 @@ const messages: Messages = {
         keywords: 'start, create, teacher, game, quiz, crossword, first',
       },
       libraryTake: {
-        chip: 'How do I reuse a library activity?',
+        chip: 'How do I add a library activity to mine?',
         title: 'Ready-made library activities',
         answer:
           'Open any activity in the library — you can try it right away or copy it to your teacher dashboard to customize it for your class.',
-        keywords: 'library, ready, copy, reuse, template',
+        keywords: 'library, ready, copy, reuse, add, template',
       },
       authStudentNoAccount: {
         chip: 'Do students need an account?',

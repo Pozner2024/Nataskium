@@ -79,7 +79,7 @@ describe('TakeLibraryQuizButton', () => {
   it('на английском тексты на английском', async () => {
     await mountButton({}, '/en/library/quiz/12')
 
-    expect(button().text()).toBe('Take for myself')
+    expect(button().text()).toBe('Add to my activities')
     await click()
     expect(button().text()).toBe('Done! Opening your copy…')
   })

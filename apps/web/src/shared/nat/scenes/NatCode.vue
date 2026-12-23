@@ -82,7 +82,7 @@ import { useNatGaze } from '../lib/gaze'
 import { playCodePulseSound } from '../lib/natSounds'
 
 const props = withDefaults(defineProps<{ ariaLabel?: string; followsCursor?: boolean }>(), {
-  ariaLabel: 'Нат-информатик. Нажми, чтобы по дорожкам кода пробежала светлая волна',
+  ariaLabel: 'Нат-информатик. Нажмите, чтобы по дорожкам кода пробежала светлая волна',
 })
 
 const SMILE_MS = 1000
