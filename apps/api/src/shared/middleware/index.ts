@@ -1,3 +1,4 @@
+export { makeBodyReceptionGuard, type BodyReceptionLimits } from './bodyReception'
 export { makeErrorHandler, nonErrorHandler, notFoundHandler } from './errorHandler'
 export { createRateLimiter, makeClientIpResolver } from './rateLimit'
 export type { RateLimiter } from './rateLimit'

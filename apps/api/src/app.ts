@@ -280,7 +280,9 @@ import type { AiProvider } from './shared/application/aiProvider'
 import { isSchemaReady, makeAiBudget, type ImageStorage } from './shared/infrastructure'
 import { secureShuffle } from './shared/utils'
 import {
+  type BodyReceptionLimits,
   createRateLimiter,
+  makeBodyReceptionGuard,
   makeErrorHandler,
   makeClientIpResolver,
   makeOptionalAuth,
@@ -319,6 +321,17 @@ export type AppDeps = {
   aiBudgets?: { generation: ReserveAiBudget; assistant: ReserveAiBudget } | 'memory'
 }
 
+// С одного адреса больше, чем нужно классу за школьным NAT: обычное тело приходит за доли секунды.
+// Замер: 3000 недосланных тел по 90 КБ — около 360 МБ, это помещается в API_MEMORY_LIMIT 1 ГБ
+const BODY_RECEPTION_LIMITS: BodyReceptionLimits = {
+  timeoutMs: 30_000,
+  concurrent: { total: 3000, perIp: 60 },
+}
+
+function isImageUpload(c: Context): boolean {
+  return c.req.method === 'POST' && c.req.path === QUIZ_IMAGE_ROUTES_BASE_PATH
+}
+
 function limitBody(maxSize: number) {
   return bodyLimit({
     maxSize,
@@ -337,8 +350,8 @@ const skipBodyLimit: MiddlewareHandler = (_c, next) => next()
 // Загрузка картинки ограничивается в своём роутере: bodyLimit читает тело без Content-Length целиком
 // ещё до маршрута, а читать его можно только после проверки токена, лимитов и слота одновременных загрузок
 function bodyLimitFor(c: Context): MiddlewareHandler {
-  const { method, path } = c.req
-  if (method === 'POST' && path === QUIZ_IMAGE_ROUTES_BASE_PATH) return skipBodyLimit
+  const { path } = c.req
+  if (isImageUpload(c)) return skipBodyLimit
   if (path === QUIZ_ROUTES_BASE_PATH || path.startsWith(`${QUIZ_ROUTES_BASE_PATH}/`)) return quizBodyLimit
   if (path === COMBO_ROUTES_BASE_PATH || path.startsWith(`${COMBO_ROUTES_BASE_PATH}/`)) return quizBodyLimit
   return defaultBodyLimit
@@ -402,6 +415,8 @@ export function createApp({
     }),
   )
   app.use(secureHeaders())
+  const clientIp = makeClientIpResolver(env.TRUSTED_PROXY_IPS)
+  app.use(makeBodyReceptionGuard({ ...BODY_RECEPTION_LIMITS, clientIp, isExempt: isImageUpload }))
   app.use((c, next) => bodyLimitFor(c)(c, next))
   // Последним перед маршрутами: ловит сбой самого errorHandler
   app.use(nonErrorHandler)
@@ -434,7 +449,6 @@ export function createApp({
   const now = () => new Date()
   const requireAuth = makeRequireAuth(tokens.verifyAccessToken)
   const optionalAuth = makeOptionalAuth(tokens.verifyAccessToken)
-  const clientIp = makeClientIpResolver(env.TRUSTED_PROXY_IPS)
   const sessionDeps = { refreshTokens, tokens, now }
   // Файлы картинок удаляемого аккаунта: строки уходят каскадом, файлы — после коммита удаления
   const teacherImageFiles: TeacherImageFiles | null =
