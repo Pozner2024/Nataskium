@@ -414,7 +414,7 @@ onBeforeUnmount(() => {
   background: var(--color-text);
   border: 1.5px solid rgb(var(--rgb-blue-light) / 0.35);
   border-bottom: none;
-  border-radius: 26px 26px 0 0;
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
   cursor: pointer;
   box-shadow: 0 -6px 22px rgb(var(--rgb-footer-night) / 0.28);
   transform: translateY(7px);
@@ -438,7 +438,7 @@ onBeforeUnmount(() => {
   margin-top: 3px;
   color: var(--color-blue-light);
   font-family: var(--font-body);
-  font-size: 11px;
+  font-size: var(--text-xs);
   font-weight: 600;
   line-height: 1.2;
 }
@@ -476,7 +476,7 @@ onBeforeUnmount(() => {
   max-height: 88dvh;
   padding: 10px 14px calc(16px + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid rgb(var(--rgb-blue-light) / 0.32);
-  border-radius: 26px 26px 0 0;
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
   background: rgb(var(--rgb-footer-night) / 0.46);
   backdrop-filter: blur(7px);
   box-shadow: 0 -14px 40px rgb(var(--rgb-footer-night) / 0.28);
@@ -494,7 +494,7 @@ onBeforeUnmount(() => {
     max-height: calc(100dvh - var(--header-height) - 36px);
     padding: 16px;
     border: 1px solid rgb(var(--rgb-blue-light) / 0.3);
-    border-radius: 28px;
+    border-radius: var(--radius-xl);
     box-shadow: 0 20px 56px rgb(var(--rgb-footer-night) / 0.36);
     clip-path: circle(0% at 92% 96%);
   }
@@ -536,7 +536,7 @@ onBeforeUnmount(() => {
 .nat-assistant__grab-bar {
   width: 38px;
   height: 4px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: rgb(var(--rgb-footer-night) / 0.55);
 }
 
@@ -559,7 +559,7 @@ onBeforeUnmount(() => {
   min-width: 0;
   padding: 5px 14px 5px 8px;
   border: 1px solid rgb(var(--rgb-blue-light) / 0.28);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: rgb(var(--rgb-footer-night) / 0.9);
   color: var(--color-white);
   box-shadow: 0 8px 20px rgb(var(--rgb-footer-night) / 0.28);
@@ -568,7 +568,7 @@ onBeforeUnmount(() => {
 .nat-assistant__brand-name {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 600;
   line-height: 1.2;
   white-space: nowrap;
@@ -577,7 +577,7 @@ onBeforeUnmount(() => {
 .nat-assistant__brand-tag {
   overflow: hidden;
   color: var(--color-night-text);
-  font-size: 12px;
+  font-size: var(--text-xs);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -593,11 +593,11 @@ onBeforeUnmount(() => {
   min-height: 44px;
   padding: 0 14px;
   border: 1px solid rgb(var(--rgb-blue-light) / 0.32);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: rgb(var(--rgb-footer-night) / 0.88);
   color: var(--color-white);
   font-family: var(--font-body);
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 600;
   cursor: pointer;
   box-shadow: 0 8px 20px rgb(var(--rgb-footer-night) / 0.28);
@@ -692,7 +692,7 @@ onBeforeUnmount(() => {
   padding: 12px 15px;
   background: var(--color-night);
   border: 1px solid rgb(var(--rgb-blue-light) / 0.3);
-  border-radius: 18px 18px 18px 6px;
+  border-radius: var(--radius-m) var(--radius-m) var(--radius-m) 6px;
   color: var(--color-white);
   box-shadow: 0 10px 24px rgb(var(--rgb-footer-night) / 0.32);
   transform-origin: left bottom;
@@ -712,7 +712,7 @@ onBeforeUnmount(() => {
 .nat-assistant__title {
   margin: 0 0 4px;
   font-family: var(--font-display);
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 600;
   line-height: 1.3;
 }
@@ -720,7 +720,7 @@ onBeforeUnmount(() => {
 .nat-assistant__sub {
   margin: 0;
   color: var(--color-night-text);
-  font-size: 14px;
+  font-size: var(--text-s);
   line-height: 1.45;
 }
 
@@ -745,8 +745,8 @@ onBeforeUnmount(() => {
 .nat-assistant__msg {
   max-width: 84%;
   padding: 12px 15px;
-  border-radius: 18px;
-  font-size: 14px;
+  border-radius: var(--radius-m);
+  font-size: var(--text-s);
   line-height: 1.5;
   box-shadow: 0 10px 24px rgb(var(--rgb-footer-night) / 0.3);
 }
@@ -774,7 +774,7 @@ onBeforeUnmount(() => {
   display: block;
   margin-bottom: 5px;
   color: var(--color-white);
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 700;
 }
 
@@ -822,11 +822,11 @@ onBeforeUnmount(() => {
   min-height: 44px;
   padding: 0 14px;
   border: 1px solid rgb(var(--rgb-blue-light) / 0.34);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: rgb(var(--rgb-footer-night) / 0.88);
   color: var(--color-blue-light);
   font-family: var(--font-body);
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 600;
   cursor: pointer;
   transition: color 0.15s ease, border-color 0.15s ease;
@@ -855,11 +855,11 @@ onBeforeUnmount(() => {
   min-height: 44px;
   padding: 10px 14px;
   border: 1px solid rgb(var(--rgb-blue-light) / 0.36);
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   background: rgb(var(--rgb-footer-night) / 0.92);
   color: var(--color-white);
   font-family: var(--font-body);
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 500;
   text-align: left;
   cursor: pointer;
@@ -920,10 +920,10 @@ onBeforeUnmount(() => {
 .nat-assistant__privacy {
   margin: 0;
   padding: 6px 10px;
-  border-radius: 12px;
+  border-radius: var(--radius-s);
   background: var(--color-night);
   color: var(--color-white);
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   line-height: 1.4;
 }
 
@@ -935,7 +935,7 @@ onBeforeUnmount(() => {
   padding: 4px 4px 4px 16px;
   background: var(--color-night);
   border: 1px solid rgb(var(--rgb-blue-light) / 0.36);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   box-shadow: 0 12px 30px rgb(var(--rgb-footer-night) / 0.44);
   cursor: text;
   opacity: 0;
@@ -970,11 +970,11 @@ onBeforeUnmount(() => {
   background: transparent;
   color: var(--color-white);
   font-family: var(--font-body);
-  font-size: 16px;
+  font-size: var(--text-m);
   outline: none;
 
   @include tablet {
-    font-size: 14px;
+    font-size: var(--text-s);
   }
 }
 
@@ -992,7 +992,7 @@ onBeforeUnmount(() => {
   border-radius: 50%;
   background: var(--color-blue-action);
   color: var(--color-white);
-  font-size: 17px;
+  font-size: var(--text-l);
   font-weight: 700;
   cursor: pointer;
   transition: background 0.15s ease, opacity 0.15s ease;

@@ -115,7 +115,7 @@ const statementRows = computed(() => Math.max(MIN_STATEMENT_ROWS, Math.ceil(item
   grid-template-columns: 40px minmax(0, 1fr);
   gap: 10px 14px;
   padding: 16px;
-  border-radius: 22px;
+  border-radius: var(--radius-l);
   list-style: none;
   @include card-surface;
 }
@@ -131,11 +131,11 @@ const statementRows = computed(() => Math.max(MIN_STATEMENT_ROWS, Math.ceil(item
   place-items: center;
   width: 40px;
   height: 40px;
-  border-radius: 12px;
+  border-radius: var(--radius-s);
   background: rgb(var(--rgb-blue) / 0.12);
   color: var(--color-blue-dark);
   font-family: var(--font-display);
-  font-size: 17px;
+  font-size: var(--text-l);
   font-weight: 700;
 }
 
@@ -149,7 +149,7 @@ const statementRows = computed(() => Math.max(MIN_STATEMENT_ROWS, Math.ceil(item
 
 .statement-card__name {
   margin: 0;
-  font-size: 19px;
+  font-size: var(--text-xl);
   font-weight: 700;
   line-height: 1.3;
 }
@@ -173,14 +173,14 @@ const statementRows = computed(() => Math.max(MIN_STATEMENT_ROWS, Math.ceil(item
   justify-content: space-between;
   gap: 8px;
   margin-top: 6px;
-  font-size: 17px;
+  font-size: var(--text-l);
   font-weight: 600;
   line-height: 1.3;
 }
 
 .statement-card__counter {
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -191,11 +191,11 @@ const statementRows = computed(() => Math.max(MIN_STATEMENT_ROWS, Math.ceil(item
   min-height: 104px;
   padding: 14px 16px;
   border: 2px solid var(--color-text-muted);
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   background: var(--color-white);
   color: var(--color-text);
   font: inherit;
-  font-size: 18px;
+  font-size: var(--text-l);
   line-height: 1.4;
   resize: vertical;
   transition: border-color 0.2s ease;
@@ -224,7 +224,7 @@ const statementRows = computed(() => Math.max(MIN_STATEMENT_ROWS, Math.ceil(item
   align-items: flex-start;
   gap: 8px;
   margin: 0;
-  font-size: 16px;
+  font-size: var(--text-m);
   font-weight: 500;
   line-height: 1.4;
 
@@ -240,7 +240,7 @@ const statementRows = computed(() => Math.max(MIN_STATEMENT_ROWS, Math.ceil(item
     border-radius: 50%;
     background: var(--color-orange-dark);
     color: var(--color-white);
-    font-size: 13px;
+    font-size: var(--text-s);
     font-weight: 700;
     line-height: 1;
   }
@@ -259,7 +259,7 @@ const statementRows = computed(() => Math.max(MIN_STATEMENT_ROWS, Math.ceil(item
 
 .statement-card__legend {
   padding: 0;
-  font-size: 17px;
+  font-size: var(--text-l);
   font-weight: 600;
   line-height: 1.3;
 }
@@ -281,10 +281,10 @@ const statementRows = computed(() => Math.max(MIN_STATEMENT_ROWS, Math.ceil(item
   min-height: 56px;
   padding: 8px 12px;
   border: 3px solid rgb(var(--rgb-blue) / 0.3);
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   background: var(--color-white);
   color: var(--color-text);
-  font-size: 18px;
+  font-size: var(--text-l);
   font-weight: 700;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;

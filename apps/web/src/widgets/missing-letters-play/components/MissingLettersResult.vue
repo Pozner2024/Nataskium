@@ -128,8 +128,8 @@ onMounted(() => focusInPlace(heading.value))
 
 .missing-letters-result__title {
   margin: 0;
-  border-radius: 8px;
-  font-size: 20px;
+  border-radius: var(--radius-xs);
+  font-size: var(--text-xl);
   font-weight: 600;
   line-height: 1.4;
   overflow-wrap: anywhere;
@@ -138,7 +138,7 @@ onMounted(() => focusInPlace(heading.value))
 .missing-letters-result__note {
   margin: 12px 0 0;
   color: var(--g-muted);
-  font-size: 17px;
+  font-size: var(--text-l);
   font-weight: 500;
   line-height: 1.4;
 }
@@ -147,7 +147,7 @@ onMounted(() => focusInPlace(heading.value))
   margin: 12px 0 0;
   color: var(--g-accent);
   font-family: var(--font-display);
-  font-size: 60px;
+  font-size: var(--text-7xl);
   font-weight: 700;
   line-height: 1.1;
   white-space: nowrap;
@@ -156,17 +156,17 @@ onMounted(() => focusInPlace(heading.value))
 .missing-letters-result__grade {
   margin: 16px 0 0;
   padding: 8px 20px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--g-ok-soft);
   box-shadow: inset 0 0 0 2px var(--g-ok);
-  font-size: 22px;
+  font-size: var(--text-2xl);
   font-weight: 700;
   line-height: 1.3;
 }
 
 .missing-letters-result__stat {
   margin: 12px 0 0;
-  font-size: 18px;
+  font-size: var(--text-l);
   font-weight: 600;
   line-height: 1.35;
 
@@ -191,7 +191,7 @@ onMounted(() => focusInPlace(heading.value))
 .missing-letters-result__review-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 18px;
+  font-size: var(--text-l);
   font-weight: 700;
 }
 
@@ -215,7 +215,7 @@ onMounted(() => focusInPlace(heading.value))
   flex-direction: column;
   gap: 4px;
   padding: 14px 16px;
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   background: var(--g-surface);
   box-shadow: inset 0 0 0 1px var(--g-line);
 
@@ -233,12 +233,12 @@ onMounted(() => focusInPlace(heading.value))
 .missing-letters-result__word {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 18px;
+  font-size: var(--text-l);
   font-weight: 700;
   line-height: 1.5;
 
   @include desktop {
-    font-size: 22px;
+    font-size: var(--text-2xl);
   }
 }
 
@@ -246,31 +246,31 @@ onMounted(() => focusInPlace(heading.value))
   margin-right: 6px;
   color: var(--g-muted);
   font-family: var(--font-body);
-  font-size: 15px;
+  font-size: var(--text-m);
 }
 
 .missing-letters-result__hint {
   margin: 0;
   color: var(--g-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
 }
 
 .missing-letters-result__passage {
   padding: 18px;
-  border-radius: 20px;
+  border-radius: var(--radius-l);
   background: var(--g-surface);
   box-shadow: inset 0 0 0 1px var(--g-line);
-  font-size: 17px;
+  font-size: var(--text-l);
   line-height: 1.9;
 
   @include tablet {
     padding: 22px 26px;
-    font-size: 20px;
+    font-size: var(--text-xl);
   }
 
   @include desktop {
     padding: 26px 32px;
-    font-size: 22px;
+    font-size: var(--text-2xl);
     line-height: 2;
   }
 }
@@ -285,7 +285,7 @@ onMounted(() => focusInPlace(heading.value))
   gap: 4px;
   margin-inline: 1px;
   padding: 1px 6px;
-  border-radius: 8px;
+  border-radius: var(--radius-xs);
   font-weight: 700;
 
   &--correct {
@@ -308,7 +308,7 @@ onMounted(() => focusInPlace(heading.value))
 .missing-letters-result__hidden {
   margin: 20px 0 0;
   color: var(--g-muted);
-  font-size: 15px;
+  font-size: var(--text-m);
   text-align: center;
 }
 </style>

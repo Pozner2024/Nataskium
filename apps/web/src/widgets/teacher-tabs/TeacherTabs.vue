@@ -115,7 +115,7 @@ function isTabActive(tab: TeacherTab): boolean {
   min-height: var(--tabs-height);
   padding: 6px 4px 8px;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--radius-s);
   background: transparent;
   color: var(--color-text-muted);
   font: inherit;
@@ -183,7 +183,7 @@ function isTabActive(tab: TeacherTab): boolean {
 
 // Плюс в оранжевой плашке — той же высоты, что иконки соседних вкладок: панель не становится выше
 .teacher-tabs__tab--create .teacher-tabs__icon {
-  border-radius: 10px;
+  border-radius: var(--radius-s);
   background: var(--color-orange);
   box-shadow: 0 4px 10px rgb(var(--rgb-orange) / 0.35);
 
@@ -198,7 +198,7 @@ function isTabActive(tab: TeacherTab): boolean {
 .teacher-tabs__label {
   display: inline-grid;
   place-items: center;
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 500;
   line-height: 1.2;
   white-space: nowrap;

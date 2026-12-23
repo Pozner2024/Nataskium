@@ -96,7 +96,7 @@ onMounted(load)
   min-height: 48px;
   padding: 0 18px;
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: rgb(var(--rgb-blue) / 0.1);
   color: var(--color-blue-dark);
   font: inherit;

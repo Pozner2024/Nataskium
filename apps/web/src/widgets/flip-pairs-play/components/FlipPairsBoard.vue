@@ -357,7 +357,7 @@ function cardAriaLabel(index: number, text: string, hasImage: boolean): string {
   min-height: 44px;
   padding: 0;
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: transparent;
   color: var(--color-text);
   font: inherit;
@@ -367,10 +367,6 @@ function cardAriaLabel(index: number, text: string, hasImage: boolean): string {
   transition:
     transform 0.25s ease,
     opacity 0.28s ease;
-
-  @include tablet {
-    border-radius: 16px;
-  }
 
   @media (hover: hover) {
     &:hover:not(:disabled, .flip-pairs-board__card--open) {
@@ -440,13 +436,12 @@ function cardAriaLabel(index: number, text: string, hasImage: boolean): string {
   gap: 6px;
   padding: 8px;
   overflow: hidden;
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 
   @include tablet {
     padding: 12px;
-    border-radius: 16px;
   }
 }
 
@@ -559,7 +554,7 @@ function cardAriaLabel(index: number, text: string, hasImage: boolean): string {
   width: 100%;
   min-height: 0;
   overflow: hidden;
-  border-radius: 10px;
+  border-radius: var(--radius-s);
 
   .flip-pairs-board__card--matched & {
     opacity: 0.8;
@@ -572,7 +567,7 @@ function cardAriaLabel(index: number, text: string, hasImage: boolean): string {
   max-height: 100%;
   width: auto;
   height: auto;
-  border-radius: 8px;
+  border-radius: var(--radius-xs);
   object-fit: contain;
 }
 
@@ -582,7 +577,7 @@ function cardAriaLabel(index: number, text: string, hasImage: boolean): string {
   justify-content: center;
   padding: 6px;
   color: var(--color-text-muted);
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 600;
   line-height: 1.25;
   text-align: center;
@@ -593,7 +588,7 @@ function cardAriaLabel(index: number, text: string, hasImage: boolean): string {
   width: 100%;
   overflow: hidden;
   color: var(--color-text);
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 700;
   line-height: 1.22;
   overflow-wrap: break-word;
@@ -603,11 +598,11 @@ function cardAriaLabel(index: number, text: string, hasImage: boolean): string {
   line-clamp: 3;
 
   @include tablet {
-    font-size: 18px;
+    font-size: var(--text-l);
   }
 
   @include desktop {
-    font-size: 20px;
+    font-size: var(--text-xl);
   }
 
   .flip-pairs-board__card--matched & {
@@ -615,29 +610,29 @@ function cardAriaLabel(index: number, text: string, hasImage: boolean): string {
   }
 
   .flip-pairs-board__grid--cols-2 & {
-    font-size: 20px;
+    font-size: var(--text-xl);
 
     @include tablet {
-      font-size: 26px;
+      font-size: var(--text-3xl);
     }
   }
 
   .flip-pairs-board__grid--cols-3 & {
-    font-size: 17px;
+    font-size: var(--text-l);
 
     @include tablet {
-      font-size: 22px;
+      font-size: var(--text-2xl);
     }
   }
 
   .flip-pairs-board__face--both & {
     flex: none;
-    font-size: 12px;
+    font-size: var(--text-xs);
     -webkit-line-clamp: 2;
     line-clamp: 2;
 
     @include tablet {
-      font-size: 15px;
+      font-size: var(--text-m);
     }
   }
 }

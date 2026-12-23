@@ -356,7 +356,7 @@ onBeforeUnmount(() => {
   align-items: flex-start;
   gap: 8px;
   margin: 0;
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 500;
   line-height: 1.4;
 
@@ -369,7 +369,7 @@ onBeforeUnmount(() => {
     margin-top: 1px;
     border-radius: 50%;
     color: var(--color-white);
-    font-size: 13px;
+    font-size: var(--text-s);
     font-weight: 700;
     line-height: 1;
   }
@@ -393,7 +393,7 @@ onBeforeUnmount(() => {
   min-height: 44px;
   padding: 0 16px;
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: rgb(var(--rgb-blue) / 0.1);
   color: var(--color-blue-dark);
   font: inherit;
@@ -423,7 +423,7 @@ onBeforeUnmount(() => {
   min-height: 52px;
   padding: 8px 16px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font: inherit;
   font-weight: 700;
   line-height: 1.25;
@@ -463,7 +463,7 @@ onBeforeUnmount(() => {
   align-items: flex-start;
   gap: 12px;
   padding: 20px;
-  border-radius: 22px;
+  border-radius: var(--radius-l);
   @include card-surface;
 
   p {
@@ -489,7 +489,7 @@ onBeforeUnmount(() => {
 }
 
 .quiz-editor__label {
-  font-size: 16px;
+  font-size: var(--text-m);
   font-weight: 700;
   line-height: 1.3;
 }
@@ -500,11 +500,11 @@ onBeforeUnmount(() => {
   margin-top: 8px;
   padding: 10px 16px;
   border: 2px solid rgb(var(--rgb-blue) / 0.35);
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: var(--color-white);
   color: var(--color-text);
   font: inherit;
-  font-size: 17px;
+  font-size: var(--text-l);
   font-weight: 700;
   line-height: 1.25;
   transition: border-color 0.2s ease;
@@ -551,7 +551,7 @@ onBeforeUnmount(() => {
 
 .quiz-editor__questions-title {
   margin: 0;
-  font-size: 20px;
+  font-size: var(--text-xl);
   font-weight: 700;
   line-height: 1.3;
 }
@@ -559,7 +559,7 @@ onBeforeUnmount(() => {
 .quiz-editor__questions-count {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 500;
 }
 
@@ -580,7 +580,7 @@ onBeforeUnmount(() => {
 .quiz-editor__saved {
   margin-bottom: 20px;
   padding: 16px;
-  border-radius: 22px;
+  border-radius: var(--radius-l);
   background: rgb(var(--rgb-green) / 0.14);
 }
 
@@ -588,7 +588,7 @@ onBeforeUnmount(() => {
   @extend %message;
 
   margin: 0;
-  font-size: 18px;
+  font-size: var(--text-l);
   font-weight: 700;
 
   &::before {
@@ -600,7 +600,7 @@ onBeforeUnmount(() => {
 
 .quiz-editor__saved-hint {
   margin: 6px 0 0;
-  font-size: 15px;
+  font-size: var(--text-m);
   line-height: 1.4;
 }
 
@@ -663,7 +663,7 @@ onBeforeUnmount(() => {
 
 .quiz-editor__saved-copy-status {
   margin: 8px 0 0;
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 500;
 
   &:empty {
@@ -696,14 +696,14 @@ onBeforeUnmount(() => {
 
   margin: 0;
   padding: 12px 14px;
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   background: rgb(var(--rgb-orange) / 0.14);
 }
 
 .quiz-editor__unsaved {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 600;
 }
 

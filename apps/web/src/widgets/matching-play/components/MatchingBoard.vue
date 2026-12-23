@@ -410,12 +410,12 @@ $board-max-width: 1600px;
 .matching-board__progress {
   flex: none;
   padding: 4px 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--g-surface);
   box-shadow: inset 0 0 0 1px var(--g-line);
   color: var(--g-text);
   font-family: var(--font-display);
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 700;
   line-height: 1.3;
   white-space: nowrap;
@@ -423,26 +423,25 @@ $board-max-width: 1600px;
 
 .matching-board__task {
   margin: 18px 0 0;
-  border-radius: 8px;
-  font-size: 24px;
+  border-radius: var(--radius-xs);
+  font-size: var(--text-2xl);
   font-weight: 700;
   line-height: 1.25;
 
   @include tablet {
     margin-top: 10px;
-    font-size: 22px;
   }
 }
 
 .matching-board__hint {
   margin: 8px 0 0;
-  font-size: 17px;
+  font-size: var(--text-l);
   font-weight: 500;
   line-height: 1.4;
 
   @include tablet {
     margin-top: 4px;
-    font-size: 16px;
+    font-size: var(--text-m);
   }
 }
 
@@ -465,7 +464,7 @@ $board-max-width: 1600px;
 .matching-board__alt {
   margin: 4px 0 0;
   color: var(--g-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
   line-height: 1.4;
 
   @include tablet {
@@ -511,7 +510,7 @@ $board-max-width: 1600px;
   margin: 16px var(--entrance-bleed, calc(-1 * var(--gutter))) 8px;
   padding: 10px 0 12px;
   border-bottom: 1px solid var(--g-line);
-  border-radius: 0 0 22px 22px;
+  border-radius: 0 0 var(--radius-l) var(--radius-l);
   background: var(--g-sticky);
   box-shadow: 0 10px 24px rgb(0 0 0 / 0.3);
 
@@ -525,7 +524,7 @@ $board-max-width: 1600px;
     padding: 6px 8px;
     overflow-y: auto;
     border-bottom: 0;
-    border-radius: 20px;
+    border-radius: var(--radius-l);
     background: var(--g-surface);
     box-shadow: inset 0 0 0 1px var(--g-divider);
     scrollbar-width: thin;
@@ -579,7 +578,7 @@ $board-max-width: 1600px;
     clip-path: none;
     white-space: normal;
     color: var(--g-text);
-    font-size: 15px;
+    font-size: var(--text-m);
     font-weight: 700;
     letter-spacing: 0;
     text-transform: none;
@@ -590,7 +589,7 @@ $board-max-width: 1600px;
   min-width: 0;
   margin: 0;
   color: var(--g-text);
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 600;
   line-height: 1.3;
 
@@ -610,7 +609,7 @@ $board-max-width: 1600px;
   align-items: center;
   gap: 10px;
   margin: 0;
-  font-size: 16px;
+  font-size: var(--text-m);
   font-weight: 700;
 
   &::before {
@@ -624,12 +623,12 @@ $board-max-width: 1600px;
     border-radius: 50%;
     background: var(--g-ok);
     color: var(--g-on-ok);
-    font-size: 16px;
+    font-size: var(--text-m);
   }
 
   .matching-board__tray & {
     @include tablet {
-      font-size: 15px;
+      font-size: var(--text-m);
     }
   }
 }
@@ -639,7 +638,7 @@ $board-max-width: 1600px;
 
   width: calc(100% - 2 * var(--gutter));
   margin: 10px var(--gutter) 0;
-  font-size: 15px;
+  font-size: var(--text-m);
   text-align: center;
 
   @include tablet {
@@ -681,13 +680,13 @@ $board-max-width: 1600px;
     :deep(.term-chip) {
       min-height: var(--matching-row, 52px);
       padding: 8px 10px 8px 6px;
-      font-size: 16px;
+      font-size: var(--text-m);
     }
   }
 
   @include desktop {
     :deep(.term-chip) {
-      font-size: 18px;
+      font-size: var(--text-l);
     }
   }
 }
@@ -749,7 +748,7 @@ $board-max-width: 1600px;
 .matching-board__footer-status {
   margin: 0;
   color: var(--g-muted);
-  font-size: 16px;
+  font-size: var(--text-m);
   font-weight: 600;
 }
 

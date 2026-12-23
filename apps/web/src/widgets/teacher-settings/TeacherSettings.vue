@@ -196,7 +196,7 @@ async function saveName() {
   flex-direction: column;
   gap: 12px;
   padding: 20px;
-  border-radius: 22px;
+  border-radius: var(--radius-l);
   @include card-surface;
 
   @include tablet {
@@ -250,13 +250,13 @@ async function saveName() {
   background: var(--color-blue-action);
   color: var(--color-white);
   font-family: var(--font-display);
-  font-size: 20px;
+  font-size: var(--text-xl);
   font-weight: 700;
 
   @include tablet {
     width: 64px;
     height: 64px;
-    font-size: 22px;
+    font-size: var(--text-2xl);
   }
 }
 
@@ -270,7 +270,7 @@ async function saveName() {
 
 .teacher-settings__profile-name {
   margin: 0;
-  font-size: 20px;
+  font-size: var(--text-xl);
   font-weight: 700;
   line-height: 1.25;
   overflow-wrap: anywhere;
@@ -279,7 +279,7 @@ async function saveName() {
 .teacher-settings__profile-meta {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
@@ -305,11 +305,11 @@ async function saveName() {
   min-height: 44px;
   padding: 0 16px;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--radius-s);
   background: rgb(var(--rgb-blue) / 0.1);
   color: var(--color-blue-dark);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 600;
   cursor: pointer;
   transition: background-color 0.2s ease;
@@ -330,7 +330,7 @@ async function saveName() {
 
 .teacher-settings__field-label {
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 600;
 }
 
@@ -346,11 +346,11 @@ async function saveName() {
   min-height: 44px;
   padding: 0 12px;
   border: 1.5px solid rgb(var(--rgb-blue) / 0.28);
-  border-radius: 12px;
+  border-radius: var(--radius-s);
   background: var(--color-white);
   color: var(--color-text);
   font: inherit;
-  font-size: 15px;
+  font-size: var(--text-m);
 
   &:focus {
     outline: none;
@@ -363,11 +363,11 @@ async function saveName() {
   min-height: 44px;
   padding: 0 16px;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--radius-s);
   background: var(--color-blue-action);
   color: var(--color-white);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 600;
   cursor: pointer;
   transition: background-color 0.2s ease;
@@ -388,11 +388,11 @@ async function saveName() {
   min-height: 44px;
   padding: 0 14px;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--radius-s);
   background: transparent;
   color: var(--color-text-muted);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 600;
   cursor: pointer;
 
@@ -407,20 +407,20 @@ async function saveName() {
 .teacher-settings__error {
   margin: 0;
   color: var(--color-orange-dark);
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 600;
 }
 
 .teacher-settings__saved {
   margin: 0;
   color: var(--color-green-dark);
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 600;
 }
 
 .teacher-settings__title {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--text-l);
   font-weight: 700;
   line-height: 1.3;
 }
@@ -428,7 +428,7 @@ async function saveName() {
 .teacher-settings__note {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 15px;
+  font-size: var(--text-m);
   line-height: 1.45;
 }
 
@@ -440,11 +440,11 @@ async function saveName() {
   min-height: 44px;
   padding: 0 16px;
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: rgb(var(--rgb-blue) / 0.1);
   color: var(--color-blue-dark);
   font: inherit;
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 600;
   cursor: pointer;
   transition: background-color 0.2s ease;

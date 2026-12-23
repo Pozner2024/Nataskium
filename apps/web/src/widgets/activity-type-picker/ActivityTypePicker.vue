@@ -46,13 +46,9 @@ const { t } = useI18n()
 
 .activity-type-picker__subtitle {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--text-m);
   line-height: 1.4;
   text-wrap: balance;
-
-  @include tablet {
-    font-size: 16px;
-  }
 }
 
 .activity-type-picker__list {

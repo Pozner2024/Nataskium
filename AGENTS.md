@@ -120,6 +120,7 @@ shared/
 
 **Цвета с прозрачностью:** всегда `rgb(r g b / alpha)`, никогда `rgba(r, g, b, alpha)`.
 **Статичные цвета:** hex. **Прозрачные:** через CSS-каналы `rgb(var(--x) / alpha)`.
+**Размеры шрифта и скругления:** только из шкалы в `global.scss`: `var(--text-xs…7xl)` и `var(--radius-xs…xl, pill)`. Числа допустимы у фигур и мелких деталей (клетки игр, хвостик реплики, рисованная бумага) и там, где размер зависит от контейнера (`cqi`, `cqw`).
 **Z-index:** каскадом через `calc(var(--предыдущий) + 1)`, все значения в `global.scss` (блок `--z-*`).
 **Адаптация:** только через миксины `@include tablet { ... }` и `@include desktop { ... }` из `@/assets/styles/breakpoints.module`. Запрещены хардкод-значения типа `@media (width >= 768px)`. В начале `<style scoped lang="scss">` подключать через `@use '@/assets/styles/breakpoints.module' as *;`.
 

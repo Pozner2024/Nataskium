@@ -49,10 +49,10 @@ useSeoMeta({ title: () => t('teacher.stats.metaTitle'), robots: 'noindex, nofoll
   gap: 4px;
   min-height: 36px;
   padding: 6px 12px 6px 8px;
-  border-radius: 10px;
+  border-radius: var(--radius-s);
   background: rgb(var(--rgb-blue) / 0.08);
   color: var(--color-blue-dark);
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 600;
   text-decoration: none;
   transition: background-color 0.15s ease;

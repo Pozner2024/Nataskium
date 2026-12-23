@@ -89,14 +89,14 @@ defineExpose({
 .auth-field__label {
   margin-bottom: 8px;
   color: var(--color-text);
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 500;
   line-height: 1.3;
 }
 
 .auth-field__optional {
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
 }
 
 .auth-field__control {
@@ -108,12 +108,12 @@ defineExpose({
   min-height: 52px;
   padding: 12px 16px;
   border: 2px solid var(--color-text-muted);
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   background: var(--color-white);
   color: var(--color-text);
   font: inherit;
   // 16px — меньше, и iOS Safari при фокусе увеличивает страницу
-  font-size: 16px;
+  font-size: var(--text-m);
   line-height: 1.25;
   transition: border-color 0.2s ease;
 
@@ -143,7 +143,7 @@ defineExpose({
   height: 44px;
   padding: 0;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--radius-s);
   background: none;
   color: var(--color-text-muted);
   cursor: pointer;
@@ -177,7 +177,7 @@ defineExpose({
   gap: 8px;
   margin: 8px 0 0;
   color: var(--color-text);
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 500;
   line-height: 1.4;
 }

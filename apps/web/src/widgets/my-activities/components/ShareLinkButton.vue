@@ -45,7 +45,7 @@ const { t } = useI18n()
   min-height: 44px;
   padding: 0 12px;
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: rgb(var(--rgb-blue) / 0.1);
   color: var(--color-blue-dark);
   font: inherit;
@@ -79,7 +79,7 @@ const { t } = useI18n()
 
 .share-link-button--compact {
   padding: 0 6px;
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 
 .share-link-button__text {

@@ -116,7 +116,7 @@ onMounted(() => focusInPlace(heading.value))
   width: 100%;
   padding: 28px 20px;
   border: 1px solid var(--g-line);
-  border-radius: 24px;
+  border-radius: var(--radius-l);
   background: var(--g-surface);
   text-align: center;
 
@@ -128,7 +128,7 @@ onMounted(() => focusInPlace(heading.value))
 .rank-order-result__title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: var(--text-2xl);
   font-weight: 700;
   line-height: 1.3;
   overflow-wrap: anywhere;
@@ -141,7 +141,7 @@ onMounted(() => focusInPlace(heading.value))
 .rank-order-result__note {
   margin: 0;
   color: var(--g-muted);
-  font-size: 16px;
+  font-size: var(--text-m);
   line-height: 1.45;
 }
 
@@ -149,7 +149,7 @@ onMounted(() => focusInPlace(heading.value))
   margin: 0;
   color: var(--g-accent);
   font-family: var(--font-display);
-  font-size: 56px;
+  font-size: var(--text-7xl);
   font-weight: 700;
   line-height: 1.1;
   white-space: nowrap;
@@ -158,17 +158,17 @@ onMounted(() => focusInPlace(heading.value))
 .rank-order-result__grade {
   margin: 0;
   padding: 8px 20px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--g-ok-soft);
   box-shadow: inset 0 0 0 2px var(--g-ok);
-  font-size: 22px;
+  font-size: var(--text-2xl);
   font-weight: 700;
   line-height: 1.3;
 }
 
 .rank-order-result__stat {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--text-l);
   font-weight: 600;
   line-height: 1.35;
 
@@ -180,7 +180,7 @@ onMounted(() => focusInPlace(heading.value))
 .rank-order-result__time {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 20px;
+  font-size: var(--text-xl);
   font-weight: 700;
   color: var(--g-accent);
 }
@@ -200,7 +200,7 @@ onMounted(() => focusInPlace(heading.value))
 .rank-order-result__review-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 18px;
+  font-size: var(--text-l);
   font-weight: 700;
 }
 
@@ -218,7 +218,7 @@ onMounted(() => focusInPlace(heading.value))
   align-items: center;
   gap: 10px;
   padding: 12px 14px;
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   background: var(--g-surface);
   box-shadow: inset 0 0 0 1px var(--g-line);
 
@@ -240,12 +240,12 @@ onMounted(() => focusInPlace(heading.value))
   min-width: 24px;
   height: 24px;
   padding: 0 6px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--g-surface);
   border: 1px solid var(--g-line);
   color: var(--g-muted);
   font-family: var(--font-display);
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 700;
 }
 
@@ -259,7 +259,7 @@ onMounted(() => focusInPlace(heading.value))
 
 .rank-order-result__row-text {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 600;
   line-height: 1.35;
   overflow-wrap: anywhere;
@@ -268,7 +268,7 @@ onMounted(() => focusInPlace(heading.value))
 .rank-order-result__row-yours {
   margin: 0;
   color: var(--g-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
@@ -281,7 +281,7 @@ onMounted(() => focusInPlace(heading.value))
   height: 24px;
   border-radius: 50%;
   color: var(--color-white);
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 700;
   line-height: 1;
 
@@ -297,7 +297,7 @@ onMounted(() => focusInPlace(heading.value))
 .rank-order-result__hidden {
   margin: 0;
   color: var(--g-muted);
-  font-size: 15px;
+  font-size: var(--text-m);
   line-height: 1.4;
   text-align: center;
 }

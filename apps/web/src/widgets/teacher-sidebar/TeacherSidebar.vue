@@ -180,7 +180,7 @@ async function onDropToRoot(event: DragEvent) {
 .teacher-sidebar__error {
   margin: 0 0 12px;
   padding: 12px;
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   background: rgb(var(--rgb-orange) / 0.14);
 }
 
@@ -189,7 +189,7 @@ async function onDropToRoot(event: DragEvent) {
   flex-direction: column;
   width: var(--teacher-sidebar-width);
   padding: 16px;
-  border-radius: 22px;
+  border-radius: var(--radius-l);
   @include card-surface;
 }
 
@@ -222,7 +222,7 @@ async function onDropToRoot(event: DragEvent) {
 .teacher-sidebar__heading {
   padding: 0 14px;
   color: var(--color-text-muted);
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -236,11 +236,11 @@ async function onDropToRoot(event: DragEvent) {
   min-height: 46px;
   padding: 10px 14px;
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: transparent;
   color: var(--color-text);
   font: inherit;
-  font-size: 16px;
+  font-size: var(--text-m);
   font-weight: 500;
   line-height: 1.25;
   text-align: left;
@@ -288,7 +288,7 @@ async function onDropToRoot(event: DragEvent) {
 
 .teacher-sidebar__plan-sub {
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 500;
 }
 
@@ -298,10 +298,10 @@ async function onDropToRoot(event: DragEvent) {
   gap: 4px;
   margin-left: auto;
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: rgb(var(--rgb-orange) / 0.16);
   color: var(--color-text);
-  font-size: 11px;
+  font-size: var(--text-xs);
   font-weight: 700;
   white-space: nowrap;
 
@@ -336,9 +336,9 @@ async function onDropToRoot(event: DragEvent) {
   gap: 10px;
   min-height: 42px;
   padding: 8px 14px;
-  border-radius: 12px;
+  border-radius: var(--radius-s);
   color: var(--color-text-muted);
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 500;
   text-decoration: none;
   transition: background-color 0.2s ease, color 0.2s ease;

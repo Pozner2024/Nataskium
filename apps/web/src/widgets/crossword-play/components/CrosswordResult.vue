@@ -74,7 +74,7 @@ const formattedTime = computed(() =>
 .crossword-result__timeout {
   margin: 0;
   color: var(--g-bad);
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 700;
 }
 
@@ -82,7 +82,7 @@ const formattedTime = computed(() =>
   margin: 0;
   color: var(--g-text);
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: var(--text-2xl);
   font-weight: 700;
 }
 
@@ -97,7 +97,7 @@ const formattedTime = computed(() =>
   margin: 0;
   color: var(--g-accent);
   font-family: var(--font-display);
-  font-size: 36px;
+  font-size: var(--text-5xl);
   font-weight: 800;
   line-height: 1.1;
 }
@@ -105,14 +105,14 @@ const formattedTime = computed(() =>
 .crossword-result__grade {
   margin: 0;
   color: var(--g-text);
-  font-size: 18px;
+  font-size: var(--text-l);
   font-weight: 700;
 }
 
 .crossword-result__time {
   margin: 0;
   color: var(--g-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 600;
 }
 
@@ -132,7 +132,7 @@ const formattedTime = computed(() =>
   flex-direction: column;
   gap: 2px;
   padding: 8px 12px;
-  border-radius: 10px;
+  border-radius: var(--radius-s);
   border: 1.5px solid var(--g-line);
   background: var(--g-surface);
 
@@ -152,7 +152,7 @@ const formattedTime = computed(() =>
 }
 
 .crossword-result__review-mark {
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 800;
 
   .crossword-result__review-item--ok & {
@@ -166,13 +166,13 @@ const formattedTime = computed(() =>
 
 .crossword-result__review-word {
   color: var(--g-text);
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 800;
 }
 
 .crossword-result__review-clue {
   color: var(--g-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 
 .crossword-result__again {

@@ -52,11 +52,11 @@ defineProps<{
   margin: 0;
   padding: 8px 18px 8px 10px;
   border: 2px solid var(--g-line);
-  border-radius: 18px;
+  border-radius: var(--radius-m);
   background: var(--g-chip);
   color: var(--g-text);
   font: inherit;
-  font-size: 19px;
+  font-size: var(--text-l);
   font-weight: 700;
   line-height: 1.25;
   text-align: start;
@@ -110,7 +110,7 @@ defineProps<{
 .term-chip--placed {
   min-height: var(--matching-row, 52px);
   padding: 8px 10px 8px 6px;
-  font-size: 16px;
+  font-size: var(--text-m);
   touch-action: none;
 }
 

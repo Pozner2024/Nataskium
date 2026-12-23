@@ -205,11 +205,11 @@ function cellClasses(row: number, col: number): Record<string, boolean> {
   margin: 0;
   color: var(--g-text);
   font-family: var(--font-display);
-  font-size: 16px;
+  font-size: var(--text-m);
   font-weight: 700;
 
   @include tablet {
-    font-size: 18px;
+    font-size: var(--text-l);
   }
 }
 
@@ -217,12 +217,12 @@ function cellClasses(row: number, col: number): Record<string, boolean> {
   min-height: 2.7em;
   margin: 0;
   color: var(--g-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
   line-height: 1.35;
 
   @include tablet {
     min-height: 1.4em;
-    font-size: 15px;
+    font-size: var(--text-m);
   }
 }
 
@@ -235,7 +235,7 @@ function cellClasses(row: number, col: number): Record<string, boolean> {
   margin-inline: auto;
   padding: 8px;
   border: 2px solid var(--g-line);
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   background: var(--g-surface);
   touch-action: none;
   user-select: none;
@@ -249,7 +249,6 @@ function cellClasses(row: number, col: number): Record<string, boolean> {
     gap: 6px;
     max-width: 520px;
     padding: 12px;
-    border-radius: 18px;
 
     &--dense {
       gap: 4px;
@@ -285,7 +284,7 @@ function cellClasses(row: number, col: number): Record<string, boolean> {
   background: var(--color-white);
   color: var(--color-night);
   font-family: var(--font-display);
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 800;
   line-height: 1;
   cursor: pointer;
@@ -293,24 +292,24 @@ function cellClasses(row: number, col: number): Record<string, boolean> {
 
   .ws-board__grid--dense & {
     border-radius: 5px;
-    font-size: 12px;
+    font-size: var(--text-xs);
   }
 
   @include tablet {
-    border-radius: 9px;
-    font-size: 20px;
+    border-radius: var(--radius-xs);
+    font-size: var(--text-xl);
 
     .ws-board__grid--dense & {
       border-radius: 7px;
-      font-size: 17px;
+      font-size: var(--text-l);
     }
   }
 
   @include desktop {
-    font-size: 24px;
+    font-size: var(--text-2xl);
 
     .ws-board__grid--dense & {
-      font-size: 20px;
+      font-size: var(--text-xl);
     }
   }
 
@@ -381,7 +380,7 @@ function cellClasses(row: number, col: number): Record<string, boolean> {
 .ws-board__error {
   margin: 0;
   color: var(--g-bad);
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 600;
   text-align: center;
 }

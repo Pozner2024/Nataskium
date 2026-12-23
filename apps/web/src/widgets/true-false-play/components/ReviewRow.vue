@@ -61,7 +61,7 @@ const label = (value: boolean): string => t(value ? 'play.trueFalse.yes' : 'play
   grid-area: text;
   margin: 0;
   color: var(--g-text);
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 500;
   line-height: 1.4;
   overflow-wrap: anywhere;
@@ -95,7 +95,7 @@ const label = (value: boolean): string => t(value ? 'play.trueFalse.yes' : 'play
   min-height: 64px;
   padding: 8px 10px;
   border: 3px solid var(--g-ok);
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   background: var(--g-ok-soft);
   color: var(--g-text);
 
@@ -116,7 +116,7 @@ const label = (value: boolean): string => t(value ? 'play.trueFalse.yes' : 'play
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 700;
 
   i {
@@ -128,7 +128,7 @@ const label = (value: boolean): string => t(value ? 'play.trueFalse.yes' : 'play
     border-radius: 50%;
     background: var(--g-ok);
     color: var(--g-on-ok);
-    font-size: 13px;
+    font-size: var(--text-s);
     font-style: normal;
     font-weight: 800;
 
@@ -145,13 +145,13 @@ const label = (value: boolean): string => t(value ? 'play.trueFalse.yes' : 'play
 }
 
 .review-row__answer {
-  font-size: 16px;
+  font-size: var(--text-m);
   font-weight: 700;
   line-height: 1.3;
 
   &--none {
     color: var(--g-muted);
-    font-size: 14px;
+    font-size: var(--text-s);
     font-weight: 600;
   }
 }

@@ -89,12 +89,12 @@ $nat-viewbox-width: 710;
   }
 
   @include tablet {
-    font-size: 34px;
+    font-size: var(--text-4xl);
     text-wrap: balance;
   }
 
   @include desktop {
-    font-size: 46px;
+    font-size: var(--text-6xl);
   }
 }
 

@@ -282,12 +282,8 @@ function cellAriaLabel(cell: GridCell): string {
 .crossword-board__progress {
   margin: 0;
   color: var(--g-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 700;
-
-  @include tablet {
-    font-size: 14px;
-  }
 }
 
 .crossword-board__clue-slot {
@@ -311,12 +307,11 @@ function cellAriaLabel(cell: GridCell): string {
   gap: 8px;
   padding: 10px 14px;
   border: 1.5px solid var(--g-line);
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: var(--g-surface);
 
   @include tablet {
     padding: 12px 18px;
-    border-radius: 16px;
   }
 }
 
@@ -330,28 +325,28 @@ function cellAriaLabel(cell: GridCell): string {
 
 .crossword-board__clue-tag {
   color: var(--g-accent);
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 700;
 
   @include tablet {
-    font-size: 13px;
+    font-size: var(--text-s);
   }
 }
 
 .crossword-board__clue-text {
   margin: 0;
   color: var(--g-text);
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 600;
   line-height: 1.35;
   overflow-wrap: break-word;
 
   @include tablet {
-    font-size: 16px;
+    font-size: var(--text-m);
   }
 
   @include desktop {
-    font-size: 17px;
+    font-size: var(--text-l);
   }
 }
 
@@ -363,16 +358,15 @@ function cellAriaLabel(cell: GridCell): string {
   margin: 0;
   padding: 10px 14px;
   border: 1.5px dashed var(--g-line);
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   color: var(--g-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 600;
   text-align: center;
 
   @include tablet {
     min-height: 66px;
-    border-radius: 16px;
-    font-size: 15px;
+    font-size: var(--text-m);
   }
 }
 
@@ -396,7 +390,7 @@ function cellAriaLabel(cell: GridCell): string {
   padding: 0;
   border: 0;
   opacity: 0;
-  font-size: 16px;
+  font-size: var(--text-m);
   pointer-events: none;
 }
 
@@ -435,7 +429,7 @@ function cellAriaLabel(cell: GridCell): string {
   aspect-ratio: 1 / 1;
   padding: 0;
   border: 1.5px solid var(--g-line);
-  border-radius: 8px;
+  border-radius: var(--radius-xs);
   background: var(--color-white);
   color: var(--color-text);
   font: inherit;
@@ -446,7 +440,7 @@ function cellAriaLabel(cell: GridCell): string {
     transform 0.18s ease;
 
   @include tablet {
-    border-radius: 10px;
+    border-radius: var(--radius-s);
   }
 
   @media (hover: hover) {
@@ -517,7 +511,7 @@ function cellAriaLabel(cell: GridCell): string {
 }
 
 .crossword-board__letter {
-  font-size: 16px;
+  font-size: var(--text-m);
   font-weight: 800;
   line-height: 1;
 
@@ -529,10 +523,10 @@ function cellAriaLabel(cell: GridCell): string {
 .crossword-board__error {
   margin: 0 auto;
   padding: 8px 12px;
-  border-radius: 10px;
+  border-radius: var(--radius-s);
   background: rgb(var(--rgb-orange) / 0.16);
   color: var(--g-text);
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 600;
 }
 

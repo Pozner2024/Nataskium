@@ -56,13 +56,13 @@
       <p class="library-browser__sr-only" role="status">{{ t('library.loading') }}</p>
       <ul class="library-browser__list" :class="`library-browser__list--${view}`" aria-hidden="true">
         <li v-for="n in SKELETON_COUNT" :key="n" class="library-browser__card">
-          <AppSkeleton aspect-ratio="16 / 10" radius="14px" />
+          <AppSkeleton aspect-ratio="16 / 10" radius="var(--radius-m)" />
           <div class="library-browser__skeleton-info">
-            <AppSkeleton width="78%" height="20px" radius="8px" />
-            <AppSkeleton width="52%" height="15px" radius="6px" />
-            <AppSkeleton width="40%" height="22px" radius="999px" />
+            <AppSkeleton width="78%" height="20px" radius="var(--radius-xs)" />
+            <AppSkeleton width="52%" height="15px" radius="var(--radius-xs)" />
+            <AppSkeleton width="40%" height="22px" radius="var(--radius-pill)" />
           </div>
-          <AppSkeleton class="library-browser__skeleton-action" height="44px" radius="14px" />
+          <AppSkeleton class="library-browser__skeleton-action" height="44px" radius="var(--radius-m)" />
         </li>
       </ul>
     </div>
@@ -283,7 +283,7 @@ onMounted(async () => {
 }
 
 .library-browser__search-label {
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 500;
 }
 
@@ -298,12 +298,12 @@ onMounted(async () => {
   min-height: 48px;
   padding: 10px 14px;
   border: 2px solid var(--color-text-muted);
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: var(--color-white);
   color: var(--color-text);
   font: inherit;
   // 16px — меньше, и iOS Safari при фокусе увеличивает страницу
-  font-size: 16px;
+  font-size: var(--text-m);
 
   &::placeholder {
     color: var(--color-text-muted);
@@ -322,7 +322,7 @@ onMounted(async () => {
   min-height: 48px;
   padding: 0 18px;
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: rgb(var(--rgb-blue) / 0.1);
   color: var(--color-blue-dark);
   font: inherit;
@@ -361,7 +361,7 @@ onMounted(async () => {
 
 .library-browser__hint {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 500;
 }
 
@@ -379,7 +379,7 @@ onMounted(async () => {
   flex-direction: column;
   gap: 12px;
   padding: 28px 20px;
-  border-radius: 22px;
+  border-radius: var(--radius-l);
   overflow-wrap: anywhere;
 
   .library-browser__empty {
@@ -484,7 +484,7 @@ onMounted(async () => {
   flex-direction: column;
   gap: 12px;
   padding: 12px;
-  border-radius: 22px;
+  border-radius: var(--radius-l);
   @include card-surface;
 
   @include desktop {
@@ -543,7 +543,7 @@ onMounted(async () => {
 
 .library-browser__title {
   margin: 0;
-  font-size: 17px;
+  font-size: var(--text-l);
   font-weight: 700;
   line-height: 1.3;
   overflow-wrap: anywhere;
@@ -580,7 +580,7 @@ onMounted(async () => {
 .library-browser__type {
   margin: 0;
   color: var(--color-blue-dark);
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 600;
   line-height: 1.4;
 }
@@ -588,16 +588,16 @@ onMounted(async () => {
 .library-browser__meta {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
 }
 
 .library-browser__grade {
   align-self: flex-start;
   margin: 4px 0 0;
   padding: 2px 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: rgb(var(--rgb-green) / 0.16);
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 500;
 }
 
@@ -607,12 +607,12 @@ onMounted(async () => {
 }
 
 .library-browser--catalog {
-  --card-radius: 18px;
+  --card-radius: var(--radius-m);
 
   gap: 10px;
 
   @include tablet {
-    --card-radius: 22px;
+    --card-radius: var(--radius-l);
 
     gap: 16px;
   }
@@ -675,8 +675,8 @@ onMounted(async () => {
   .library-browser__search-input {
     padding: 0 42px 0 32px;
     border: 1.5px solid rgb(var(--rgb-blue) / 0.22);
-    border-radius: 16px;
-    font-size: 16px;
+    border-radius: var(--radius-m);
+    font-size: var(--text-m);
 
     &:placeholder-shown {
       padding-right: 8px;
@@ -744,7 +744,7 @@ onMounted(async () => {
 
   .library-browser__button {
     padding-inline: 24px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
   }
 
   .library-browser__button,
@@ -799,24 +799,16 @@ onMounted(async () => {
   }
 
   .library-browser__title {
-    font-size: 16px;
+    font-size: var(--text-m);
 
     @include tablet {
-      font-size: 17px;
-    }
-
-    @include desktop {
-      font-size: 18px;
+      font-size: var(--text-l);
     }
   }
 
   .library-browser__meta {
-    font-size: 13px;
+    font-size: var(--text-s);
     line-height: 1.4;
-
-    @include tablet {
-      font-size: 14px;
-    }
   }
 
   .library-browser__link {

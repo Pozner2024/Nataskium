@@ -669,7 +669,7 @@ $controls-bottom-wide: 18px;
     min-height: 0;
     margin: 16px auto;
     aspect-ratio: 4 / 3;
-    border-radius: 20px;
+    border-radius: var(--radius-l);
     box-shadow: 0 10px 30px rgb(var(--rgb-night) / 0.28);
   }
 
@@ -780,7 +780,7 @@ $controls-bottom-wide: 18px;
   --entrance-bleed: 0px;
   --entrance-bg: var(--g-card-scrim);
   --entrance-padding: 14px 14px 22px;
-  --entrance-radius: 24px;
+  --entrance-radius: var(--radius-l);
   --entrance-shadow: inset 0 0 0 2px var(--color-white), 0 4px 0 #eae2df, 0 12px 30px rgb(var(--rgb-night) / 0.13);
 
   background: var(--g-card-scrim);
@@ -807,7 +807,7 @@ $controls-bottom-wide: 18px;
 
   @include tablet {
     --entrance-padding: 20px 24px 28px;
-    --entrance-radius: 32px;
+    --entrance-radius: var(--radius-xl);
   }
 }
 
@@ -933,7 +933,7 @@ $controls-bottom-wide: 18px;
     border: 1px solid var(--g-line);
     background: transparent;
     color: var(--g-muted);
-    font-size: 15px;
+    font-size: var(--text-m);
     text-transform: none;
   }
 
@@ -973,11 +973,11 @@ $controls-bottom-wide: 18px;
     width: auto;
     min-height: 48px;
     padding-inline: 16px;
-    border-radius: 14px;
+    border-radius: var(--radius-m);
     background: var(--color-orange);
     color: var(--color-text);
     font-family: var(--font-body);
-    font-size: 17px;
+    font-size: var(--text-l);
     text-transform: none;
 
     @media (hover: hover) {
@@ -1099,7 +1099,7 @@ $controls-bottom-wide: 18px;
     border: 1px solid rgb(91 87 111 / 0.33);
     background: transparent;
     color: var(--g-muted);
-    font-size: 13px;
+    font-size: var(--text-s);
     text-transform: none;
   }
 
@@ -1152,11 +1152,11 @@ $controls-bottom-wide: 18px;
     width: auto;
     min-height: 48px;
     padding-inline: 18px;
-    border-radius: 14px;
+    border-radius: var(--radius-m);
     background: var(--color-orange);
     color: var(--color-text);
     font-family: var(--font-body);
-    font-size: 17px;
+    font-size: var(--text-l);
     text-transform: none;
 
     @media (hover: hover) {
@@ -1208,11 +1208,11 @@ $controls-bottom-wide: 18px;
   padding: 0 18px;
   white-space: nowrap;
   border: 2px solid var(--g-text);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background-color: transparent;
   color: var(--g-text);
   font-family: var(--font-body);
-  font-size: 16px;
+  font-size: var(--text-m);
   font-weight: 700;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -1264,13 +1264,13 @@ $controls-bottom-wide: 18px;
   margin: auto 0;
   padding: 16px 16px 20px;
   border: 3px solid var(--color-blue);
-  border-radius: 24px;
+  border-radius: var(--radius-l);
 
   @include tablet {
     max-width: 560px;
     margin: auto;
     padding: 20px 24px 24px;
-    border-radius: 32px;
+    border-radius: var(--radius-xl);
   }
 
   &--scrim {
@@ -1308,11 +1308,11 @@ $controls-bottom-wide: 18px;
   min-height: 36px;
   margin: 16px 0 0;
   padding: 0 14px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-orange);
   color: var(--color-text);
   font-family: var(--font-body);
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -1345,12 +1345,11 @@ $controls-bottom-wide: 18px;
   margin: 10px 0 24px;
   color: var(--g-muted);
   font-family: var(--font-body);
-  font-size: 18px;
+  font-size: var(--text-l);
   line-height: 1.4;
 
   @include tablet {
     margin-bottom: 20px;
-    font-size: 17px;
   }
 }
 
@@ -1363,11 +1362,11 @@ $controls-bottom-wide: 18px;
   min-height: 76px;
   padding: 0 16px;
   border: 0;
-  border-radius: 20px;
+  border-radius: var(--radius-l);
   background: var(--color-green-light);
   color: var(--color-text);
   font-family: var(--font-display);
-  font-size: 20px;
+  font-size: var(--text-xl);
   font-weight: 700;
   text-transform: uppercase;
   cursor: pointer;
@@ -1676,7 +1675,7 @@ $controls-bottom-wide: 18px;
   background: none;
   color: var(--g-text);
   font: inherit;
-  font-size: 16px;
+  font-size: var(--text-m);
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 4px;
@@ -1685,7 +1684,7 @@ $controls-bottom-wide: 18px;
   &:focus-visible {
     outline: 3px solid var(--g-focus);
     outline-offset: 2px;
-    border-radius: 12px;
+    border-radius: var(--radius-s);
   }
 }
 
@@ -1726,7 +1725,7 @@ $controls-bottom-wide: 18px;
   gap: 10px;
   margin: 0;
   padding-left: 22px;
-  font-size: 16px;
+  font-size: var(--text-m);
   line-height: 1.45;
 
   li::marker {
@@ -1738,7 +1737,7 @@ $controls-bottom-wide: 18px;
 .intro-player__rules-note {
   margin: 10px 0 0;
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
   line-height: 1.4;
 }
 
@@ -1746,7 +1745,7 @@ $controls-bottom-wide: 18px;
   min-height: 48px;
   padding: 8px 16px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-blue-action);
   color: var(--color-white);
   font: inherit;

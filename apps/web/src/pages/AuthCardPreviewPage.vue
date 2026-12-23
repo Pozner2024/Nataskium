@@ -61,7 +61,7 @@ const CASES: PreviewCase[] = [
 .auth-card-preview__name {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 500;
 }
 </style>

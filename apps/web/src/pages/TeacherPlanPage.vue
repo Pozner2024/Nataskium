@@ -55,7 +55,7 @@ useSeoMeta({ title: () => t('teacher.plan.metaTitle'), robots: 'noindex, nofollo
   gap: 12px;
   max-width: 680px;
   padding: 20px;
-  border-radius: 22px;
+  border-radius: var(--radius-l);
   @include card-surface;
 
   @include tablet {
@@ -69,24 +69,24 @@ useSeoMeta({ title: () => t('teacher.plan.metaTitle'), robots: 'noindex, nofollo
 
 .teacher-plan-page__badge {
   padding: 4px 12px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: rgb(var(--rgb-green) / 0.14);
   color: var(--color-green-dark);
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 700;
 }
 
 .teacher-plan-page__plan-name {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: var(--text-2xl);
   font-weight: 700;
 }
 
 .teacher-plan-page__desc {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 15px;
+  font-size: var(--text-m);
   line-height: 1.5;
 }
 
@@ -95,20 +95,20 @@ useSeoMeta({ title: () => t('teacher.plan.metaTitle'), robots: 'noindex, nofollo
   margin-top: 6px;
   padding: 16px;
   border: 1px dashed rgb(var(--rgb-blue) / 0.28);
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   background: rgb(var(--rgb-blue) / 0.04);
 }
 
 .teacher-plan-page__soon-title {
   margin: 0 0 4px;
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 700;
 }
 
 .teacher-plan-page__soon-text {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
   line-height: 1.45;
 }
 </style>

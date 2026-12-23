@@ -54,7 +54,7 @@ onBeforeUnmount(() => setScrollLock(false))
   min-height: 44px;
   padding: 0 14px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: transparent;
   color: var(--color-blue-dark);
   font: inherit;

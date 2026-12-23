@@ -213,7 +213,7 @@ const pencilFills = Object.fromEntries(pencils.map(tone => [
   background: none;
   color: var(--color-blue-dark);
   font: inherit;
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 700;
   text-align: left;
   overflow-wrap: anywhere;
@@ -245,7 +245,7 @@ const pencilFills = Object.fromEntries(pencils.map(tone => [
   grid-area: label;
   display: none;
   color: var(--color-blue-dark);
-  font-size: 13px;
+  font-size: var(--text-s);
   overflow-wrap: anywhere;
   font-weight: 750;
 
@@ -276,7 +276,7 @@ const pencilFills = Object.fromEntries(pencils.map(tone => [
   p,
   :slotted(p) {
     margin: 0;
-    font-size: 14px;
+    font-size: var(--text-s);
     line-height: 1.5;
     overflow-wrap: anywhere;
   }
@@ -286,7 +286,7 @@ const pencilFills = Object.fromEntries(pencils.map(tone => [
   display: none;
   margin: 0;
   color: var(--color-text);
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 750;
   line-height: 1.35;
   overflow-wrap: anywhere;

@@ -26,7 +26,7 @@ const style = computed(() => ({
   display: block;
   width: 100%;
   overflow: hidden;
-  border-radius: 10px;
+  border-radius: var(--radius-s);
   background: rgb(var(--rgb-blue) / 0.08);
 
   &::after {

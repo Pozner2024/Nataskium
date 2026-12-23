@@ -69,7 +69,7 @@ const severity = computed<'high' | 'medium' | 'low'>(() => {
   flex-direction: column;
   gap: 8px;
   padding: 14px 16px;
-  border-radius: 20px;
+  border-radius: var(--radius-l);
   @include card-surface;
 
   @include tablet {
@@ -95,28 +95,28 @@ const severity = computed<'high' | 'medium' | 'low'>(() => {
 
 .stat-row__num {
   padding: 2px 9px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: rgb(var(--rgb-blue) / 0.1);
   color: var(--color-blue-dark);
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
 .stat-row__kind {
   padding: 2px 9px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: rgb(var(--rgb-text) / 0.06);
   color: var(--color-text-muted);
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 600;
 }
 
 .stat-row__rate {
   flex: none;
   padding: 3px 10px;
-  border-radius: 999px;
-  font-size: 13px;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-s);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -140,20 +140,16 @@ const severity = computed<'high' | 'medium' | 'low'>(() => {
 .stat-row__label {
   margin: 0;
   color: var(--color-text);
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 600;
   line-height: 1.4;
   overflow-wrap: anywhere;
-
-  @include tablet {
-    font-size: 16px;
-  }
 }
 
 .stat-row__sublabel {
   margin: -4px 0 0;
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
@@ -162,7 +158,7 @@ const severity = computed<'high' | 'medium' | 'low'>(() => {
   width: 100%;
   height: 8px;
   overflow: hidden;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: rgb(var(--rgb-blue) / 0.1);
 
   @include tablet {
@@ -172,7 +168,7 @@ const severity = computed<'high' | 'medium' | 'low'>(() => {
 
 .stat-row__fill {
   height: 100%;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   transition: width 0.25s ease;
 }
 
@@ -195,7 +191,7 @@ const severity = computed<'high' | 'medium' | 'low'>(() => {
   justify-content: space-between;
   gap: 6px;
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }

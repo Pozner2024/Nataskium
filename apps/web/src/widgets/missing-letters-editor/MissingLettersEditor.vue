@@ -589,12 +589,12 @@ onBeforeUnmount(() => {
   align-items: flex-start;
   gap: 14px;
   padding: 20px;
-  border-radius: 22px;
+  border-radius: var(--radius-l);
   @include card-surface;
 
   p {
     margin: 0;
-    font-size: 16px;
+    font-size: var(--text-m);
     font-weight: 500;
   }
 }
@@ -606,7 +606,7 @@ onBeforeUnmount(() => {
   min-height: 44px;
   padding: 0 18px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: rgb(var(--rgb-blue) / 0.12);
   color: var(--color-blue-dark);
   font: inherit;
@@ -628,20 +628,20 @@ onBeforeUnmount(() => {
   margin-bottom: 8px;
   padding: 18px;
   border: 1px solid rgb(var(--rgb-green) / 0.35);
-  border-radius: 22px;
+  border-radius: var(--radius-l);
   background: rgb(var(--rgb-green) / 0.1);
 }
 
 .missing-letters-editor__saved-title {
   margin: 0;
-  font-size: 17px;
+  font-size: var(--text-l);
   font-weight: 700;
 }
 
 .missing-letters-editor__saved-hint {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
   line-height: 1.45;
 }
 
@@ -660,9 +660,9 @@ onBeforeUnmount(() => {
   min-height: 44px;
   padding: 0 16px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font: inherit;
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 700;
   text-decoration: none;
   cursor: pointer;
@@ -690,7 +690,7 @@ onBeforeUnmount(() => {
   min-height: 1.3em;
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
 }
 
 .missing-letters-editor__meta-field {
@@ -700,7 +700,7 @@ onBeforeUnmount(() => {
 }
 
 .missing-letters-editor__label {
-  font-size: 16px;
+  font-size: var(--text-m);
   font-weight: 700;
 }
 
@@ -710,11 +710,11 @@ onBeforeUnmount(() => {
   min-height: 48px;
   padding: 12px 14px;
   border: 1px solid rgb(var(--rgb-blue) / 0.26);
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: var(--color-white);
   color: var(--color-text);
   font: inherit;
-  font-size: 16px;
+  font-size: var(--text-m);
 
   &:focus {
     outline: 3px solid rgb(var(--rgb-blue) / 0.24);
@@ -732,7 +732,7 @@ onBeforeUnmount(() => {
   line-height: 1.5;
 
   @include desktop {
-    font-size: 17px;
+    font-size: var(--text-l);
   }
 }
 
@@ -741,7 +741,7 @@ onBeforeUnmount(() => {
   gap: 5px;
   margin: 0;
   padding-inline-start: 1.4em;
-  font-size: 14px;
+  font-size: var(--text-s);
   line-height: 1.5;
   overflow-wrap: anywhere;
 
@@ -762,14 +762,14 @@ onBeforeUnmount(() => {
   margin: 0;
   padding: 16px;
   border: 0;
-  border-radius: 20px;
+  border-radius: var(--radius-l);
   @include card-surface;
 }
 
 .missing-letters-editor__format-legend {
   margin-bottom: 6px;
   padding: 0;
-  font-size: 16px;
+  font-size: var(--text-m);
   font-weight: 700;
 }
 
@@ -807,10 +807,10 @@ onBeforeUnmount(() => {
   min-height: 46px;
   padding: 8px 10px;
   border: 2px solid rgb(var(--rgb-blue) / 0.3);
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: var(--color-white);
   color: var(--color-blue-dark);
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 700;
   line-height: 1.25;
   text-align: center;
@@ -852,21 +852,21 @@ onBeforeUnmount(() => {
 .missing-letters-editor__section-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 18px;
+  font-size: var(--text-l);
   font-weight: 700;
 }
 
 .missing-letters-editor__counter {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 600;
 }
 
 .missing-letters-editor__hint {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
   line-height: 1.45;
 }
 
@@ -884,12 +884,12 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: 10px;
   padding: 16px;
-  border-radius: 20px;
+  border-radius: var(--radius-l);
   @include card-surface;
 }
 
 .missing-letters-editor__sub-label {
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 600;
   color: var(--color-text-muted);
 }
@@ -901,7 +901,7 @@ onBeforeUnmount(() => {
 .missing-letters-editor__limit {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
 }
 
 .missing-letters-editor__settings-section {
@@ -925,7 +925,7 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: 8px;
   padding: 18px 16px;
-  border-radius: 22px;
+  border-radius: var(--radius-l);
   @include card-surface;
 
   @include desktop {
@@ -947,19 +947,19 @@ onBeforeUnmount(() => {
 .missing-letters-editor__mode-legend {
   margin-bottom: 10px;
   padding: 0;
-  font-size: 17px;
+  font-size: var(--text-l);
   font-weight: 700;
   line-height: 1.3;
 
   @include desktop {
-    font-size: 15px;
+    font-size: var(--text-m);
   }
 }
 
 .missing-letters-editor__mode-hint {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
   line-height: 1.4;
 }
 
@@ -970,7 +970,7 @@ onBeforeUnmount(() => {
   gap: 8px;
   margin: 0;
   color: var(--color-text);
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 600;
   line-height: 1.4;
 
@@ -984,7 +984,7 @@ onBeforeUnmount(() => {
     border-radius: 50%;
     background: var(--color-orange-dark);
     color: var(--color-white);
-    font-size: 12px;
+    font-size: var(--text-xs);
     font-weight: 700;
   }
 }
@@ -992,7 +992,7 @@ onBeforeUnmount(() => {
 .missing-letters-editor__unsaved {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
 }
 
 .missing-letters-editor__actions {

@@ -142,7 +142,7 @@ onBeforeUnmount(() => store.dispose())
   align-items: center;
   gap: 14px;
   margin: 0;
-  font-size: 18px;
+  font-size: var(--text-l);
   font-weight: 600;
   line-height: 1.4;
   overflow-wrap: anywhere;
@@ -158,7 +158,7 @@ onBeforeUnmount(() => store.dispose())
     background: var(--color-orange-dark);
     color: var(--color-white);
     font-family: var(--font-display);
-    font-size: 22px;
+    font-size: var(--text-2xl);
     font-weight: 700;
     line-height: 1;
   }

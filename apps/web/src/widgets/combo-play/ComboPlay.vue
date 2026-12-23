@@ -205,7 +205,7 @@ watch(() => [store.current, store.phase, store.busy, store.advancing, store.stat
 
 .combo-play__message {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--text-l);
   font-weight: 600;
 }
 
@@ -250,7 +250,7 @@ watch(() => [store.current, store.phase, store.busy, store.advancing, store.stat
   box-shadow: inset 0 0 0 1px var(--g-line);
   color: var(--g-text);
   font: inherit;
-  font-size: 22px;
+  font-size: var(--text-2xl);
   font-weight: 700;
   cursor: pointer;
 
@@ -262,11 +262,11 @@ watch(() => [store.current, store.phase, store.busy, store.advancing, store.stat
 
 .combo-play__progress {
   padding: 4px 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--g-surface);
   box-shadow: inset 0 0 0 1px var(--g-line);
   font-family: var(--font-display);
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 700;
 }
 </style>

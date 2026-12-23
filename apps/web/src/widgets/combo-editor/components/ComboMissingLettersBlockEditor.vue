@@ -308,7 +308,7 @@ function toggleLetter(letterIndex: number): void {
 
 .combo-ml-editor__label {
   color: var(--color-text);
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 600;
 }
 
@@ -316,11 +316,11 @@ function toggleLetter(letterIndex: number): void {
   width: 100%;
   padding: 10px 12px;
   border: 1px solid rgb(var(--rgb-night) / 0.18);
-  border-radius: 10px;
+  border-radius: var(--radius-s);
   background: var(--color-white);
   color: var(--color-text);
   font: inherit;
-  font-size: 15px;
+  font-size: var(--text-m);
 
   &[aria-invalid='true'] {
     border-color: var(--color-orange-dark);
@@ -333,7 +333,7 @@ function toggleLetter(letterIndex: number): void {
   gap: 8px;
   padding: 10px 12px;
   border: 1px solid rgb(var(--rgb-night) / 0.1);
-  border-radius: 12px;
+  border-radius: var(--radius-s);
   background: rgb(var(--rgb-blue) / 0.04);
 }
 
@@ -347,11 +347,11 @@ function toggleLetter(letterIndex: number): void {
 .combo-ml-editor__clear {
   padding: 6px 10px;
   border: 1px solid rgb(var(--rgb-night) / 0.16);
-  border-radius: 8px;
+  border-radius: var(--radius-xs);
   background: var(--color-white);
   color: var(--color-text-muted);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 600;
   cursor: pointer;
 }
@@ -370,11 +370,11 @@ function toggleLetter(letterIndex: number): void {
   height: 40px;
   padding: 0 8px;
   border: 2px solid rgb(var(--rgb-night) / 0.16);
-  border-radius: 10px;
+  border-radius: var(--radius-s);
   background: var(--color-white);
   color: var(--color-text);
   font: inherit;
-  font-size: 17px;
+  font-size: var(--text-l);
   font-weight: 700;
   cursor: pointer;
 
@@ -388,7 +388,7 @@ function toggleLetter(letterIndex: number): void {
 
 .combo-ml-editor__sep {
   padding: 0 2px;
-  font-size: 17px;
+  font-size: var(--text-l);
   font-weight: 600;
 }
 
@@ -398,12 +398,12 @@ function toggleLetter(letterIndex: number): void {
   align-items: center;
   gap: 8px;
   margin: 0;
-  font-size: 14px;
+  font-size: var(--text-s);
 }
 
 .combo-ml-editor__preview-label {
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 
 .combo-ml-editor__preview-word {
@@ -425,7 +425,7 @@ function toggleLetter(letterIndex: number): void {
 .combo-ml-editor__notice {
   margin: 0;
   color: var(--color-orange-dark);
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 600;
 }
 
@@ -445,7 +445,7 @@ function toggleLetter(letterIndex: number): void {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 14px;
+  font-size: var(--text-s);
   cursor: pointer;
 }
 
@@ -455,7 +455,7 @@ function toggleLetter(letterIndex: number): void {
   gap: 8px;
   padding: 10px 12px;
   border: 1px solid rgb(var(--rgb-night) / 0.1);
-  border-radius: 12px;
+  border-radius: var(--radius-s);
 }
 
 .combo-ml-editor__gap-row {
@@ -468,10 +468,10 @@ function toggleLetter(letterIndex: number): void {
   display: inline-flex;
   align-self: flex-start;
   padding: 2px 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: rgb(var(--rgb-green) / 0.18);
   color: var(--color-green-dark);
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 700;
 }
 
@@ -493,11 +493,11 @@ function toggleLetter(letterIndex: number): void {
   min-height: 40px;
   padding: 6px 8px;
   border: 1px solid rgb(var(--rgb-night) / 0.18);
-  border-radius: 8px;
+  border-radius: var(--radius-xs);
   background: var(--color-white);
   color: var(--color-text);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--text-s);
   text-align: center;
 
   &[aria-invalid='true'] {
@@ -511,11 +511,11 @@ function toggleLetter(letterIndex: number): void {
   width: 40px;
   height: 40px;
   border: 1px solid rgb(var(--rgb-night) / 0.14);
-  border-radius: 8px;
+  border-radius: var(--radius-xs);
   background: var(--color-white);
   color: var(--color-text-muted);
   font: inherit;
-  font-size: 16px;
+  font-size: var(--text-m);
   cursor: pointer;
 }
 
@@ -526,7 +526,7 @@ function toggleLetter(letterIndex: number): void {
 .combo-ml-editor__error {
   margin: 0;
   color: var(--color-orange-dark);
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 600;
 }
 </style>

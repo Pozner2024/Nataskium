@@ -61,7 +61,7 @@ onMounted(load)
   flex-direction: column;
   gap: 10px;
   padding: 18px 16px;
-  border-radius: 22px;
+  border-radius: var(--radius-l);
   @include card-surface;
 }
 
@@ -75,7 +75,7 @@ onMounted(load)
     box-shadow: none;
 
     .group-select__label {
-      font-size: 16px;
+      font-size: var(--text-m);
     }
 
     .group-select__input {
@@ -86,7 +86,7 @@ onMounted(load)
 }
 
 .group-select__label {
-  font-size: 17px;
+  font-size: var(--text-l);
   font-weight: 700;
   line-height: 1.3;
 }
@@ -94,7 +94,7 @@ onMounted(load)
 .group-select__error {
   color: var(--color-orange-dark);
   font-weight: 500;
-  font-size: 14px;
+  font-size: var(--text-s);
   line-height: 1.3;
 }
 
@@ -103,7 +103,7 @@ onMounted(load)
   min-height: 44px;
   padding: 0 16px;
   border: 2px solid var(--color-blue);
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: var(--color-white);
   color: var(--color-blue-dark);
   font: inherit;
@@ -122,13 +122,13 @@ onMounted(load)
   min-height: 48px;
   padding: 10px 44px 10px 14px;
   border: 2px solid var(--color-text-muted);
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   appearance: none;
   background: var(--color-white);
   color: var(--color-text);
   font: inherit;
   // 16px — меньше, и iOS Safari при фокусе увеличивает страницу
-  font-size: 16px;
+  font-size: var(--text-m);
   cursor: pointer;
 
   &:focus {

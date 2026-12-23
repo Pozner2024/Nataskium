@@ -227,7 +227,7 @@ const isGoogleDialogOpen = ref(false)
 
 .teacher-preview__item--panel {
   padding: 20px;
-  border-radius: 22px;
+  border-radius: var(--radius-l);
   @include card-surface;
 }
 
@@ -241,18 +241,18 @@ const isGoogleDialogOpen = ref(false)
   min-height: 44px;
   padding: 0 12px;
   border: 1px solid rgb(var(--rgb-blue) / 0.3);
-  border-radius: 12px;
+  border-radius: var(--radius-s);
   background: var(--color-white);
   color: var(--color-blue-dark);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--text-s);
   cursor: pointer;
 }
 
 .teacher-preview__name {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 500;
 }
 </style>

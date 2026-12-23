@@ -98,9 +98,9 @@ watch(
   gap: 10px;
   margin: 0;
   padding: 12px 14px;
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   color: var(--color-text);
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 500;
   line-height: 1.4;
 }

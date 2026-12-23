@@ -80,26 +80,26 @@ useSeoMeta({
 .game-type-page__title {
   @include section-title;
 
-  font-size: 22px;
+  font-size: var(--text-2xl);
   hyphens: auto;
 
   @include tablet {
-    font-size: 32px;
+    font-size: var(--text-4xl);
   }
 
   @include desktop {
-    font-size: 36px;
+    font-size: var(--text-5xl);
   }
 }
 
 .game-type-page__about {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--text-m);
   line-height: 1.5;
 
   @include tablet {
     max-width: 65ch;
-    font-size: 17px;
+    font-size: var(--text-l);
   }
 }
 
@@ -112,13 +112,13 @@ useSeoMeta({
 .game-type-page__examples {
   margin: 16px 0 0;
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: var(--text-2xl);
   font-weight: 700;
   line-height: 1.25;
 
   @include tablet {
     margin-top: 24px;
-    font-size: 26px;
+    font-size: var(--text-3xl);
   }
 }
 </style>

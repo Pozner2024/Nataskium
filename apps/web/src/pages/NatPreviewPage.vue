@@ -68,14 +68,14 @@ const SCENES: PreviewScene[] = [
   &__title {
     margin: 0;
     font-family: var(--font-display);
-    font-size: 20px;
+    font-size: var(--text-xl);
     font-weight: 500;
   }
 
   &__hint {
     margin: 0;
     color: var(--color-text-muted);
-    font-size: 14px;
+    font-size: var(--text-s);
   }
 
   &__grid {
@@ -98,7 +98,7 @@ const SCENES: PreviewScene[] = [
   &__name {
     margin: 0;
     font-family: var(--font-display);
-    font-size: 14px;
+    font-size: var(--text-s);
     font-weight: 500;
   }
 }

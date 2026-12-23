@@ -185,7 +185,7 @@ const block = computed<RankOrderBlock | null>(() => {
 
 .combo-ro-editor__label {
   color: var(--color-text);
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 600;
 }
 
@@ -193,11 +193,11 @@ const block = computed<RankOrderBlock | null>(() => {
   width: 100%;
   padding: 10px 12px;
   border: 1px solid rgb(var(--rgb-night) / 0.18);
-  border-radius: 10px;
+  border-radius: var(--radius-s);
   background: var(--color-white);
   color: var(--color-text);
   font: inherit;
-  font-size: 15px;
+  font-size: var(--text-m);
 
   &[aria-invalid='true'] {
     border-color: var(--color-orange-dark);
@@ -225,7 +225,7 @@ const block = computed<RankOrderBlock | null>(() => {
 
 .combo-ro-editor__counter {
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 600;
 }
 
@@ -244,7 +244,7 @@ const block = computed<RankOrderBlock | null>(() => {
   gap: 8px;
   padding: 10px 12px;
   border: 1px solid rgb(var(--rgb-night) / 0.1);
-  border-radius: 12px;
+  border-radius: var(--radius-s);
   background: rgb(var(--rgb-blue) / 0.03);
 }
 
@@ -257,7 +257,7 @@ const block = computed<RankOrderBlock | null>(() => {
 
 .combo-ro-editor__item-num {
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 700;
 }
 
@@ -273,7 +273,7 @@ const block = computed<RankOrderBlock | null>(() => {
   width: 40px;
   height: 40px;
   border: 1px solid rgb(var(--rgb-night) / 0.14);
-  border-radius: 8px;
+  border-radius: var(--radius-xs);
   background: var(--color-white);
   color: var(--color-text);
   font: inherit;
@@ -299,7 +299,7 @@ const block = computed<RankOrderBlock | null>(() => {
 .combo-ro-editor__error {
   margin: 0;
   color: var(--color-orange-dark);
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 600;
 }
 </style>

@@ -474,14 +474,14 @@ onBeforeUnmount(() => {
   grid-area: title;
   margin: 0;
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: var(--text-2xl);
   font-weight: 700;
   line-height: 1.25;
   overflow-wrap: break-word;
 
   @include tablet {
     padding-inline-end: 14px;
-    font-size: 26px;
+    font-size: var(--text-3xl);
   }
 }
 
@@ -504,7 +504,7 @@ onBeforeUnmount(() => {
   min-height: 48px;
   padding: 8px 18px;
   border: 2px solid var(--color-blue);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-white);
   color: var(--color-blue-dark);
   font: inherit;
@@ -583,7 +583,7 @@ onBeforeUnmount(() => {
   margin: 8px 0 0;
   padding: 6px;
   border: 2px solid rgb(var(--rgb-blue) / 0.25);
-  border-radius: 18px;
+  border-radius: var(--radius-m);
   background: var(--color-white);
   box-shadow: 0 10px 24px rgb(var(--rgb-night) / 0.16);
   list-style: none;
@@ -598,7 +598,7 @@ onBeforeUnmount(() => {
   min-height: 44px;
   padding: 6px 12px;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--radius-s);
   background: none;
   color: var(--color-text-muted);
   font: inherit;
@@ -622,10 +622,10 @@ onBeforeUnmount(() => {
 .play-panel__soon,
 .play-panel__code-badge {
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: rgb(var(--rgb-blue) / 0.1);
   color: var(--color-blue-dark);
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 700;
 }
 
@@ -639,7 +639,7 @@ onBeforeUnmount(() => {
   min-height: 1.4em;
   margin: -6px 0 0;
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
 }
 
 .play-panel__switch {
@@ -667,13 +667,13 @@ onBeforeUnmount(() => {
   gap: 8px 12px;
   padding: 10px 14px;
   border: 1px solid rgb(var(--rgb-blue) / 0.28);
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: rgb(var(--rgb-blue) / 0.07);
 }
 
 .play-panel__switched-text {
   color: var(--color-text);
-  font-size: 14px;
+  font-size: var(--text-s);
   line-height: 1.35;
 }
 
@@ -681,11 +681,11 @@ onBeforeUnmount(() => {
   min-height: 44px;
   padding: 6px 14px;
   border: 1px solid rgb(var(--rgb-blue) / 0.35);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-white);
   color: var(--color-blue-dark);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 700;
   cursor: pointer;
 
@@ -711,10 +711,10 @@ onBeforeUnmount(() => {
   gap: 8px;
   margin: 0;
   padding: 10px 14px;
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: rgb(var(--rgb-orange) / 0.14);
   color: var(--color-text);
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 500;
   line-height: 1.4;
 
@@ -730,7 +730,7 @@ onBeforeUnmount(() => {
     border-radius: 50%;
     background: var(--color-orange-dark);
     color: var(--color-white);
-    font-size: 13px;
+    font-size: var(--text-s);
     font-weight: 700;
     line-height: 1;
   }
@@ -766,10 +766,10 @@ onBeforeUnmount(() => {
   min-height: 44px;
   padding: 6px 14px 6px 8px;
   border: 2px solid rgb(var(--rgb-blue) / 0.28);
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: var(--color-white);
   color: var(--color-text);
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 600;
   transition:
     border-color 0.15s ease,
@@ -811,10 +811,10 @@ onBeforeUnmount(() => {
 
 .play-panel__original-badge {
   padding: 2px 7px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: rgb(var(--rgb-blue) / 0.12);
   color: var(--color-blue-dark);
-  font-size: 11px;
+  font-size: var(--text-xs);
   font-weight: 700;
 }
 
@@ -832,7 +832,7 @@ onBeforeUnmount(() => {
 .play-panel__legend {
   margin-bottom: 8px;
   padding: 0;
-  font-size: 17px;
+  font-size: var(--text-l);
   font-weight: 700;
 }
 
@@ -858,7 +858,7 @@ onBeforeUnmount(() => {
   width: 150px;
   padding: 6px 6px 10px;
   border: 2px solid rgb(var(--rgb-blue) / 0.3);
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   background: var(--color-white);
   color: var(--color-blue-dark);
   font-weight: 700;
@@ -876,7 +876,7 @@ onBeforeUnmount(() => {
 }
 
 .play-panel__style-name {
-  font-size: 15px;
+  font-size: var(--text-m);
   line-height: 1.2;
   text-align: center;
 }
@@ -890,7 +890,7 @@ onBeforeUnmount(() => {
   min-height: 44px;
   padding: 0 14px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: transparent;
   color: var(--color-blue-dark);
   font: inherit;

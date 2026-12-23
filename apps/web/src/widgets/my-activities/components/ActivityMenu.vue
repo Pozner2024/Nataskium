@@ -71,7 +71,7 @@ function choose(action: 'stats' | 'edit' | 'switchTemplate' | 'move' | 'delete')
   place-items: center;
   width: 44px;
   height: 44px;
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: rgb(var(--rgb-blue) / 0.1);
   color: var(--color-blue-dark);
   cursor: pointer;
@@ -113,7 +113,7 @@ function choose(action: 'stats' | 'edit' | 'switchTemplate' | 'move' | 'delete')
   min-width: 160px;
   margin: 0;
   padding: 6px;
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: var(--color-white);
   box-shadow: 0 12px 28px rgb(var(--rgb-night) / 0.18);
   list-style: none;
@@ -124,7 +124,7 @@ function choose(action: 'stats' | 'edit' | 'switchTemplate' | 'move' | 'delete')
   min-height: 44px;
   padding: 8px 12px;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-s);
   background: none;
   color: var(--color-text);
   font: inherit;

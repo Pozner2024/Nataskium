@@ -121,7 +121,7 @@ onBeforeUnmount(() => store.dispose())
 
 .flip-pairs-play__message {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--text-l);
   font-weight: 600;
   line-height: 1.4;
 }

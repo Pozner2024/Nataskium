@@ -56,7 +56,7 @@ onMounted(() => focusInPlace(heading.value))
   max-width: 420px;
   padding: 28px 20px;
   border: 1px solid var(--g-line);
-  border-radius: 24px;
+  border-radius: var(--radius-l);
   background: var(--g-surface);
   text-align: center;
 }
@@ -64,7 +64,7 @@ onMounted(() => focusInPlace(heading.value))
 .flip-pairs-result__title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: var(--text-2xl);
   font-weight: 700;
   line-height: 1.3;
   overflow-wrap: anywhere;
@@ -77,14 +77,14 @@ onMounted(() => focusInPlace(heading.value))
 .flip-pairs-result__note {
   margin: 0;
   color: var(--g-muted);
-  font-size: 16px;
+  font-size: var(--text-m);
   line-height: 1.45;
 }
 
 .flip-pairs-result__time {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 20px;
+  font-size: var(--text-xl);
   font-weight: 700;
   color: var(--g-accent);
 }

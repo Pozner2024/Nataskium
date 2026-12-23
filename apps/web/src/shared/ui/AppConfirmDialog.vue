@@ -46,7 +46,7 @@ function confirm() {
   min-height: 48px;
   padding: 8px 16px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font: inherit;
   font-weight: 700;
   line-height: 1.25;

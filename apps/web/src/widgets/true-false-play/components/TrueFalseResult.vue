@@ -70,8 +70,8 @@ onMounted(() => focusInPlace(heading.value))
 
 .true-false-result__title {
   margin: 0;
-  border-radius: 8px;
-  font-size: 20px;
+  border-radius: var(--radius-xs);
+  font-size: var(--text-xl);
   font-weight: 600;
   line-height: 1.4;
   overflow-wrap: anywhere;
@@ -80,7 +80,7 @@ onMounted(() => focusInPlace(heading.value))
 .true-false-result__note {
   margin: 12px 0 0;
   color: var(--g-muted);
-  font-size: 17px;
+  font-size: var(--text-l);
   font-weight: 500;
   line-height: 1.4;
 }
@@ -89,7 +89,7 @@ onMounted(() => focusInPlace(heading.value))
   margin: 12px 0 0;
   color: var(--g-accent);
   font-family: var(--font-display);
-  font-size: 60px;
+  font-size: var(--text-7xl);
   font-weight: 700;
   line-height: 1.1;
   white-space: nowrap;
@@ -98,17 +98,17 @@ onMounted(() => focusInPlace(heading.value))
 .true-false-result__grade {
   margin: 16px 0 0;
   padding: 8px 20px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--g-ok-soft);
   box-shadow: inset 0 0 0 2px var(--g-ok);
-  font-size: 22px;
+  font-size: var(--text-2xl);
   font-weight: 700;
   line-height: 1.3;
 }
 
 .true-false-result__stat {
   margin: 12px 0 0;
-  font-size: 18px;
+  font-size: var(--text-l);
   font-weight: 600;
   line-height: 1.35;
 
@@ -131,14 +131,14 @@ onMounted(() => focusInPlace(heading.value))
 .true-false-result__hidden {
   margin: 16px 0 0;
   color: var(--g-muted);
-  font-size: 16px;
+  font-size: var(--text-m);
   line-height: 1.4;
   text-align: center;
 }
 
 .true-false-result__review-title {
   margin: 32px 0 4px;
-  font-size: 22px;
+  font-size: var(--text-2xl);
   font-weight: 700;
   line-height: 1.3;
 }
@@ -146,7 +146,7 @@ onMounted(() => focusInPlace(heading.value))
 .true-false-result__legend {
   margin: 0 0 14px;
   color: var(--g-muted);
-  font-size: 16px;
+  font-size: var(--text-m);
   line-height: 1.4;
 }
 

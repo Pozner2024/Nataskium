@@ -79,7 +79,7 @@ const formattedTime = computed(() =>
 .ws-result__timeout {
   margin: 0;
   color: var(--g-bad);
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 700;
 }
 
@@ -87,7 +87,7 @@ const formattedTime = computed(() =>
   margin: 0;
   color: var(--g-text);
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: var(--text-2xl);
   font-weight: 700;
 
   &:focus {
@@ -106,7 +106,7 @@ const formattedTime = computed(() =>
   margin: 0;
   color: var(--g-accent);
   font-family: var(--font-display);
-  font-size: 36px;
+  font-size: var(--text-5xl);
   font-weight: 800;
   line-height: 1.1;
 }
@@ -114,14 +114,14 @@ const formattedTime = computed(() =>
 .ws-result__grade {
   margin: 0;
   color: var(--g-text);
-  font-size: 18px;
+  font-size: var(--text-l);
   font-weight: 700;
 }
 
 .ws-result__time {
   margin: 0;
   color: var(--g-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 600;
 }
 
@@ -143,7 +143,7 @@ const formattedTime = computed(() =>
   gap: 8px;
   padding: 8px 12px;
   border: 1.5px solid var(--g-line);
-  border-radius: 10px;
+  border-radius: var(--radius-s);
   background: var(--g-surface);
 
   &--ok {
@@ -162,7 +162,7 @@ const formattedTime = computed(() =>
 }
 
 .ws-result__review-mark {
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 800;
 
   .ws-result__review-item--ok & {
@@ -176,13 +176,13 @@ const formattedTime = computed(() =>
 
 .ws-result__review-word {
   color: var(--g-text);
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 800;
 }
 
 .ws-result__review-status {
   color: var(--g-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 600;
 }
 

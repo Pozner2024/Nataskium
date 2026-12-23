@@ -230,7 +230,7 @@ function removeHint(): void {
   flex-direction: column;
   gap: 10px;
   padding: 16px;
-  border-radius: 20px;
+  border-radius: var(--radius-l);
   @include card-surface;
 }
 
@@ -243,7 +243,7 @@ function removeHint(): void {
 }
 
 .word-card-editor__number {
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 700;
   color: var(--color-blue-dark);
 }
@@ -262,11 +262,11 @@ function removeHint(): void {
   height: 40px;
   padding: 0;
   border: 1px solid rgb(var(--rgb-blue) / 0.24);
-  border-radius: 12px;
+  border-radius: var(--radius-s);
   background: var(--color-white);
   color: var(--color-blue-dark);
   font: inherit;
-  font-size: 17px;
+  font-size: var(--text-l);
   font-weight: 700;
   cursor: pointer;
 
@@ -281,7 +281,7 @@ function removeHint(): void {
 }
 
 .word-card-editor__label {
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 600;
   color: var(--color-text-muted);
 }
@@ -291,11 +291,11 @@ function removeHint(): void {
   min-height: 48px;
   padding: 12px 14px;
   border: 1px solid rgb(var(--rgb-blue) / 0.26);
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: var(--color-white);
   color: var(--color-text);
   font: inherit;
-  font-size: 16px;
+  font-size: var(--text-m);
 
   &:focus {
     outline: 3px solid rgb(var(--rgb-blue) / 0.24);
@@ -324,11 +324,11 @@ function removeHint(): void {
   min-height: 32px;
   padding: 0 8px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-xs);
   background: transparent;
   color: var(--color-text-muted);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 600;
   cursor: pointer;
 }
@@ -343,11 +343,11 @@ function removeHint(): void {
   min-height: 38px;
   padding: 0 14px;
   border: 1px dashed rgb(var(--rgb-blue) / 0.36);
-  border-radius: 12px;
+  border-radius: var(--radius-s);
   background: rgb(var(--rgb-blue) / 0.04);
   color: var(--color-blue-dark);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 600;
   cursor: pointer;
 
@@ -367,7 +367,7 @@ function removeHint(): void {
   gap: 8px;
   margin: 0;
   color: var(--color-text);
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 600;
   line-height: 1.4;
 
@@ -381,7 +381,7 @@ function removeHint(): void {
     border-radius: 50%;
     background: var(--color-orange-dark);
     color: var(--color-white);
-    font-size: 12px;
+    font-size: var(--text-xs);
     font-weight: 700;
   }
 }

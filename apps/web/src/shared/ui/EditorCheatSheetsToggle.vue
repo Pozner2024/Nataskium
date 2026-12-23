@@ -28,7 +28,7 @@ const { visible, setVisible } = useEditorCheatSheets()
   gap: 9px;
   width: fit-content;
   min-height: 44px;
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 650;
   overflow-wrap: anywhere;
   cursor: pointer;

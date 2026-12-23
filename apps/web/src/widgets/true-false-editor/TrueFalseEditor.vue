@@ -351,7 +351,7 @@ onBeforeUnmount(() => {
   align-items: flex-start;
   gap: 8px;
   margin: 0;
-  font-size: 16px;
+  font-size: var(--text-m);
   font-weight: 500;
   line-height: 1.4;
 
@@ -364,7 +364,7 @@ onBeforeUnmount(() => {
     margin-top: 1px;
     border-radius: 50%;
     color: var(--color-white);
-    font-size: 13px;
+    font-size: var(--text-s);
     font-weight: 700;
     line-height: 1;
   }
@@ -388,11 +388,11 @@ onBeforeUnmount(() => {
   min-height: 48px;
   padding: 0 18px;
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: rgb(var(--rgb-blue) / 0.1);
   color: var(--color-blue-dark);
   font: inherit;
-  font-size: 17px;
+  font-size: var(--text-l);
   font-weight: 700;
   line-height: 1.2;
   text-decoration: none;
@@ -419,9 +419,9 @@ onBeforeUnmount(() => {
   min-height: 56px;
   padding: 8px 16px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font: inherit;
-  font-size: 18px;
+  font-size: var(--text-l);
   font-weight: 700;
   line-height: 1.25;
   text-align: center;
@@ -452,7 +452,7 @@ onBeforeUnmount(() => {
 .true-false-editor__loading {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 17px;
+  font-size: var(--text-l);
 }
 
 .true-false-editor__problem {
@@ -461,12 +461,12 @@ onBeforeUnmount(() => {
   align-items: flex-start;
   gap: 12px;
   padding: 20px;
-  border-radius: 22px;
+  border-radius: var(--radius-l);
   @include card-surface;
 
   p {
     margin: 0;
-    font-size: 17px;
+    font-size: var(--text-l);
     font-weight: 500;
   }
 }
@@ -487,7 +487,7 @@ onBeforeUnmount(() => {
 }
 
 .true-false-editor__label {
-  font-size: 16px;
+  font-size: var(--text-m);
   font-weight: 700;
   line-height: 1.3;
 }
@@ -498,11 +498,11 @@ onBeforeUnmount(() => {
   margin-top: 8px;
   padding: 10px 16px;
   border: 2px solid rgb(var(--rgb-blue) / 0.35);
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: var(--color-white);
   color: var(--color-text);
   font: inherit;
-  font-size: 17px;
+  font-size: var(--text-l);
   font-weight: 700;
   line-height: 1.25;
   transition: border-color 0.2s ease;
@@ -544,7 +544,7 @@ onBeforeUnmount(() => {
 
 .true-false-editor__items-title {
   margin: 0;
-  font-size: 24px;
+  font-size: var(--text-2xl);
   font-weight: 700;
   line-height: 1.3;
 }
@@ -552,7 +552,7 @@ onBeforeUnmount(() => {
 .true-false-editor__items-count {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 17px;
+  font-size: var(--text-l);
   font-weight: 500;
   white-space: nowrap;
 }
@@ -560,7 +560,7 @@ onBeforeUnmount(() => {
 .true-false-editor__hint {
   margin: 8px 0 0;
   color: var(--color-text-muted);
-  font-size: 16px;
+  font-size: var(--text-m);
   line-height: 1.4;
 }
 
@@ -575,7 +575,7 @@ onBeforeUnmount(() => {
 .true-false-editor__limit {
   margin: 10px 0 0;
   color: var(--color-text-muted);
-  font-size: 16px;
+  font-size: var(--text-m);
   line-height: 1.4;
   text-align: center;
 }
@@ -589,14 +589,14 @@ onBeforeUnmount(() => {
 .true-false-editor__saved {
   margin-bottom: 20px;
   padding: 18px 16px;
-  border-radius: 22px;
+  border-radius: var(--radius-l);
   background: rgb(var(--rgb-green) / 0.14);
 }
 
 .true-false-editor__saved-title {
   @extend %message;
 
-  font-size: 19px;
+  font-size: var(--text-xl);
   font-weight: 700;
 
   &::before {
@@ -608,7 +608,7 @@ onBeforeUnmount(() => {
 
 .true-false-editor__saved-hint {
   margin: 6px 0 0;
-  font-size: 16px;
+  font-size: var(--text-m);
   line-height: 1.4;
 }
 
@@ -670,7 +670,7 @@ onBeforeUnmount(() => {
 
 .true-false-editor__saved-copy-status {
   margin: 8px 0 0;
-  font-size: 16px;
+  font-size: var(--text-m);
   font-weight: 500;
 
   &:empty {
@@ -703,14 +703,14 @@ onBeforeUnmount(() => {
 
   margin: 0;
   padding: 12px 14px;
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   background: rgb(var(--rgb-orange) / 0.14);
 }
 
 .true-false-editor__unsaved {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 600;
 }
 

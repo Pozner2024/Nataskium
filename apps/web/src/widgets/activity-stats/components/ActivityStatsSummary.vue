@@ -90,7 +90,7 @@ const { t } = useI18n()
   flex-direction: column;
   gap: 6px;
   padding: 14px 16px;
-  border-radius: 20px;
+  border-radius: var(--radius-l);
   @include card-surface;
 
   @include tablet {
@@ -111,7 +111,7 @@ const { t } = useI18n()
 
 .stats-summary__label {
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 600;
   line-height: 1.3;
 }
@@ -119,13 +119,13 @@ const { t } = useI18n()
 .stats-summary__value {
   color: var(--color-text);
   font-family: var(--font-display);
-  font-size: 26px;
+  font-size: var(--text-3xl);
   font-weight: 700;
   line-height: 1.15;
   font-variant-numeric: tabular-nums;
 
   @include tablet {
-    font-size: 30px;
+    font-size: var(--text-4xl);
   }
 }
 
@@ -139,8 +139,8 @@ const { t } = useI18n()
 .stats-summary__badge {
   flex: none;
   padding: 3px 10px;
-  border-radius: 999px;
-  font-size: 13px;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-s);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -164,7 +164,7 @@ const { t } = useI18n()
   overflow: hidden;
   margin: 0;
   color: var(--color-text);
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 600;
   line-height: 1.35;
   overflow-wrap: anywhere;

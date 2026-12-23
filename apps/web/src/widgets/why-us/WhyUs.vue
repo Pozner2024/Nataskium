@@ -127,7 +127,7 @@ const reasons = computed(() =>
   @include body-text;
 
   @include desktop {
-    font-size: 17px;
+    font-size: var(--text-l);
     line-height: 1.55;
   }
 }

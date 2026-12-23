@@ -3,18 +3,18 @@
     <div v-if="status === 'loading'" class="activity-stats__loading">
       <p class="activity-stats__sr-only" role="status">{{ t('teacher.stats.loading') }}</p>
       <div class="activity-stats__skeleton-head" aria-hidden="true">
-        <AppSkeleton width="120px" height="24px" radius="999px" />
-        <AppSkeleton width="82%" height="28px" radius="10px" />
-        <AppSkeleton width="100%" height="36px" radius="10px" />
+        <AppSkeleton width="120px" height="24px" radius="var(--radius-pill)" />
+        <AppSkeleton width="82%" height="28px" radius="var(--radius-s)" />
+        <AppSkeleton width="100%" height="36px" radius="var(--radius-s)" />
       </div>
       <div class="activity-stats__skeleton-grid" aria-hidden="true">
-        <AppSkeleton height="84px" radius="20px" />
-        <AppSkeleton height="84px" radius="20px" />
+        <AppSkeleton height="84px" radius="var(--radius-l)" />
+        <AppSkeleton height="84px" radius="var(--radius-l)" />
       </div>
-      <AppSkeleton height="92px" radius="20px" aria-hidden="true" />
+      <AppSkeleton height="92px" radius="var(--radius-l)" aria-hidden="true" />
       <ul class="activity-stats__list" aria-hidden="true">
         <li v-for="n in SKELETON_ROWS" :key="n">
-          <AppSkeleton height="118px" radius="20px" />
+          <AppSkeleton height="118px" radius="var(--radius-l)" />
         </li>
       </ul>
     </div>
@@ -269,10 +269,10 @@ async function confirmReset() {
 
 .activity-stats__type {
   padding: 4px 12px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: rgb(var(--rgb-blue) / 0.12);
   color: var(--color-blue-dark);
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 700;
 }
 
@@ -280,30 +280,29 @@ async function confirmReset() {
   margin: 0;
   color: var(--color-text);
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: var(--text-2xl);
   font-weight: 700;
   line-height: 1.25;
   overflow-wrap: anywhere;
 
   @include tablet {
-    font-size: 28px;
+    font-size: var(--text-3xl);
     line-height: 1.2;
   }
 
   @include desktop {
-    font-size: 32px;
+    font-size: var(--text-4xl);
   }
 }
 
 .activity-stats__privacy {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
   line-height: 1.45;
 
   @include tablet {
     max-width: 60ch;
-    font-size: 14px;
   }
 }
 
@@ -328,9 +327,9 @@ async function confirmReset() {
   min-height: 44px;
   padding: 0 14px;
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 700;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -384,10 +383,10 @@ async function confirmReset() {
 .activity-stats__alert {
   margin: 0;
   padding: 12px 14px;
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   background: rgb(var(--rgb-orange) / 0.14);
   color: var(--color-text);
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 600;
   line-height: 1.4;
 }
@@ -398,7 +397,7 @@ async function confirmReset() {
   align-items: flex-start;
   gap: 12px;
   padding: 20px;
-  border-radius: 22px;
+  border-radius: var(--radius-l);
   @include card-surface;
 
   p {
@@ -411,7 +410,7 @@ async function confirmReset() {
   min-height: 44px;
   padding: 0 18px;
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: var(--color-blue-action);
   color: var(--color-white);
   font: inherit;
@@ -445,12 +444,12 @@ async function confirmReset() {
 .activity-stats__section-title {
   margin: 0;
   color: var(--color-text);
-  font-size: 17px;
+  font-size: var(--text-l);
   font-weight: 700;
   line-height: 1.3;
 
   @include tablet {
-    font-size: 19px;
+    font-size: var(--text-xl);
   }
 }
 
@@ -459,7 +458,7 @@ async function confirmReset() {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 4px;
   padding: 4px;
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: rgb(var(--rgb-blue) / 0.08);
 
   @include tablet {
@@ -472,11 +471,11 @@ async function confirmReset() {
   min-height: 38px;
   padding: 6px 10px;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-s);
   background: transparent;
   color: var(--color-text-muted);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 700;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -484,7 +483,6 @@ async function confirmReset() {
 
   @include tablet {
     padding: 6px 14px;
-    font-size: 14px;
   }
 }
 

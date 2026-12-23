@@ -104,7 +104,7 @@ onMounted(() => focusInPlace(heading.value))
       max-width: none;
       margin: 0;
       padding: 24px 16px;
-      border-radius: 20px;
+      border-radius: var(--radius-l);
       background: var(--g-surface);
       box-shadow: inset 0 0 0 1px var(--g-divider);
     }
@@ -113,8 +113,8 @@ onMounted(() => focusInPlace(heading.value))
 
 .fill-blanks-result__title {
   margin: 0;
-  border-radius: 8px;
-  font-size: 20px;
+  border-radius: var(--radius-xs);
+  font-size: var(--text-xl);
   font-weight: 600;
   line-height: 1.4;
   overflow-wrap: anywhere;
@@ -123,7 +123,7 @@ onMounted(() => focusInPlace(heading.value))
 .fill-blanks-result__note {
   margin: 12px 0 0;
   color: var(--g-muted);
-  font-size: 17px;
+  font-size: var(--text-l);
   font-weight: 500;
   line-height: 1.4;
 }
@@ -132,30 +132,26 @@ onMounted(() => focusInPlace(heading.value))
   margin: 12px 0 0;
   color: var(--g-accent);
   font-family: var(--font-display);
-  font-size: 68px;
+  font-size: var(--text-7xl);
   font-weight: 700;
   line-height: 1.1;
   white-space: nowrap;
-
-  @include tablet {
-    font-size: 60px;
-  }
 }
 
 .fill-blanks-result__grade {
   margin: 16px 0 0;
   padding: 10px 24px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--g-ok-soft);
   box-shadow: inset 0 0 0 2px var(--g-ok);
-  font-size: 24px;
+  font-size: var(--text-2xl);
   font-weight: 700;
   line-height: 1.3;
 }
 
 .fill-blanks-result__stat {
   margin: 14px 0 0;
-  font-size: 20px;
+  font-size: var(--text-xl);
   font-weight: 600;
   line-height: 1.35;
 
@@ -170,7 +166,7 @@ onMounted(() => focusInPlace(heading.value))
 
   min-height: 60px;
   margin-top: 28px;
-  font-size: 20px;
+  font-size: var(--text-xl);
 
   &:disabled {
     cursor: progress;
@@ -180,14 +176,14 @@ onMounted(() => focusInPlace(heading.value))
 .fill-blanks-result__hidden {
   margin: 16px 0 0;
   color: var(--g-muted);
-  font-size: 16px;
+  font-size: var(--text-m);
   line-height: 1.4;
   text-align: center;
 }
 
 .fill-blanks-result__review-title {
   margin: 32px 0 4px;
-  font-size: 22px;
+  font-size: var(--text-2xl);
   font-weight: 700;
   line-height: 1.3;
 
@@ -199,13 +195,13 @@ onMounted(() => focusInPlace(heading.value))
 .fill-blanks-result__legend {
   margin: 0 0 14px;
   color: var(--g-muted);
-  font-size: 16px;
+  font-size: var(--text-m);
   line-height: 1.4;
 }
 
 .fill-blanks-result__passage {
   padding: 16px;
-  border-radius: 20px;
+  border-radius: var(--radius-l);
   background: var(--g-surface);
   box-shadow: inset 0 0 0 1px var(--g-divider);
 
@@ -217,14 +213,10 @@ onMounted(() => focusInPlace(heading.value))
 .fill-blanks-result__passage-text {
   margin: 0;
   color: var(--g-text);
-  font-size: 17px;
+  font-size: var(--text-l);
   font-weight: 500;
   line-height: 2.5;
   white-space: pre-wrap;
   overflow-wrap: break-word;
-
-  @include tablet {
-    font-size: 18px;
-  }
 }
 </style>

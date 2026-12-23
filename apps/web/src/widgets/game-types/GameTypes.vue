@@ -80,7 +80,7 @@ const visibleTypes = computed(() =>
 
 .game-types__subtitle {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--text-m);
   line-height: 1.5;
 
   @include tablet {
@@ -88,7 +88,7 @@ const visibleTypes = computed(() =>
   }
 
   @include desktop {
-    font-size: 17px;
+    font-size: var(--text-l);
     line-height: 1.55;
   }
 }
@@ -127,11 +127,11 @@ const visibleTypes = computed(() =>
   margin-top: 4px;
   padding: 10px 22px;
   border: 1.5px solid rgb(var(--rgb-blue) / 0.35);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: transparent;
   color: var(--color-blue-dark);
   font: inherit;
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 700;
   cursor: pointer;
   transition: background-color 0.15s ease, border-color 0.15s ease;

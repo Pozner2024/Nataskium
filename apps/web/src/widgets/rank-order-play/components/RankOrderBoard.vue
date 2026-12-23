@@ -253,7 +253,7 @@ onBeforeUnmount(cleanupDragListeners)
 
 .rank-order-board__prompt {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--text-m);
   font-weight: 600;
   line-height: 1.4;
   text-align: center;
@@ -273,11 +273,11 @@ onBeforeUnmount(cleanupDragListeners)
   align-self: center;
   margin: 0;
   padding: 4px 12px 4px 6px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--g-surface);
   border: 1px solid var(--g-line);
   color: var(--g-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 700;
   line-height: 1.3;
 }
@@ -288,11 +288,11 @@ onBeforeUnmount(cleanupDragListeners)
   min-width: 22px;
   height: 22px;
   padding: 0 5px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--g-accent);
   color: var(--color-white);
   font-family: var(--font-display);
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 700;
 }
 
@@ -313,7 +313,7 @@ onBeforeUnmount(cleanupDragListeners)
   min-height: 60px;
   padding: 8px;
   border: 2px solid var(--g-line);
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   background: var(--g-surface);
   cursor: grab;
   touch-action: none;
@@ -367,7 +367,7 @@ onBeforeUnmount(cleanupDragListeners)
   flex: none;
   width: 48px;
   height: 48px;
-  border-radius: 10px;
+  border-radius: var(--radius-s);
   object-fit: cover;
   background: rgb(var(--rgb-white) / 0.5);
 }
@@ -375,14 +375,10 @@ onBeforeUnmount(cleanupDragListeners)
 .rank-order-board__text {
   flex: 1;
   min-width: 0;
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 600;
   line-height: 1.3;
   overflow-wrap: anywhere;
-
-  @include tablet {
-    font-size: 16px;
-  }
 }
 
 .rank-order-board__badge {
@@ -393,7 +389,7 @@ onBeforeUnmount(cleanupDragListeners)
   height: 24px;
   border-radius: 50%;
   color: var(--color-white);
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 700;
   line-height: 1;
 
@@ -425,11 +421,11 @@ onBeforeUnmount(cleanupDragListeners)
   height: 36px;
   padding: 0;
   border: 1px solid var(--g-line);
-  border-radius: 8px;
+  border-radius: var(--radius-xs);
   background: transparent;
   color: var(--g-text);
   font: inherit;
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 700;
   line-height: 1;
   cursor: pointer;
@@ -443,7 +439,7 @@ onBeforeUnmount(cleanupDragListeners)
 .rank-order-board__summary {
   margin: 0;
   color: var(--g-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 600;
   line-height: 1.4;
   text-align: center;
@@ -455,13 +451,13 @@ onBeforeUnmount(cleanupDragListeners)
   align-items: center;
   gap: 10px;
   padding: 12px 14px;
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   background: rgb(var(--rgb-orange) / 0.16);
   text-align: center;
 
   p {
     margin: 0;
-    font-size: 14px;
+    font-size: var(--text-s);
     font-weight: 600;
   }
 }

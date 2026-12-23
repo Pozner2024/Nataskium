@@ -30,7 +30,7 @@ const titleId = useId()
   flex-direction: column;
   align-items: center;
   padding: 20px 20px 16px;
-  border-radius: 28px;
+  border-radius: var(--radius-xl);
   @include card-surface;
   text-align: center;
 }
@@ -47,7 +47,7 @@ const titleId = useId()
 
 .app-empty-state__title {
   margin: 0 0 8px;
-  font-size: 20px;
+  font-size: var(--text-xl);
   font-weight: 700;
   line-height: 1.3;
 }

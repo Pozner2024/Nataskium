@@ -60,7 +60,7 @@ function downloadPng() {
   height: 140px;
   padding: 8px;
   border: 1px solid rgb(var(--rgb-blue) / 0.16);
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   background: var(--color-white);
 }
 
@@ -79,11 +79,11 @@ function downloadPng() {
   min-height: 38px;
   padding: 0 14px;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--radius-s);
   background: rgb(var(--rgb-blue) / 0.1);
   color: var(--color-blue-dark);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 700;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;

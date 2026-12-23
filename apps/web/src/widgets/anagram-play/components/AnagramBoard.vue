@@ -267,7 +267,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 .anagram-board__progress {
   margin: 0;
   color: var(--g-muted);
-  font-size: 16px;
+  font-size: var(--text-m);
   font-weight: 600;
 }
 
@@ -297,18 +297,18 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   max-width: 640px;
   margin: 0;
   padding: 14px 20px;
-  border-radius: 18px;
+  border-radius: var(--radius-m);
   background: var(--g-surface);
   box-shadow: inset 0 0 0 1px var(--g-divider);
   color: var(--g-text);
-  font-size: 17px;
+  font-size: var(--text-l);
   font-weight: 600;
   line-height: 1.4;
   text-align: center;
   overflow-wrap: anywhere;
 
   @include tablet {
-    font-size: 19px;
+    font-size: var(--text-xl);
     padding: 16px 24px;
   }
 }
@@ -336,11 +336,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   height: 50px;
   padding: 0;
   border: 2px dashed var(--g-divider);
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: var(--g-surface);
   color: var(--g-text);
   font-family: var(--font-display);
-  font-size: 20px;
+  font-size: var(--text-xl);
   font-weight: 700;
   line-height: 1;
   touch-action: none;
@@ -354,14 +354,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   @include tablet {
     width: 56px;
     height: 62px;
-    border-radius: 16px;
-    font-size: 24px;
+    font-size: var(--text-2xl);
   }
 
   @include desktop {
     width: 64px;
     height: 70px;
-    font-size: 28px;
+    font-size: var(--text-3xl);
   }
 
   &:not(:disabled) {
@@ -409,10 +408,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   gap: 10px;
   padding: 12px 18px;
   border: 2px solid var(--g-ok);
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   background: var(--g-ok-soft);
   color: var(--g-text);
-  font-size: 16px;
+  font-size: var(--text-m);
   font-weight: 700;
   line-height: 1.35;
 }
@@ -431,7 +430,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   border-radius: 50%;
   background: var(--g-ok);
   color: var(--color-white);
-  font-size: 14px;
+  font-size: var(--text-s);
   line-height: 1;
 
   .anagram-board__feedback--wrong & {
@@ -448,7 +447,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   min-height: 76px;
   padding: 14px;
   border: 2px solid var(--g-divider);
-  border-radius: 20px;
+  border-radius: var(--radius-l);
   background: var(--g-surface);
   transition: border-color 0.15s ease;
 
@@ -487,11 +486,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   height: 50px;
   padding: 0;
   border: 2px solid var(--g-divider);
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: var(--g-bg);
   color: var(--g-text);
   font-family: var(--font-display);
-  font-size: 20px;
+  font-size: var(--text-xl);
   font-weight: 700;
   line-height: 1;
   cursor: grab;
@@ -506,14 +505,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   @include tablet {
     width: 54px;
     height: 60px;
-    border-radius: 16px;
-    font-size: 24px;
+    font-size: var(--text-2xl);
   }
 
   @include desktop {
     width: 60px;
     height: 66px;
-    font-size: 26px;
+    font-size: var(--text-3xl);
   }
 
   &:active:not(:disabled) {
@@ -535,11 +533,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   min-height: 36px;
   padding: 6px 14px;
   border: 1px solid var(--g-divider);
-  border-radius: 12px;
+  border-radius: var(--radius-s);
   background: transparent;
   color: var(--g-muted);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 600;
   cursor: pointer;
 }
@@ -562,7 +560,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 
   width: 100%;
   min-height: 54px;
-  font-size: 18px;
+  font-size: var(--text-l);
 
   @include tablet {
     width: auto;
@@ -586,11 +584,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   place-items: center;
   height: 56px;
   border: 2px solid var(--g-accent);
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: var(--g-bg);
   color: var(--g-text);
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: var(--text-2xl);
   font-weight: 700;
   box-shadow: 0 12px 28px rgb(0 0 0 / 0.25);
 }

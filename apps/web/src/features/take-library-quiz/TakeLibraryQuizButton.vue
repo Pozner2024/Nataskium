@@ -135,7 +135,7 @@ const errorText = computed(() => {
 .take-library-quiz-button__text {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 15px;
+  font-size: var(--text-m);
   line-height: 1.4;
 }
 
@@ -158,12 +158,12 @@ const errorText = computed(() => {
   gap: 6px;
 
   .take-library-quiz-button__text {
-    font-size: 13px;
+    font-size: var(--text-s);
     overflow-wrap: anywhere;
   }
 
   .take-library-quiz-button__link {
-    font-size: 13px;
+    font-size: var(--text-s);
     overflow-wrap: anywhere;
   }
 }
@@ -173,11 +173,11 @@ const errorText = computed(() => {
   min-height: 44px;
   padding: 6px 12px;
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: rgb(var(--rgb-orange) / 0.16);
   color: var(--color-text);
   font: inherit;
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 700;
   line-height: 1.2;
   cursor: pointer;

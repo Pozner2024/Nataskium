@@ -294,7 +294,7 @@ $colon-em: 0.28;
 
 .play-timer__time {
   grid-area: 1 / 1 / -1 / -1;
-  font-size: 22px;
+  font-size: var(--text-2xl);
   align-self: center;
   color: var(--g-timer-text, var(--color-blue-dark));
   font-family: var(--font-body);

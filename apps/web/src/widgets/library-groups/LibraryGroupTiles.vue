@@ -25,7 +25,7 @@
     </ul>
     <ul v-else-if="!isFailed" class="library-group-tiles__grid" aria-hidden="true">
       <li v-for="n in SKELETON_COUNT" :key="n" class="library-group-tiles__skeleton">
-        <AppSkeleton height="100%" radius="22px" />
+        <AppSkeleton height="100%" radius="var(--radius-l)" />
       </li>
     </ul>
   </nav>
@@ -81,7 +81,7 @@ onMounted(load)
 @use '@/assets/styles/breakpoints.module' as *;
 @use '@/assets/styles/mixins' as *;
 
-$tile-radius: 22px;
+$tile-radius: var(--radius-l);
 $nat-viewbox-width: 710;
 
 .library-group-tiles__grid {
@@ -327,14 +327,14 @@ $nat-viewbox-width: 710;
 
 .library-group-tiles__name {
   display: block;
-  font-size: 17px;
+  font-size: var(--text-l);
   font-weight: 800;
   line-height: 1.2;
   hyphens: auto;
   overflow-wrap: break-word;
 
   @include desktop {
-    font-size: 19px;
+    font-size: var(--text-xl);
   }
 }
 

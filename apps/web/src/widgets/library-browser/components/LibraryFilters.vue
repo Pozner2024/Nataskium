@@ -153,18 +153,18 @@ const open = ref(false)
   justify-content: center;
   gap: 8px;
   padding: 0 20px;
-  border-radius: 999px;
-  font-size: 15px;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-s);
   font-weight: 700;
-
-  @include tablet {
-    font-size: 16px;
-  }
 
   @media (prefers-reduced-motion: no-preference) {
     &:active {
       transform: scale(0.98);
     }
+  }
+
+  @include tablet {
+    font-size: var(--text-m);
   }
 }
 
@@ -239,23 +239,23 @@ const open = ref(false)
   text-wrap: balance;
 
   @include tablet {
-    font-size: 26px;
+    font-size: var(--text-3xl);
   }
 
   @include desktop {
-    font-size: 30px;
+    font-size: var(--text-4xl);
   }
 }
 
 .library-filters__toggle {
   padding-inline: 10px;
   border-color: var(--color-blue);
-  border-radius: 10px;
+  border-radius: var(--radius-s);
   color: var(--color-blue-dark);
 
   @include tablet {
     padding-inline: 18px;
-    border-radius: 14px;
+    border-radius: var(--radius-m);
   }
 
   svg {
@@ -297,7 +297,7 @@ const open = ref(false)
   grid-area: 2 / 1;
   width: 100%;
   padding-inline: 12px 40px;
-  border-radius: 12px;
+  border-radius: var(--radius-s);
   appearance: none;
 
   &:focus {
@@ -330,7 +330,7 @@ const open = ref(false)
   }
 
   span {
-    font-size: 20px;
+    font-size: var(--text-xl);
     line-height: 1;
   }
 }

@@ -275,7 +275,7 @@ watch(() => [store.current, store.phase, store.busy, store.advancing, store.stat
   align-items: center;
   gap: 14px;
   margin: 0;
-  font-size: 18px;
+  font-size: var(--text-l);
   font-weight: 600;
   line-height: 1.4;
   overflow-wrap: anywhere;
@@ -291,7 +291,7 @@ watch(() => [store.current, store.phase, store.busy, store.advancing, store.stat
     background: var(--color-orange-dark);
     color: var(--color-white);
     font-family: var(--font-display);
-    font-size: 22px;
+    font-size: var(--text-2xl);
     font-weight: 700;
     line-height: 1;
   }
@@ -339,7 +339,7 @@ watch(() => [store.current, store.phase, store.busy, store.advancing, store.stat
   box-shadow: inset 0 0 0 1px var(--g-line);
   color: var(--g-text);
   font: inherit;
-  font-size: 22px;
+  font-size: var(--text-2xl);
   font-weight: 700;
   line-height: 1;
   cursor: pointer;
@@ -359,12 +359,12 @@ watch(() => [store.current, store.phase, store.busy, store.advancing, store.stat
 .short-answer-play__progress {
   flex: none;
   padding: 4px 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--g-surface);
   box-shadow: inset 0 0 0 1px var(--g-line);
   color: var(--g-text);
   font-family: var(--font-display);
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 700;
   line-height: 1.3;
   white-space: nowrap;

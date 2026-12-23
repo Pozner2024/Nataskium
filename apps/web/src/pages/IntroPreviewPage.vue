@@ -102,7 +102,7 @@ const videoSrc = computed(() => {
   &__banner {
     padding: 22px 20px;
     border: 3px solid var(--color-blue-light);
-    border-radius: 28px;
+    border-radius: var(--radius-xl);
     background: var(--color-night);
     box-shadow:
       0 7px 0 rgb(0 0 0 / 0.5),
@@ -114,7 +114,7 @@ const videoSrc = computed(() => {
     margin: 0;
     color: var(--color-white);
     font-family: var(--font-display);
-    font-size: 24px;
+    font-size: var(--text-2xl);
     font-weight: 700;
     line-height: 1.22;
   }
@@ -123,7 +123,7 @@ const videoSrc = computed(() => {
     margin: 10px 0 0;
     color: var(--color-white);
     font-family: var(--font-body);
-    font-size: 16px;
+    font-size: var(--text-m);
   }
 
   &__cards {
@@ -141,11 +141,11 @@ const videoSrc = computed(() => {
     justify-content: space-between;
     min-height: 120px;
     padding: 14px;
-    border-radius: 24px;
+    border-radius: var(--radius-l);
     background: var(--color-white);
     color: var(--color-text);
     font-family: var(--font-display);
-    font-size: 24px;
+    font-size: var(--text-2xl);
     font-weight: 700;
     box-shadow: 0 7px 0 rgb(0 0 0 / 0.45);
   }
@@ -156,9 +156,9 @@ const videoSrc = computed(() => {
     justify-content: center;
     width: 46px;
     height: 46px;
-    border-radius: 14px;
+    border-radius: var(--radius-m);
     color: var(--color-text);
-    font-size: 20px;
+    font-size: var(--text-xl);
 
     &--blue {
       background: var(--color-blue-light);
@@ -184,11 +184,11 @@ const videoSrc = computed(() => {
     min-height: 48px;
     padding: 0 28px;
     border: 3px solid var(--color-blue-light);
-    border-radius: 24px;
+    border-radius: var(--radius-l);
     background: var(--color-night);
     color: var(--color-white);
     font-family: var(--font-body);
-    font-size: 16px;
+    font-size: var(--text-m);
     font-weight: 700;
     cursor: pointer;
 

@@ -149,7 +149,7 @@ onBeforeUnmount(() => clearTimeout(resetTimer))
 .share-dialog__activity {
   margin: -6px 0 0;
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
   line-height: 1.3;
   overflow-wrap: anywhere;
 }
@@ -173,7 +173,7 @@ onBeforeUnmount(() => clearTimeout(resetTimer))
   gap: 6px;
   padding: 12px;
   border: 1px solid rgb(var(--rgb-blue) / 0.16);
-  border-radius: 18px;
+  border-radius: var(--radius-m);
   background: rgb(var(--rgb-blue) / 0.06);
   text-align: center;
 }
@@ -184,7 +184,7 @@ onBeforeUnmount(() => clearTimeout(resetTimer))
 
 .share-dialog__section-label {
   color: var(--color-text-muted);
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 600;
 }
 
@@ -192,7 +192,7 @@ onBeforeUnmount(() => clearTimeout(resetTimer))
   margin: auto 0;
   color: var(--color-text);
   font-family: var(--font-display);
-  font-size: 32px;
+  font-size: var(--text-4xl);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.12em;
@@ -202,7 +202,7 @@ onBeforeUnmount(() => clearTimeout(resetTimer))
 .share-dialog__section-hint {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 12px;
+  font-size: var(--text-xs);
   line-height: 1.3;
 }
 
@@ -229,11 +229,11 @@ onBeforeUnmount(() => clearTimeout(resetTimer))
   height: 38px;
   padding: 0 10px;
   border: 1px solid rgb(var(--rgb-blue) / 0.22);
-  border-radius: 12px;
+  border-radius: var(--radius-s);
   background: var(--color-white);
   color: var(--color-text-muted);
   font-family: var(--font-body);
-  font-size: 13px;
+  font-size: var(--text-s);
   line-height: 1.2;
   text-overflow: ellipsis;
 
@@ -257,11 +257,11 @@ onBeforeUnmount(() => clearTimeout(resetTimer))
   min-height: 38px;
   padding: 0 14px;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--radius-s);
   background: rgb(var(--rgb-blue) / 0.1);
   color: var(--color-blue-dark);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 700;
   white-space: nowrap;
   cursor: pointer;

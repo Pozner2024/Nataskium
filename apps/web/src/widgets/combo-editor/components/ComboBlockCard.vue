@@ -375,7 +375,7 @@ function changeQuizOption(optionIndex: number): void {
   flex-direction: column;
   gap: 8px;
   padding: 16px;
-  border-radius: 20px;
+  border-radius: var(--radius-l);
   @include card-surface;
 }
 
@@ -395,33 +395,33 @@ function changeQuizOption(optionIndex: number): void {
 }
 
 .combo-block-card__number {
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 700;
   color: var(--color-blue-dark);
 }
 
 .combo-block-card__badge {
   padding: 3px 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: rgb(var(--rgb-blue) / 0.12);
   color: var(--color-blue-dark);
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 700;
 }
 
 .combo-block-card__weight {
   padding: 3px 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: rgb(var(--rgb-orange) / 0.14);
   color: var(--color-orange-dark);
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 700;
 }
 
 .combo-block-card__kind-hint {
   margin: 0 0 2px;
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
   line-height: 1.4;
 }
 
@@ -439,11 +439,11 @@ function changeQuizOption(optionIndex: number): void {
   height: 44px;
   padding: 0;
   border: 1px solid rgb(var(--rgb-blue) / 0.24);
-  border-radius: 12px;
+  border-radius: var(--radius-s);
   background: var(--color-white);
   color: var(--color-blue-dark);
   font: inherit;
-  font-size: 17px;
+  font-size: var(--text-l);
   font-weight: 700;
   cursor: pointer;
 
@@ -458,7 +458,7 @@ function changeQuizOption(optionIndex: number): void {
 }
 
 .combo-block-card__sub-label {
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 600;
   color: var(--color-text-muted);
 }
@@ -469,11 +469,11 @@ function changeQuizOption(optionIndex: number): void {
   min-height: 48px;
   padding: 12px 14px;
   border: 1px solid rgb(var(--rgb-blue) / 0.26);
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: var(--color-white);
   color: var(--color-text);
   font: inherit;
-  font-size: 16px;
+  font-size: var(--text-m);
 
   &:focus {
     outline: 3px solid rgb(var(--rgb-blue) / 0.24);
@@ -529,11 +529,11 @@ function changeQuizOption(optionIndex: number): void {
   height: 44px;
   padding: 0;
   border: 1px solid rgb(var(--rgb-blue) / 0.24);
-  border-radius: 12px;
+  border-radius: var(--radius-s);
   background: var(--color-white);
   color: var(--color-text-muted);
   font: inherit;
-  font-size: 20px;
+  font-size: var(--text-xl);
   font-weight: 700;
   cursor: pointer;
 
@@ -548,11 +548,11 @@ function changeQuizOption(optionIndex: number): void {
   min-height: 44px;
   padding: 0 14px;
   border: 1px dashed rgb(var(--rgb-blue) / 0.4);
-  border-radius: 12px;
+  border-radius: var(--radius-s);
   background: rgb(var(--rgb-blue) / 0.05);
   color: var(--color-blue-dark);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 600;
   cursor: pointer;
 
@@ -577,9 +577,9 @@ function changeQuizOption(optionIndex: number): void {
   min-height: 48px;
   padding: 8px 12px;
   border: 1.5px solid rgb(var(--rgb-blue) / 0.3);
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: var(--color-white);
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 700;
   cursor: pointer;
 
@@ -609,7 +609,7 @@ function changeQuizOption(optionIndex: number): void {
 .combo-block-card__error {
   margin: 0;
   color: var(--color-orange-dark);
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 600;
 }
 </style>

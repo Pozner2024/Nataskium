@@ -528,7 +528,7 @@ onBeforeUnmount(() => {
 .short-answer-editor__loading {
   margin: 24px 0;
   color: var(--color-text-muted);
-  font-size: 16px;
+  font-size: var(--text-m);
 }
 
 .short-answer-editor__problem {
@@ -537,12 +537,12 @@ onBeforeUnmount(() => {
   align-items: flex-start;
   gap: 14px;
   padding: 20px;
-  border-radius: 22px;
+  border-radius: var(--radius-l);
   @include card-surface;
 
   p {
     margin: 0;
-    font-size: 16px;
+    font-size: var(--text-m);
     font-weight: 500;
   }
 }
@@ -554,7 +554,7 @@ onBeforeUnmount(() => {
   min-height: 44px;
   padding: 0 18px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: rgb(var(--rgb-blue) / 0.12);
   color: var(--color-blue-dark);
   font: inherit;
@@ -576,20 +576,20 @@ onBeforeUnmount(() => {
   margin-bottom: 8px;
   padding: 18px;
   border: 1px solid rgb(var(--rgb-green) / 0.35);
-  border-radius: 22px;
+  border-radius: var(--radius-l);
   background: rgb(var(--rgb-green) / 0.1);
 }
 
 .short-answer-editor__saved-title {
   margin: 0;
-  font-size: 17px;
+  font-size: var(--text-l);
   font-weight: 700;
 }
 
 .short-answer-editor__saved-hint {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
   line-height: 1.45;
 }
 
@@ -608,9 +608,9 @@ onBeforeUnmount(() => {
   min-height: 44px;
   padding: 0 16px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font: inherit;
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 700;
   text-decoration: none;
   cursor: pointer;
@@ -638,11 +638,11 @@ onBeforeUnmount(() => {
   min-height: 1.3em;
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
 }
 
 .short-answer-editor__label {
-  font-size: 16px;
+  font-size: var(--text-m);
   font-weight: 700;
 }
 
@@ -653,11 +653,11 @@ onBeforeUnmount(() => {
   min-height: 48px;
   padding: 12px 14px;
   border: 1px solid rgb(var(--rgb-blue) / 0.26);
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: var(--color-white);
   color: var(--color-text);
   font: inherit;
-  font-size: 16px;
+  font-size: var(--text-m);
 
   &:focus {
     outline: 3px solid rgb(var(--rgb-blue) / 0.24);
@@ -690,21 +690,21 @@ onBeforeUnmount(() => {
 .short-answer-editor__section-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 18px;
+  font-size: var(--text-l);
   font-weight: 700;
 }
 
 .short-answer-editor__counter {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 600;
 }
 
 .short-answer-editor__hint {
   margin: -4px 0 4px;
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
   line-height: 1.45;
 }
 
@@ -722,7 +722,7 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: 8px;
   padding: 16px;
-  border-radius: 20px;
+  border-radius: var(--radius-l);
   @include card-surface;
 }
 
@@ -735,7 +735,7 @@ onBeforeUnmount(() => {
 }
 
 .short-answer-editor__question-number {
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 700;
   color: var(--color-blue-dark);
 }
@@ -754,11 +754,11 @@ onBeforeUnmount(() => {
   height: 44px;
   padding: 0;
   border: 1px solid rgb(var(--rgb-blue) / 0.24);
-  border-radius: 12px;
+  border-radius: var(--radius-s);
   background: var(--color-white);
   color: var(--color-blue-dark);
   font: inherit;
-  font-size: 17px;
+  font-size: var(--text-l);
   font-weight: 700;
   cursor: pointer;
 
@@ -773,7 +773,7 @@ onBeforeUnmount(() => {
 }
 
 .short-answer-editor__sub-label {
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 600;
   color: var(--color-text-muted);
 }
@@ -800,11 +800,11 @@ onBeforeUnmount(() => {
   min-height: 44px;
   padding: 0 8px;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-s);
   background: transparent;
   color: var(--color-text-muted);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 600;
   cursor: pointer;
 }
@@ -822,7 +822,7 @@ onBeforeUnmount(() => {
 .short-answer-editor__limit {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
 }
 
 .short-answer-editor__settings-section {
@@ -854,7 +854,7 @@ onBeforeUnmount(() => {
   gap: 8px;
   margin: 0;
   color: var(--color-text);
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 600;
   line-height: 1.4;
 
@@ -868,7 +868,7 @@ onBeforeUnmount(() => {
     border-radius: 50%;
     background: var(--color-orange-dark);
     color: var(--color-white);
-    font-size: 12px;
+    font-size: var(--text-xs);
     font-weight: 700;
   }
 }
@@ -876,7 +876,7 @@ onBeforeUnmount(() => {
 .short-answer-editor__unsaved {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
 }
 
 .short-answer-editor__actions {

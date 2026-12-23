@@ -36,10 +36,10 @@ const localePath = useLocalePath()
   gap: 6px;
   min-height: 44px;
   padding: 6px 14px 6px 10px;
-  border-radius: 12px;
+  border-radius: var(--radius-s);
   background: rgb(var(--rgb-blue) / 0.09);
   color: var(--color-blue-dark);
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 600;
   line-height: 1.25;
   text-decoration: none;
@@ -68,10 +68,10 @@ const localePath = useLocalePath()
   align-items: center;
   gap: 6px;
   padding: 6px 12px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: rgb(var(--rgb-orange) / 0.14);
   color: var(--color-text);
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 600;
   line-height: 1.25;
 

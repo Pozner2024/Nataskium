@@ -255,10 +255,10 @@ $large-image-max-height: 34vh;
   min-height: 44px;
   margin: 0;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--radius-s);
   font: inherit;
   font-weight: 600;
-  font-size: 14px;
+  font-size: var(--text-s);
   line-height: 1.2;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -277,7 +277,7 @@ $large-image-max-height: 34vh;
   align-items: center;
   gap: 6px;
   border: 2px dashed transparent;
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   transition:
     background-color 0.2s ease,
     border-color 0.2s ease;
@@ -294,7 +294,7 @@ $large-image-max-height: 34vh;
   width: 56px;
   height: 56px;
   border: 1px solid rgb(var(--rgb-blue) / 0.16);
-  border-radius: 10px;
+  border-radius: var(--radius-s);
   background: rgb(var(--rgb-blue) / 0.06);
   object-fit: cover;
   transition: opacity 0.2s ease;
@@ -354,7 +354,7 @@ $large-image-max-height: 34vh;
   &::before {
     content: '+';
     content: '+' / '';
-    font-size: 20px;
+    font-size: var(--text-xl);
     font-weight: 500;
     line-height: 1;
   }
@@ -372,7 +372,7 @@ $large-image-max-height: 34vh;
 .image-field__error {
   flex-basis: 100%;
   margin: 0;
-  font-size: 14px;
+  font-size: var(--text-s);
   line-height: 1.4;
 }
 
@@ -418,7 +418,7 @@ $large-image-max-height: 34vh;
     border-radius: 50%;
     background: var(--color-orange-dark);
     color: var(--color-white);
-    font-size: 13px;
+    font-size: var(--text-s);
     font-weight: 700;
     line-height: 1;
   }
@@ -436,7 +436,7 @@ $large-image-max-height: 34vh;
 
   .image-field__status,
   .image-field__error {
-    font-size: 15px;
+    font-size: var(--text-m);
   }
 
   &[aria-busy='true'] .image-field__status,
@@ -480,7 +480,7 @@ $large-image-max-height: 34vh;
     overflow: visible;
     clip-path: none;
     color: var(--color-text-muted);
-    font-size: 14px;
+    font-size: var(--text-s);
     line-height: 1.4;
     white-space: normal;
   }
@@ -489,11 +489,11 @@ $large-image-max-height: 34vh;
     grid-row: 1;
     grid-column: 1;
     padding: 0 14px;
-    font-size: 16px;
+    font-size: var(--text-m);
     font-weight: 700;
 
     &::before {
-      font-size: 22px;
+      font-size: var(--text-2xl);
     }
 
     @media (hover: hover) {
@@ -519,7 +519,7 @@ $large-image-max-height: 34vh;
     padding: 0 14px;
     background: var(--color-white);
     box-shadow: 0 2px 8px rgb(var(--rgb-night) / 0.18);
-    font-size: 15px;
+    font-size: var(--text-m);
     font-weight: 700;
 
     @media (hover: hover) {
@@ -543,7 +543,7 @@ $large-image-max-height: 34vh;
     padding: 0;
     border-radius: 50%;
     color: var(--color-red-dark);
-    font-size: 18px;
+    font-size: var(--text-l);
 
     @media (hover: hover) {
       &:hover:not(:disabled) {
@@ -560,7 +560,7 @@ $large-image-max-height: 34vh;
   .image-field__error {
     grid-column: 1;
     justify-content: center;
-    font-size: 15px;
+    font-size: var(--text-m);
   }
 
   &[aria-busy='true'] .image-field__status,
@@ -582,7 +582,7 @@ $large-image-max-height: 34vh;
   grid-area: 1 / 1;
   aspect-ratio: 16 / 9;
   border: 1px solid rgb(var(--rgb-blue) / 0.16);
-  border-radius: 12px;
+  border-radius: var(--radius-s);
   overflow: hidden;
   background: rgb(var(--rgb-blue) / 0.06);
   transition: opacity 0.2s ease;
@@ -618,7 +618,7 @@ $large-image-max-height: 34vh;
   max-width: 32ch;
   margin: 2px 0 0;
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
   line-height: 1.4;
 }
 

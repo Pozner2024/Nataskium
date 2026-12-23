@@ -31,10 +31,10 @@ withDefaults(defineProps<{
   min-height: 52px;
   padding: 8px 14px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   color: var(--color-white);
   font: inherit;
-  font-size: 16px;
+  font-size: var(--text-m);
   font-weight: 700;
   line-height: 1.25;
   text-align: center;
@@ -47,7 +47,7 @@ withDefaults(defineProps<{
   @include tablet {
     width: 320px;
     min-height: 60px;
-    font-size: 18.7px;
+    font-size: var(--text-l);
   }
 
   &:active {

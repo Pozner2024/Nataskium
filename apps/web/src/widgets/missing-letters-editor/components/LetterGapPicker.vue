@@ -211,7 +211,7 @@ function clearGaps(): void {
   gap: 10px;
   padding: 14px;
   border: 1px solid rgb(var(--rgb-blue) / 0.2);
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   background: rgb(var(--rgb-blue) / 0.04);
 }
 
@@ -224,7 +224,7 @@ function clearGaps(): void {
 
 .letter-gap-picker__label {
   color: var(--color-blue-dark);
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 700;
 }
 
@@ -232,11 +232,11 @@ function clearGaps(): void {
   min-height: 32px;
   padding: 0 10px;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-s);
   background: transparent;
   color: var(--color-text-muted);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 600;
   cursor: pointer;
 
@@ -270,7 +270,7 @@ function clearGaps(): void {
 .letter-gap-picker__sep {
   white-space: pre-wrap;
   color: var(--color-text);
-  font-size: 17px;
+  font-size: var(--text-l);
   font-weight: 600;
   padding-inline: 2px;
 }
@@ -283,11 +283,11 @@ function clearGaps(): void {
   height: 44px;
   padding: 0 6px;
   border: 2px solid rgb(var(--rgb-blue) / 0.26);
-  border-radius: 12px;
+  border-radius: var(--radius-s);
   background: var(--color-white);
   color: var(--color-text);
   font-family: var(--font-display);
-  font-size: 18px;
+  font-size: var(--text-l);
   font-weight: 700;
   line-height: 1;
   cursor: pointer;
@@ -299,7 +299,7 @@ function clearGaps(): void {
   @include desktop {
     min-width: 44px;
     height: 48px;
-    font-size: 20px;
+    font-size: var(--text-xl);
   }
 
   @media (hover: hover) {
@@ -359,11 +359,11 @@ function clearGaps(): void {
 
   .letter-gap-picker__line {
     display: block;
-    font-size: 18px;
+    font-size: var(--text-l);
     line-height: 2;
 
     @include desktop {
-      font-size: 21px;
+      font-size: var(--text-2xl);
       line-height: 2.05;
     }
   }
@@ -444,7 +444,7 @@ function clearGaps(): void {
   margin: 0;
   padding-top: 8px;
   border-top: 1px solid rgb(var(--rgb-blue) / 0.14);
-  font-size: 14px;
+  font-size: var(--text-s);
 }
 
 .letter-gap-picker__preview-label {
@@ -456,7 +456,7 @@ function clearGaps(): void {
   display: inline-flex;
   align-items: center;
   font-family: var(--font-display);
-  font-size: 16px;
+  font-size: var(--text-m);
   font-weight: 700;
   color: var(--color-text);
 }
@@ -474,7 +474,7 @@ function clearGaps(): void {
 .letter-gap-picker__notice {
   margin: 0;
   color: var(--color-orange-dark);
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 600;
   line-height: 1.35;
 }

@@ -336,7 +336,7 @@ const kind = computed<ActivityType>(() => {
   display: block;
   width: 100%;
   aspect-ratio: 4 / 3;
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: linear-gradient(155deg, #eef3fe 0%, #e2ebfc 100%);
   box-shadow: inset 0 0 0 1px rgb(var(--rgb-blue) / 0.12);
 

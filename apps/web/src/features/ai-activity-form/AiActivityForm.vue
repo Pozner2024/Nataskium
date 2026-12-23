@@ -779,7 +779,7 @@ $switch-knob: 26px;
   flex-direction: column;
   gap: 20px;
   padding: 20px 16px;
-  border-radius: 24px;
+  border-radius: var(--radius-l);
   @include card-surface;
 
   @include tablet {
@@ -806,7 +806,7 @@ $switch-knob: 26px;
   flex-direction: column;
   gap: 18px;
   padding: 20px 16px;
-  border-radius: 24px;
+  border-radius: var(--radius-l);
   @include card-surface;
 
   @include desktop {
@@ -836,7 +836,7 @@ $switch-knob: 26px;
   margin: 0;
   padding: 0;
   color: var(--color-text);
-  font-size: 16px;
+  font-size: var(--text-m);
   font-weight: 700;
   line-height: 1.3;
 }
@@ -844,7 +844,7 @@ $switch-knob: 26px;
 .ai-activity-form__counter {
   flex: none;
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
@@ -854,12 +854,12 @@ $switch-knob: 26px;
   min-height: 124px;
   padding: 12px 14px;
   border: 2px solid rgb(var(--rgb-blue) / 0.35);
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   background: var(--color-white);
   color: var(--color-text);
   font: inherit;
   // 16px — меньше, и iOS Safari при фокусе увеличивает страницу
-  font-size: 16px;
+  font-size: var(--text-m);
   line-height: 1.45;
   resize: vertical;
   transition: border-color 0.2s ease;
@@ -923,10 +923,10 @@ $switch-knob: 26px;
   min-height: 44px;
   padding: 8px 16px;
   border: 2px solid rgb(var(--rgb-blue) / 0.22);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: rgb(var(--rgb-blue) / 0.06);
   color: var(--color-text);
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 600;
   line-height: 1.2;
   transition:
@@ -966,7 +966,7 @@ $switch-knob: 26px;
     height: 18px;
     border: 2px solid rgb(var(--rgb-blue) / 0.35);
     border-radius: 5px;
-    font-size: 12px;
+    font-size: var(--text-xs);
     font-weight: 700;
     line-height: 1;
   }
@@ -996,11 +996,11 @@ $switch-knob: 26px;
   min-height: 46px;
   padding: 10px 14px;
   border: 2px solid rgb(var(--rgb-blue) / 0.35);
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: var(--color-white);
   color: var(--color-text);
   font: inherit;
-  font-size: 16px;
+  font-size: var(--text-m);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   transition: border-color 0.2s ease;
@@ -1021,7 +1021,7 @@ $switch-knob: 26px;
 
 .ai-activity-form__count-hint {
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
   line-height: 1.35;
 }
 
@@ -1036,12 +1036,12 @@ $switch-knob: 26px;
   min-height: 48px;
   padding: 10px 44px 10px 14px;
   border: 2px solid rgb(var(--rgb-blue) / 0.35);
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   appearance: none;
   background: var(--color-white);
   color: var(--color-text);
   font: inherit;
-  font-size: 16px;
+  font-size: var(--text-m);
   font-weight: 500;
   cursor: pointer;
   transition: border-color 0.2s ease;
@@ -1107,7 +1107,7 @@ $switch-knob: 26px;
   gap: 8px;
   padding: 8px;
   border: 2px solid rgb(var(--rgb-blue) / 0.3);
-  border-radius: 18px;
+  border-radius: var(--radius-m);
   background: var(--color-white);
   transition: border-color 0.2s ease;
 
@@ -1130,7 +1130,7 @@ $switch-knob: 26px;
 
 .ai-activity-form__style-name {
   color: var(--color-blue-dark);
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 700;
   line-height: 1.2;
   text-align: center;
@@ -1144,7 +1144,7 @@ $switch-knob: 26px;
   grid-column: 1 / -1;
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
   line-height: 1.4;
 }
 
@@ -1163,11 +1163,11 @@ $switch-knob: 26px;
   min-height: 48px;
   padding: 12px 14px;
   border: 1px solid rgb(var(--rgb-blue) / 0.2);
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   background: rgb(var(--rgb-blue) / 0.05);
   color: var(--color-blue-dark);
   font: inherit;
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 700;
   line-height: 1.25;
   text-align: start;
@@ -1217,7 +1217,7 @@ $switch-knob: 26px;
   gap: 16px;
   padding: 16px 14px;
   border: 1px solid rgb(var(--rgb-blue) / 0.14);
-  border-radius: 18px;
+  border-radius: var(--radius-m);
   background: rgb(var(--rgb-blue) / 0.03);
 }
 
@@ -1241,7 +1241,7 @@ $switch-knob: 26px;
 }
 
 .ai-activity-form__switch-label {
-  font-size: 16px;
+  font-size: var(--text-m);
   font-weight: 700;
   line-height: 1.3;
   cursor: pointer;
@@ -1253,7 +1253,7 @@ $switch-knob: 26px;
   height: 44px;
   margin: 0 -6px 0 0;
   border: 6px solid transparent;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background:
     radial-gradient(circle, var(--color-white) 0 calc($switch-knob / 2 - 1px), transparent calc($switch-knob / 2))
       left 3px center / #{$switch-knob} #{$switch-knob} no-repeat,
@@ -1297,7 +1297,7 @@ $switch-knob: 26px;
 .ai-activity-form__sub-legend {
   margin-bottom: 8px;
   padding: 0;
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 500;
 }
 
@@ -1309,10 +1309,10 @@ $switch-knob: 26px;
   min-height: 46px;
   padding: 6px 8px;
   border: 2px solid rgb(var(--rgb-blue) / 0.3);
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: var(--color-white);
   color: var(--color-blue-dark);
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 700;
   line-height: 1.2;
   text-align: center;
@@ -1346,7 +1346,7 @@ $switch-knob: 26px;
   width: 100%;
   margin-top: 10px;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: var(--text-s);
 
   th,
   td {
@@ -1373,7 +1373,7 @@ $switch-knob: 26px;
 
 .ai-activity-form__caption {
   padding-bottom: 6px;
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 500;
   text-align: start;
 }
@@ -1403,7 +1403,7 @@ $switch-knob: 26px;
 }
 
 .ai-activity-form__minutes-label {
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 500;
 }
 
@@ -1412,11 +1412,11 @@ $switch-knob: 26px;
   min-height: 48px;
   padding: 10px 14px;
   border: 2px solid rgb(var(--rgb-blue) / 0.45);
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: var(--color-white);
   color: var(--color-text);
   font: inherit;
-  font-size: 18px;
+  font-size: var(--text-l);
   font-weight: 700;
 
   &:focus-visible {
@@ -1435,10 +1435,10 @@ $switch-knob: 26px;
   gap: 8px;
   margin: 0;
   padding: 12px 14px;
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   background: rgb(var(--rgb-orange) / 0.14);
   color: var(--color-text);
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 500;
   line-height: 1.4;
 
@@ -1454,7 +1454,7 @@ $switch-knob: 26px;
     border-radius: 50%;
     background: var(--color-orange-dark);
     color: var(--color-white);
-    font-size: 13px;
+    font-size: var(--text-s);
     font-weight: 700;
     line-height: 1;
   }
@@ -1476,14 +1476,14 @@ $switch-knob: 26px;
   min-height: 52px;
   padding: 12px 20px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background:
     linear-gradient(180deg, rgb(var(--rgb-white) / 0.16), transparent 35%),
     var(--color-blue-action);
   box-shadow: 0 10px 24px rgb(var(--rgb-blue) / 0.34);
   color: var(--color-white);
   font: inherit;
-  font-size: 16px;
+  font-size: var(--text-m);
   font-weight: 700;
   line-height: 1.25;
   text-align: center;
@@ -1554,7 +1554,7 @@ $switch-knob: 26px;
 }
 
 .ai-activity-form__submit-hint {
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 500;
   line-height: 1.3;
   opacity: 0.92;

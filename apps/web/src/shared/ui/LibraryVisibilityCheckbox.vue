@@ -32,7 +32,7 @@ const { t } = useI18n()
   align-items: center;
   gap: 10px;
   min-height: 44px;
-  font-size: 16px;
+  font-size: var(--text-m);
   font-weight: 700;
   line-height: 1.3;
   cursor: pointer;
@@ -49,7 +49,7 @@ const { t } = useI18n()
 .library-visibility__hint {
   margin: 6px 0 0;
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
   line-height: 1.4;
 }
 </style>

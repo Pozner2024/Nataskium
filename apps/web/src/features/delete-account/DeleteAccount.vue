@@ -92,7 +92,7 @@ watch(isOpen, (open) => {
   min-height: 48px;
   padding: 8px 16px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font: inherit;
   font-weight: 700;
   line-height: 1.25;
@@ -137,7 +137,7 @@ watch(isOpen, (open) => {
 .delete-account__hint {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
   text-align: center;
 }
 
@@ -152,9 +152,9 @@ watch(isOpen, (open) => {
 .delete-account__error {
   margin: 0;
   padding: 12px 14px;
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   background: rgb(var(--rgb-orange) / 0.14);
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 500;
 }
 

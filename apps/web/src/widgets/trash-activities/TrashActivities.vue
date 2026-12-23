@@ -4,10 +4,10 @@
       <p class="trash-activities__status" role="status">{{ t('teacher.trash.loading') }}</p>
       <ul class="trash-activities__list" aria-hidden="true">
         <li v-for="n in SKELETON_COUNT" :key="n" class="trash-activities__skeleton-card">
-          <AppSkeleton class="trash-activities__skeleton-preview" aspect-ratio="16 / 10" radius="12px" />
+          <AppSkeleton class="trash-activities__skeleton-preview" aspect-ratio="16 / 10" radius="var(--radius-s)" />
           <div class="trash-activities__skeleton-info">
-            <AppSkeleton width="68%" height="20px" radius="8px" />
-            <AppSkeleton width="46%" height="15px" radius="6px" />
+            <AppSkeleton width="68%" height="20px" radius="var(--radius-xs)" />
+            <AppSkeleton width="46%" height="15px" radius="var(--radius-xs)" />
           </div>
         </li>
       </ul>
@@ -229,10 +229,10 @@ onMounted(load)
 .trash-activities__notice {
   margin: 0;
   padding: 12px 16px;
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   background: rgb(var(--rgb-blue) / 0.08);
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
   line-height: 1.45;
 }
 
@@ -242,9 +242,9 @@ onMounted(load)
   gap: 8px;
   margin: 0;
   padding: 12px 14px;
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   background: rgb(var(--rgb-orange) / 0.14);
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 500;
   line-height: 1.4;
 
@@ -260,7 +260,7 @@ onMounted(load)
     border-radius: 50%;
     background: var(--color-orange-dark);
     color: var(--color-white);
-    font-size: 13px;
+    font-size: var(--text-s);
     font-weight: 700;
     line-height: 1;
   }
@@ -272,14 +272,14 @@ onMounted(load)
   align-items: center;
   gap: 12px;
   padding: 32px 20px;
-  border-radius: 22px;
+  border-radius: var(--radius-l);
   text-align: center;
   @include card-surface;
 
   p {
     margin: 0;
     color: var(--color-text-muted);
-    font-size: 15px;
+    font-size: var(--text-m);
   }
 }
 
@@ -287,11 +287,11 @@ onMounted(load)
   min-height: 44px;
   padding: 10px 20px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: rgb(var(--rgb-blue) / 0.12);
   color: var(--color-blue-dark);
   font: inherit;
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 600;
   cursor: pointer;
 
@@ -317,7 +317,7 @@ onMounted(load)
   flex-direction: column;
   gap: 12px;
   padding: 14px;
-  border-radius: 20px;
+  border-radius: var(--radius-l);
   @include card-surface;
 
   @include tablet {
@@ -335,7 +335,7 @@ onMounted(load)
   max-width: 120px;
   aspect-ratio: 16 / 10;
   overflow: hidden;
-  border-radius: 12px;
+  border-radius: var(--radius-s);
 }
 
 .trash-activities__info,
@@ -349,7 +349,7 @@ onMounted(load)
 
 .trash-activities__name {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--text-m);
   font-weight: 700;
   line-height: 1.3;
   overflow-wrap: anywhere;
@@ -362,7 +362,7 @@ onMounted(load)
   gap: 6px;
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
   line-height: 1.35;
 }
 
@@ -385,9 +385,9 @@ onMounted(load)
   min-height: 40px;
   padding: 8px 14px;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--radius-s);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 600;
   line-height: 1.2;
   cursor: pointer;

@@ -19,7 +19,7 @@
   &::after {
     content: '';
     height: 24px;
-    border-radius: 8px;
+    border-radius: var(--radius-xs);
     background: rgb(var(--rgb-blue) / 0.12);
   }
 
@@ -48,7 +48,7 @@
     min-height: 0;
     margin: calc(var(--header-height) - var(--header-bar-height) + 16px) auto 16px;
     aspect-ratio: 4 / 3;
-    border-radius: 20px;
+    border-radius: var(--radius-l);
   }
 
   @include desktop {
@@ -81,19 +81,19 @@
   max-width: 560px;
   padding: 24px 16px 20px;
   border: 3px solid rgb(var(--rgb-blue) / 0.6);
-  border-radius: 24px;
+  border-radius: var(--radius-l);
   animation: play-skeleton-pulse 1.4s ease-in-out infinite alternate;
 }
 
 .play-skeleton__line {
   width: 100%;
   height: 32px;
-  border-radius: 10px;
+  border-radius: var(--radius-s);
   background: rgb(var(--rgb-white) / 0.16);
 
   &--type {
     width: 45%;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
   }
 
   &--short {
@@ -103,7 +103,7 @@
   &--button {
     height: 72px;
     margin-top: 10px;
-    border-radius: 20px;
+    border-radius: var(--radius-l);
   }
 }
 

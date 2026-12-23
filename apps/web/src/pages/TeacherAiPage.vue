@@ -241,7 +241,7 @@ async function retryOpenEditor(): Promise<void> {
 
 .teacher-ai-page__hint {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--text-m);
   line-height: 1.4;
   text-wrap: balance;
 }
@@ -252,14 +252,14 @@ async function retryOpenEditor(): Promise<void> {
   align-items: flex-start;
   gap: 12px;
   padding: 14px 16px;
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   background: rgb(var(--rgb-orange) / 0.14);
 }
 
 .teacher-ai-page__error-text {
   margin: 0;
   color: var(--color-text);
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 500;
   line-height: 1.4;
 }
@@ -268,11 +268,11 @@ async function retryOpenEditor(): Promise<void> {
   min-height: 44px;
   padding: 8px 18px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-blue-action);
   color: var(--color-white);
   font: inherit;
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 700;
   cursor: pointer;
   transition: background-color 0.2s ease;

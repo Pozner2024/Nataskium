@@ -2,15 +2,15 @@
   <div class="editor-skeleton">
     <p class="editor-skeleton__sr-only" role="status">{{ label }}</p>
     <div class="editor-skeleton__card" aria-hidden="true">
-      <AppSkeleton width="40%" height="16px" radius="6px" />
-      <AppSkeleton height="48px" radius="14px" />
+      <AppSkeleton width="40%" height="16px" radius="var(--radius-xs)" />
+      <AppSkeleton height="48px" radius="var(--radius-m)" />
     </div>
     <div v-for="n in BLOCK_COUNT" :key="n" class="editor-skeleton__card" aria-hidden="true">
-      <AppSkeleton width="32%" height="18px" radius="6px" />
-      <AppSkeleton height="48px" radius="14px" />
+      <AppSkeleton width="32%" height="18px" radius="var(--radius-xs)" />
+      <AppSkeleton height="48px" radius="var(--radius-m)" />
       <div class="editor-skeleton__row">
-        <AppSkeleton height="44px" radius="12px" />
-        <AppSkeleton height="44px" radius="12px" />
+        <AppSkeleton height="44px" radius="var(--radius-s)" />
+        <AppSkeleton height="44px" radius="var(--radius-s)" />
       </div>
     </div>
   </div>
@@ -51,7 +51,7 @@ const BLOCK_COUNT = 2
   flex-direction: column;
   gap: 12px;
   padding: 16px;
-  border-radius: 22px;
+  border-radius: var(--radius-l);
   @include card-surface;
 
   @include tablet {

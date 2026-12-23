@@ -154,7 +154,7 @@ defineExpose({ focus: () => focusInPlace(heading.value) })
 
 .combo-ro-play__prompt {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--text-m);
   font-weight: 600;
   line-height: 1.4;
   text-align: center;
@@ -175,10 +175,10 @@ defineExpose({ focus: () => focusInPlace(heading.value) })
   margin: 0;
   padding: 4px 12px 4px 6px;
   border: 1px solid var(--g-line);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--g-surface);
   color: var(--g-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 700;
 }
 
@@ -188,11 +188,11 @@ defineExpose({ focus: () => focusInPlace(heading.value) })
   min-width: 22px;
   height: 22px;
   padding: 0 5px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--g-accent);
   color: var(--color-white);
   font-family: var(--font-display);
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 700;
 }
 
@@ -212,7 +212,7 @@ defineExpose({ focus: () => focusInPlace(heading.value) })
   min-height: 54px;
   padding: 8px 10px;
   border: 2px solid var(--g-line);
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: var(--g-surface);
 
   &--correct {
@@ -230,14 +230,14 @@ defineExpose({ focus: () => focusInPlace(heading.value) })
   flex: none;
   width: 44px;
   height: 44px;
-  border-radius: 8px;
+  border-radius: var(--radius-xs);
   object-fit: cover;
 }
 
 .combo-ro-play__text {
   flex: 1;
   min-width: 0;
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 600;
   line-height: 1.3;
   overflow-wrap: anywhere;
@@ -251,7 +251,7 @@ defineExpose({ focus: () => focusInPlace(heading.value) })
   height: 22px;
   border-radius: 50%;
   color: var(--color-white);
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 700;
 
   &--correct {
@@ -275,7 +275,7 @@ defineExpose({ focus: () => focusInPlace(heading.value) })
   width: 38px;
   height: 36px;
   border: 1px solid var(--g-line);
-  border-radius: 8px;
+  border-radius: var(--radius-xs);
   background: transparent;
   color: var(--g-text);
   font: inherit;
@@ -295,7 +295,7 @@ defineExpose({ focus: () => focusInPlace(heading.value) })
 
 .combo-ro-play__feedback {
   padding: 12px 16px;
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   text-align: center;
 
   &--correct {
@@ -312,7 +312,7 @@ defineExpose({ focus: () => focusInPlace(heading.value) })
 .combo-ro-play__verdict,
 .combo-ro-play__right {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--text-s);
   line-height: 1.4;
 }
 

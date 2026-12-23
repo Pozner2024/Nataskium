@@ -450,7 +450,7 @@ onBeforeUnmount(() => {
   align-items: flex-start;
   gap: 8px;
   margin: 0;
-  font-size: 16px;
+  font-size: var(--text-m);
   font-weight: 500;
   line-height: 1.4;
 
@@ -463,7 +463,7 @@ onBeforeUnmount(() => {
     margin-top: 1px;
     border-radius: 50%;
     color: var(--color-white);
-    font-size: 13px;
+    font-size: var(--text-s);
     font-weight: 700;
     line-height: 1;
   }
@@ -486,11 +486,11 @@ onBeforeUnmount(() => {
   min-height: 48px;
   padding: 0 18px;
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: rgb(var(--rgb-blue) / 0.1);
   color: var(--color-blue-dark);
   font: inherit;
-  font-size: 17px;
+  font-size: var(--text-l);
   font-weight: 700;
   line-height: 1.2;
   text-decoration: none;
@@ -517,9 +517,9 @@ onBeforeUnmount(() => {
   min-height: 56px;
   padding: 8px 16px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font: inherit;
-  font-size: 18px;
+  font-size: var(--text-l);
   font-weight: 700;
   line-height: 1.25;
   text-align: center;
@@ -550,7 +550,7 @@ onBeforeUnmount(() => {
 .group-sort-editor__loading {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 17px;
+  font-size: var(--text-l);
 }
 
 .group-sort-editor__problem {
@@ -559,12 +559,12 @@ onBeforeUnmount(() => {
   align-items: flex-start;
   gap: 12px;
   padding: 20px;
-  border-radius: 22px;
+  border-radius: var(--radius-l);
   @include card-surface;
 
   p {
     margin: 0;
-    font-size: 17px;
+    font-size: var(--text-l);
     font-weight: 500;
   }
 }
@@ -585,13 +585,13 @@ onBeforeUnmount(() => {
   margin-bottom: 20px;
   padding: 18px 16px;
   border: 2px solid var(--color-green-dark);
-  border-radius: 22px;
+  border-radius: var(--radius-l);
   background: rgb(var(--rgb-green) / 0.14);
 }
 
 .group-sort-editor__saved-title {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--text-l);
   font-weight: 700;
   line-height: 1.3;
 }
@@ -599,7 +599,7 @@ onBeforeUnmount(() => {
 .group-sort-editor__saved-hint {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 15px;
+  font-size: var(--text-m);
   line-height: 1.4;
 }
 
@@ -615,7 +615,7 @@ onBeforeUnmount(() => {
 .group-sort-editor__saved-link {
   @extend %soft-button;
 
-  font-size: 15px;
+  font-size: var(--text-m);
 }
 
 .group-sort-editor__saved-copy {
@@ -632,13 +632,13 @@ onBeforeUnmount(() => {
 .group-sort-editor__saved-copy-status {
   margin: 0;
   color: var(--color-green-dark);
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 600;
   min-height: 1.2em;
 }
 
 .group-sort-editor__label {
-  font-size: 17px;
+  font-size: var(--text-l);
   font-weight: 600;
   line-height: 1.3;
 }
@@ -649,11 +649,11 @@ onBeforeUnmount(() => {
   margin-top: 8px;
   padding: 12px 16px;
   border: 2px solid var(--color-text-muted);
-  border-radius: 18px;
+  border-radius: var(--radius-m);
   background: var(--color-white);
   color: var(--color-text);
   font: inherit;
-  font-size: 20px;
+  font-size: var(--text-xl);
   font-weight: 700;
   line-height: 1.25;
   transition: border-color 0.2s ease;
@@ -695,7 +695,7 @@ onBeforeUnmount(() => {
 .group-sort-editor__section-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 20px;
+  font-size: var(--text-xl);
   font-weight: 700;
   line-height: 1.25;
 }
@@ -703,7 +703,7 @@ onBeforeUnmount(() => {
 .group-sort-editor__counter {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -711,7 +711,7 @@ onBeforeUnmount(() => {
 .group-sort-editor__hint {
   margin: 6px 0 0;
   color: var(--color-text-muted);
-  font-size: 15px;
+  font-size: var(--text-m);
   line-height: 1.4;
 }
 
@@ -729,7 +729,7 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: 8px;
   padding: 16px;
-  border-radius: 22px;
+  border-radius: var(--radius-l);
   @include card-surface;
 }
 
@@ -742,7 +742,7 @@ onBeforeUnmount(() => {
 
 .group-sort-editor__card-number {
   font-family: var(--font-display);
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 700;
   color: var(--color-blue-dark);
 }
@@ -752,7 +752,7 @@ onBeforeUnmount(() => {
 }
 
 .group-sort-editor__sub-label {
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 600;
   color: var(--color-text-muted);
 }
@@ -767,11 +767,11 @@ onBeforeUnmount(() => {
   min-height: 46px;
   padding: 10px 14px;
   border: 2px solid rgb(var(--rgb-blue) / 0.28);
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: var(--color-white);
   color: var(--color-text);
   font: inherit;
-  font-size: 16px;
+  font-size: var(--text-m);
   font-weight: 500;
   transition: border-color 0.2s ease;
 
@@ -817,11 +817,11 @@ onBeforeUnmount(() => {
   width: 44px;
   height: 46px;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--radius-s);
   background: rgb(var(--rgb-red) / 0.08);
   color: var(--color-red-dark);
   font: inherit;
-  font-size: 22px;
+  font-size: var(--text-2xl);
   line-height: 1;
   cursor: pointer;
 
@@ -847,7 +847,7 @@ onBeforeUnmount(() => {
 .group-sort-editor__limit {
   margin: 8px 0 0;
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
   text-align: center;
 }
 
@@ -882,14 +882,14 @@ onBeforeUnmount(() => {
 
   margin: 0;
   padding: 12px 14px;
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   background: rgb(var(--rgb-orange) / 0.14);
 }
 
 .group-sort-editor__unsaved {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 600;
 }
 

@@ -155,7 +155,7 @@ onBeforeUnmount(() => {
 .switch-template-dialog__subtitle {
   margin: 0;
   color: var(--color-text);
-  font-size: 16px;
+  font-size: var(--text-l);
   font-weight: 700;
   line-height: 1.3;
   overflow-wrap: break-word;
@@ -164,7 +164,7 @@ onBeforeUnmount(() => {
 .switch-template-dialog__note {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
   line-height: 1.4;
 }
 
@@ -174,10 +174,10 @@ onBeforeUnmount(() => {
   gap: 8px;
   margin: 0;
   padding: 10px 14px;
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: rgb(var(--rgb-orange) / 0.14);
   color: var(--color-text);
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 500;
   line-height: 1.4;
 
@@ -193,7 +193,7 @@ onBeforeUnmount(() => {
     border-radius: 50%;
     background: var(--color-orange-dark);
     color: var(--color-white);
-    font-size: 13px;
+    font-size: var(--text-s);
     font-weight: 700;
     line-height: 1;
   }
@@ -208,13 +208,13 @@ onBeforeUnmount(() => {
 .switch-template-dialog__skeleton {
   width: 100%;
   height: 54px;
-  border-radius: 14px;
+  border-radius: var(--radius-m);
 }
 
 .switch-template-dialog__empty {
   margin: 4px 0 0;
   color: var(--color-text-muted);
-  font-size: 15px;
+  font-size: var(--text-m);
   line-height: 1.45;
 }
 
@@ -235,7 +235,7 @@ onBeforeUnmount(() => {
   min-height: 52px;
   padding: 8px 12px;
   border: 2px solid rgb(var(--rgb-blue) / 0.24);
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: var(--color-white);
   color: var(--color-text);
   font: inherit;
@@ -277,14 +277,14 @@ onBeforeUnmount(() => {
 }
 
 .switch-template-dialog__name {
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 700;
   line-height: 1.25;
 }
 
 .switch-template-dialog__meta {
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
   line-height: 1.3;
 }
 

@@ -98,7 +98,7 @@ const cells = computed<PreviewCell[]>(() => {
   gap: 10px;
   padding: 14px;
   border: 2px solid rgb(var(--rgb-blue) / 0.25);
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   background: rgb(var(--rgb-blue) / 0.04);
 }
 
@@ -113,7 +113,7 @@ const cells = computed<PreviewCell[]>(() => {
 .crossword-preview__title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 16px;
+  font-size: var(--text-m);
   font-weight: 700;
 }
 
@@ -121,11 +121,11 @@ const cells = computed<PreviewCell[]>(() => {
   min-height: 40px;
   padding: 6px 14px;
   border: 2px solid var(--color-blue);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-white);
   color: var(--color-blue-dark);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 700;
   cursor: pointer;
 
@@ -185,7 +185,7 @@ const cells = computed<PreviewCell[]>(() => {
 
 .crossword-preview__letter {
   color: var(--color-text);
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 700;
   line-height: 1;
 }
@@ -193,7 +193,7 @@ const cells = computed<PreviewCell[]>(() => {
 .crossword-preview__empty {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
   line-height: 1.4;
 }
 
@@ -203,7 +203,7 @@ const cells = computed<PreviewCell[]>(() => {
   gap: 8px;
   margin: 0;
   color: var(--color-text);
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 600;
   line-height: 1.4;
 
@@ -217,7 +217,7 @@ const cells = computed<PreviewCell[]>(() => {
     border-radius: 50%;
     background: var(--color-orange-dark);
     color: var(--color-white);
-    font-size: 12px;
+    font-size: var(--text-xs);
     font-weight: 700;
   }
 }

@@ -229,7 +229,7 @@ watch(() => props.isSent, async (isSent) => {
 .auth-card__panel {
   width: 100%;
   padding: 24px 24px 20px;
-  border-radius: 28px;
+  border-radius: var(--radius-xl);
   background: var(--color-white);
   box-shadow: 0 18px 40px rgb(var(--rgb-night) / 0.14);
 }
@@ -274,10 +274,10 @@ watch(() => props.isSent, async (isSent) => {
   gap: 10px;
   margin: 0;
   padding: 12px 14px;
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   background: rgb(var(--rgb-orange) / 0.14);
   color: var(--color-text);
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 500;
   line-height: 1.4;
 }
@@ -316,7 +316,7 @@ watch(() => props.isSent, async (isSent) => {
   gap: 12px;
   margin: 16px 0;
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
 
   &::before,
   &::after {
@@ -336,9 +336,9 @@ watch(() => props.isSent, async (isSent) => {
   padding: 12px 16px;
   box-sizing: border-box;
   border: 2px solid var(--color-text-muted);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   color: var(--color-text);
-  font-size: 16px;
+  font-size: var(--text-m);
   font-weight: 700;
   line-height: 1.25;
   text-align: center;
@@ -361,7 +361,7 @@ watch(() => props.isSent, async (isSent) => {
 .auth-card__switch {
   margin: 16px 0 0;
   color: var(--color-text-muted);
-  font-size: 15px;
+  font-size: var(--text-m);
   text-align: center;
 }
 
@@ -370,7 +370,7 @@ watch(() => props.isSent, async (isSent) => {
   align-items: center;
   min-height: 44px;
   padding: 0 6px;
-  border-radius: 10px;
+  border-radius: var(--radius-s);
   color: var(--color-blue-dark);
   font-weight: 700;
   text-decoration: underline;

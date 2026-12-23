@@ -73,10 +73,10 @@ useSeoMeta({ title: () => t('teacher.activities.title'), robots: 'noindex, nofol
   min-height: 44px;
   padding: 0 14px;
   border: 1.5px solid rgb(var(--rgb-blue) / 0.22);
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: var(--color-white);
   color: var(--color-text);
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 600;
   text-decoration: none;
   transition: background-color 0.2s ease, color 0.2s ease;

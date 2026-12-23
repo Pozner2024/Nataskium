@@ -84,7 +84,7 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   padding: 14px 16px;
-  border-radius: 22px;
+  border-radius: var(--radius-l);
   @include card-surface;
 
   @include tablet {
@@ -112,7 +112,7 @@
 
   :deep(label) {
     margin: 0;
-    font-size: 16px;
+    font-size: var(--text-m);
     font-weight: 700;
     line-height: 1.3;
   }
@@ -125,11 +125,11 @@
     margin: 0;
     padding: 10px 14px;
     border: 2px solid rgb(var(--rgb-blue) / 0.35);
-    border-radius: 14px;
+    border-radius: var(--radius-m);
     background: var(--color-white);
     color: var(--color-text);
     font: inherit;
-    font-size: 16px;
+    font-size: var(--text-m);
     font-weight: 400;
     line-height: 1.3;
   }
@@ -164,7 +164,7 @@
   min-width: 0;
 
   @include desktop {
-    border-radius: 22px;
+    border-radius: var(--radius-l);
     @include card-surface;
   }
 }
@@ -202,7 +202,7 @@
     flex: none;
     padding: 16px 18px;
     border-top: 1px solid rgb(var(--rgb-blue) / 0.14);
-    border-radius: 0 0 21px 21px;
+    border-radius: 0 0 calc(var(--radius-l) - 1px) calc(var(--radius-l) - 1px);
     background: linear-gradient(rgb(var(--rgb-blue) / 0.04), rgb(var(--rgb-blue) / 0.04)), var(--color-white);
   }
 }

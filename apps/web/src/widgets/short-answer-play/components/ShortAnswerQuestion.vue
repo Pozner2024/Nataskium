@@ -135,7 +135,7 @@ defineExpose({ focus })
   justify-content: center;
   gap: 14px;
   padding: 20px 18px;
-  border-radius: 22px;
+  border-radius: var(--radius-l);
   background: var(--g-surface);
   box-shadow: inset 0 0 0 1px var(--g-line);
   text-align: center;
@@ -164,7 +164,7 @@ defineExpose({ focus })
   display: block;
   max-width: 100%;
   max-height: 220px;
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   object-fit: contain;
 
   @include tablet {
@@ -179,23 +179,23 @@ defineExpose({ focus })
 .short-answer-question__text {
   margin: 0;
   color: var(--g-text);
-  font-size: 20px;
+  font-size: var(--text-xl);
   font-weight: 600;
   line-height: 1.4;
   overflow-wrap: anywhere;
   white-space: pre-line;
 
   @include tablet {
-    font-size: 26px;
+    font-size: var(--text-3xl);
   }
 
   @include desktop {
-    font-size: 36px;
+    font-size: var(--text-5xl);
   }
 
   :fullscreen & {
     @include desktop {
-      font-size: 44px;
+      font-size: var(--text-6xl);
     }
   }
 }
@@ -226,11 +226,11 @@ defineExpose({ focus })
   min-height: 52px;
   padding: 12px 16px;
   border: 2px solid var(--g-line);
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   background: var(--g-surface);
   color: var(--g-text);
   font: inherit;
-  font-size: 16px;
+  font-size: var(--text-m);
   font-weight: 600;
 
   @include tablet {
@@ -238,19 +238,19 @@ defineExpose({ focus })
     min-width: 0;
     min-height: 56px;
     padding: 14px 18px;
-    font-size: 18px;
+    font-size: var(--text-l);
   }
 
   @include desktop {
     min-height: 64px;
     padding: 16px 22px;
-    font-size: 22px;
+    font-size: var(--text-2xl);
   }
 
   :fullscreen & {
     @include desktop {
       min-height: 72px;
-      font-size: 26px;
+      font-size: var(--text-3xl);
     }
   }
 
@@ -288,11 +288,11 @@ defineExpose({ focus })
   min-height: 52px;
   padding: 12px 24px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-orange);
   color: var(--color-white);
   font: inherit;
-  font-size: 17px;
+  font-size: var(--text-l);
   font-weight: 700;
   cursor: pointer;
 
@@ -302,21 +302,20 @@ defineExpose({ focus })
     min-width: 168px;
     min-height: 56px;
     padding: 12px 28px;
-    font-size: 18px;
   }
 
   @include desktop {
     min-width: 200px;
     min-height: 64px;
     padding: 14px 36px;
-    font-size: 20px;
+    font-size: var(--text-xl);
   }
 
   :fullscreen & {
     @include desktop {
       min-width: 220px;
       min-height: 72px;
-      font-size: 24px;
+      font-size: var(--text-2xl);
     }
   }
 
@@ -336,7 +335,7 @@ defineExpose({ focus })
   flex-direction: column;
   gap: 4px;
   padding: 14px 16px;
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   text-align: center;
 
   @include tablet {
@@ -360,29 +359,29 @@ defineExpose({ focus })
 
 .short-answer-question__verdict {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--text-m);
   font-weight: 700;
 
   @include tablet {
-    font-size: 18px;
+    font-size: var(--text-l);
   }
 
   @include desktop {
-    font-size: 22px;
+    font-size: var(--text-2xl);
   }
 }
 
 .short-answer-question__right {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 600;
 
   @include tablet {
-    font-size: 17px;
+    font-size: var(--text-l);
   }
 
   @include desktop {
-    font-size: 20px;
+    font-size: var(--text-xl);
   }
 }
 </style>

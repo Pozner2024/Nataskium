@@ -467,7 +467,7 @@ defineExpose({
   justify-content: center;
   gap: 14px;
   padding: 20px 18px;
-  border-radius: 22px;
+  border-radius: var(--radius-l);
   background: var(--g-surface);
   box-shadow: inset 0 0 0 1px var(--g-line);
   text-align: center;
@@ -487,7 +487,7 @@ defineExpose({
   display: block;
   max-width: 100%;
   max-height: 220px;
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   object-fit: contain;
 
   @include tablet {
@@ -498,25 +498,25 @@ defineExpose({
 .combo-block-view__text {
   margin: 0;
   color: var(--g-text);
-  font-size: 20px;
+  font-size: var(--text-xl);
   font-weight: 600;
   line-height: 1.4;
   overflow-wrap: anywhere;
   white-space: pre-line;
 
   @include tablet {
-    font-size: 26px;
+    font-size: var(--text-3xl);
   }
 
   @include desktop {
-    font-size: 32px;
+    font-size: var(--text-4xl);
   }
 }
 
 .combo-block-view__hint {
   margin: 0;
   color: var(--g-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
   text-align: center;
 }
 
@@ -541,12 +541,12 @@ defineExpose({
   min-height: 54px;
   padding: 12px 16px;
   border: 2px solid var(--g-line);
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   overflow: hidden;
   background: var(--g-surface);
   color: var(--g-text);
   font: inherit;
-  font-size: 16px;
+  font-size: var(--text-m);
   font-weight: 600;
   cursor: pointer;
   transition:
@@ -605,7 +605,7 @@ defineExpose({
 .combo-block-view__option-image {
   max-width: 100%;
   max-height: 120px;
-  border-radius: 10px;
+  border-radius: var(--radius-s);
   object-fit: contain;
 }
 
@@ -620,12 +620,12 @@ defineExpose({
   min-height: 60px;
   padding: 14px 16px;
   border: 2px solid var(--g-line);
-  border-radius: 18px;
+  border-radius: var(--radius-m);
   overflow: hidden;
   background: var(--g-surface);
   color: var(--g-text);
   font: inherit;
-  font-size: 18px;
+  font-size: var(--text-l);
   font-weight: 700;
   cursor: pointer;
   transition:
@@ -693,17 +693,17 @@ defineExpose({
   min-height: 52px;
   padding: 12px 16px;
   border: 2px solid var(--g-line);
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   background: var(--g-surface);
   color: var(--g-text);
   font: inherit;
-  font-size: 16px;
+  font-size: var(--text-m);
   font-weight: 600;
 
   @include tablet {
     flex: 1;
     min-width: 0;
-    font-size: 18px;
+    font-size: var(--text-l);
   }
 }
 
@@ -715,11 +715,11 @@ defineExpose({
   min-height: 52px;
   padding: 12px 24px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-orange);
   color: var(--color-white);
   font: inherit;
-  font-size: 17px;
+  font-size: var(--text-l);
   font-weight: 700;
   cursor: pointer;
 
@@ -751,11 +751,11 @@ defineExpose({
   height: 48px;
   padding: 0 10px;
   border: 2px solid var(--g-line);
-  border-radius: 12px;
+  border-radius: var(--radius-s);
   background: var(--g-surface);
   color: var(--g-text);
   font-family: var(--font-display);
-  font-size: 20px;
+  font-size: var(--text-xl);
   font-weight: 700;
   cursor: grab;
   user-select: none;
@@ -809,11 +809,11 @@ defineExpose({
   height: 52px;
   padding: 0 12px;
   border: 2px solid var(--color-orange);
-  border-radius: 12px;
+  border-radius: var(--radius-s);
   background: var(--g-surface);
   color: var(--g-text);
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: var(--text-2xl);
   font-weight: 700;
   pointer-events: none;
   transform: translate(-50%, -50%) scale(1.08);
@@ -825,7 +825,7 @@ defineExpose({
   flex-direction: column;
   gap: 4px;
   padding: 14px 16px;
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   text-align: center;
 
   &--correct {
@@ -841,13 +841,13 @@ defineExpose({
 
 .combo-block-view__verdict {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--text-m);
   font-weight: 700;
 }
 
 .combo-block-view__right {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 600;
 }
 

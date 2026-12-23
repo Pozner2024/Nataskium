@@ -76,7 +76,7 @@ onMounted(() => sync(isOpen.value))
   margin: auto;
   padding: 0;
   border: 0;
-  border-radius: 28px;
+  border-radius: var(--radius-xl);
   background: var(--color-white);
   color: var(--color-text);
   box-shadow: 0 18px 40px rgb(var(--rgb-night) / 0.24);
@@ -112,7 +112,7 @@ onMounted(() => sync(isOpen.value))
 
 .app-dialog__title {
   margin: 0;
-  font-size: 20px;
+  font-size: var(--text-xl);
   font-weight: 700;
   line-height: 1.3;
 }

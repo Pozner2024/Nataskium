@@ -298,7 +298,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   gap: 10px;
   padding: 14px;
   border: 2px solid var(--g-divider);
-  border-radius: 20px;
+  border-radius: var(--radius-l);
   background: var(--g-surface);
   transition: border-color 0.15s ease, background-color 0.15s ease;
 
@@ -309,7 +309,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   @include desktop {
     gap: 16px;
     padding: 24px 28px;
-    border-radius: 24px;
   }
 }
 
@@ -334,11 +333,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 .group-sort-board__done {
   margin: 0;
   color: var(--g-text);
-  font-size: 16px;
+  font-size: var(--text-m);
   font-weight: 700;
 
   @include desktop {
-    font-size: 22px;
+    font-size: var(--text-2xl);
   }
 }
 
@@ -357,7 +356,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   border-radius: 50%;
   background: var(--g-ok);
   color: var(--color-white);
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 700;
   line-height: 1;
 }
@@ -369,11 +368,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 .group-sort-board__tray-count {
   margin: 0;
   color: var(--g-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 600;
 
   @include desktop {
-    font-size: 18px;
+    font-size: var(--text-l);
   }
 }
 
@@ -382,11 +381,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   min-height: 36px;
   padding: 6px 12px;
   border: 1px solid var(--g-divider);
-  border-radius: 12px;
+  border-radius: var(--radius-s);
   background: var(--g-bg);
   color: var(--g-text);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 600;
   cursor: pointer;
 }
@@ -413,11 +412,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   min-height: 40px;
   padding: 8px 14px;
   border: 2px solid var(--g-divider);
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: var(--g-bg);
   color: var(--g-text);
   font: inherit;
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 600;
   line-height: 1.25;
   text-align: left;
@@ -443,8 +442,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   @include desktop {
     min-height: 56px;
     padding: 12px 22px;
-    border-radius: 18px;
-    font-size: 21px;
+    font-size: var(--text-2xl);
   }
 }
 
@@ -487,7 +485,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   min-height: 92px;
   padding: 14px;
   border: 2px dashed var(--g-divider);
-  border-radius: 20px;
+  border-radius: var(--radius-l);
   background: var(--g-surface);
   transition:
     border-color 0.15s ease,
@@ -502,7 +500,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
     gap: 16px;
     min-height: 340px;
     padding: 28px;
-    border-radius: 24px;
   }
 }
 
@@ -532,13 +529,17 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   margin: 0;
   color: var(--g-text);
   font-family: var(--font-display);
-  font-size: 17px;
+  font-size: var(--text-m);
   font-weight: 700;
   line-height: 1.25;
   overflow-wrap: anywhere;
 
+  @include tablet {
+    font-size: var(--text-l);
+  }
+
   @include desktop {
-    font-size: 24px;
+    font-size: var(--text-2xl);
   }
 }
 
@@ -550,16 +551,16 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   min-width: 26px;
   height: 26px;
   padding: 0 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--g-divider);
   color: var(--g-text);
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 700;
 
   @include desktop {
     min-width: 34px;
     height: 34px;
-    font-size: 17px;
+    font-size: var(--text-l);
   }
 }
 
@@ -579,10 +580,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 .group-sort-board__group-empty {
   margin: 0;
   color: var(--g-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
 
   @include desktop {
-    font-size: 18px;
+    font-size: var(--text-l);
   }
 }
 
@@ -604,7 +605,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 
   width: 100%;
   min-height: 54px;
-  font-size: 18px;
+  font-size: var(--text-l);
 
   @include tablet {
     width: auto;
@@ -615,7 +616,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   @include desktop {
     min-height: 60px;
     min-width: 280px;
-    font-size: 20px;
+    font-size: var(--text-xl);
   }
 
   &:disabled {
@@ -632,10 +633,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   pointer-events: none;
   padding: 8px 14px;
   border: 2px solid var(--g-accent);
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: var(--g-bg);
   color: var(--g-text);
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 700;
   line-height: 1.25;
   box-shadow: 0 12px 28px rgb(0 0 0 / 0.25);
@@ -643,8 +644,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 
   @include desktop {
     padding: 12px 22px;
-    border-radius: 18px;
-    font-size: 21px;
+    font-size: var(--text-2xl);
   }
 }
 </style>

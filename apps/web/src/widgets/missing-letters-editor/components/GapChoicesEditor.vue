@@ -173,7 +173,7 @@ const isExpanded = computed(() => isOpen.value || hasAnyError.value)
   gap: 10px;
   padding: 12px 14px;
   border: 1px solid rgb(var(--rgb-blue) / 0.16);
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: rgb(var(--rgb-blue) / 0.03);
 }
 
@@ -194,7 +194,7 @@ const isExpanded = computed(() => isOpen.value || hasAnyError.value)
 .gap-choices-editor__summary-title {
   margin: 0;
   color: var(--color-text);
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 600;
   line-height: 1.35;
 }
@@ -211,9 +211,9 @@ const isExpanded = computed(() => isOpen.value || hasAnyError.value)
   gap: 4px;
   padding: 2px 8px;
   border: 1px solid rgb(var(--rgb-blue) / 0.16);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-white);
-  font-size: 13px;
+  font-size: var(--text-s);
   color: var(--color-green-dark);
 }
 
@@ -227,11 +227,11 @@ const isExpanded = computed(() => isOpen.value || hasAnyError.value)
   min-height: 36px;
   padding: 0 12px;
   border: 1px solid rgb(var(--rgb-blue) / 0.28);
-  border-radius: 10px;
+  border-radius: var(--radius-s);
   background: var(--color-white);
   color: var(--color-blue-dark);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 700;
   cursor: pointer;
 }
@@ -239,7 +239,7 @@ const isExpanded = computed(() => isOpen.value || hasAnyError.value)
 .gap-choices-editor__title {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 600;
 }
 
@@ -286,17 +286,17 @@ const isExpanded = computed(() => isOpen.value || hasAnyError.value)
   min-width: 30px;
   min-height: 28px;
   padding: 2px 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: rgb(var(--rgb-green) / 0.2);
   color: var(--color-green-dark);
   font-family: var(--font-display);
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 700;
 }
 
 .gap-choices-editor__context {
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -307,11 +307,11 @@ const isExpanded = computed(() => isOpen.value || hasAnyError.value)
   min-height: 32px;
   padding: 0 10px;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-s);
   background: rgb(var(--rgb-blue) / 0.08);
   color: var(--color-blue-dark);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 600;
   cursor: pointer;
 
@@ -339,11 +339,11 @@ const isExpanded = computed(() => isOpen.value || hasAnyError.value)
   min-height: 40px;
   padding: 6px 10px;
   border: 1px solid rgb(var(--rgb-blue) / 0.3);
-  border-radius: 12px;
+  border-radius: var(--radius-s);
   background: var(--color-white);
   color: var(--color-text);
   font: inherit;
-  font-size: 16px;
+  font-size: var(--text-m);
   font-weight: 700;
   text-align: center;
 
@@ -364,11 +364,11 @@ const isExpanded = computed(() => isOpen.value || hasAnyError.value)
   width: 32px;
   height: 40px;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-s);
   background: transparent;
   color: var(--color-text-muted);
   font: inherit;
-  font-size: 18px;
+  font-size: var(--text-l);
   font-weight: 700;
   cursor: pointer;
 }
@@ -380,7 +380,7 @@ const isExpanded = computed(() => isOpen.value || hasAnyError.value)
 .gap-choices-editor__error {
   margin: 0;
   color: var(--color-orange-dark);
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 600;
 }
 </style>

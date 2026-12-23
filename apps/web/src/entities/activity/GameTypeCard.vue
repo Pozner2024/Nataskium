@@ -49,7 +49,7 @@ const { t } = useI18n()
   width: 100%;
   height: 100%;
   padding: 12px;
-  border-radius: 22px;
+  border-radius: var(--radius-l);
   @include card-surface;
   color: var(--color-text);
   font: inherit;
@@ -105,7 +105,7 @@ button.game-type-card {
 
 .game-type-card__name {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--text-l);
   font-weight: 700;
   line-height: 1.3;
   overflow-wrap: break-word;
@@ -114,7 +114,7 @@ button.game-type-card {
 
 .game-type-card__description {
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
   line-height: 1.4;
 }
 

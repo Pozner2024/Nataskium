@@ -103,11 +103,11 @@ onBeforeUnmount(() => {
     margin-top: 16px;
     padding: 16px 16px 20px;
     border: 3px solid var(--color-blue);
-    border-radius: 24px;
+    border-radius: var(--radius-l);
 
     @include tablet {
       padding: 20px 24px 24px;
-      border-radius: 32px;
+      border-radius: var(--radius-xl);
     }
   }
 

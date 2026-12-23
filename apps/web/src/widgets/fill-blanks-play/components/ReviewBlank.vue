@@ -71,7 +71,7 @@ $review-margin-inline: 3px;
   min-height: 36px;
   padding: 4px 10px;
   border: 2px solid var(--g-ok);
-  border-radius: 12px;
+  border-radius: var(--radius-s);
   background: var(--g-ok-soft);
   color: var(--g-text);
   line-height: 1.3;
@@ -102,7 +102,7 @@ $review-margin-inline: 3px;
     border-radius: 50%;
     background: var(--g-ok);
     color: var(--g-on-ok);
-    font-size: 12px;
+    font-size: var(--text-xs);
     font-style: normal;
     font-weight: 800;
 
@@ -120,13 +120,13 @@ $review-margin-inline: 3px;
 
 .review-blank__answer {
   min-width: 0;
-  font-size: 16px;
+  font-size: var(--text-m);
   font-weight: 700;
   overflow-wrap: anywhere;
 
   &--none {
     color: var(--g-muted);
-    font-size: 14px;
+    font-size: var(--text-s);
     font-weight: 600;
   }
 }
@@ -134,7 +134,7 @@ $review-margin-inline: 3px;
 .review-blank__right {
   max-width: 100%;
   color: var(--g-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 500;
   line-height: 1.35;
   overflow-wrap: anywhere;

@@ -252,16 +252,16 @@ defineExpose({ focus })
 .text-play-stage__progress {
   margin: 0;
   color: var(--g-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 600;
   text-align: center;
 
   @include tablet {
-    font-size: 16px;
+    font-size: var(--text-m);
   }
 
   @include desktop {
-    font-size: 18px;
+    font-size: var(--text-l);
   }
 }
 
@@ -270,10 +270,10 @@ defineExpose({ focus })
   flex-direction: column;
   gap: 10px;
   padding: 20px 18px;
-  border-radius: 24px;
+  border-radius: var(--radius-l);
   background: var(--g-surface);
   box-shadow: inset 0 0 0 1px var(--g-line);
-  font-size: 19px;
+  font-size: var(--text-xl);
   font-weight: 500;
   line-height: 2.1;
   color: var(--g-text);
@@ -281,21 +281,21 @@ defineExpose({ focus })
   @include tablet {
     gap: 14px;
     padding: 26px 28px;
-    font-size: 22px;
+    font-size: var(--text-2xl);
     line-height: 2.15;
   }
 
   @include desktop {
     gap: 16px;
     padding: 32px 38px;
-    font-size: 26px;
+    font-size: var(--text-3xl);
     line-height: 2.2;
   }
 
   :fullscreen & {
     @include desktop {
       padding: 38px 46px;
-      font-size: 30px;
+      font-size: var(--text-4xl);
     }
   }
 }
@@ -320,11 +320,11 @@ defineExpose({ focus })
   margin-inline: 2px;
   padding: 2px 6px;
   border: 2px solid var(--g-accent);
-  border-radius: 10px;
+  border-radius: var(--radius-s);
   background: var(--color-white);
   color: var(--color-night);
   font-family: var(--font-display);
-  font-size: 17px;
+  font-size: var(--text-l);
   font-weight: 700;
   text-align: center;
   vertical-align: baseline;
@@ -332,15 +332,14 @@ defineExpose({ focus })
   @include tablet {
     min-width: 46px;
     height: 42px;
-    font-size: 20px;
+    font-size: var(--text-xl);
   }
 
   @include desktop {
     min-width: 54px;
     height: 48px;
     margin-inline: 4px;
-    border-radius: 12px;
-    font-size: 24px;
+    font-size: var(--text-2xl);
   }
 
   &:focus {
@@ -362,11 +361,11 @@ defineExpose({ focus })
   margin-inline: 2px;
   padding: 2px 8px;
   border: 2px dashed var(--g-accent);
-  border-radius: 10px;
+  border-radius: var(--radius-s);
   background: rgb(var(--rgb-blue) / 0.1);
   color: var(--g-accent);
   font-family: var(--font-display);
-  font-size: 17px;
+  font-size: var(--text-l);
   font-weight: 700;
   line-height: 1;
   vertical-align: baseline;
@@ -376,7 +375,7 @@ defineExpose({ focus })
     min-width: 40px;
     min-height: 40px;
     padding: 3px 10px;
-    font-size: 20px;
+    font-size: var(--text-xl);
   }
 
   @include desktop {
@@ -384,8 +383,7 @@ defineExpose({ focus })
     min-height: 46px;
     margin-inline: 4px;
     padding: 4px 12px;
-    border-radius: 12px;
-    font-size: 24px;
+    font-size: var(--text-2xl);
   }
 
   &:focus-visible {
@@ -412,7 +410,7 @@ defineExpose({ focus })
   flex-direction: column;
   gap: 10px;
   padding: 14px 16px;
-  border-radius: 20px;
+  border-radius: var(--radius-l);
   background: var(--g-surface);
   box-shadow: inset 0 0 0 1px var(--g-line);
 }
@@ -426,11 +424,11 @@ defineExpose({ focus })
 
 .text-play-stage__dock-label {
   color: var(--g-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 600;
 
   @include desktop {
-    font-size: 17px;
+    font-size: var(--text-l);
   }
 }
 
@@ -445,14 +443,14 @@ defineExpose({ focus })
   background: var(--g-surface);
   color: var(--g-text);
   font: inherit;
-  font-size: 20px;
+  font-size: var(--text-xl);
   font-weight: 700;
   cursor: pointer;
 
   @include desktop {
     width: 42px;
     height: 42px;
-    font-size: 24px;
+    font-size: var(--text-2xl);
   }
 
   &:focus-visible {
@@ -485,11 +483,11 @@ defineExpose({ focus })
   min-height: 48px;
   padding: 8px 16px;
   border: 2px solid var(--g-line);
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: var(--g-surface);
   color: var(--g-text);
   font-family: var(--font-display);
-  font-size: 20px;
+  font-size: var(--text-xl);
   font-weight: 700;
   cursor: pointer;
 
@@ -497,15 +495,14 @@ defineExpose({ focus })
     min-width: 80px;
     min-height: 54px;
     padding: 10px 22px;
-    font-size: 24px;
+    font-size: var(--text-2xl);
   }
 
   @include desktop {
     min-width: 92px;
     min-height: 60px;
     padding: 12px 26px;
-    border-radius: 16px;
-    font-size: 28px;
+    font-size: var(--text-3xl);
   }
 
   &:focus-visible {

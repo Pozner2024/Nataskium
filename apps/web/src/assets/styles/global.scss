@@ -84,6 +84,26 @@
   --z-drag-chip: calc(var(--z-teacher-drawer) + 1);
   --z-nat-assistant-overlay: calc(var(--z-drag-chip) + 1);
 
+  // Единая шкала: в компонентах только эти значения, исключения — фигуры и размеры от контейнера
+  --text-xs: 12px;
+  --text-s: 14px;
+  --text-m: 16px;
+  --text-l: 18px;
+  --text-xl: 20px;
+  --text-2xl: 22px;
+  --text-3xl: 26px;
+  --text-4xl: 32px;
+  --text-5xl: 36px;
+  --text-6xl: 48px;
+  --text-7xl: 60px;
+
+  --radius-xs: 8px;
+  --radius-s: 12px;
+  --radius-m: 16px;
+  --radius-l: 22px;
+  --radius-xl: 28px;
+  --radius-pill: 999px;
+
   --font-display: 'Unbounded', 'Arial Black', system-ui, sans-serif;
   --font-body: 'Onest', system-ui, -apple-system, 'Segoe UI', sans-serif;
 }

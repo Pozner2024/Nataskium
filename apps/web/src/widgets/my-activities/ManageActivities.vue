@@ -309,9 +309,9 @@ async function confirmDeleteFolder() {
   gap: 8px;
   margin: 0;
   padding: 12px 14px;
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   background: rgb(var(--rgb-orange) / 0.14);
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 500;
   line-height: 1.4;
 
@@ -327,7 +327,7 @@ async function confirmDeleteFolder() {
     border-radius: 50%;
     background: var(--color-orange-dark);
     color: var(--color-white);
-    font-size: 13px;
+    font-size: var(--text-s);
     font-weight: 700;
     line-height: 1;
   }
@@ -336,7 +336,7 @@ async function confirmDeleteFolder() {
 .manage-activities__move-subtitle {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
 }
 
 .manage-activities__folder-list {
@@ -359,11 +359,11 @@ async function confirmDeleteFolder() {
   min-height: 44px;
   padding: 10px 14px;
   border: 1.5px solid rgb(var(--rgb-blue) / 0.16);
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: var(--color-white);
   color: var(--color-text);
   font: inherit;
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 500;
   text-align: left;
   cursor: pointer;
@@ -396,18 +396,18 @@ async function confirmDeleteFolder() {
 .manage-activities__empty-hint {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
 }
 
 .manage-activities__new-folder-btn {
   min-height: 44px;
   padding: 10px 16px;
   border: 1.5px dashed rgb(var(--rgb-blue) / 0.36);
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: transparent;
   color: var(--color-blue-dark);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 600;
   cursor: pointer;
 
@@ -425,7 +425,7 @@ async function confirmDeleteFolder() {
 }
 
 .manage-activities__folder-label {
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 600;
 }
 
@@ -434,11 +434,11 @@ async function confirmDeleteFolder() {
   min-height: 44px;
   padding: 10px 14px;
   border: 1.5px solid rgb(var(--rgb-blue) / 0.28);
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: var(--color-white);
   color: var(--color-text);
   font: inherit;
-  font-size: 15px;
+  font-size: var(--text-m);
 
   &:focus {
     outline: 2px solid var(--color-blue);
@@ -457,11 +457,11 @@ async function confirmDeleteFolder() {
   min-height: 44px;
   padding: 10px 16px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: transparent;
   color: var(--color-text-muted);
   font: inherit;
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 600;
   cursor: pointer;
 

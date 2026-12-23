@@ -120,7 +120,7 @@ onMounted(() => focusInPlace(heading.value))
 
 .combo-result__title {
   margin: 0;
-  font-size: 20px;
+  font-size: var(--text-xl);
   font-weight: 600;
   line-height: 1.4;
 }
@@ -128,14 +128,14 @@ onMounted(() => focusInPlace(heading.value))
 .combo-result__note {
   margin: 12px 0 0;
   color: var(--g-muted);
-  font-size: 16px;
+  font-size: var(--text-m);
 }
 
 .combo-result__percent {
   margin: 12px 0 0;
   color: var(--g-accent);
   font-family: var(--font-display);
-  font-size: 60px;
+  font-size: var(--text-7xl);
   font-weight: 700;
   line-height: 1.1;
 }
@@ -143,16 +143,16 @@ onMounted(() => focusInPlace(heading.value))
 .combo-result__grade {
   margin: 16px 0 0;
   padding: 8px 20px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--g-ok-soft);
   box-shadow: inset 0 0 0 2px var(--g-ok);
-  font-size: 22px;
+  font-size: var(--text-2xl);
   font-weight: 700;
 }
 
 .combo-result__stat {
   margin: 12px 0 0;
-  font-size: 18px;
+  font-size: var(--text-l);
   font-weight: 600;
 }
 
@@ -171,7 +171,7 @@ onMounted(() => focusInPlace(heading.value))
 .combo-result__review-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 18px;
+  font-size: var(--text-l);
   font-weight: 700;
 }
 
@@ -195,7 +195,7 @@ onMounted(() => focusInPlace(heading.value))
   flex-direction: column;
   gap: 4px;
   padding: 14px 16px;
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   background: var(--g-surface);
   box-shadow: inset 0 0 0 1px var(--g-line);
 
@@ -213,7 +213,7 @@ onMounted(() => focusInPlace(heading.value))
 .combo-result__row-title,
 .combo-result__row-right {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--text-s);
   line-height: 1.4;
 }
 
@@ -228,7 +228,7 @@ onMounted(() => focusInPlace(heading.value))
 .combo-result__hidden {
   margin: 20px 0 0;
   color: var(--g-muted);
-  font-size: 15px;
+  font-size: var(--text-m);
   text-align: center;
 }
 </style>

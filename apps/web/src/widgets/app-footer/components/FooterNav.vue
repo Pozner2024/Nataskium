@@ -92,12 +92,12 @@ const GROUPS = computed<FooterGroup[]>(() => [
   margin: 0 0 8px;
   color: var(--color-white);
   font-family: var(--font-display);
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 700;
 
   @include tablet {
     margin-bottom: 12px;
-    font-size: 15px;
+    font-size: var(--text-m);
   }
 }
 
@@ -113,7 +113,7 @@ const GROUPS = computed<FooterGroup[]>(() => [
   min-height: 32px;
   padding-block: 0;
   color: var(--color-night-text);
-  font-size: 14px;
+  font-size: var(--text-s);
   line-height: 1.3;
   overflow-wrap: anywhere;
   border-radius: 4px;
@@ -121,7 +121,7 @@ const GROUPS = computed<FooterGroup[]>(() => [
 
   @include tablet {
     min-height: 36px;
-    font-size: 15px;
+    font-size: var(--text-m);
   }
 
   &:hover {

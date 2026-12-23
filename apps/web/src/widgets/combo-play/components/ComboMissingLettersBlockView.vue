@@ -194,7 +194,7 @@ defineExpose({ focus: () => focusInPlace(heading.value) })
   align-items: center;
   gap: 12px;
   padding: 20px 16px;
-  border-radius: 20px;
+  border-radius: var(--radius-l);
   background: var(--g-surface);
   box-shadow: inset 0 0 0 1px var(--g-line);
   text-align: center;
@@ -203,14 +203,14 @@ defineExpose({ focus: () => focusInPlace(heading.value) })
 .combo-ml-play__image {
   max-width: 100%;
   max-height: 180px;
-  border-radius: 12px;
+  border-radius: var(--radius-s);
   object-fit: contain;
 }
 
 .combo-ml-play__hint {
   margin: 0;
   color: var(--g-muted);
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 600;
   line-height: 1.4;
 }
@@ -222,7 +222,7 @@ defineExpose({ focus: () => focusInPlace(heading.value) })
   justify-content: center;
   gap: 4px;
   font-family: var(--font-display);
-  font-size: 24px;
+  font-size: var(--text-2xl);
   font-weight: 700;
   line-height: 1.4;
 }
@@ -238,9 +238,9 @@ defineExpose({ focus: () => focusInPlace(heading.value) })
   height: 44px;
   padding: 0 8px;
   border: 2px solid var(--g-accent);
-  border-radius: 10px;
+  border-radius: var(--radius-s);
   font: inherit;
-  font-size: 20px;
+  font-size: var(--text-xl);
   font-weight: 700;
   text-align: center;
 }
@@ -284,11 +284,11 @@ defineExpose({ focus: () => focusInPlace(heading.value) })
   min-height: 48px;
   padding: 8px 16px;
   border: 2px solid var(--g-line);
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: var(--g-surface);
   color: var(--g-text);
   font-family: var(--font-display);
-  font-size: 18px;
+  font-size: var(--text-l);
   font-weight: 700;
   cursor: pointer;
 
@@ -305,7 +305,7 @@ defineExpose({ focus: () => focusInPlace(heading.value) })
 
 .combo-ml-play__feedback {
   padding: 12px 16px;
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   text-align: center;
 
   &--correct {
@@ -322,7 +322,7 @@ defineExpose({ focus: () => focusInPlace(heading.value) })
 .combo-ml-play__verdict,
 .combo-ml-play__right {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--text-m);
   line-height: 1.4;
 }
 

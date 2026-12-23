@@ -443,7 +443,7 @@ onBeforeUnmount(() => {
   min-height: 44px;
   padding: 10px 20px;
   border: 2px solid var(--color-blue);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-white);
   color: var(--color-blue-dark);
   font: inherit;
@@ -461,11 +461,11 @@ onBeforeUnmount(() => {
 .ws-editor__title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: var(--text-2xl);
   line-height: 1.2;
 
   @include tablet {
-    font-size: 28px;
+    font-size: var(--text-3xl);
   }
 }
 
@@ -475,7 +475,7 @@ onBeforeUnmount(() => {
   gap: 10px;
   padding: 14px;
   border: 2px solid var(--color-green);
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   background: rgb(var(--rgb-green) / 0.1);
 }
 
@@ -497,11 +497,11 @@ onBeforeUnmount(() => {
   min-height: 42px;
   padding: 8px 14px;
   border: 2px solid var(--color-blue);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-white);
   color: var(--color-blue-dark);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 700;
   text-decoration: none;
   cursor: pointer;
@@ -514,7 +514,7 @@ onBeforeUnmount(() => {
 
 .ws-editor__copy-status {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 600;
   color: var(--color-green-dark);
 }
@@ -526,7 +526,7 @@ onBeforeUnmount(() => {
 }
 
 .ws-editor__label {
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 700;
 }
 
@@ -535,11 +535,11 @@ onBeforeUnmount(() => {
   min-height: 44px;
   padding: 10px 14px;
   border: 2px solid rgb(var(--rgb-night) / 0.16);
-  border-radius: 12px;
+  border-radius: var(--radius-s);
   background: var(--color-white);
   color: var(--color-text);
   font: inherit;
-  font-size: 16px;
+  font-size: var(--text-m);
 
   &:focus {
     outline: 3px solid rgb(var(--rgb-blue) / 0.3);
@@ -554,7 +554,7 @@ onBeforeUnmount(() => {
 .ws-editor__hint {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
   line-height: 1.4;
 }
 
@@ -578,7 +578,7 @@ onBeforeUnmount(() => {
   gap: 8px;
   padding: 12px;
   border: 1.5px solid rgb(var(--rgb-night) / 0.12);
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: var(--color-white);
 }
 
@@ -590,7 +590,7 @@ onBeforeUnmount(() => {
 }
 
 .ws-editor__card-num {
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 700;
 }
 
@@ -605,7 +605,7 @@ onBeforeUnmount(() => {
 .ws-editor__limit {
   margin: -8px 0 0;
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 
 .ws-editor__option {
@@ -614,7 +614,7 @@ onBeforeUnmount(() => {
   gap: 4px;
   padding: 12px 14px;
   border: 1.5px solid rgb(var(--rgb-night) / 0.12);
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: var(--color-white);
 }
 
@@ -634,7 +634,7 @@ onBeforeUnmount(() => {
 }
 
 .ws-editor__toggle-label {
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 700;
 }
 
@@ -642,7 +642,7 @@ onBeforeUnmount(() => {
   margin: 0;
   padding-left: 30px;
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
   line-height: 1.4;
 }
 
@@ -664,14 +664,14 @@ onBeforeUnmount(() => {
 .ws-editor__error-text {
   margin: 0;
   color: var(--color-orange-dark);
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 600;
 }
 
 .ws-editor__unsaved {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
   text-align: center;
 }
 

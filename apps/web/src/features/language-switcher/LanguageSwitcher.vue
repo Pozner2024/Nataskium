@@ -120,7 +120,7 @@ onBeforeUnmount(() => {
   gap: 6px;
   min-height: 44px;
   padding: 6px 10px;
-  border-radius: 12px;
+  border-radius: var(--radius-s);
   cursor: pointer;
   font-weight: 500;
   list-style: none;
@@ -173,7 +173,7 @@ onBeforeUnmount(() => {
   padding: 6px;
   overflow-y: auto;
   border: 1px solid rgb(var(--rgb-text) / 0.12);
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: var(--color-white);
   box-shadow: 0 12px 28px rgb(var(--rgb-night) / 0.18);
   list-style: none;
@@ -185,7 +185,7 @@ onBeforeUnmount(() => {
   gap: 8px;
   min-height: 40px;
   padding: 8px 10px;
-  border-radius: 10px;
+  border-radius: var(--radius-s);
   color: var(--color-text);
   font-weight: 500;
   line-height: 1.25;
@@ -207,7 +207,7 @@ onBeforeUnmount(() => {
 .language-switcher__soon {
   margin-left: auto;
   color: inherit;
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 400;
 }
 

@@ -75,12 +75,12 @@ function buttonClass(value: boolean): Record<string, boolean> {
   min-height: 96px;
   padding: 12px 10px;
   border: 2px solid var(--g-line);
-  border-radius: 18px;
+  border-radius: var(--radius-m);
   overflow: hidden;
   background: var(--g-surface);
   color: var(--g-text);
   font: inherit;
-  font-size: 18px;
+  font-size: var(--text-l);
   font-weight: 700;
   line-height: 1.3;
   cursor: pointer;
@@ -129,19 +129,19 @@ function buttonClass(value: boolean): Record<string, boolean> {
 
   @include tablet {
     min-height: 120px;
-    font-size: 22px;
+    font-size: var(--text-2xl);
   }
 
   @include desktop {
     min-height: 140px;
-    font-size: 26px;
+    font-size: var(--text-3xl);
   }
 
   :fullscreen & {
     @include desktop {
       min-height: 170px;
-      border-radius: 24px;
-      font-size: 30px;
+      border-radius: var(--radius-l);
+      font-size: var(--text-4xl);
     }
   }
 
@@ -166,7 +166,7 @@ function buttonClass(value: boolean): Record<string, boolean> {
   height: 34px;
   border-radius: 50%;
   box-shadow: inset 0 0 0 2px var(--g-line);
-  font-size: 18px;
+  font-size: var(--text-l);
   font-weight: 800;
   line-height: 1;
 }
@@ -183,7 +183,7 @@ function buttonClass(value: boolean): Record<string, boolean> {
   border-radius: 50%;
   background: var(--g-text);
   color: var(--g-surface);
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 800;
   line-height: 1;
 }

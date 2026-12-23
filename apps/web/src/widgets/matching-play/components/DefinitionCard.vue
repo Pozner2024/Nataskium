@@ -148,19 +148,19 @@ $tray-clearance: 200px;
   grid-area: text;
   margin: 0;
   color: var(--g-text);
-  font-size: 15px;
+  font-size: var(--text-s);
   font-weight: 500;
   line-height: 1.4;
   overflow-wrap: break-word;
 
   @include tablet {
+    font-size: var(--text-m);
     max-width: 62ch;
-    font-size: 16px;
     line-height: 1.45;
   }
 
   @include desktop {
-    font-size: 18px;
+    font-size: var(--text-l);
   }
 }
 
@@ -190,11 +190,11 @@ $tray-clearance: 200px;
   margin: 0;
   padding: 4px 8px;
   border: 3px dashed var(--g-accent);
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   background: var(--g-surface);
   color: var(--g-muted);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 600;
   line-height: 1.25;
   text-align: center;
@@ -234,7 +234,7 @@ $tray-clearance: 200px;
 // Под пальцем подсвечивается весь ряд: видно, к какому определению встанет слово
 .definition-card--over {
   margin-inline: -8px;
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   padding-inline: 8px;
   background: var(--g-accent-soft);
   box-shadow: inset 0 0 0 2px var(--g-accent);
@@ -255,10 +255,10 @@ $tray-clearance: 200px;
   overflow: hidden;
   padding: 4px 10px;
   border: 3px solid var(--g-accent);
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   background: var(--g-accent-soft);
   color: var(--g-text);
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 700;
   line-height: 1.25;
 }
@@ -266,7 +266,7 @@ $tray-clearance: 200px;
 // На узкой клетке телефона — только «Заменить?»: две строки подсказки в неё не помещаются
 .definition-card__replace-hint {
   display: none;
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 600;
 
   @include tablet {

@@ -450,7 +450,7 @@ $switch-knob: 26px;
 
     .activity-settings__switch-label,
     .activity-settings__legend--title {
-      font-size: 15px;
+      font-size: var(--text-m);
     }
 
     .activity-settings__scales {
@@ -469,12 +469,12 @@ $switch-knob: 26px;
   align-items: center;
   gap: 6px 12px;
   padding: 18px 16px;
-  border-radius: 22px;
+  border-radius: var(--radius-l);
   @include card-surface;
 }
 
 .activity-settings__switch-label {
-  font-size: 17px;
+  font-size: var(--text-l);
   font-weight: 700;
   line-height: 1.3;
   cursor: pointer;
@@ -486,7 +486,7 @@ $switch-knob: 26px;
   height: 44px;
   margin: 0 -6px 0 0;
   border: 6px solid transparent;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background:
     radial-gradient(circle, var(--color-white) 0 calc($switch-knob / 2 - 1px), transparent calc($switch-knob / 2))
       left 3px center / #{$switch-knob} #{$switch-knob} no-repeat,
@@ -515,7 +515,7 @@ $switch-knob: 26px;
   grid-column: 1 / -1;
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
   line-height: 1.4;
 }
 
@@ -537,7 +537,7 @@ $switch-knob: 26px;
 .activity-settings__legend {
   margin-bottom: 8px;
   padding: 0;
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 500;
 }
 
@@ -571,10 +571,10 @@ $switch-knob: 26px;
   min-height: 48px;
   padding: 6px 4px;
   border: 2px solid rgb(var(--rgb-blue) / 0.3);
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: var(--color-white);
   color: var(--color-blue-dark);
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 700;
   line-height: 1.2;
   text-align: center;
@@ -637,7 +637,7 @@ $switch-knob: 26px;
 
 .activity-settings__legend--title {
   margin-bottom: 10px;
-  font-size: 17px;
+  font-size: var(--text-l);
   font-weight: 700;
   line-height: 1.3;
 }
@@ -652,7 +652,7 @@ $switch-knob: 26px;
 }
 
 .activity-settings__minutes-label {
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 500;
 }
 
@@ -661,11 +661,11 @@ $switch-knob: 26px;
   min-height: 48px;
   padding: 10px 14px;
   border: 2px solid rgb(var(--rgb-blue) / 0.45);
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: var(--color-white);
   color: var(--color-text);
   font: inherit;
-  font-size: 18px;
+  font-size: var(--text-l);
   font-weight: 700;
 
   &:focus-visible {
@@ -690,14 +690,14 @@ $switch-knob: 26px;
 .activity-settings__thresholds-note {
   margin: 0 0 8px;
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
   line-height: 1.45;
 }
 
 .activity-settings__thresholds {
   width: 100%;
   border-collapse: collapse;
-  font-size: 15px;
+  font-size: var(--text-m);
 
   th,
   td {
@@ -724,7 +724,7 @@ $switch-knob: 26px;
 
 .activity-settings__caption {
   padding-bottom: 6px;
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 500;
   text-align: start;
 }
@@ -736,9 +736,9 @@ $switch-knob: 26px;
   gap: 8px;
   margin: 0;
   padding: 12px 14px;
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   background: rgb(var(--rgb-orange) / 0.14);
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 500;
   line-height: 1.4;
 
@@ -754,7 +754,7 @@ $switch-knob: 26px;
     border-radius: 50%;
     background: var(--color-orange-dark);
     color: var(--color-white);
-    font-size: 13px;
+    font-size: var(--text-s);
     font-weight: 700;
     line-height: 1;
   }
@@ -789,7 +789,7 @@ $switch-knob: 26px;
   gap: 8px;
   padding: 8px;
   border: 2px solid rgb(var(--rgb-blue) / 0.3);
-  border-radius: 18px;
+  border-radius: var(--radius-m);
   background: var(--color-white);
   transition: border-color 0.2s ease;
 
@@ -818,7 +818,7 @@ $switch-knob: 26px;
   overflow-wrap: anywhere;
   hyphens: auto;
   color: var(--color-blue-dark);
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 700;
   line-height: 1.2;
   text-align: center;

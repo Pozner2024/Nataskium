@@ -55,11 +55,11 @@ defineProps<{
   margin: 0;
   padding: 8px 16px 8px 10px;
   border: 2px solid var(--g-line);
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   background: var(--g-chip);
   color: var(--g-text);
   font: inherit;
-  font-size: 17px;
+  font-size: var(--text-l);
   font-weight: 700;
   line-height: 1.25;
   text-align: start;
@@ -116,19 +116,18 @@ defineProps<{
   min-height: 40px;
   gap: 6px;
   padding: 5px 12px 5px 8px;
-  border-radius: 12px;
-  font-size: 16px;
+  border-radius: var(--radius-s);
+  font-size: var(--text-m);
   line-height: 1.3;
   touch-action: none;
 
   @include tablet {
     min-height: 42px;
-    font-size: 17px;
+    font-size: var(--text-l);
   }
 
   @include desktop {
     min-height: 44px;
-    font-size: 18px;
   }
 }
 

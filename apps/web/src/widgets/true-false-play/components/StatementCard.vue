@@ -23,10 +23,10 @@ defineExpose({ focus: () => focusInPlace(heading.value) })
   margin: 22px 0 0;
   padding: 20px 16px;
   border: 2px solid var(--g-line);
-  border-radius: 20px;
+  border-radius: var(--radius-l);
   background: var(--g-surface);
   color: var(--g-text);
-  font-size: 22px;
+  font-size: var(--text-2xl);
   font-weight: 700;
   line-height: 1.3;
   text-align: center;
@@ -35,18 +35,18 @@ defineExpose({ focus: () => focusInPlace(heading.value) })
   @include tablet {
     min-height: 180px;
     padding: 28px 32px;
-    font-size: 30px;
+    font-size: var(--text-4xl);
   }
 
   @include desktop {
     min-height: 220px;
-    font-size: 36px;
+    font-size: var(--text-5xl);
   }
 
   :fullscreen & {
     @include desktop {
       min-height: 260px;
-      font-size: 44px;
+      font-size: var(--text-6xl);
     }
   }
 }

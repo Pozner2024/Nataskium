@@ -43,7 +43,7 @@ const localePath = useLocalePath()
   width: 100%;
   padding: 5px;
   border: 1px solid rgb(var(--rgb-blue) / 0.14);
-  border-radius: 22px;
+  border-radius: var(--radius-l);
   background: rgb(var(--rgb-blue) / 0.08);
 
   @include tablet {
@@ -58,8 +58,8 @@ const localePath = useLocalePath()
   min-height: 44px;
   padding: 8px 12px;
   border: 2px solid transparent;
-  border-radius: 17px;
-  font-size: 15px;
+  border-radius: var(--radius-m);
+  font-size: var(--text-s);
   font-weight: 600;
   line-height: 1.25;
   text-align: center;
@@ -71,6 +71,10 @@ const localePath = useLocalePath()
     box-shadow 0.2s ease,
     color 0.2s ease,
     transform 0.2s ease;
+
+  @include tablet {
+    font-size: var(--text-m);
+  }
 
   &:active {
     transform: scale(0.985);

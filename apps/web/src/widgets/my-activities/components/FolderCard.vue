@@ -67,7 +67,7 @@ const { t } = useI18n()
   gap: 12px;
   height: 100%;
   padding: 12px;
-  border-radius: 22px;
+  border-radius: var(--radius-l);
   @include card-surface;
   transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
 
@@ -140,7 +140,7 @@ const { t } = useI18n()
   cursor: pointer;
 
   &:focus-visible {
-    border-radius: 12px;
+    border-radius: var(--radius-s);
     outline: 3px solid var(--color-blue);
     outline-offset: 2px;
   }
@@ -176,14 +176,14 @@ const { t } = useI18n()
   left: 0;
   width: 42%;
   height: 20%;
-  border-radius: 12px 14px 0 0;
+  border-radius: var(--radius-s) var(--radius-m) 0 0;
   background: var(--color-blue-dark);
 }
 
 .folder-card__back {
   position: absolute;
   inset: 12% 0 0 0;
-  border-radius: 0 16px 14px 14px;
+  border-radius: 0 var(--radius-m) var(--radius-m) var(--radius-m);
   background: var(--color-blue-dark);
 }
 
@@ -193,7 +193,7 @@ const { t } = useI18n()
   right: 7%;
   height: 54%;
   border: 1px solid rgb(var(--rgb-blue) / 0.24);
-  border-radius: 10px;
+  border-radius: var(--radius-s);
   background: var(--color-white);
   transition: transform 0.2s ease;
 }
@@ -234,7 +234,7 @@ const { t } = useI18n()
 .folder-card__front {
   position: absolute;
   inset: 32% 0 0 0;
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: linear-gradient(160deg, var(--color-blue-light) 0%, var(--color-blue) 100%);
   box-shadow: inset 0 1px 0 rgb(var(--rgb-white) / 0.45), 0 6px 14px rgb(var(--rgb-blue) / 0.24);
 }
@@ -245,10 +245,10 @@ const { t } = useI18n()
   left: 50%;
   transform: translateX(-50%);
   padding: 5px 12px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-white);
   color: var(--color-blue-dark);
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 700;
   white-space: nowrap;
   box-shadow: 0 6px 16px rgb(var(--rgb-night) / 0.16);
@@ -263,7 +263,7 @@ const { t } = useI18n()
 }
 
 .folder-card__title {
-  font-size: 17px;
+  font-size: var(--text-l);
   font-weight: 700;
   line-height: 1.3;
   overflow-wrap: anywhere;
@@ -271,7 +271,7 @@ const { t } = useI18n()
 
 .folder-card__meta {
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
   line-height: 1.35;
 }
 
@@ -291,11 +291,11 @@ const { t } = useI18n()
   min-height: 44px;
   padding: 0 14px;
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: rgb(var(--rgb-blue) / 0.1);
   color: var(--color-blue-dark);
   font: inherit;
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 700;
   cursor: pointer;
   transition: background-color 0.2s ease;

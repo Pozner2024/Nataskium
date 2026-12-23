@@ -325,7 +325,7 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: 12px;
   padding: 16px;
-  border-radius: 22px;
+  border-radius: var(--radius-l);
 }
 
 .puzzle-editor__notice--saved {
@@ -346,11 +346,11 @@ onBeforeUnmount(() => {
   min-height: 44px;
   padding: 8px 16px;
   border: 1px solid rgb(var(--rgb-blue) / 0.22);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   color: var(--color-blue-dark);
   background: var(--color-white);
   font: inherit;
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 700;
   text-decoration: none;
   cursor: pointer;
@@ -366,7 +366,7 @@ onBeforeUnmount(() => {
 .puzzle-editor__label {
   margin: 0;
   padding: 0;
-  font-size: 16px;
+  font-size: var(--text-m);
   font-weight: 700;
 }
 
@@ -375,11 +375,11 @@ onBeforeUnmount(() => {
   min-height: 48px;
   padding: 12px 14px;
   border: 1px solid rgb(var(--rgb-blue) / 0.26);
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   color: var(--color-text);
   background: var(--color-white);
   font: inherit;
-  font-size: 16px;
+  font-size: var(--text-m);
 
   &:focus {
     outline: 3px solid rgb(var(--rgb-blue) / 0.24);
@@ -400,7 +400,7 @@ onBeforeUnmount(() => {
   &:not(.image-field--filled) :deep(.image-field__pick) {
     width: 100%;
     min-height: 68px;
-    font-size: 16px;
+    font-size: var(--text-m);
   }
 
   :deep(.image-field__preview) {
@@ -452,9 +452,9 @@ onBeforeUnmount(() => {
   gap: 8px;
   padding: 12px 0 8px;
   border: 2px solid rgb(var(--rgb-blue) / 0.15);
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   color: var(--color-text-muted);
-  font-size: 16px;
+  font-size: var(--text-m);
   font-weight: 700;
   cursor: pointer;
 }
@@ -463,7 +463,7 @@ onBeforeUnmount(() => {
   display: block;
   width: 100%;
   aspect-ratio: 1;
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: rgb(var(--rgb-blue) / 0.08);
   fill: none;
   stroke: var(--color-white);
@@ -478,7 +478,7 @@ onBeforeUnmount(() => {
 .puzzle-editor__error {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
   line-height: 1.45;
 }
 
@@ -499,7 +499,7 @@ onBeforeUnmount(() => {
     border-radius: 50%;
     color: var(--color-white);
     background: var(--color-orange-dark);
-    font-size: 12px;
+    font-size: var(--text-xs);
     font-weight: 700;
   }
 }

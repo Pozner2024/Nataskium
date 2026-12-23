@@ -202,7 +202,7 @@ onBeforeUnmount(() => {
 .image-crop__frame {
   position: relative;
   width: 100%;
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   overflow: hidden;
   background: rgb(var(--rgb-blue) / 0.06);
   cursor: grab;
@@ -229,7 +229,7 @@ onBeforeUnmount(() => {
 .image-crop__caption {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
   line-height: 1.4;
   text-align: center;
 }
@@ -243,7 +243,7 @@ onBeforeUnmount(() => {
 
 .image-crop__zoom-label {
   flex: none;
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 600;
 }
 
@@ -261,7 +261,7 @@ onBeforeUnmount(() => {
   min-height: 48px;
   padding: 8px 16px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font: inherit;
   font-weight: 700;
   line-height: 1.25;

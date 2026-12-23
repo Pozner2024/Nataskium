@@ -29,12 +29,12 @@ const { t } = useI18n()
 
   strong {
     color: var(--color-blue-dark);
-    font-size: 12px;
+    font-size: var(--text-xs);
   }
 
   :slotted(p) {
     margin: 3px 0 0;
-    font-size: 13px;
+    font-size: var(--text-s);
     line-height: 1.45;
     overflow-wrap: anywhere;
   }

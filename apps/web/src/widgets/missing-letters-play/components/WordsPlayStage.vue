@@ -305,7 +305,7 @@ defineExpose({ focus })
   align-items: center;
   gap: 14px;
   padding: 24px 18px;
-  border-radius: 24px;
+  border-radius: var(--radius-l);
   background: var(--g-surface);
   box-shadow: inset 0 0 0 1px var(--g-line);
   text-align: center;
@@ -330,7 +330,7 @@ defineExpose({ focus })
 .words-play-stage__image {
   max-width: 100%;
   max-height: 200px;
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   object-fit: contain;
 
   @include tablet {
@@ -345,21 +345,21 @@ defineExpose({ focus })
 .words-play-stage__hint {
   margin: 0;
   color: var(--g-muted);
-  font-size: 16px;
+  font-size: var(--text-m);
   font-weight: 500;
   line-height: 1.4;
 
   @include tablet {
-    font-size: 19px;
+    font-size: var(--text-xl);
   }
 
   @include desktop {
-    font-size: 22px;
+    font-size: var(--text-2xl);
   }
 
   :fullscreen & {
     @include desktop {
-      font-size: 26px;
+      font-size: var(--text-3xl);
     }
   }
 }
@@ -371,22 +371,22 @@ defineExpose({ focus })
   justify-content: center;
   row-gap: 10px;
   font-family: var(--font-display);
-  font-size: 28px;
+  font-size: var(--text-3xl);
   font-weight: 700;
   line-height: 1.4;
   color: var(--g-text);
 
   @include tablet {
-    font-size: 38px;
+    font-size: var(--text-5xl);
   }
 
   @include desktop {
-    font-size: 48px;
+    font-size: var(--text-6xl);
   }
 
   :fullscreen & {
     @include desktop {
-      font-size: 58px;
+      font-size: var(--text-7xl);
     }
   }
 }
@@ -407,26 +407,26 @@ defineExpose({ focus })
   margin-inline: 3px;
   padding: 4px 8px;
   border: 2px solid var(--g-accent);
-  border-radius: 12px;
+  border-radius: var(--radius-s);
   background: var(--color-white);
   color: var(--color-night);
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: var(--text-2xl);
   font-weight: 700;
   text-align: center;
 
   @include tablet {
     min-width: 58px;
     height: 54px;
-    font-size: 30px;
+    font-size: var(--text-4xl);
   }
 
   @include desktop {
     min-width: 68px;
     height: 64px;
     margin-inline: 5px;
-    border-radius: 14px;
-    font-size: 38px;
+    border-radius: var(--radius-m);
+    font-size: var(--text-5xl);
   }
 
   &:focus {
@@ -448,11 +448,11 @@ defineExpose({ focus })
   margin-inline: 3px;
   padding: 4px 10px;
   border: 2px dashed var(--g-accent);
-  border-radius: 12px;
+  border-radius: var(--radius-s);
   background: rgb(var(--rgb-blue) / 0.1);
   color: var(--g-accent);
   font-family: var(--font-display);
-  font-size: 24px;
+  font-size: var(--text-2xl);
   font-weight: 700;
   line-height: 1;
   cursor: pointer;
@@ -464,7 +464,7 @@ defineExpose({ focus })
   @include tablet {
     min-width: 54px;
     min-height: 54px;
-    font-size: 32px;
+    font-size: var(--text-4xl);
   }
 
   @include desktop {
@@ -472,8 +472,8 @@ defineExpose({ focus })
     min-height: 64px;
     margin-inline: 5px;
     padding: 6px 14px;
-    border-radius: 14px;
-    font-size: 40px;
+    border-radius: var(--radius-m);
+    font-size: var(--text-5xl);
   }
 
   &:focus-visible {
@@ -506,21 +506,21 @@ defineExpose({ focus })
   gap: 6px;
   margin-inline: 3px;
   padding: 4px 10px;
-  border-radius: 12px;
+  border-radius: var(--radius-s);
   font-family: var(--font-display);
-  font-size: 24px;
+  font-size: var(--text-2xl);
   font-weight: 700;
   line-height: 1.1;
 
   @include tablet {
-    font-size: 32px;
+    font-size: var(--text-4xl);
   }
 
   @include desktop {
     margin-inline: 5px;
     padding: 6px 14px;
-    border-radius: 14px;
-    font-size: 40px;
+    border-radius: var(--radius-m);
+    font-size: var(--text-5xl);
   }
 
   &--correct {
@@ -563,7 +563,7 @@ defineExpose({ focus })
 .words-play-stage__wrong-answer {
   text-decoration: line-through;
   opacity: 0.65;
-  font-size: 18px;
+  font-size: var(--text-l);
 }
 
 .words-play-stage__choices {
@@ -576,11 +576,11 @@ defineExpose({ focus })
 .words-play-stage__choices-label {
   margin: 0;
   color: var(--g-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 600;
 
   @include desktop {
-    font-size: 17px;
+    font-size: var(--text-l);
   }
 }
 
@@ -604,11 +604,11 @@ defineExpose({ focus })
   min-height: 52px;
   padding: 8px 18px;
   border: 2px solid var(--g-line);
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   background: var(--g-surface);
   color: var(--g-text);
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: var(--text-2xl);
   font-weight: 700;
   cursor: pointer;
   transition:
@@ -620,15 +620,14 @@ defineExpose({ focus })
     min-width: 84px;
     min-height: 58px;
     padding: 10px 22px;
-    font-size: 26px;
+    font-size: var(--text-3xl);
   }
 
   @include desktop {
     min-width: 96px;
     min-height: 64px;
     padding: 12px 28px;
-    border-radius: 18px;
-    font-size: 32px;
+    font-size: var(--text-4xl);
   }
 
   @media (hover: hover) {
@@ -664,8 +663,8 @@ defineExpose({ focus })
 .words-play-stage__verdict {
   margin: 0;
   padding: 8px 16px;
-  border-radius: 999px;
-  font-size: 16px;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-m);
   font-weight: 700;
 
   &--correct {

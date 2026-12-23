@@ -116,10 +116,10 @@ const currentYear = useState('footer-year', () => new Date().getFullYear())
     min-height: 36px;
     padding: 0;
     border-radius: 4px;
-    font-size: 14px;
+    font-size: var(--text-s);
 
     @include tablet {
-      font-size: 15px;
+      font-size: var(--text-m);
     }
 
     &:hover,
@@ -149,7 +149,7 @@ const currentYear = useState('footer-year', () => new Date().getFullYear())
   margin: 0;
   padding-top: 4px;
   color: var(--color-night-text);
-  font-size: 14px;
+  font-size: var(--text-s);
 
   @include tablet {
     justify-self: center;

@@ -45,7 +45,7 @@ const { t } = useI18n()
   align-self: flex-end;
   gap: 4px;
   padding: 4px;
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   background: rgb(var(--rgb-blue) / 0.1);
 }
 
@@ -56,11 +56,11 @@ const { t } = useI18n()
   min-height: 44px;
   padding: 0 14px;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--radius-s);
   background: transparent;
   color: var(--color-blue-dark);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 600;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;

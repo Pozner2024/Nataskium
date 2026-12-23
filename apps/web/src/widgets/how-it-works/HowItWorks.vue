@@ -85,7 +85,7 @@ const { t } = useI18n()
     @include card-surface;
 
     padding: 24px;
-    border-radius: 24px;
+    border-radius: var(--radius-l);
   }
 
   @include desktop {
@@ -136,14 +136,14 @@ const { t } = useI18n()
   gap: 10px;
   margin: 0 0 10px;
   font-family: var(--font-display);
-  font-size: 18px;
+  font-size: var(--text-l);
   font-weight: 700;
   line-height: 1.25;
 
   @include tablet {
     align-items: flex-start;
     margin-bottom: 12px;
-    font-size: 20px;
+    font-size: var(--text-xl);
   }
 
   &::before {
@@ -172,7 +172,7 @@ const { t } = useI18n()
   @include body-text;
 
   @include desktop {
-    font-size: 17px;
+    font-size: var(--text-l);
     line-height: 1.55;
   }
 }

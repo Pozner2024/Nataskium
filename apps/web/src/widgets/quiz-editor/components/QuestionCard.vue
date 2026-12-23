@@ -208,12 +208,12 @@ function errorOf(subPath: string): string | undefined {
 %field {
   width: 100%;
   border: 2px solid var(--color-text-muted);
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: var(--color-white);
   color: var(--color-text);
   font: inherit;
   // 16px — меньше, и iOS Safari при фокусе увеличивает страницу
-  font-size: 16px;
+  font-size: var(--text-m);
   line-height: 1.35;
   transition: border-color 0.2s ease;
 
@@ -236,7 +236,7 @@ function errorOf(subPath: string): string | undefined {
   justify-content: center;
   min-height: 44px;
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   font: inherit;
   font-weight: 700;
   line-height: 1.2;
@@ -251,7 +251,7 @@ function errorOf(subPath: string): string | undefined {
 }
 
 .question-card {
-  border-radius: 22px;
+  border-radius: var(--radius-l);
   list-style: none;
   @include card-surface;
 }
@@ -268,7 +268,7 @@ function errorOf(subPath: string): string | undefined {
   min-height: 72px;
   padding: 12px 14px 12px 12px;
   border: 0;
-  border-radius: 21px;
+  border-radius: calc(var(--radius-l) - 1px);
   background: none;
   color: var(--color-text);
   font: inherit;
@@ -294,11 +294,11 @@ function errorOf(subPath: string): string | undefined {
   place-items: center;
   width: 36px;
   height: 36px;
-  border-radius: 12px;
+  border-radius: var(--radius-s);
   background: rgb(var(--rgb-blue) / 0.12);
   color: var(--color-blue-dark);
   font-family: var(--font-display);
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 700;
 }
 
@@ -328,7 +328,7 @@ function errorOf(subPath: string): string | undefined {
 
 .question-card__summary-meta {
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
   line-height: 1.35;
 }
 
@@ -359,7 +359,7 @@ function errorOf(subPath: string): string | undefined {
 }
 
 .question-card__label {
-  font-size: 16px;
+  font-size: var(--text-m);
   font-weight: 700;
   line-height: 1.3;
 }
@@ -375,7 +375,7 @@ function errorOf(subPath: string): string | undefined {
 
   gap: 4px;
   padding: 0 8px 0 10px;
-  font-size: 14px;
+  font-size: var(--text-s);
   background: rgb(var(--rgb-blue) / 0.1);
   color: var(--color-blue-dark);
 
@@ -416,7 +416,7 @@ function errorOf(subPath: string): string | undefined {
   align-items: flex-start;
   gap: 8px;
   margin: 0;
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 500;
   line-height: 1.4;
 
@@ -432,7 +432,7 @@ function errorOf(subPath: string): string | undefined {
     border-radius: 50%;
     background: var(--color-orange-dark);
     color: var(--color-white);
-    font-size: 13px;
+    font-size: var(--text-s);
     font-weight: 700;
     line-height: 1;
   }
@@ -441,7 +441,7 @@ function errorOf(subPath: string): string | undefined {
 .question-card__hint {
   margin: 4px 0 0;
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
   line-height: 1.4;
 }
 
@@ -475,7 +475,7 @@ function errorOf(subPath: string): string | undefined {
   width: 44px;
   height: 44px;
   margin: 0;
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   cursor: pointer;
   appearance: none;
 
@@ -493,7 +493,7 @@ function errorOf(subPath: string): string | undefined {
   width: 32px;
   height: 32px;
   border: 2px solid var(--color-text-muted);
-  border-radius: 10px;
+  border-radius: var(--radius-s);
   background: var(--color-white);
   pointer-events: none;
   transition:
@@ -573,7 +573,7 @@ function errorOf(subPath: string): string | undefined {
   padding: 0;
   background: none;
   color: var(--color-text-muted);
-  font-size: 26px;
+  font-size: var(--text-3xl);
   font-weight: 500;
 
   @media (hover: hover) {

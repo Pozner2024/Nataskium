@@ -46,6 +46,6 @@ useSeoMeta({ title: () => title.value, robots: () => content.value ? undefined :
 
 .legal-document__heading {
   font-family: var(--font-display);
-  font-size: 18px;
+  font-size: var(--text-l);
 }
 </style>

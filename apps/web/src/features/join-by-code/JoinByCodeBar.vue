@@ -164,7 +164,7 @@ onBeforeUnmount(() => {
 .join-code-bar__label {
   flex: none;
   color: var(--color-text);
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 600;
   line-height: 1.2;
   white-space: nowrap;
@@ -188,7 +188,7 @@ onBeforeUnmount(() => {
   height: 34px;
   padding: 2px 2px 2px 10px;
   border: 1.5px solid rgb(var(--rgb-green) / 0.42);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-white);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 
@@ -207,11 +207,11 @@ onBeforeUnmount(() => {
   height: 100%;
   padding: 0 4px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: transparent;
   color: var(--color-text);
   font-family: var(--font-body);
-  font-size: 16px;
+  font-size: var(--text-m);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.08em;
@@ -219,7 +219,7 @@ onBeforeUnmount(() => {
 
   &::placeholder {
     color: var(--color-text-muted);
-    font-size: 14px;
+    font-size: var(--text-s);
     font-weight: 400;
     letter-spacing: normal;
   }
@@ -297,7 +297,7 @@ onBeforeUnmount(() => {
   height: 40px;
   padding: 4px 4px 4px 12px;
   border: 1px solid rgb(var(--rgb-green) / 0.35);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: rgb(var(--rgb-green) / 0.08);
   transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 
@@ -327,7 +327,7 @@ onBeforeUnmount(() => {
   }
 
   .join-code-bar__label {
-    font-size: 13px;
+    font-size: var(--text-s);
   }
 
   .join-code-bar__field {
@@ -341,10 +341,10 @@ onBeforeUnmount(() => {
   .join-code-bar__input {
     width: 86px;
     padding: 0 4px;
-    font-size: 15px;
+    font-size: var(--text-m);
 
     &::placeholder {
-      font-size: 13px;
+      font-size: var(--text-s);
     }
   }
 
@@ -371,10 +371,10 @@ onBeforeUnmount(() => {
   margin: 0;
   padding: 8px 12px;
   border: 1.5px solid var(--color-orange-dark);
-  border-radius: 12px;
+  border-radius: var(--radius-s);
   background: var(--color-white);
   color: var(--color-text);
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 600;
   line-height: 1.3;
   box-shadow: 0 8px 24px rgb(var(--rgb-night) / 0.14);
@@ -389,7 +389,7 @@ onBeforeUnmount(() => {
   border-radius: 50%;
   background: var(--color-orange-dark);
   color: var(--color-white);
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 800;
 }
 
@@ -429,6 +429,7 @@ onBeforeUnmount(() => {
     width: auto;
     max-width: none;
     margin-top: 8px;
+    scroll-margin-bottom: 8px;
     box-shadow: none;
   }
 }

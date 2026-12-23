@@ -168,7 +168,7 @@ function restart() {
 .puzzle-play__heading {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: var(--text-2xl);
   font-weight: 500;
   overflow-wrap: anywhere;
 }
@@ -176,7 +176,7 @@ function restart() {
 .puzzle-play__picture {
   width: min(100%, max(180px, var(--player-slot-height, 100dvh) - 300px));
   aspect-ratio: 1;
-  border-radius: 12px;
+  border-radius: var(--radius-s);
   box-shadow: 0 6px 24px rgb(var(--rgb-night) / 0.2);
   object-fit: cover;
 }

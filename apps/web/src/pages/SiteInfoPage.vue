@@ -57,6 +57,6 @@ useSeoMeta({ title: () => title.value })
 .site-info__heading {
   margin-bottom: 8px;
   font-family: var(--font-display);
-  font-size: 18px;
+  font-size: var(--text-l);
 }
 </style>

@@ -59,7 +59,7 @@ const countKey = computed(() => ACTIVITY_COUNT_KEYS[props.activity.type].teacher
   grid-template-columns: auto 1fr;
   gap: 4px 14px;
   padding: 16px;
-  border-radius: 22px;
+  border-radius: var(--radius-l);
   @include card-surface;
 }
 
@@ -112,7 +112,7 @@ const countKey = computed(() => ACTIVITY_COUNT_KEYS[props.activity.type].teacher
 
 .activity-card__title {
   margin: 0;
-  font-size: 17px;
+  font-size: var(--text-l);
   font-weight: 700;
   line-height: 1.3;
   overflow-wrap: anywhere;
@@ -130,7 +130,7 @@ const countKey = computed(() => ACTIVITY_COUNT_KEYS[props.activity.type].teacher
 }
 
 .activity-card__preview--link {
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   color: inherit;
   text-decoration: none;
   cursor: pointer;
@@ -147,16 +147,16 @@ const countKey = computed(() => ACTIVITY_COUNT_KEYS[props.activity.type].teacher
 .activity-card__meta {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
 }
 
 .activity-card__grade {
   align-self: flex-start;
   margin: 4px 0 0;
   padding: 2px 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: rgb(var(--rgb-green) / 0.16);
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 500;
 }
 
@@ -169,10 +169,10 @@ const countKey = computed(() => ACTIVITY_COUNT_KEYS[props.activity.type].teacher
   align-self: flex-start;
   margin: 4px 0 0;
   padding: 2px 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: rgb(var(--rgb-blue) / 0.1);
   color: var(--color-blue-dark);
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }

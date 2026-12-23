@@ -247,7 +247,7 @@ $backdrop-blur: 18px;
   box-shadow: inset 0 0 0 1px var(--g-line);
   color: var(--g-text);
   font: inherit;
-  font-size: 22px;
+  font-size: var(--text-2xl);
   font-weight: 700;
   line-height: 1;
   cursor: pointer;
@@ -267,44 +267,44 @@ $backdrop-blur: 18px;
 .play-question__progress {
   flex: none;
   padding: 4px 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--g-surface);
   box-shadow: inset 0 0 0 1px var(--g-line);
   color: var(--g-text);
   font-family: var(--font-display);
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 700;
   line-height: 1.3;
   white-space: nowrap;
 
   :fullscreen & {
     @include desktop {
-      font-size: 18px;
+      font-size: var(--text-l);
     }
   }
 }
 
 .play-question__text {
   margin: 22px 0 0;
-  border-radius: 8px;
+  border-radius: var(--radius-xs);
   color: var(--g-text);
-  font-size: 22px;
+  font-size: var(--text-2xl);
   font-weight: 700;
   line-height: 1.3;
   overflow-wrap: anywhere;
 
   @include tablet {
-    font-size: 28px;
+    font-size: var(--text-3xl);
   }
 
   @include desktop {
-    font-size: 48px;
+    font-size: var(--text-6xl);
   }
 
   :fullscreen & {
     @include desktop {
       margin-top: 28px;
-      font-size: 60px;
+      font-size: var(--text-7xl);
     }
   }
 }
@@ -316,7 +316,7 @@ $backdrop-blur: 18px;
   aspect-ratio: 16 / 9;
   margin: 14px auto 0;
   border: 1px solid var(--g-divider);
-  border-radius: 18px;
+  border-radius: var(--radius-m);
   overflow: hidden;
   background: var(--g-surface);
 
@@ -373,25 +373,25 @@ $backdrop-blur: 18px;
   border: 2px dashed var(--g-line);
   border-radius: inherit;
   color: var(--g-muted);
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 500;
   line-height: 1.35;
   text-align: center;
 }
 
 .play-question__option-fallback {
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 
 .play-question__hint {
   margin: 6px 0 0;
   color: var(--g-muted);
-  font-size: 15px;
+  font-size: var(--text-m);
   line-height: 1.4;
 
   :fullscreen & {
     @include desktop {
-      font-size: 19px;
+      font-size: var(--text-xl);
     }
   }
 }
@@ -440,12 +440,12 @@ $backdrop-blur: 18px;
   min-height: 88px;
   padding: 12px 10px;
   border: 2px solid var(--g-line);
-  border-radius: 18px;
+  border-radius: var(--radius-m);
   overflow: hidden;
   background: var(--g-surface);
   color: var(--g-text);
   font: inherit;
-  font-size: 16px;
+  font-size: var(--text-m);
   font-weight: 600;
   line-height: 1.3;
   text-align: center;
@@ -496,21 +496,21 @@ $backdrop-blur: 18px;
   @include tablet {
     min-height: 92px;
     padding: 14px 18px;
-    font-size: 20px;
+    font-size: var(--text-xl);
   }
 
   @include desktop {
     min-height: 150px;
     padding: 20px 28px;
-    font-size: 32px;
+    font-size: var(--text-4xl);
   }
 
   :fullscreen & {
     @include desktop {
       min-height: 184px;
       padding: 24px 32px;
-      border-radius: 24px;
-      font-size: 40px;
+      border-radius: var(--radius-l);
+      font-size: var(--text-5xl);
     }
   }
 
@@ -549,7 +549,7 @@ $backdrop-blur: 18px;
   width: 100%;
   max-height: 160px;
   aspect-ratio: 1;
-  border-radius: 12px;
+  border-radius: var(--radius-s);
   overflow: hidden;
   background: var(--g-surface);
 
@@ -627,7 +627,7 @@ $backdrop-blur: 18px;
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  font-size: 16px;
+  font-size: var(--text-m);
   font-weight: 800;
   line-height: 1;
 
@@ -664,7 +664,7 @@ $backdrop-blur: 18px;
     @include desktop {
       width: 36px;
       height: 36px;
-      font-size: 20px;
+      font-size: var(--text-xl);
     }
   }
 }

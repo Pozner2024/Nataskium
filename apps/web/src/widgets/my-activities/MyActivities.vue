@@ -4,8 +4,8 @@
     <div v-if="status === 'loading'" class="my-activities__loading">
       <p class="my-activities__status" role="status">{{ t('teacher.activities.loading') }}</p>
       <div class="my-activities__toolbar" aria-hidden="true">
-        <AppSkeleton class="my-activities__skeleton-create" height="76px" radius="22px" />
-        <AppSkeleton width="104px" height="44px" radius="14px" />
+        <AppSkeleton class="my-activities__skeleton-create" height="76px" radius="var(--radius-l)" />
+        <AppSkeleton width="104px" height="44px" radius="var(--radius-m)" />
       </div>
       <ul class="my-activities__list" :class="`my-activities__list--${view}`" aria-hidden="true">
         <li
@@ -14,11 +14,11 @@
           class="my-activities__skeleton-card"
           :class="`my-activities__skeleton-card--${view}`"
         >
-          <AppSkeleton class="my-activities__skeleton-preview" aspect-ratio="16 / 10" radius="14px" />
+          <AppSkeleton class="my-activities__skeleton-preview" aspect-ratio="16 / 10" radius="var(--radius-m)" />
           <div class="my-activities__skeleton-info">
-            <AppSkeleton width="76%" height="20px" radius="8px" />
-            <AppSkeleton width="54%" height="15px" radius="6px" />
-            <AppSkeleton width="42%" height="22px" radius="999px" />
+            <AppSkeleton width="76%" height="20px" radius="var(--radius-xs)" />
+            <AppSkeleton width="54%" height="15px" radius="var(--radius-xs)" />
+            <AppSkeleton width="42%" height="22px" radius="var(--radius-pill)" />
           </div>
         </li>
       </ul>
@@ -409,7 +409,7 @@ const trashEvents = {
   flex-direction: column;
   gap: 12px;
   padding: 12px;
-  border-radius: 22px;
+  border-radius: var(--radius-l);
   @include card-surface;
 
   @include desktop {
@@ -509,11 +509,11 @@ const trashEvents = {
   min-height: 48px;
   padding: 0 42px 0 40px;
   border: 1.5px solid rgb(var(--rgb-blue) / 0.22);
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   background: var(--color-white);
   color: var(--color-text);
   font: inherit;
-  font-size: 15px;
+  font-size: var(--text-m);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 
   &::placeholder {
@@ -558,7 +558,7 @@ const trashEvents = {
   align-items: center;
   gap: 12px;
   padding: 28px 20px;
-  border-radius: 22px;
+  border-radius: var(--radius-l);
   text-align: center;
   @include card-surface;
 }
@@ -566,7 +566,7 @@ const trashEvents = {
 .my-activities__no-results-text {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 15px;
+  font-size: var(--text-m);
 }
 
 .my-activities__view {
@@ -586,7 +586,7 @@ const trashEvents = {
   min-height: 76px;
   padding: 14px 16px;
   border: 2px dashed rgb(var(--rgb-orange) / 0.7);
-  border-radius: 22px;
+  border-radius: var(--radius-l);
   background: var(--color-white);
   color: var(--color-text);
   font: inherit;
@@ -622,7 +622,7 @@ const trashEvents = {
   place-items: center;
   width: 48px;
   height: 48px;
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   background: var(--color-orange);
   box-shadow: 0 8px 18px rgb(var(--rgb-orange) / 0.35);
 
@@ -655,13 +655,13 @@ const trashEvents = {
 }
 
 .my-activities__create-title {
-  font-size: 17px;
+  font-size: var(--text-l);
   font-weight: 700;
 }
 
 .my-activities__create-hint {
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
 }
 
 .my-activities__list {
@@ -703,7 +703,7 @@ const trashEvents = {
   align-items: flex-start;
   gap: 12px;
   padding: 20px;
-  border-radius: 22px;
+  border-radius: var(--radius-l);
   @include card-surface;
 
   p {
@@ -716,7 +716,7 @@ const trashEvents = {
   min-height: 44px;
   padding: 0 18px;
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: var(--color-blue-action);
   box-shadow: 0 8px 18px rgb(var(--rgb-blue) / 0.3);
   color: var(--color-white);
@@ -747,7 +747,7 @@ const trashEvents = {
   align-items: center;
   gap: 8px;
   padding: 10px 14px;
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   background: rgb(var(--rgb-blue) / 0.08);
 }
 
@@ -758,11 +758,11 @@ const trashEvents = {
   min-height: 36px;
   padding: 6px 12px 6px 8px;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-s);
   background: var(--color-white);
   color: var(--color-blue-dark);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 600;
   cursor: pointer;
   transition: background-color 0.15s ease;
@@ -800,7 +800,7 @@ const trashEvents = {
   align-items: center;
   gap: 6px;
   color: var(--color-text);
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 700;
 
   svg {
@@ -835,11 +835,11 @@ const trashEvents = {
   min-height: 44px;
   padding: 0 12px;
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: rgb(var(--rgb-blue) / 0.1);
   color: var(--color-blue-dark);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 700;
   line-height: 1.2;
   cursor: pointer;

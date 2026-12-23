@@ -58,7 +58,7 @@ useSeoMeta({ title: () => text.value.title, robots: 'noindex, nofollow' })
   margin: 16px 0 0;
   color: var(--color-blue-dark);
   font-family: var(--font-display);
-  font-size: 18px;
+  font-size: var(--text-l);
   font-weight: 700;
 }
 

@@ -65,14 +65,10 @@ const state = computed(() => {
   grid-area: text;
   margin: 0;
   color: var(--g-text);
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 500;
   line-height: 1.4;
   overflow-wrap: anywhere;
-
-  @include tablet {
-    font-size: 16px;
-  }
 }
 
 .review-row__sr-only {
@@ -104,7 +100,7 @@ const state = computed(() => {
   min-height: 64px;
   padding: 8px 10px;
   border: 3px solid var(--g-ok);
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   background: var(--g-ok-soft);
   color: var(--g-text);
 
@@ -125,7 +121,7 @@ const state = computed(() => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 700;
 
   i {
@@ -137,7 +133,7 @@ const state = computed(() => {
     border-radius: 50%;
     background: var(--g-ok);
     color: var(--g-on-ok);
-    font-size: 13px;
+    font-size: var(--text-s);
     font-style: normal;
     font-weight: 800;
 
@@ -154,14 +150,14 @@ const state = computed(() => {
 }
 
 .review-row__answer {
-  font-size: 16px;
+  font-size: var(--text-m);
   font-weight: 700;
   line-height: 1.3;
   overflow-wrap: anywhere;
 
   &--none {
     color: var(--g-muted);
-    font-size: 14px;
+    font-size: var(--text-s);
     font-weight: 600;
   }
 }

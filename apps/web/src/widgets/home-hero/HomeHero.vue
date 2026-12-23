@@ -133,18 +133,17 @@ onBeforeUnmount(() => {
 .home-hero__title {
   margin: 0 0 24px;
   font-family: var(--font-display);
-  font-size: 32px;
+  font-size: var(--text-4xl);
   font-weight: 700;
   line-height: 1.15;
 
   @include tablet {
     grid-column: 1;
     margin-bottom: 4px;
-    font-size: 34px;
   }
 
   @include desktop {
-    font-size: 44px;
+    font-size: var(--text-6xl);
   }
 }
 
@@ -199,7 +198,7 @@ onBeforeUnmount(() => {
   width: 36px;
   height: 36px;
   margin-top: 4px;
-  border-radius: 10px;
+  border-radius: var(--radius-s);
   background: linear-gradient(135deg, var(--icon-light), var(--icon-base));
 
   svg {
@@ -274,7 +273,7 @@ onBeforeUnmount(() => {
   @include body-text;
 
   @include desktop {
-    font-size: 17px;
+    font-size: var(--text-l);
     line-height: 1.55;
   }
 }
@@ -287,7 +286,7 @@ onBeforeUnmount(() => {
   margin-bottom: 28px;
   padding: 6px;
   border: 1px solid rgb(var(--rgb-blue) / 0.14);
-  border-radius: 26px;
+  border-radius: var(--radius-xl);
   background: rgb(var(--rgb-blue) / 0.08);
 
   @include tablet {
@@ -297,7 +296,7 @@ onBeforeUnmount(() => {
     width: fit-content;
     margin-bottom: 0;
     max-width: 100%;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
   }
 
   @include desktop {
@@ -313,9 +312,9 @@ onBeforeUnmount(() => {
   min-height: 48px;
   padding: 12px 16px;
   border: 2px solid transparent;
-  border-radius: 20px;
+  border-radius: var(--radius-l);
   font: inherit;
-  font-size: 16px;
+  font-size: var(--text-m);
   font-weight: 600;
   line-height: 1.25;
   text-align: center;
@@ -332,7 +331,7 @@ onBeforeUnmount(() => {
   @include tablet {
     width: auto;
     padding: 12px 22px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
   }
 
   &:active {

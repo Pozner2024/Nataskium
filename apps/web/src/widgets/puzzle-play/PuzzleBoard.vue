@@ -198,7 +198,7 @@ watch(() => props.active, (active) => {
   gap: 8px;
   width: min(100%, max(292px, var(--side)));
   min-height: 36px;
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 600;
   line-height: 1.2;
   text-align: start;
@@ -206,10 +206,10 @@ watch(() => props.active, (active) => {
 
 .puzzle-board__count {
   padding: 6px 10px;
-  border-radius: 20px;
+  border-radius: var(--radius-l);
   background: var(--g-chip);
   font-family: var(--font-display);
-  font-size: 13px;
+  font-size: var(--text-s);
   white-space: nowrap;
 }
 
@@ -317,7 +317,7 @@ watch(() => props.active, (active) => {
   padding: 0;
   touch-action: none;
   border: none;
-  border-radius: 10px;
+  border-radius: var(--radius-s);
   background: var(--g-surface);
   cursor: grab;
   -webkit-tap-highlight-color: transparent;

@@ -209,17 +209,16 @@ const { t } = useI18n()
   display: inline-flex;
   align-items: center;
   padding: 5px 12px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1px solid rgb(var(--rgb-orange) / 0.3);
   background: rgb(var(--rgb-orange) / 0.14);
   color: var(--color-text);
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 700;
   line-height: 1.2;
 
   @include tablet {
     padding: 6px 14px;
-    font-size: 14px;
   }
 }
 
@@ -407,7 +406,7 @@ const { t } = useI18n()
   box-shadow: 0 2px 6px rgb(var(--rgb-blue) / 0.1);
   color: var(--color-text);
   font-family: var(--font-display);
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 700;
   line-height: 1;
 
@@ -420,7 +419,7 @@ const { t } = useI18n()
 .how-to-start__step-title {
   margin: 0 0 10px;
   color: var(--color-text);
-  font-size: 16px;
+  font-size: var(--text-m);
   font-weight: 700;
   line-height: 1.25;
 
@@ -471,7 +470,7 @@ const { t } = useI18n()
   margin: 0;
   max-width: 28ch;
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
   line-height: 1.45;
 
   @include desktop {
@@ -630,18 +629,16 @@ const { t } = useI18n()
 
 .how-to-start__branch .how-to-start__step-desc {
   align-self: start;
-  font-size: 13px;
+  font-size: var(--text-s);
   line-height: 1.38;
 
   @include tablet {
-    font-size: 14px;
     line-height: 1.45;
   }
 
   @include desktop {
     align-self: center;
     margin-top: 0;
-    font-size: 13.5px;
     line-height: 1.35;
   }
 }
@@ -676,12 +673,12 @@ const { t } = useI18n()
 .how-to-start__branch-title {
   align-self: end;
   color: var(--color-text);
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 700;
   line-height: 1.25;
 
   @include tablet {
-    font-size: 15px;
+    font-size: var(--text-m);
   }
 
   @include desktop {

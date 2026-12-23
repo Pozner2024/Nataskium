@@ -438,11 +438,11 @@ async function onGenerate(): Promise<void> {
   min-height: 48px;
   padding: 12px 16px;
   border: 2px solid rgb(var(--rgb-blue) / 0.24);
-  border-radius: 18px;
+  border-radius: var(--radius-m);
   background: rgb(var(--rgb-blue) / 0.08);
   color: var(--color-blue-dark);
   font: inherit;
-  font-size: 16px;
+  font-size: var(--text-m);
   font-weight: 700;
   line-height: 1.3;
   text-align: left;
@@ -504,14 +504,14 @@ async function onGenerate(): Promise<void> {
   flex-direction: column;
   gap: 18px;
   padding: 18px 16px;
-  border-radius: 22px;
+  border-radius: var(--radius-l);
   @include card-surface;
 }
 
 .ai-inline-generator__replacement-note {
   margin: 0;
   color: var(--color-text);
-  font-size: 14px;
+  font-size: var(--text-s);
   line-height: 1.45;
 }
 
@@ -533,7 +533,7 @@ async function onGenerate(): Promise<void> {
   margin: 0;
   padding: 0;
   color: var(--color-text);
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 700;
   line-height: 1.3;
 }
@@ -541,7 +541,7 @@ async function onGenerate(): Promise<void> {
 .ai-inline-generator__counter {
   flex: none;
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
@@ -551,11 +551,11 @@ async function onGenerate(): Promise<void> {
   min-height: 104px;
   padding: 12px 14px;
   border: 2px solid rgb(var(--rgb-blue) / 0.35);
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   background: var(--color-white);
   color: var(--color-text);
   font: inherit;
-  font-size: 16px;
+  font-size: var(--text-m);
   line-height: 1.45;
   resize: vertical;
   transition: border-color 0.2s ease;
@@ -615,10 +615,10 @@ async function onGenerate(): Promise<void> {
   min-height: 44px;
   padding: 8px 14px;
   border: 2px solid rgb(var(--rgb-blue) / 0.22);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: rgb(var(--rgb-blue) / 0.06);
   color: var(--color-text);
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 600;
   line-height: 1.2;
   transition:
@@ -658,7 +658,7 @@ async function onGenerate(): Promise<void> {
     height: 18px;
     border: 2px solid rgb(var(--rgb-blue) / 0.35);
     border-radius: 5px;
-    font-size: 12px;
+    font-size: var(--text-xs);
     font-weight: 700;
     line-height: 1;
   }
@@ -688,11 +688,11 @@ async function onGenerate(): Promise<void> {
   min-height: 46px;
   padding: 10px 14px;
   border: 2px solid rgb(var(--rgb-blue) / 0.35);
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: var(--color-white);
   color: var(--color-text);
   font: inherit;
-  font-size: 16px;
+  font-size: var(--text-m);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   transition: border-color 0.2s ease;
@@ -713,7 +713,7 @@ async function onGenerate(): Promise<void> {
 
 .ai-inline-generator__count-hint {
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
   line-height: 1.35;
 }
 
@@ -726,11 +726,11 @@ async function onGenerate(): Promise<void> {
   min-height: 46px;
   padding: 10px 42px 10px 14px;
   border: 2px solid rgb(var(--rgb-blue) / 0.35);
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: var(--color-white);
   color: var(--color-text);
   font: inherit;
-  font-size: 16px;
+  font-size: var(--text-m);
   font-weight: 600;
   line-height: 1.3;
   appearance: none;
@@ -765,7 +765,7 @@ async function onGenerate(): Promise<void> {
 .ai-inline-generator__error {
   margin: 0;
   color: var(--color-orange-dark);
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 600;
   line-height: 1.35;
 }
@@ -779,11 +779,11 @@ async function onGenerate(): Promise<void> {
   min-height: 48px;
   padding: 12px 20px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-blue-action);
   color: var(--color-white);
   font: inherit;
-  font-size: 16px;
+  font-size: var(--text-m);
   font-weight: 700;
   line-height: 1.25;
   box-shadow: 0 8px 20px rgb(var(--rgb-blue) / 0.28);
@@ -836,7 +836,7 @@ async function onGenerate(): Promise<void> {
 }
 
 .ai-inline-generator__submit-hint {
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 500;
   line-height: 1.3;
   opacity: 0.92;

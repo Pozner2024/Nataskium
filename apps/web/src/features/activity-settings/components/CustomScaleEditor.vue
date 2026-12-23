@@ -144,7 +144,7 @@ defineExpose({ validate })
 .custom-scale-editor__hint {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--text-s);
   line-height: 1.4;
 }
 
@@ -172,7 +172,7 @@ defineExpose({ validate })
 
 .custom-scale-editor__label {
   color: var(--color-text-muted);
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 600;
 }
 
@@ -181,11 +181,11 @@ defineExpose({ validate })
   min-height: 44px;
   padding: 8px 12px;
   border: 1.5px solid rgb(var(--rgb-blue) / 0.35);
-  border-radius: 12px;
+  border-radius: var(--radius-s);
   background: var(--color-white);
   color: var(--color-text);
   font: inherit;
-  font-size: 16px;
+  font-size: var(--text-m);
   font-weight: 600;
 
   &:disabled {
@@ -205,11 +205,11 @@ defineExpose({ validate })
   height: 44px;
   padding: 0;
   border: 1px solid rgb(var(--rgb-blue) / 0.24);
-  border-radius: 12px;
+  border-radius: var(--radius-s);
   background: var(--color-white);
   color: var(--color-text-muted);
   font: inherit;
-  font-size: 20px;
+  font-size: var(--text-xl);
   font-weight: 700;
   cursor: pointer;
 
@@ -228,9 +228,9 @@ defineExpose({ validate })
 .custom-scale-editor__error {
   margin: 0;
   padding: 10px 12px;
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: rgb(var(--rgb-orange) / 0.14);
-  font-size: 14px;
+  font-size: var(--text-s);
   font-weight: 600;
 }
 </style>
