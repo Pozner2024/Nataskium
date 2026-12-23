@@ -8,9 +8,11 @@ export const CARD_IMAGE_ASPECT = 1
 export const MIN_CROP_ZOOM = 1
 export const MAX_CROP_ZOOM = 3
 
+// Сервер всё равно уменьшает картинку до 1200 px по большей стороне (imageProcessor.ts)
 const MAX_OUTPUT_SIDE_PX = 1200
 const JPEG_QUALITY = 0.92
 
+// Рамка при zoom = 1 закрывает картинку целиком (как object-fit: cover), zoom уменьшает рамку
 function cropSize(image: ImageSize, aspect: number, zoom: number): ImageSize {
   const coverWidth = Math.min(image.width, image.height * aspect)
   return { width: coverWidth / zoom, height: coverWidth / aspect / zoom }
@@ -20,6 +22,7 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max)
 }
 
+// Центр рамки (доля ширины и высоты картинки) не даёт рамке выйти за края картинки
 export function clampCenter(image: ImageSize, aspect: number, zoom: number, center: CropCenter): CropCenter {
   const size = cropSize(image, aspect, zoom)
   const halfX = size.width / 2 / image.width
@@ -38,6 +41,7 @@ export function cropRect(image: ImageSize, aspect: number, zoom: number, center:
   }
 }
 
+// JPEG остаётся JPEG; PNG и WebP — в PNG, чтобы не потерять прозрачность. В WebP перекодирует сервер
 export function cropOutputType(sourceType: string): string {
   return sourceType === 'image/jpeg' ? 'image/jpeg' : 'image/png'
 }

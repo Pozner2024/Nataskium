@@ -1,7 +1,7 @@
 <template>
   <div
     class="image-field"
-    :class="[`image-field--${variant}`, { 'image-field--filled': imageUrl !== null, 'image-field--dragover': isDragOver }]"
+    :class="[`image-field--${variant}`, { 'image-field--large': large, 'image-field--filled': imageUrl !== null, 'image-field--dragover': isDragOver }]"
     role="group"
     :aria-label="label"
     :aria-busy="status === 'uploading'"
@@ -11,8 +11,13 @@
     @drop.prevent="onDrop"
     @paste="onPaste"
   >
-    <img v-if="imageUrl" class="image-field__preview" :src="imageUrl" alt="">
+    <div v-if="imageUrl && large" class="image-field__frame">
+      <img class="image-field__backdrop" :src="imageUrl" alt="" aria-hidden="true">
+      <img class="image-field__frame-img" :src="imageUrl" alt="">
+    </div>
+    <img v-else-if="imageUrl" class="image-field__preview" :src="imageUrl" alt="">
     <p v-else class="image-field__hint">{{ t('teacher.quizEditor.image.hint') }}</p>
+    <p v-if="!imageUrl && large" class="image-field__format">{{ t('teacher.quizEditor.image.formatQuestion') }}</p>
 
     <button
       class="image-field__pick"
@@ -32,7 +37,7 @@
       :aria-label="t('teacher.quizEditor.image.recrop')"
       @click="cropFile = sourceFile"
     >
-      {{ t('teacher.quizEditor.image.recropShort') }}
+      {{ large ? t('teacher.quizEditor.image.recrop') : t('teacher.quizEditor.image.recropShort') }}
     </button>
     <button
       v-if="imageUrl"
@@ -42,7 +47,7 @@
       :aria-label="t('teacher.quizEditor.image.remove')"
       @click="remove"
     >
-      {{ t('teacher.quizEditor.image.removeShort') }}
+      {{ large ? '✕' : t('teacher.quizEditor.image.removeShort') }}
     </button>
     <input
       ref="fileInput"
@@ -90,26 +95,37 @@ const ERROR_KEYS: Partial<Record<FieldStatus, string>> = {
 
 const props = defineProps<{
   imageUrl: string | null
+  // Исходный файл, если картинку загрузили в этом редакторе: тогда её можно обрезать заново
   sourceFile?: File | null
+  // Определяет пропорции обрезки
   variant: 'question' | 'option' | 'card'
+  // Крупная рамка 16:9, как в игре; без неё поле — компактная строка с миниатюрой
+  large?: boolean
+  // Подпись группы для скринридера: у вариантов кнопки одинаковые, без неё их не различить
   label?: string
   addLabel?: string
   requireCrop?: boolean
   disabled?: boolean
   invalid?: boolean
   describedBy?: string
-  upload: (file: File) => Promise<UploadedImage>
+  // signal срабатывает, когда поле убрали до конца загрузки
+  upload: (file: File, signal: AbortSignal) => Promise<UploadedImage>
 }>()
 
 const emit = defineEmits<{
+  uploading: [key: symbol, active: boolean]
   change: [image: UploadedImage | null, source?: File]
 }>()
 
 const { t } = useI18n()
 const fileInput = ref<HTMLInputElement | null>(null)
+const uploadKey = Symbol()
+let uploadController: AbortController | undefined
 const status = ref<FieldStatus>('idle')
 const isDragOver = ref(false)
+// Выбранный файл ждёт в окне обрезки; загружается только после «Готово» или «Не обрезать»
 const cropFile = ref<File | null>(null)
+// Поле убрали (вопрос свернули, вариант удалили) до конца загрузки — картинка уже не для него
 let isUnmounted = false
 
 const isDisabled = computed(() => Boolean(props.disabled) || status.value === 'uploading')
@@ -158,31 +174,41 @@ function onCropFailed(): void {
 
 async function runUpload(file: File, source: File): Promise<void> {
   if (status.value === 'uploading') return
+  const controller = new AbortController()
+  uploadController = controller
   status.value = 'uploading'
+  emit('uploading', uploadKey, true)
   try {
-    const image = await props.upload(file)
+    const image = await props.upload(file, controller.signal)
     if (isUnmounted) return
     status.value = 'idle'
     emit('change', image, source)
   } catch (error) {
     if (isUnmounted) return
     status.value = uploadErrorStatus(error)
+  } finally {
+    uploadController = undefined
+    if (!isUnmounted) emit('uploading', uploadKey, false)
   }
 }
 
+// Файлы есть, но ни одной картинки — сообщаем; без файлов (перетащили текст) — молча игнорируем
 function uploadFrom(source: DataTransfer | FileList | null): void {
+  if (isDisabled.value) return
   const file = pickImageFile(source)
   const files = source && 'files' in source ? source.files : source
   if (file) openCrop(file)
   else if (files && files.length > 0) status.value = 'notImage'
 }
 
+// dragleave приходит и при переходе на дочерний элемент поля: подсветку снимаем, только когда курсор ушёл из поля
 function onDragLeave(event: DragEvent): void {
   const field = event.currentTarget as HTMLElement
   if (event.relatedTarget instanceof Node && field.contains(event.relatedTarget)) return
   isDragOver.value = false
 }
 
+// Окно обрезки лежит внутри поля: перетаскивание и вставка в нём не должны открывать новую картинку
 function onDrop(event: DragEvent): void {
   isDragOver.value = false
   if (cropFile.value) return
@@ -200,6 +226,7 @@ function onPaste(event: ClipboardEvent): void {
 function onFileChange(event: Event): void {
   const input = event.target as HTMLInputElement
   uploadFrom(input.files)
+  // Тот же файл можно выбрать снова (например, после ошибки сети)
   input.value = ''
 }
 
@@ -210,10 +237,15 @@ function remove(): void {
 
 onBeforeUnmount(() => {
   isUnmounted = true
+  if (!uploadController) return
+  uploadController.abort()
+  emit('uploading', uploadKey, false)
 })
 </script>
 
 <style scoped lang="scss">
+$large-image-max-height: 34vh;
+
 %button {
   display: inline-flex;
   align-items: center;
@@ -351,6 +383,7 @@ onBeforeUnmount(() => {
   }
 }
 
+// Текст ошибки тёмный, знак оранжевый: оранжево-тёмный текст на белом дал бы 3.6:1
 .image-field__error {
   display: flex;
   align-items: flex-start;
@@ -376,6 +409,204 @@ onBeforeUnmount(() => {
   }
 }
 
+// Миниатюра варианта меньше: рядом с ней ещё поле ответа и отметка верного
+.image-field--option {
+  gap: 0 6px;
+
+  .image-field__preview {
+    width: 48px;
+    height: 48px;
+    object-fit: contain;
+  }
+
+  .image-field__status,
+  .image-field__error {
+    font-size: 15px;
+  }
+
+  &[aria-busy='true'] .image-field__status,
+  .image-field__error {
+    margin-top: 8px;
+  }
+}
+
+.image-field--large {
+  display: grid;
+  gap: 0;
+  justify-items: center;
+  padding: 10px 14px 14px;
+  border-color: rgb(var(--rgb-blue) / 0.6);
+  background: rgb(var(--rgb-blue) / 0.05);
+  text-align: center;
+
+  // Рамка как в игре: 16:9 и не выше трети экрана
+  &.image-field--filled {
+    width: min(100%, #{$large-image-max-height} * 16 / 9);
+    margin-inline: auto;
+    justify-items: stretch;
+    padding: 0;
+    border-color: transparent;
+    background: none;
+  }
+
+  &.image-field--dragover {
+    border-color: var(--color-blue);
+    background: rgb(var(--rgb-blue) / 0.12);
+  }
+
+  .image-field__hint {
+    position: static;
+    grid-row: 2;
+    grid-column: 1;
+    width: auto;
+    max-width: 32ch;
+    height: auto;
+    margin: 4px 0 0;
+    overflow: visible;
+    clip-path: none;
+    color: var(--color-text-muted);
+    font-size: 14px;
+    line-height: 1.4;
+    white-space: normal;
+  }
+
+  .image-field__pick {
+    grid-row: 1;
+    grid-column: 1;
+    padding: 0 14px;
+    font-size: 16px;
+    font-weight: 700;
+
+    &::before {
+      font-size: 22px;
+    }
+
+    @media (hover: hover) {
+      &:hover:not(:disabled) {
+        background: rgb(var(--rgb-blue) / 0.1);
+      }
+    }
+
+    &:active:not(:disabled) {
+      background: rgb(var(--rgb-blue) / 0.18);
+    }
+  }
+
+  // Белые кнопки в углах картинки
+  &.image-field--filled .image-field__pick,
+  .image-field__recrop,
+  .image-field__remove {
+    position: relative;
+    grid-area: 1 / 1;
+    align-self: end;
+    justify-self: end;
+    margin: 8px;
+    padding: 0 14px;
+    background: var(--color-white);
+    box-shadow: 0 2px 8px rgb(var(--rgb-night) / 0.18);
+    font-size: 15px;
+    font-weight: 700;
+
+    @media (hover: hover) {
+      &:hover:not(:disabled) {
+        background: linear-gradient(rgb(var(--rgb-blue) / 0.1), rgb(var(--rgb-blue) / 0.1)), var(--color-white);
+      }
+    }
+
+    &:active:not(:disabled) {
+      background: linear-gradient(rgb(var(--rgb-blue) / 0.18), rgb(var(--rgb-blue) / 0.18)), var(--color-white);
+    }
+  }
+
+  .image-field__recrop {
+    justify-self: start;
+  }
+
+  .image-field__remove {
+    align-self: start;
+    width: 44px;
+    padding: 0;
+    border-radius: 50%;
+    color: var(--color-text);
+    font-size: 18px;
+
+    @media (hover: hover) {
+      &:hover:not(:disabled) {
+        background: linear-gradient(rgb(var(--rgb-orange) / 0.16), rgb(var(--rgb-orange) / 0.16)), var(--color-white);
+      }
+    }
+
+    &:active:not(:disabled) {
+      background: linear-gradient(rgb(var(--rgb-orange) / 0.28), rgb(var(--rgb-orange) / 0.28)), var(--color-white);
+    }
+  }
+
+  .image-field__status,
+  .image-field__error {
+    grid-column: 1;
+    justify-content: center;
+    font-size: 15px;
+  }
+
+  &[aria-busy='true'] .image-field__status,
+  .image-field__error {
+    margin-top: 8px;
+  }
+
+  .image-field__error {
+    text-align: start;
+  }
+
+  &.image-field--filled .image-field__error {
+    justify-content: flex-start;
+  }
+}
+
+.image-field__frame {
+  position: relative;
+  grid-area: 1 / 1;
+  aspect-ratio: 16 / 9;
+  border: 1px solid rgb(var(--rgb-blue) / 0.16);
+  border-radius: 12px;
+  overflow: hidden;
+  background: rgb(var(--rgb-blue) / 0.06);
+  transition: opacity 0.2s ease;
+
+  .image-field[aria-busy='true'] & {
+    opacity: 0.5;
+  }
+}
+
+.image-field__backdrop,
+.image-field__frame-img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+// Картинка целиком, поля закрывает её размытая затемнённая копия — как в игре
+.image-field__backdrop {
+  object-fit: cover;
+  filter: blur(18px) brightness(0.75);
+  transform: scale(1.15);
+}
+
+.image-field__frame-img {
+  object-fit: contain;
+}
+
+.image-field__format {
+  grid-row: 3;
+  grid-column: 1;
+  max-width: 32ch;
+  margin: 2px 0 0;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
 @keyframes image-field-spin {
   to {
     transform: rotate(1turn);
@@ -384,6 +615,7 @@ onBeforeUnmount(() => {
 
 @media (prefers-reduced-motion: reduce) {
   .image-field,
+  .image-field__frame,
   .image-field__preview,
   .image-field__pick,
   .image-field__recrop,

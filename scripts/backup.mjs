@@ -10,6 +10,7 @@ import { parseArgs, parseEnv } from 'node:util'
 const MS_PER_DAY = 24 * 60 * 60 * 1000
 const DEFAULT_RETENTION_DAYS = 14
 const DOWNLOAD_TIMEOUT_MS = 30_000
+const MAX_NETWORK_FAILURES_IN_ROW = 5
 const COPY_NAME = /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}Z$/
 const IMAGE_ID = /^[0-9a-f-]{36}$/
 const PRIVATE_DIR = { recursive: true, mode: 0o700 }
@@ -46,8 +47,8 @@ async function dumpDatabase(folder) {
   await inDatabase(['pg_dump', '-U', 'nataskium_owner', '-d', 'nataskium', '--format=custom'], {
     output: createWriteStream(partial, { mode: PRIVATE_FILE_MODE }),
   })
-  // Оглавление читается только у целого файла: обрезанная копия не считается удачной
-  await inDatabase(['pg_restore', '--list'], { input: partial, output: createWriteStream('/dev/null') })
+  // Полное чтение, а не --list: оглавление лежит в начале файла и читается даже у обрезанной копии
+  await inDatabase(['pg_restore', '--file=/dev/null'], { input: partial, output: createWriteStream('/dev/null') })
   await rename(partial, join(folder, 'database.dump'))
 }
 
@@ -59,12 +60,29 @@ async function listImageIds(folder) {
   return (await readFile(file, 'utf8')).split('\n').filter((id) => IMAGE_ID.test(id))
 }
 
+// Хранилище не отвечает — остальные картинки не запрашиваются: иначе тайм-ауты сложились бы в часы
+let networkFailuresInRow = 0
+
+// Сбой сети — недостающая картинка (код 2), а не повод выбросить готовую копию БД
+async function fetchImage(id) {
+  if (networkFailuresInRow >= MAX_NETWORK_FAILURES_IN_ROW) return null
+  try {
+    const response = await fetch(`${imagesBaseUrl}/quiz-images/${id}.webp`, { signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS) })
+    const image = response.ok ? new Uint8Array(await response.arrayBuffer()) : null
+    networkFailuresInRow = 0
+    return image
+  } catch {
+    networkFailuresInRow++
+    return null
+  }
+}
+
 async function downloadImage(id, imagesDir) {
   const target = join(imagesDir, `${id}.webp`)
   if (existsSync(target)) return true
-  const response = await fetch(`${imagesBaseUrl}/quiz-images/${id}.webp`, { signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS) })
-  if (!response.ok) return false
-  await writeFile(`${target}.partial`, new Uint8Array(await response.arrayBuffer()), { mode: PRIVATE_FILE_MODE })
+  const image = await fetchImage(id)
+  if (image === null) return false
+  await writeFile(`${target}.partial`, image, { mode: PRIVATE_FILE_MODE })
   await rename(`${target}.partial`, target)
   return true
 }

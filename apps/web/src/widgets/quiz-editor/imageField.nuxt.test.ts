@@ -5,7 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { toRaw } from 'vue'
 import { imageApi, quizApi, type QuizInput } from '@/entities/quiz'
 import { useAuthStore } from '@/features/auth'
-import { renderCrop } from './imageCrop'
 import { useQuizEditorStore } from './store'
 import QuizEditorPage from '@/pages/QuizEditorPage.vue'
 import { ApiError } from '@/shared'
@@ -14,9 +13,10 @@ const { navigateToMock } = vi.hoisted(() => ({ navigateToMock: vi.fn() }))
 mockNuxtImport('navigateTo', () => navigateToMock)
 
 // В happy-dom нет canvas: отрисовка обрезки подменена, расчёт рамки — настоящий
-vi.mock('./imageCrop', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('./imageCrop')>()),
-  renderCrop: vi.fn(),
+const { renderCrop } = vi.hoisted(() => ({ renderCrop: vi.fn() }))
+vi.mock('@/features/image-field/imageCrop', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/image-field/imageCrop')>()),
+  renderCrop,
 }))
 
 const SOURCE_URL = 'blob:qa-source'

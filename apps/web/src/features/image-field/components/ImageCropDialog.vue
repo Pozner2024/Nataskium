@@ -64,6 +64,7 @@ import {
 
 const ZOOM_SLIDER_STEP = 0.01
 const ZOOM_KEY_STEP = 0.1
+// Стрелка сдвигает картинку на эту долю рамки
 const MOVE_KEY_STEP = 0.05
 
 const props = defineProps<{
@@ -80,6 +81,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const frame = useTemplateRef<HTMLElement>('frame')
+// Окно открывается только после выбора файла, на сервере не рендерится
 const sourceUrl = URL.createObjectURL(props.file)
 const image = shallowRef<HTMLImageElement | null>(null)
 const zoom = ref(MIN_CROP_ZOOM)
@@ -93,6 +95,7 @@ const size = computed<ImageSize | null>(() =>
 
 const crop = computed(() => (size.value ? cropRect(size.value, props.aspect, zoom.value, center.value) : null))
 
+// Картинка позиционируется в процентах рамки: размер рамки на экране не важен
 const imageStyle = computed(() => {
   if (!crop.value || !size.value) return {}
   const { x, y, width, height } = crop.value
@@ -104,6 +107,7 @@ const imageStyle = computed(() => {
   }
 })
 
+// Сдвиг картинки на долю рамки; картинка едет вслед за пальцем, поэтому центр рамки — в обратную сторону
 function moveBy(frameShareX: number, frameShareY: number): void {
   if (!crop.value || !size.value) return
   const next = {

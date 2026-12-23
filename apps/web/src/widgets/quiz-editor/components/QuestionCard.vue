@@ -59,9 +59,11 @@
       <p v-if="errorOf('text')" :id="`${idPrefix}-text-error`" class="question-card__error" role="alert">{{ errorOf('text') }}</p>
       <ImageField
         variant="question"
+        large
         :image-url="store.questionImageUrl(index)"
         :source-file="store.questionImageSource(index)"
         :label="t('teacher.quizEditor.image.questionLabel', { n: index + 1 })"
+        :upload="uploadImage"
         @uploading="(key, active) => emit('uploading', key, active)"
         @change="(image, source) => store.setQuestionImage(index, image, source)"
       />
@@ -107,6 +109,7 @@
             :image-url="store.optionImageUrl(index, optionIndex)"
             :source-file="store.optionImageSource(index, optionIndex)"
             :label="t('teacher.quizEditor.image.optionLabel', { n: optionIndex + 1 })"
+            :upload="uploadImage"
             @uploading="(key, active) => emit('uploading', key, active)"
             @change="(image, source) => store.setOptionImage(index, optionIndex, image, source)"
           />
@@ -142,10 +145,12 @@
 import { MAX_OPTIONS, MIN_OPTIONS, OPTION_TEXT_MAX_LENGTH, QUESTION_TEXT_MAX_LENGTH } from '@nataskium/shared/schemas'
 import { computed, ref, toRaw } from 'vue'
 import { useI18n } from '#imports'
+import { imageApi, type UploadedImage } from '@/entities/quiz'
+import { authorizedRequest } from '@/features/auth'
+import { ImageField } from '@/features/image-field'
 import { AppConfirmDialog } from '@/shared'
 import { issueText } from '../quizErrors'
 import { useQuizEditorStore } from '../store'
-import ImageField from './ImageField.vue'
 
 const props = defineProps<{
   index: number
@@ -181,6 +186,10 @@ function optionKey(option: object): number {
   if (known !== undefined) return known
   optionKeys.set(raw, nextOptionKey)
   return nextOptionKey++
+}
+
+function uploadImage(file: File, signal: AbortSignal): Promise<UploadedImage> {
+  return authorizedRequest((accessToken) => imageApi.upload(file, accessToken, signal))
 }
 
 // subPath — путь внутри вопроса: `text`, `options`, `options.2.text`

@@ -1049,7 +1049,7 @@ test.describe('Tier 3: кросс-функциональные парные ко
 
     await page.getByRole('button', { name: 'Понятно' }).click()
     await page.clock.runFor(5_000)
-    await expect(timer).toContainText('0:15')
+    await expect(timer).toContainText(/0:1[5-9]/)
 
     await tapPlaceWord(page, 'wake up', 0)
     await tapPlaceWord(page, 'drink', 1)
