@@ -585,6 +585,7 @@ const messages: Messages = {
     saveAsCopy: 'Save as copy',
     savingCopy: 'Saving copy…',
     switchError: 'Could not switch template. Please try again.',
+    signedOut: 'You are signed out, so this template is unavailable. Keep this page open, sign in again in another tab and retry: your answers will stay.',
     create: 'Create an activity',
     share: 'Share with students',
     copyLink: 'Copy link',

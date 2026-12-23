@@ -66,7 +66,7 @@
 import { parseQuizSlug, slugifyTitle } from '@nataskium/shared/library'
 import { libraryQuizPath } from '@nataskium/shared/routes'
 import { DEFAULT_INTRO_THEME_KEY, type ActivityKind, type IntroThemeKey } from '@nataskium/shared/schemas'
-import { computed, markRaw, onBeforeUnmount, onMounted, ref, type Component } from 'vue'
+import { computed, markRaw, onBeforeUnmount, onMounted, ref, watch, type Component } from 'vue'
 import { navigateTo, useI18n, useLocalePath, useRoute, useSeoMeta } from '#imports'
 import { authorizedRequest, restoreSession, useAuthStore } from '@/features/auth'
 import type { PlayAnagramResponse } from '@/entities/anagram'
@@ -282,6 +282,8 @@ useSeoMeta({ robots: 'noindex, nofollow' })
 let unmounted = false
 let isLoading = false
 let switchSeq = 0
+let refreshSeq = 0
+let hasSignedOut = false
 
 onBeforeUnmount(() => {
   unmounted = true
@@ -381,6 +383,7 @@ async function onSwitchTemplate(target: ActivityKind): Promise<void> {
   isSwitchingTemplate.value = true
   switchError.value = ''
 
+  const wasAuthenticated = auth.isAuthenticated
   const isReturningToOriginal = target === originalType.value
   const requestSource: PlaySource =
     source.kind === 'library'
@@ -406,13 +409,48 @@ async function onSwitchTemplate(target: ActivityKind): Promise<void> {
     activeTemplate.value = response.type
     if (response.compatibleTemplates) compatibleTemplates.value = response.compatibleTemplates
     switchGeneration.value += 1
-  } catch {
+  } catch (error) {
     if (unmounted || seq !== switchSeq) return
-    switchError.value = t('playPanel.switchError')
+    switchError.value = t(needsSignIn(error) ? 'playPanel.signedOut' : 'playPanel.switchError')
   } finally {
-    if (!unmounted && seq === switchSeq) isSwitchingTemplate.value = false
+    if (!unmounted && seq === switchSeq) {
+      isSwitchingTemplate.value = false
+      if (wasAuthenticated !== auth.isAuthenticated) void refreshTemplates()
+    }
   }
 }
+
+// После выхода шаблон, закрытый для гостя, отвечает 404
+function needsSignIn(error: unknown): boolean {
+  if (!(error instanceof ApiError)) return false
+  if (error.status === UNAUTHORIZED_STATUS) return true
+  return source?.kind === 'library' && hasSignedOut && error.status === NOT_FOUND_STATUS
+}
+
+// Гостю в библиотеке доступны не все шаблоны: после выхода или входа (в том числе в другой вкладке) список другой
+async function refreshTemplates(): Promise<void> {
+  // Растёт и при выходе ниже: ответ, запрошенный до смены входа, уже не подходит
+  const seq = ++refreshSeq
+  if (source?.kind !== 'library' || originalType.value === null || isLoading) return
+  // Список обновит само переключение, когда закончится
+  if (isSwitchingTemplate.value) return
+  try {
+    const response = await playApi.get({ ...source, ...(auth.isAuthenticated ? { authorize: authorizedRequest } : {}) })
+    if (unmounted || seq !== refreshSeq) return
+    compatibleTemplates.value = response.compatibleTemplates ?? []
+    const active = activeTemplate.value
+    const isAvailable = active === null || active === originalType.value || compatibleTemplates.value.includes(active)
+    if (!isAvailable) switchError.value = t('playPanel.signedOut')
+    else if (auth.isAuthenticated) switchError.value = ''
+  } catch {
+    // Игра продолжается со старым списком; о недоступном шаблоне сообщит само переключение
+  }
+}
+
+watch(() => auth.isAuthenticated, (isAuthenticated) => {
+  hasSignedOut = !isAuthenticated
+  void refreshTemplates()
+})
 
 // Ссылка учителя: язык выбирается по браузеру до загрузки, после перехода на адрес другого языка страница загрузит
 // задание заново. В библиотеке язык уже выбрал сам пользователь сайта — его не перебиваем

@@ -200,6 +200,82 @@ describe('PlayPage: задание библиотеки', () => {
     expect(page.find('.intro-player__title').text()).toBe('Capitals')
   })
 
+  it('выход во время игры: игра не перезапускается, список шаблонов — гостевой, есть просьба войти', async () => {
+    useAuthStore().setSession({ accessToken: 'access-1', teacher: TEACHER })
+    vi.mocked(playApi.get).mockResolvedValueOnce({ ...QUIZ, originalType: 'quiz', compatibleTemplates: ['matching', 'anagram'] })
+    const page = await mountLibrary()
+    vi.mocked(playApi.get).mockResolvedValueOnce({ ...MATCHING, originalType: 'quiz', compatibleTemplates: ['matching', 'anagram'] })
+    await page.get('input[name="play-template"][value="matching"]').trigger('change')
+    await flushPromises()
+    await pressStart(page)
+
+    vi.mocked(playApi.get).mockResolvedValueOnce({ ...QUIZ, originalType: 'quiz', compatibleTemplates: ['anagram'] })
+    useAuthStore().clearSession()
+    await flushPromises()
+
+    expect(playApi.get).toHaveBeenLastCalledWith(LIBRARY_SOURCE)
+    expect(page.find('.matching-play').exists()).toBe(true)
+    expect(page.find('input[name="play-template"][value="matching"]').exists()).toBe(false)
+    expect(page.get('.play-panel__switch-error').text()).toContain('войдите снова')
+
+    vi.mocked(playApi.get).mockResolvedValueOnce({ ...QUIZ, originalType: 'quiz', compatibleTemplates: ['matching', 'anagram'] })
+    useAuthStore().setSession({ accessToken: 'access-2', teacher: TEACHER })
+    await flushPromises()
+    expect(page.find('input[name="play-template"][value="matching"]').exists()).toBe(true)
+    expect(page.find('.play-panel__switch-error').exists()).toBe(false)
+  })
+
+  it('список после выхода не обновился: закрытый шаблон просит войти, а не «попробуйте ещё раз»', async () => {
+    useAuthStore().setSession({ accessToken: 'access-1', teacher: TEACHER })
+    vi.mocked(playApi.get).mockResolvedValueOnce({ ...QUIZ, originalType: 'quiz', compatibleTemplates: ['matching'] })
+    const page = await mountLibrary()
+    vi.mocked(playApi.get).mockRejectedValueOnce(new ApiError(500))
+    useAuthStore().clearSession()
+    await flushPromises()
+
+    vi.mocked(playApi.get).mockRejectedValueOnce(new ApiError(404))
+    await page.get('input[name="play-template"][value="matching"]').trigger('change')
+    await flushPromises()
+    expect(page.get('.play-panel__switch-error').text()).toContain('войдите снова')
+  })
+
+  it('вышел и сразу вошёл: поздний гостевой ответ не затирает список учителя', async () => {
+    useAuthStore().setSession({ accessToken: 'access-1', teacher: TEACHER })
+    const teacherQuiz = { ...QUIZ, originalType: 'quiz' as const, compatibleTemplates: ['matching' as const, 'anagram' as const] }
+    vi.mocked(playApi.get).mockResolvedValueOnce(teacherQuiz)
+    const page = await mountLibrary()
+
+    const guest = Promise.withResolvers<Awaited<ReturnType<typeof playApi.get>>>()
+    vi.mocked(playApi.get).mockReturnValueOnce(guest.promise).mockResolvedValueOnce(teacherQuiz)
+    useAuthStore().clearSession()
+    await flushPromises()
+    useAuthStore().setSession({ accessToken: 'access-2', teacher: TEACHER })
+    await flushPromises()
+    guest.resolve({ ...QUIZ, originalType: 'quiz', compatibleTemplates: ['anagram'] })
+    await flushPromises()
+
+    expect(playApi.get).toHaveBeenCalledTimes(3)
+    expect(page.find('input[name="play-template"][value="matching"]').exists()).toBe(true)
+  })
+
+  it('выход во время переключения: список становится гостевым', async () => {
+    useAuthStore().setSession({ accessToken: 'access-1', teacher: TEACHER })
+    vi.mocked(playApi.get).mockResolvedValueOnce({ ...QUIZ, originalType: 'quiz', compatibleTemplates: ['matching', 'anagram'] })
+    const page = await mountLibrary()
+
+    const switching = Promise.withResolvers<Awaited<ReturnType<typeof playApi.get>>>()
+    vi.mocked(playApi.get)
+      .mockReturnValueOnce(switching.promise)
+      .mockResolvedValueOnce({ ...QUIZ, originalType: 'quiz', compatibleTemplates: ['anagram'] })
+    await page.get('input[name="play-template"][value="matching"]').trigger('change')
+    useAuthStore().clearSession()
+    await flushPromises()
+    switching.resolve({ ...MATCHING, originalType: 'quiz', compatibleTemplates: ['matching', 'anagram'] })
+
+    await vi.waitFor(() => expect(page.find('input[name="play-template"][value="matching"]').exists()).toBe(false))
+    expect(page.get('.play-panel__switch-error').text()).toContain('войдите снова')
+  })
+
   it('панели предпросмотра нет', async () => {
     vi.mocked(playApi.get).mockResolvedValue(QUIZ)
     const page = await mountLibrary()

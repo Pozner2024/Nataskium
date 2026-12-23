@@ -586,6 +586,7 @@ const messages: Messages = {
     saveAsCopy: 'Enregistrer une copie',
     savingCopy: 'Enregistrement de la copie…',
     switchError: 'Impossible de changer de modèle. Veuillez réessayer.',
+    signedOut: 'Vous êtes déconnecté, ce modèle n’est donc pas disponible. Gardez cette page ouverte, reconnectez-vous dans un autre onglet et réessayez : vos réponses seront conservées.',
     create: 'Créer une activité',
     share: 'Partager avec les élèves',
     copyLink: 'Copier le lien',

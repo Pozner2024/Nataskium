@@ -78,45 +78,47 @@
     </div>
     <p class="play-panel__status" role="status">{{ copyMessage }}</p>
 
-    <fieldset v-if="templateOptions.length > 0" class="play-panel__templates" :disabled="isSwitchingTemplate">
-      <legend class="play-panel__legend">{{ t('playPanel.switchTemplate') }}</legend>
-      <div v-if="isSwitched && activeTemplate && originalType" class="play-panel__switched-bar" role="status">
-        <span class="play-panel__switched-text">
-          {{ t('playPanel.switchedNotice', { template: t(`gameTypes.${activeTemplate}.name`) }) }}
-        </span>
-        <button
-          class="play-panel__back-original"
-          type="button"
-          :disabled="isSwitchingTemplate"
-          @click="emit('switchTemplate', originalType)"
-        >
-          {{ t('playPanel.backToOriginal') }}
-        </button>
-      </div>
+    <div v-if="switchError || templateOptions.length > 0" class="play-panel__switch">
       <p v-if="switchError" class="play-panel__switch-error" role="alert">{{ switchError }}</p>
-      <div class="play-panel__template-list">
-        <label v-for="kind in templateOptions" :key="kind" class="play-panel__template">
-          <input
-            class="play-panel__template-input"
-            type="radio"
-            name="play-template"
-            :value="kind"
-            :checked="activeTemplate === kind"
-            :disabled="isSwitchingTemplate"
-            @change="onTemplateChange(kind, $event)"
-          >
-          <span class="play-panel__template-chip">
-            <span class="play-panel__template-icon">
-              <ActivityTypeIcon :type="kind" />
-            </span>
-            <span class="play-panel__template-name">{{ t(`gameTypes.${kind}.name`) }}</span>
-            <span v-if="kind === originalType" class="play-panel__original-badge">
-              {{ t('playPanel.originalBadge') }}
-            </span>
+      <fieldset v-if="templateOptions.length > 0" class="play-panel__templates" :disabled="isSwitchingTemplate">
+        <legend class="play-panel__legend">{{ t('playPanel.switchTemplate') }}</legend>
+        <div v-if="isSwitched && activeTemplate && originalType" class="play-panel__switched-bar" role="status">
+          <span class="play-panel__switched-text">
+            {{ t('playPanel.switchedNotice', { template: t(`gameTypes.${activeTemplate}.name`) }) }}
           </span>
-        </label>
-      </div>
-    </fieldset>
+          <button
+            class="play-panel__back-original"
+            type="button"
+            :disabled="isSwitchingTemplate"
+            @click="emit('switchTemplate', originalType)"
+          >
+            {{ t('playPanel.backToOriginal') }}
+          </button>
+        </div>
+        <div class="play-panel__template-list">
+          <label v-for="kind in templateOptions" :key="kind" class="play-panel__template">
+            <input
+              class="play-panel__template-input"
+              type="radio"
+              name="play-template"
+              :value="kind"
+              :checked="activeTemplate === kind"
+              :disabled="isSwitchingTemplate"
+              @change="onTemplateChange(kind, $event)"
+            >
+            <span class="play-panel__template-chip">
+              <span class="play-panel__template-icon">
+                <ActivityTypeIcon :type="kind" />
+              </span>
+              <span class="play-panel__template-name">{{ t(`gameTypes.${kind}.name`) }}</span>
+              <span v-if="kind === originalType" class="play-panel__original-badge">
+                {{ t('playPanel.originalBadge') }}
+              </span>
+            </span>
+          </label>
+        </div>
+      </fieldset>
+    </div>
 
     <fieldset class="play-panel__styles">
       <legend class="play-panel__legend">{{ t('playPanel.style') }}</legend>
@@ -640,8 +642,14 @@ onBeforeUnmount(() => {
   font-size: 14px;
 }
 
-.play-panel__templates {
+.play-panel__switch {
   grid-area: templates;
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.play-panel__templates {
   display: flex;
   flex-direction: column;
   gap: 10px;

@@ -1,5 +1,8 @@
 import { type ActivityKind, libraryNumberSchema, shareTokenSchema } from '@nataskium/shared/schemas'
-import { apiRequest, type ResponseSchema } from '../api'
+import { ApiError, apiRequest, type ResponseSchema } from '../api'
+
+const UNAUTHORIZED_STATUS = 401
+const NOT_FOUND_STATUS = 404
 
 export type PlayAuthorize = <T>(request: (accessToken: string) => Promise<T>) => Promise<T>
 
@@ -28,17 +31,33 @@ type PlayRequestOptions = {
   signal?: AbortSignal
 }
 
-export function playRequest<T>(
+export async function playRequest<T>(
   source: PlaySource,
   suffix: string,
   schema: ResponseSchema<T>,
   options: PlayRequestOptions = {},
 ): Promise<T> {
   const path = `${playApiPath(source)}${suffix}${playQuery(source)}`
-  if (source.authorize) {
-    return source.authorize((accessToken) => apiRequest(path, schema, { ...options, accessToken }))
+  const requestAsGuest = () => apiRequest(path, schema, options)
+  if (!source.authorize) return requestAsGuest()
+
+  try {
+    return await source.authorize((accessToken) => apiRequest(path, schema, { ...options, accessToken }))
+  } catch (error) {
+    // Библиотека открыта и гостю: если вход закончился посреди игры, ответы всё равно можно проверить
+    if (source.kind !== 'library' || !isApiStatus(error, UNAUTHORIZED_STATUS)) throw error
+    try {
+      return await requestAsGuest()
+    } catch (guestError) {
+      // Шаблон закрыт для гостя: задание на месте, нужен вход — поэтому исходная 401, а не «не найдено»
+      if (source.template !== undefined && isApiStatus(guestError, NOT_FOUND_STATUS)) throw error
+      throw guestError
+    }
   }
-  return apiRequest(path, schema, options)
+}
+
+function isApiStatus(error: unknown, status: number): boolean {
+  return error instanceof ApiError && error.status === status
 }
 
 export function isPlaySourceValid(source: PlaySource | null): source is PlaySource {

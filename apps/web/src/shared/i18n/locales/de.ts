@@ -585,6 +585,7 @@ const messages: Messages = {
     saveAsCopy: 'Als Kopie speichern',
     savingCopy: 'Kopie wird gespeichert…',
     switchError: 'Vorlage konnte nicht gewechselt werden. Bitte versuchen Sie es erneut.',
+    signedOut: 'Sie sind abgemeldet, daher ist diese Vorlage nicht verfügbar. Lassen Sie diese Seite geöffnet, melden Sie sich in einem anderen Tab erneut an und versuchen Sie es noch einmal: Ihre Antworten bleiben erhalten.',
     create: 'Aufgabe erstellen',
     share: 'Mit Lernenden teilen',
     copyLink: 'Link kopieren',
