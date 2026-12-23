@@ -45,6 +45,18 @@ describe('generateCrosswordLayout & validateCrosswordLayout', () => {
     expect(numbered.every((w) => w.number >= 1)).toBe(true)
   })
 
+  it('слова из одной повторяющейся буквы не вешают подбор, сетка остаётся предсказуемой', () => {
+    const items = Array.from({ length: 15 }, (_, i) => ({ word: 'a'.repeat(i) + 'b' + 'a'.repeat(19 - i), clue: `d${i}` }))
+    const startedAt = performance.now()
+    const layout = generateCrosswordLayout(items, 1)
+    const elapsedMs = performance.now() - startedAt
+
+    expect(elapsedMs).toBeLessThan(500)
+    expect(layout.ok).toBe(true)
+    if (layout.ok) expect(validateCrosswordLayout(layout)).toBeNull()
+    expect(generateCrosswordLayout(items, 1)).toEqual(layout)
+  })
+
   it('возвращает unplacedIndexes для слов без общих букв', () => {
     const result = generateCrosswordLayout(
       [

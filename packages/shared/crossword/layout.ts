@@ -34,6 +34,12 @@ export type CrosswordLayoutResult =
 const PRNG_MOD = 2147483647
 const PRNG_MUL = 16807
 const GENERATION_ATTEMPTS = 16
+// Предел сравнений клеток на все попытки. Слова из повторяющихся букв дают в разы больше вариантов и заняли бы
+// сервер на секунды. Считаются шаги, а не время: сетка для одного seed обязана совпадать при каждом запросе.
+// 15 обычных слов по 20 букв укладываются (до ~670 тысяч), и для них проходят все попытки
+const MAX_GENERATION_STEPS = 800_000
+
+type StepCounter = { steps: number }
 
 function createSeededRandom(seed: number): () => number {
   let state = Math.abs(Math.trunc(seed)) % (PRNG_MOD - 1)
@@ -192,10 +198,17 @@ type CandidatePlacement = {
   score: number
 }
 
+// Числовой ключ вместо строки: в подборе эти ключи считаются сотни тысяч раз.
+// Координаты черновика бывают отрицательными, сдвиг делает ключ однозначным
+const DRAFT_KEY_OFFSET = 512
+const DRAFT_KEY_STRIDE = 1024
+const draftCellId = (row: number, col: number): number =>
+  (row + DRAFT_KEY_OFFSET) * DRAFT_KEY_STRIDE + col + DRAFT_KEY_OFFSET
+
 type DraftCell = CellOccupancy & { row: number; col: number }
 
 type DraftGrid = {
-  cells: Map<string, DraftCell>
+  cells: Map<number, DraftCell>
   placed: Array<{ wordIndex: number; row: number; col: number; direction: CrosswordDirection }>
   minRow: number
   maxRow: number
@@ -210,18 +223,20 @@ function canPlace(
   row: number,
   col: number,
   direction: CrosswordDirection,
+  counter: StepCounter,
 ): number | null {
   const [dr, dc] = stepOf(direction)
   const [pr, pc] = direction === 'across' ? [1, 0] : [0, 1]
 
-  if (grid.cells.has(cellId(row - dr, col - dc))) return null
-  if (grid.cells.has(cellId(row + dr * keys.length, col + dc * keys.length))) return null
+  if (grid.cells.has(draftCellId(row - dr, col - dc))) return null
+  if (grid.cells.has(draftCellId(row + dr * keys.length, col + dc * keys.length))) return null
 
   let intersections = 0
   for (let i = 0; i < keys.length; i++) {
+    counter.steps++
     const r = row + dr * i
     const c = col + dc * i
-    const existing = grid.cells.get(cellId(r, c))
+    const existing = grid.cells.get(draftCellId(r, c))
 
     if (existing !== undefined) {
       if (existing.key !== keys[i]) return null
@@ -231,7 +246,7 @@ function canPlace(
       continue
     }
 
-    if (grid.cells.has(cellId(r - pr, c - pc)) || grid.cells.has(cellId(r + pr, c + pc))) {
+    if (grid.cells.has(draftCellId(r - pr, c - pc)) || grid.cells.has(draftCellId(r + pr, c + pc))) {
       return null
     }
   }
@@ -252,7 +267,7 @@ function placeWord(
   for (let i = 0; i < keys.length; i++) {
     const r = row + dr * i
     const c = col + dc * i
-    const id = cellId(r, c)
+    const id = draftCellId(r, c)
     const existing = grid.cells.get(id)
     if (existing === undefined) {
       grid.cells.set(id, direction === 'across'
@@ -272,12 +287,18 @@ function placeWord(
   grid.intersections += intersections
 }
 
-function findCandidates(grid: DraftGrid, keys: readonly string[], rng: () => number): CandidatePlacement[] {
-  const seen = new Set<string>()
+function findCandidates(
+  grid: DraftGrid,
+  keys: readonly string[],
+  rng: () => number,
+  counter: StepCounter,
+): CandidatePlacement[] {
+  const seen = { across: new Set<number>(), down: new Set<number>() }
   const candidates: CandidatePlacement[] = []
 
   for (const cell of grid.cells.values()) {
     for (let i = 0; i < keys.length; i++) {
+      counter.steps++
       if (keys[i] !== cell.key) continue
       for (const direction of CROSSWORD_DIRECTIONS) {
         if (direction === 'across' && cell.acrossIndex !== undefined) continue
@@ -285,9 +306,9 @@ function findCandidates(grid: DraftGrid, keys: readonly string[], rng: () => num
         const [dr, dc] = stepOf(direction)
         const startRow = cell.row - dr * i
         const startCol = cell.col - dc * i
-        const sig = `${startRow},${startCol},${direction}`
-        if (seen.has(sig)) continue
-        seen.add(sig)
+        const startId = draftCellId(startRow, startCol)
+        if (seen[direction].has(startId)) continue
+        seen[direction].add(startId)
 
         const endRow = startRow + dr * (keys.length - 1)
         const endCol = startCol + dc * (keys.length - 1)
@@ -299,7 +320,7 @@ function findCandidates(grid: DraftGrid, keys: readonly string[], rng: () => num
         const height = nextMaxRow - nextMinRow + 1
         if (width > MAX_CROSSWORD_GRID_SIZE || height > MAX_CROSSWORD_GRID_SIZE) continue
 
-        const intersections = canPlace(grid, keys, startRow, startCol, direction)
+        const intersections = canPlace(grid, keys, startRow, startCol, direction, counter)
         if (intersections === null || intersections === 0) continue
 
         const area = width * height
@@ -314,7 +335,7 @@ function findCandidates(grid: DraftGrid, keys: readonly string[], rng: () => num
   return candidates.sort((a, b) => b.score - a.score)
 }
 
-function runAttempt(prepared: readonly PreparedWord[], seed: number): DraftGrid {
+function runAttempt(prepared: readonly PreparedWord[], seed: number, counter: StepCounter): DraftGrid {
   const rng = createSeededRandom(seed)
   // Сортируем по длине с небольшим разбросом от seed, чтобы «Пересобрать сетку» давало разные формы
   const order = [...prepared].sort((a, b) => b.keys.length - a.keys.length + (rng() - 0.5) * 4)
@@ -340,7 +361,7 @@ function runAttempt(prepared: readonly PreparedWord[], seed: number): DraftGrid 
     progressed = false
     const nextRemaining: PreparedWord[] = []
     for (const item of remaining) {
-      const candidates = findCandidates(grid, item.keys, rng)
+      const candidates = findCandidates(grid, item.keys, rng, counter)
       if (candidates.length === 0) {
         nextRemaining.push(item)
         continue
@@ -374,9 +395,10 @@ export function generateCrosswordLayout(
     keys: splitCrosswordCells(item.word).map(crosswordCellKey),
   }))
 
+  const counter: StepCounter = { steps: 0 }
   let best: DraftGrid | null = null
-  for (let attempt = 0; attempt < GENERATION_ATTEMPTS; attempt++) {
-    const candidate = runAttempt(prepared, seed * 97 + attempt * 31 + 7)
+  for (let attempt = 0; attempt < GENERATION_ATTEMPTS && counter.steps < MAX_GENERATION_STEPS; attempt++) {
+    const candidate = runAttempt(prepared, seed * 97 + attempt * 31 + 7, counter)
     if (best === null || gridQuality(candidate) > gridQuality(best)) {
       best = candidate
     }
