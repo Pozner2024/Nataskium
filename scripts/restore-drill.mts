@@ -20,7 +20,7 @@ import { type ImageStorage, assertImageKey, createPrismaClient } from '../apps/a
 if (process.argv.length !== 3 || process.argv[2] !== '--synthetic') {
   throw new Error('Run with --synthetic; no existing database or bucket is accepted.')
 }
-const PG_IMAGE = 'postgres:18.6-alpine3.24'
+const PG_IMAGE = 'postgres:18.6-alpine3.24@sha256:9ba53c7d41ea093baf5c1ba635ba5434c4f979880527d49bb7d9237d3193085b'
 const DB = 'nataskium_r07_synthetic'
 const PG_PORT = '5432'
 const RUN_LABEL = 'io.nataskium.restore-drill'

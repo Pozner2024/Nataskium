@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { setTimeout } from 'node:timers/promises'
 
-const POSTGRES_IMAGE = 'postgres:18.6-alpine3.24'
+const POSTGRES_IMAGE = 'postgres:18.6-alpine3.24@sha256:9ba53c7d41ea093baf5c1ba635ba5434c4f979880527d49bb7d9237d3193085b'
 const DEFAULT_ROWS = 100_000
 const MAX_ROWS = 1_000_000
 const REPEATS = 20
