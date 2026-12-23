@@ -27,6 +27,17 @@ const ROUTES = [
   { method: 'POST', suffix: '/anagram/check', body: { version: 'v1', index: 0, answer: 'Париж' } },
   { method: 'POST', suffix: '/anagram/finish', body: { version: 'v1', answers: ['Париж', 'Сена'] } },
   { method: 'POST', suffix: '/rank-order/finish', body: { version: 'v1', order: ['Раз', 'Два', 'Три'] } },
+  { method: 'POST', suffix: '/rank-order/check', body: { version: 'v1', order: ['Раз', 'Два', 'Три'] } },
+  { method: 'POST', suffix: '/crossword/check', body: { version: 'v1', wordIndex: 0, answer: 'Марс' } },
+  { method: 'POST', suffix: '/crossword/finish', body: { version: 'v1', answers: ['Марс', 'Луна', 'Солнце', null] } },
+  { method: 'POST', suffix: '/word-search/check', body: { version: 'v1', startRow: 0, startCol: 0, endRow: 0, endCol: 3 } },
+  { method: 'POST', suffix: '/word-search/finish', body: { version: 'v1', found: [] } },
+  { method: 'POST', suffix: '/short-answer/check', body: { version: 'v1', questionIndex: 0, answer: 'Париж' } },
+  { method: 'POST', suffix: '/short-answer/finish', body: { version: 'v1', answers: ['Париж', null] } },
+  { method: 'POST', suffix: '/missing-letters/check', body: { version: 'v1', itemIndex: 0, answers: ['о'] } },
+  { method: 'POST', suffix: '/missing-letters/finish', body: { version: 'v1', answers: ['о', null] } },
+  { method: 'POST', suffix: '/combo/check', body: { version: 'v1', blockIndex: 0, answer: { kind: 'truefalse', answer: true } } },
+  { method: 'POST', suffix: '/combo/finish', body: { version: 'v1', answers: [null] } },
 ] as const
 
 const INVALID_NUMBERS = ['abc', '0', '-1', '2147483648', '12.5']
@@ -90,6 +101,17 @@ function setup(overrides: Partial<LibraryPlayRouterDeps> = {}) {
       fakes.checkAnagram,
       fakes.finishAnagram,
       fakes.finishRankOrder,
+      fakes.checkRankOrder,
+      fakes.checkCrossword,
+      fakes.finishCrossword,
+      fakes.checkWordSearch,
+      fakes.finishWordSearch,
+      fakes.checkShortAnswer,
+      fakes.finishShortAnswer,
+      fakes.checkMissingLetters,
+      fakes.finishMissingLetters,
+      fakes.checkCombo,
+      fakes.finishCombo,
     ].reduce(
       (sum, fn) => sum + fn.mock.calls.length,
       0,
@@ -134,6 +156,14 @@ describe('/api/library/play: номер', () => {
 
     expect(text).not.toContain(SHARE_TOKEN)
     expect(JSON.parse(text)).toMatchObject({ type: 'truefalse' })
+  })
+
+  it('ответы и ошибки не кешируются: они зависят от входа', async () => {
+    const { call } = setup()
+
+    for (const path of [`/${NUMBER}`, '/abc']) {
+      expect((await call('GET', path)).headers.get('cache-control')).toBe('private, no-store')
+    }
   })
 
   it('резолвер не нашёл опубликованное задание — его 404, игра не вызывается', async () => {

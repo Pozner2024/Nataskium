@@ -145,6 +145,12 @@ export function makeLibraryPlayRouter(deps: LibraryPlayRouterDeps) {
     context: LibraryPlayContext | undefined,
   ) => (context ? fn(token, input, context) : fn(token, input))
 
+  // Ответ зависит от входа: гостю и учителю по одному адресу отдаётся разное
+  router.use(async (c, next) => {
+    c.header('Cache-Control', 'private, no-store')
+    await next()
+  })
+
   router.get('/:number', deps.limiters.get.middleware(byIp), optionalAuth, async (c) => {
     const context = readLibraryPlayContext(c)
     const token = await shareTokenOf(c)

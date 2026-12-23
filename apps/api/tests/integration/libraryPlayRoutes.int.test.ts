@@ -46,7 +46,7 @@ const FILL_BLANKS = {
 }
 
 type Kind = 'quiz' | 'matching' | 'truefalse' | 'fillblanks'
-type Seed = { kind?: Kind; isPublic?: boolean; moderationHiddenAt?: Date; deletedAt?: Date }
+type Seed = { kind?: Kind; showAnswers?: boolean; questions?: object[]; isPublic?: boolean; moderationHiddenAt?: Date; deletedAt?: Date }
 
 const CONTENT: Record<Kind, unknown> = { quiz: QUESTIONS, matching: PAIRS, truefalse: ITEMS, fillblanks: FILL_BLANKS }
 
@@ -73,14 +73,15 @@ async function seed({ kind = 'quiz', ...flags }: Seed = {}) {
 
 type App = ReturnType<typeof createTestApp>
 
-function send(app: App, method: string, path: string, body?: unknown) {
-  const headers: Record<string, string> = { origin: TEST_WEB_ORIGIN }
+function send(app: App, method: string, path: string, body?: unknown, extraHeaders: Record<string, string> = {}) {
+  const headers: Record<string, string> = { origin: TEST_WEB_ORIGIN, ...extraHeaders }
   if (body !== undefined) headers['content-type'] = 'application/json'
   return app.request(path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) }, fromIp())
 }
 
 // Новое приложение на каждый запрос: счётчики лимитов не копятся между вызовами
-const request = (method: string, path: string, body?: unknown) => send(createTestApp({ prisma }), method, path, body)
+const request = (method: string, path: string, body?: unknown, extraHeaders?: Record<string, string>) =>
+  send(createTestApp({ prisma }), method, path, body, extraHeaders)
 
 async function versionOf(path: string): Promise<string> {
   const activity = playActivityResponseSchema.parse(await (await request('GET', path)).json())
@@ -311,6 +312,35 @@ describe('/api/library/play: shareToken и правильные ответы н�
     for (const leak of ['isCorrect', 'correct', 'shareToken', 'gradingScale', row.id, row.teacherId]) expect(text).not.toContain(leak)
     expect(Object.keys(activity.quiz).sort()).toEqual(Object.keys(reference.quiz).sort())
     expect(Object.keys(activity.quiz.questions[0] ?? {}).sort()).toEqual(['imageUrl', 'options', 'selectCount', 'text'])
+  })
+})
+
+describe('/api/library/play: скрытые ответы', () => {
+  it('формат, который показал бы ответы, закрыт гостю и открыт вошедшему учителю', async () => {
+    const source = await seed({ kind: 'quiz', showAnswers: false, questions: PAIRS.map((pair, index) => ({
+      text: pair.definition,
+      imageId: null,
+      options: [
+        { text: pair.term, isCorrect: true, imageId: null },
+        { text: PAIRS[(index + 1) % PAIRS.length]!.term, isCorrect: false, imageId: null },
+      ],
+    })) })
+    const reader = await createTeacher(prisma)
+    const authorization = `Bearer ${await tokens.signAccessToken(reader.id)}`
+    const path = `/api/library/play/${source.publicNumber}`
+    const query = '?template=matching'
+
+    expect((await request('GET', path)).status).toBe(200)
+    expect((await request('GET', `${path}${query}`)).status).toBe(NOT_FOUND)
+
+    const opened = await request('GET', `${path}${query}`, undefined, { authorization })
+    expect(opened.status).toBe(200)
+    const activity = playActivityResponseSchema.parse(await opened.json())
+    if (activity.type !== 'matching') throw new Error('expected matching')
+
+    const finish = { version: activity.matching.version, answers: activity.matching.definitions.map(() => null) }
+    expect((await request('POST', `${path}/matching/finish${query}`, finish)).status).toBe(NOT_FOUND)
+    expect((await request('POST', `${path}/matching/finish${query}`, finish, { authorization })).status).toBe(200)
   })
 })
 
