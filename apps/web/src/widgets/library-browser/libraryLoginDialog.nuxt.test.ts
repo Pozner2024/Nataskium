@@ -68,7 +68,7 @@ describe('LibraryLoginDialog', () => {
   it('содержимое: заголовок, пояснение, «Войти», «Зарегистрироваться», «Закрыть»', async () => {
     await mountDialog({ open: true })
 
-    expect(wrapper.find('h2').text()).toBe('Войдите, чтобы взять задание')
+    expect(wrapper.find('h2').text()).toBe('Войдите, чтобы добавить задание')
     expect(wrapper.text()).toContain('Задание появится в «Моих заданиях»')
     expect(link('Войти').exists()).toBe(true)
     expect(link('Зарегистрироваться').exists()).toBe(true)

@@ -203,7 +203,7 @@ test.describe('библиотека: «Взять себе» на карточк
 
     const dialog = page.locator('.app-dialog')
     await expect(dialog).toBeVisible()
-    await expect(dialog.getByRole('heading')).toHaveText('Войдите, чтобы взять задание')
+    await expect(dialog.getByRole('heading')).toHaveText('Войдите, чтобы добавить задание')
     await expect(page).toHaveURL(groupUrl.href)
     expect(takeCalls).toBe(0)
     await expect(dialog.getByRole('link', { name: 'Зарегистрироваться' })).toHaveAttribute('href', '/auth/register')

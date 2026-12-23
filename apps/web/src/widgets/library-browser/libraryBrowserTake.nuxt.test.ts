@@ -75,7 +75,7 @@ describe('LibraryBrowser: «Взять себе» на карточке', () => 
 
     expect(takeButtons()).toHaveLength(LIST.length)
     for (const button of takeButtons()) {
-      expect(button.text()).toBe('Взять себе')
+      expect(button.text()).toBe('Добавить в мои задания')
       expect(button.element.closest('a')).toBeNull()
     }
   })

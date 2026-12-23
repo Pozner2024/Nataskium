@@ -50,7 +50,7 @@ describe('TakeLibraryQuizButton', () => {
     await mountButton()
 
     expect(button().attributes('disabled')).toBeUndefined()
-    expect(button().text()).toBe('Взять себе')
+    expect(button().text()).toBe('Добавить в мои задания')
     expect(wrapper.find('[role="status"]').text()).toBe('')
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
   })
@@ -123,7 +123,7 @@ describe('TakeLibraryQuizButton', () => {
       [503, 'Не получилось скопировать картинки: хранилище временно недоступно. Попробуйте через несколько минут'],
       [429, 'Слишком много попыток. Подождите немного и нажмите ещё раз'],
       [NETWORK_ERROR_STATUS, 'Нет связи с сервером. Проверьте интернет и нажмите ещё раз. Если задание уже скопировалось, оно в «Моих заданиях»'],
-      [500, 'Не получилось взять задание. Попробуйте ещё раз'],
+      [500, 'Не получилось добавить задание. Попробуйте ещё раз'],
       [404, 'Это задание уже удалено или скрыто и больше недоступно'],
     ]
 
@@ -257,7 +257,7 @@ describe('TakeLibraryQuizButton compact', () => {
     await mountCompact()
 
     expect(wrapper.find('button.app-button').exists()).toBe(false)
-    expect(compactButton().text()).toBe('Взять себе')
+    expect(compactButton().text()).toBe('Добавить в мои задания')
     expect(compactButton().attributes('type')).toBe('button')
   })
 

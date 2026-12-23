@@ -242,7 +242,7 @@ test.describe('F5 библиотека: граничные и ошибочные
 
     const dialog = page.locator('.app-dialog[open]')
     await expect(dialog).toBeVisible()
-    await expect(dialog.getByRole('heading')).toHaveText('Войдите, чтобы взять задание')
+    await expect(dialog.getByRole('heading')).toHaveText('Войдите, чтобы добавить задание')
     expect(calls.takeCount).toBe(0)
 
     await dialog.getByRole('link', { name: 'Войти' }).click()
