@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { TEST_IMAGE_URL } from './helpers/site'
 import {
   ACTIVITY_ID,
   COPY_ID,
@@ -8,7 +9,6 @@ import {
   waitForHydration,
 } from './helpers/fillBlanks'
 
-const IMAGE_URL = 'http://localhost:3000/apple-touch-icon.png'
 const DELETED_AT = '2026-12-19T10:00:00.000Z'
 
 test.describe('Корзина и восстановление заданий с картинками', () => {
@@ -33,7 +33,7 @@ test.describe('Корзина и восстановление заданий с 
         thumbnail: {
           type: 'quiz',
           text: 'Кто изображён?',
-          imageUrl: IMAGE_URL,
+          imageUrl: TEST_IMAGE_URL,
           options: [{ text: 'Нат' }, { text: 'Кот' }],
         },
       },
@@ -48,7 +48,7 @@ test.describe('Корзина и восстановление заданий с 
         introTheme: 'nataskium-day',
         folderId: null,
         deletedAt: DELETED_AT,
-        thumbnail: { type: 'puzzle', imageUrl: IMAGE_URL },
+        thumbnail: { type: 'puzzle', imageUrl: TEST_IMAGE_URL },
       },
     ]
 
@@ -86,7 +86,7 @@ test.describe('Корзина и восстановление заданий с 
             questions: [
               {
                 text: 'Кто изображён?',
-                imageUrl: IMAGE_URL,
+                imageUrl: TEST_IMAGE_URL,
                 selectCount: 1,
                 options: [
                   { text: 'Нат', imageUrl: null },
@@ -104,7 +104,7 @@ test.describe('Корзина и восстановление заданий с 
 
     const cards = page.locator('.trash-activities__card')
     await expect(cards).toHaveCount(2)
-    await expect(cards.first().locator('img').first()).toHaveAttribute('src', IMAGE_URL)
+    await expect(cards.first().locator('img').first()).toHaveAttribute('src', TEST_IMAGE_URL)
 
     // Восстанавливаем викторину с картинкой
     await cards.first().locator('.trash-activities__btn--restore').click()
@@ -116,7 +116,7 @@ test.describe('Корзина и восстановление заданий с 
     await page.goto(`/play/${SHARE_TOKEN}`)
     await waitForHydration(page)
     await startIntro(page)
-    await expect(page.locator('.play-question__image-img')).toHaveAttribute('src', IMAGE_URL)
+    await expect(page.locator('.play-question__image-img')).toHaveAttribute('src', TEST_IMAGE_URL)
 
     // Возвращаемся в корзину и удаляем пазл навсегда через подтверждение
     await page.goto('/teacher/trash')

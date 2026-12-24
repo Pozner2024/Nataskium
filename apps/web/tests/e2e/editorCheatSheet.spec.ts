@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import type { ActivityKind, PlayPuzzleResponse } from '@nataskium/shared/schemas'
 import { signInOnReload, waitForHydration } from './helpers/fillBlanks'
+import { TEST_IMAGE_URL } from './helpers/site'
 
 const formatPaths = {
   quiz: 'quiz',
@@ -99,7 +100,7 @@ test('ученику шпаргалка из конструктора не по�
   const puzzle: PlayPuzzleResponse = {
     type: 'puzzle',
     title: 'Пробный пазл',
-    imageUrl: 'http://localhost:3000/apple-touch-icon.png',
+    imageUrl: TEST_IMAGE_URL,
     size: 5,
     version: 'v1',
     introTheme: 'nataskium-day',

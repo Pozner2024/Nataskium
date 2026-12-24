@@ -1,9 +1,10 @@
 import { expect, test, type Page } from '@playwright/test'
 import { DEFAULT_PUZZLE_SIZE, PUZZLE_SIZES, puzzleInputSchema, type PlayPuzzleResponse, type PuzzleSize } from '@nataskium/shared/schemas'
 import { ACTIVITY_ID, CREATED_AT, signInOnReload, waitForHydration } from './helpers/fillBlanks'
+import { TEST_IMAGE_URL } from './helpers/site'
 
 const TOKEN = 'J'.repeat(22)
-const IMAGE = { id: '39a08624-a9b9-466f-a049-337c87003ba0', url: 'http://localhost:3000/apple-touch-icon.png' }
+const IMAGE = { id: '39a08624-a9b9-466f-a049-337c87003ba0', url: TEST_IMAGE_URL }
 const PHONE_VIEWPORT = { width: 375, height: 812 }
 const INTRO_TIMEOUT_MS = 15_000
 

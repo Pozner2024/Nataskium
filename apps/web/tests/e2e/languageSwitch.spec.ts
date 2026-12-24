@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { useBurgerViewport } from './helpers/burger'
+import { SITE_URL } from './helpers/site'
 
 const LOCALE_COOKIE = 'nataskium-locale'
 const DESKTOP_VIEWPORT = { width: 1280, height: 720 }
@@ -62,7 +63,7 @@ test.describe('язык интерфейса', () => {
 
   test('ссылка письма без префикса не теряет токен и не перенаправляет', async ({ page }) => {
     const token = 'qa-Reset_0123456789abcdefghijklmnopqrstuvwx'
-    await page.context().addCookies([{ name: LOCALE_COOKIE, value: 'en', url: 'http://localhost:3000' }])
+    await page.context().addCookies([{ name: LOCALE_COOKIE, value: 'en', url: SITE_URL }])
 
     await page.goto(`/auth/reset-password#token=${token}`)
     await waitForHydration(page)

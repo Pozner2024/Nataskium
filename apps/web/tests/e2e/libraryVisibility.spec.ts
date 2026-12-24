@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { ACTIVITY_ID, CREATED_AT, SHARE_TOKEN, signInOnReload, waitForHydration } from './helpers/fillBlanks'
+import { TEST_IMAGE_URL } from './helpers/site'
 
 const label = 'Не показывать задание в библиотеке'
 
@@ -22,7 +23,7 @@ test('скрытый пазл можно опубликовать и снова 
     await route.fulfill({ json: {
       id: ACTIVITY_ID, title: 'Пазл', shareToken: SHARE_TOKEN, joinCode: '1234',
       content: { imageId: ACTIVITY_ID, size: 2 },
-      imageUrl: 'http://localhost:3000/apple-touch-icon.png',
+      imageUrl: TEST_IMAGE_URL,
       createdAt: CREATED_AT, updatedAt: CREATED_AT, ...(hidden ? { hiddenFromLibrary: true } : {}),
     } })
   })
