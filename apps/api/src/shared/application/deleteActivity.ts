@@ -1,5 +1,6 @@
 import type { ActivityErrors } from './activityCrud'
 
+// Мягкое удаление; физически строку удаляет общий purge через 30 дней
 export function makeDeleteActivity(deps: {
   repository: { softDeleteOwned(id: string, teacherId: string): Promise<boolean> }
   errors: ActivityErrors

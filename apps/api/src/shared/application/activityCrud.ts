@@ -18,6 +18,8 @@ export type StoredActivity<Input> = Input & {
 
 export type ActivityGroupInput = { group: string; hiddenFromLibrary?: boolean }
 
+// Методы с teacherId сами проверяют владельца, тип и deletedAt: чужое, удалённое и другого типа — как несуществующее.
+// findByShareToken — без владельца: для игры по ссылке
 export type ActivityRepository<Input, Stored = StoredActivity<Input>> = {
   countByTeacher(teacherId: string): Promise<number>
   groupExists(slug: string): Promise<boolean>

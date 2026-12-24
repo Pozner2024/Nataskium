@@ -3,11 +3,14 @@ import { type AppError, UnauthorizedError } from '../errors'
 import { JOIN_CODE_LENGTH_SCHEDULE, randomJoinCode, randomShareToken } from '../utils'
 import type { ActivityErrors, ActivityGroupInput, ActivityRepository } from './activityCrud'
 
-export type CreateActivityDeps<Input, Stored> = {
-  repository: ActivityRepository<Input, Stored>
-  errors: ActivityErrors
+export type ActivityCodeGenerators = {
   generateShareToken?: () => string
   generateJoinCode?: (length: number) => string
+}
+
+export type CreateActivityDeps<Input, Stored> = ActivityCodeGenerators & {
+  repository: ActivityRepository<Input, Stored>
+  errors: ActivityErrors
 }
 
 // По умолчанию задание публикуется в библиотеку (ADR-0002); копия из библиотеки — непубличная (ADR-0005)

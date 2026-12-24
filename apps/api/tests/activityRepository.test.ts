@@ -2,6 +2,7 @@ import { type AnagramInput, type CrosswordInput, DEFAULT_INTRO_THEME_KEY } from 
 import { describe, expect, it, vi } from 'vitest'
 import { makeAnagramRepository } from '../src/features/anagram'
 import { makeCrosswordRepository } from '../src/features/crossword'
+import { makeFillBlanksRepository } from '../src/features/fillBlanks'
 import { Prisma } from '../src/generated/prisma/client'
 import type { ActivityRow } from '../src/shared/infrastructure'
 
@@ -92,6 +93,14 @@ describe('makeActivityRepository', () => {
     expect(quiz.updateManyAndReturn).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining(columns) }))
     await repository.findByShareToken(TOKEN)
     expect(quiz.findFirst).toHaveBeenLastCalledWith(expect.objectContaining({ where: { shareToken: TOKEN, type, deletedAt: null } }))
+  })
+
+  it('пропуски: лишнее поле в сохранённом содержимом — ошибка чтения, а не молчаливый пропуск', async () => {
+    const content = { segments: ['Столица — ', ', река — ', '.'], blanks: ['Париж', 'Сена'] }
+    const read = (questions: object) =>
+      makeFillBlanksRepository(setup({ ...ROW, questions } as ActivityRow).prisma).findOwned(ID, TEACHER)
+    expect(await read(content)).toMatchObject(content)
+    await expect(read({ ...content, extra: 1 })).rejects.toThrow(`Stored fill-blanks ${ID} does not match the fill-blanks schema`)
   })
 
   it('занятый код — null, исчезнувшая ссылка — referenceMissing, остальное пробрасывается', async () => {

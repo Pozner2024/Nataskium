@@ -14,7 +14,7 @@ export {
   type StoredActivity,
   activityErrors,
 } from './activityCrud'
-export { type CreateActivityDeps, type CreateActivityOptions, makeCreateActivity } from './createActivity'
+export { type ActivityCodeGenerators, type CreateActivityDeps, type CreateActivityOptions, makeCreateActivity } from './createActivity'
 export { makeDeleteActivity } from './deleteActivity'
 export { makeGetActivity } from './getActivity'
 export { makeUpdateActivity } from './updateActivity'

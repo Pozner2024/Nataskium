@@ -27,7 +27,7 @@ export type ActivityRouterDeps<Input, Stored> = ActivityRouterAccess & {
 }
 
 // Поля перечислены явно: служебные поля сохранённого задания в ответ не попадают
-export function activityResponseBase(activity: StoredActivity<ActivitySettings>) {
+export function activityResponseSettings(activity: Omit<StoredActivity<ActivitySettings>, 'createdAt'>) {
   return {
     id: activity.id,
     title: activity.title,
@@ -40,9 +40,12 @@ export function activityResponseBase(activity: StoredActivity<ActivitySettings>)
     group: activity.group,
     timer: activity.timer,
     introTheme: activity.introTheme,
-    createdAt: activity.createdAt.toISOString(),
     updatedAt: activity.updatedAt.toISOString(),
   }
+}
+
+export function activityResponseBase(activity: StoredActivity<ActivitySettings>) {
+  return { ...activityResponseSettings(activity), createdAt: activity.createdAt.toISOString() }
 }
 
 export function makeActivityRouter<Input, Stored extends { id: string; updatedAt: Date }>(deps: ActivityRouterDeps<Input, Stored>) {

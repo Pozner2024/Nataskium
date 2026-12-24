@@ -2,11 +2,16 @@ import { randomBytes, randomUUID } from 'node:crypto'
 import {
   type AnagramInput,
   type CrosswordInput,
+  type GroupSortInput,
   MAX_ACTIVITIES_PER_TEACHER,
+  type WordSearchInput,
   anagramResponseSchema,
   apiErrorResponseSchema,
   crosswordResponseSchema,
+  groupSortResponseSchema,
+  wordSearchResponseSchema,
 } from '@nataskium/shared/schemas'
+import { generateWordSearchLayout } from '@nataskium/shared/word-search'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { makeTokenService } from '../../src/features/auth'
 import type { PrismaClient } from '../../src/generated/prisma/client'
@@ -44,6 +49,14 @@ const CROSSWORD: CrosswordInput = {
     ],
   },
 }
+const GROUP_SORT: GroupSortInput = {
+  ...SETTINGS,
+  groups: [{ name: 'Фрукты', items: ['Яблоко', 'Груша'] }, { name: 'Овощи', items: ['Морковь', 'Огурец'] }],
+}
+const layout = generateWordSearchLayout(['Кот', 'Лес', 'Дом'], { allowDiagonals: false }, 1)
+if (!layout.ok) throw new Error('Не удалось создать сетку для теста')
+const { width, height, grid, words, allowDiagonals } = layout
+const WORD_SEARCH: WordSearchInput = { ...SETTINGS, content: { width, height, grid, words, allowDiagonals } }
 const COMMON_KEYS = [
   'createdAt', 'customGradingScale', 'gradingScale', 'group', 'id', 'introTheme', 'joinCode', 'shareToken', 'showAnswers',
   'timer', 'title', 'updatedAt',
@@ -67,6 +80,24 @@ const CASES = [
     notFound: 'Crossword not found',
     responseKeys: [...COMMON_KEYS, 'content'].sort(),
     other: { base: '/api/anagram', input: ANAGRAM },
+  },
+  {
+    kind: 'groupsort',
+    base: '/api/group-sort',
+    input: GROUP_SORT,
+    schema: groupSortResponseSchema,
+    notFound: 'Group sort activity not found',
+    responseKeys: [...COMMON_KEYS, 'groups'].sort(),
+    other: { base: '/api/anagram', input: ANAGRAM },
+  },
+  {
+    kind: 'wordsearch',
+    base: '/api/word-search',
+    input: WORD_SEARCH,
+    schema: wordSearchResponseSchema,
+    notFound: 'Word search not found',
+    responseKeys: [...COMMON_KEYS, 'content'].sort(),
+    other: { base: '/api/crossword', input: CROSSWORD },
   },
 ] as const
 

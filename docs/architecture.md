@@ -389,9 +389,9 @@ shared/
 
 - `shared/application` — `makeCreateActivity`, `makeGetActivity`, `makeUpdateActivity`, `makeDeleteActivity`, `activityErrors`
 - `shared/infrastructure` — `makeActivityRepository(prisma, storage)`
-- `shared/presentation` — `makeActivityRouter` и `activityResponseBase`
+- `shared/presentation` — `makeActivityRouter`, `activityResponseBase` и `activityResponseSettings` (то же без `createdAt`: для `matchings` и `trueFalse`)
 
-Папка типа описывает только своё: `ActivityStorage` (схема и перевод содержимого в колонки и обратно), тексты ошибок и сборку ответа. Поля содержимого в ответе перечисляются поимённо. Так устроены `anagram` и `crossword` — новый тип без картинок делать по их образцу. Остальные типы пока со своими копиями; порядок переноса — в `.claude/plans/activity-shared-crud.md`.
+Папка типа описывает только своё: `ActivityStorage` (схема и перевод содержимого в колонки и обратно), тексты ошибок и сборку ответа. Поля содержимого в ответе перечисляются поимённо. Так устроены все типы без картинок: `anagram`, `crossword`, `wordSearch`, `groupSort`, `fillBlanks`, `matchings`, `trueFalse`. Новый тип без картинок делать по образцу `crossword`. Типы с картинками пока со своими копиями; порядок переноса — в `.claude/plans/activity-shared-crud.md`.
 
 ### Тесты (бэкенд)
 
