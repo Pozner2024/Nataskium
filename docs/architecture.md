@@ -238,7 +238,7 @@ ESLint правило `no-restricted-imports` проверяет и запрещ
 3. Адрес редактора в `newActivityPath` (`teacherPages.ts`)
 4. Переводы `gameTypes.<kind>` × 4 локали: `name`, `description`
 5. Рисунок в `GameTypePreview`
-6. Сервер: папка типа в `features/` на общем коде (образец — `crossword`) и строки в `app.ts`
+6. Сервер: папка типа в `features/` на общем коде (образец — `crossword`, с картинками — `rankOrder`) и строки в `app.ts`
 7. Редактор (виджет редактора и страница кабинета)
 8. Игра (виджет игры) и её ветка в `PlayPage`
 9. Ветка в `takenEditPath` (редактор копии из библиотеки)
@@ -387,11 +387,11 @@ shared/
 
 **Общий код типов заданий** ([ADR-0017](adr/0017-activity-type-contract.md), шаг 2). Создание, чтение, изменение и удаление написаны один раз:
 
-- `shared/application` — `makeCreateActivity`, `makeGetActivity`, `makeUpdateActivity`, `makeDeleteActivity`, `activityErrors`
+- `shared/application` — `makeCreateActivity`, `makeGetActivity`, `makeUpdateActivity`, `makeDeleteActivity`, `activityErrors`; для типов с картинками — `makeCreateImageActivity` и `makeUpdateImageActivity`: картинки привязываются в одной транзакции с заданием, файлы убранных удаляются после неё
 - `shared/infrastructure` — `makeActivityRepository(prisma, storage)`
-- `shared/presentation` — `makeActivityRouter`, `activityResponseBase` и `activityResponseSettings` (то же без `createdAt`: для `matchings` и `trueFalse`)
+- `shared/presentation` — `makeActivityRouter`, `activityResponseBase` и `activityResponseSettings` (то же без `createdAt`: для `matchings` и `trueFalse`), `activityResponseUngraded` (без собственной шкалы: для `flipPairs` и `puzzle`)
 
-Папка типа описывает только своё: `ActivityStorage` (схема и перевод содержимого в колонки и обратно), тексты ошибок и сборку ответа. Поля содержимого в ответе перечисляются поимённо. Так устроены все типы без картинок: `anagram`, `crossword`, `wordSearch`, `groupSort`, `fillBlanks`, `matchings`, `trueFalse`. Новый тип без картинок делать по образцу `crossword`. Типы с картинками пока со своими копиями; порядок переноса — в `.claude/plans/activity-shared-crud.md`.
+Папка типа описывает только своё: `ActivityStorage` (схема и перевод содержимого в колонки и обратно), тексты ошибок и сборку ответа. Поля содержимого в ответе перечисляются поимённо. Так устроены все типы без картинок: `anagram`, `crossword`, `wordSearch`, `groupSort`, `fillBlanks`, `matchings`, `trueFalse`. Новый тип без картинок делать по образцу `crossword`. С картинками — `flipPairs`, `rankOrder`, `shortAnswer`, `missingLetters`, `puzzle`; образец — `rankOrder`. У типов без оценки в `ActivityStorage` стоит `ungraded`. Со своими копиями остались `quiz` и `combo`; порядок переноса — в `.claude/plans/activity-shared-crud.md`.
 
 ### Тесты (бэкенд)
 

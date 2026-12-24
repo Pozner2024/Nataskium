@@ -3,6 +3,9 @@ import { describe, expect, it, vi } from 'vitest'
 import { makeAnagramRepository } from '../src/features/anagram'
 import { makeCrosswordRepository } from '../src/features/crossword'
 import { makeFillBlanksRepository } from '../src/features/fillBlanks'
+import { makeFlipPairsRepository } from '../src/features/flipPairs'
+import { makeMissingLettersRepository } from '../src/features/missingLetters'
+import { makeRankOrderRepository } from '../src/features/rankOrder'
 import { Prisma } from '../src/generated/prisma/client'
 import type { ActivityRow } from '../src/shared/infrastructure'
 
@@ -101,6 +104,34 @@ describe('makeActivityRepository', () => {
       makeFillBlanksRepository(setup({ ...ROW, questions } as ActivityRow).prisma).findOwned(ID, TEACHER)
     expect(await read(content)).toMatchObject(content)
     await expect(read({ ...content, extra: 1 })).rejects.toThrow(`Stored fill-blanks ${ID} does not match the fill-blanks schema`)
+  })
+
+  it('тип без оценки не читает колонку собственной шкалы', async () => {
+    const cards = [{ text: 'Кот', imageId: null }, { text: 'Пёс', imageId: null }]
+    const row = { ...ROW, showAnswers: false, gradingScale: null, customGradingScale: [], questions: cards } as ActivityRow
+    const stored = await makeFlipPairsRepository(setup(row).prisma).findOwned(ID, TEACHER)
+    expect(stored).toMatchObject({ cards })
+    expect(stored).not.toHaveProperty('customGradingScale')
+  })
+
+  it('пропущенные буквы: в тексте перемешивание выключено, что бы ни лежало в колонке', async () => {
+    const gaps = [{ start: 1, end: 2, distractors: ['а'] }, { start: 3, end: 4, distractors: ['а'] }]
+    const content = { format: 'text', answerMode: 'choices', text: 'молоко', gaps }
+    const row = { ...ROW, shuffleQuestions: true, questions: content } as ActivityRow
+    const { quiz, prisma } = setup(row)
+    const missingLetters = makeMissingLettersRepository(prisma)
+    const stored = await missingLetters.findOwned(ID, TEACHER)
+    expect(stored).toMatchObject({ shuffleQuestions: false, content })
+    await missingLetters.updateOwned(ID, TEACHER, { ...stored!, shuffleQuestions: true })
+    expect(quiz.updateManyAndReturn.mock.calls[0]?.[0].data).toMatchObject({ shuffleQuestions: false, questions: content })
+  })
+
+  it.each([
+    { label: 'rank order', make: makeRankOrderRepository },
+    { label: 'missing letters', make: makeMissingLettersRepository },
+  ])('испорченное содержимое — ошибка чтения: $label', async ({ label, make }) => {
+    const { prisma } = setup({ ...ROW, questions: { broken: true } })
+    await expect(make(prisma).findOwned(ID, TEACHER)).rejects.toThrow(`Stored ${label} ${ID} does not match the ${label} schema`)
   })
 
   it('занятый код — null, исчезнувшая ссылка — referenceMissing, остальное пробрасывается', async () => {

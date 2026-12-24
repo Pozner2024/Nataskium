@@ -11,10 +11,22 @@ export {
   type ActivityGroupInput,
   type ActivityRepository,
   type ActivitySettings,
+  type UngradedActivitySettings,
   type StoredActivity,
   activityErrors,
 } from './activityCrud'
 export { type ActivityCodeGenerators, type CreateActivityDeps, type CreateActivityOptions, makeCreateActivity } from './createActivity'
+export {
+  type ActivityImageFiles,
+  type ActivityImageLinks,
+  imageStorageUnavailable,
+} from './activityImages'
+export {
+  type ActivityTransaction,
+  type ImageActivityDeps,
+  makeCreateImageActivity,
+  makeUpdateImageActivity,
+} from './imageActivity'
 export { makeDeleteActivity } from './deleteActivity'
 export { makeGetActivity } from './getActivity'
 export { makeUpdateActivity } from './updateActivity'

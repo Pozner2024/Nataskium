@@ -1,7 +1,7 @@
 import { quizIdSchema } from '@nataskium/shared/schemas'
 import { type Context, Hono, type MiddlewareHandler } from 'hono'
 import type { z } from 'zod'
-import type { ActivitySettings, StoredActivity } from '../application'
+import type { ActivitySettings, ImageUrl, StoredActivity, UngradedActivitySettings } from '../application'
 import type { AppError } from '../errors'
 import type { RateLimiter } from '../middleware'
 import { readJsonBody } from '../utils'
@@ -27,7 +27,7 @@ export type ActivityRouterDeps<Input, Stored> = ActivityRouterAccess & {
 }
 
 // Поля перечислены явно: служебные поля сохранённого задания в ответ не попадают
-export function activityResponseSettings(activity: Omit<StoredActivity<ActivitySettings>, 'createdAt'>) {
+function commonFields(activity: Omit<StoredActivity<UngradedActivitySettings>, 'createdAt'>) {
   return {
     id: activity.id,
     title: activity.title,
@@ -36,12 +36,27 @@ export function activityResponseSettings(activity: Omit<StoredActivity<ActivityS
     ...(activity.hiddenFromLibrary ? { hiddenFromLibrary: true } : {}),
     showAnswers: activity.showAnswers,
     gradingScale: activity.gradingScale,
-    customGradingScale: activity.customGradingScale,
     group: activity.group,
     timer: activity.timer,
     introTheme: activity.introTheme,
     updatedAt: activity.updatedAt.toISOString(),
   }
+}
+
+export function activityResponseSettings(activity: Omit<StoredActivity<ActivitySettings>, 'createdAt'>) {
+  return { ...commonFields(activity), customGradingScale: activity.customGradingScale }
+}
+
+// Для типов, у которых не бывает оценки: без собственной шкалы
+export function activityResponseUngraded(
+  activity: StoredActivity<UngradedActivitySettings & { showAnswers: false; gradingScale: null }>,
+) {
+  const { showAnswers, gradingScale } = activity
+  return { ...commonFields(activity), showAnswers, gradingScale, createdAt: activity.createdAt.toISOString() }
+}
+
+export function imageUrlOf(imageUrl: ImageUrl, imageId: string | null): string | null {
+  return imageId === null ? null : imageUrl(imageId)
 }
 
 export function activityResponseBase(activity: StoredActivity<ActivitySettings>) {

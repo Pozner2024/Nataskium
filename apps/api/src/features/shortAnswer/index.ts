@@ -1,8 +1,5 @@
-export { makeCreateShortAnswer } from './application/createShortAnswer'
-export type { CreateShortAnswerDeps, CreateShortAnswerOptions } from './application/createShortAnswer'
-export { makeDeleteShortAnswer } from './application/deleteShortAnswer'
-export { makeGetShortAnswer } from './application/getShortAnswer'
-export { makeUpdateShortAnswer } from './application/updateShortAnswer'
+export { makeCreateShortAnswer, makeDeleteShortAnswer, makeGetShortAnswer, makeUpdateShortAnswer } from './application/shortAnswerUseCases'
+export type { CreateShortAnswerDeps, CreateShortAnswerOptions } from './application/shortAnswerUseCases'
 export { makeShortAnswerRepository } from './infrastructure/shortAnswerRepository'
 export { SHORT_ANSWER_ROUTES_BASE_PATH, makeShortAnswerRouter } from './presentation/shortAnswerRoutes'
 export type {

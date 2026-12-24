@@ -2,13 +2,21 @@ import { randomBytes, randomUUID } from 'node:crypto'
 import {
   type AnagramInput,
   type CrosswordInput,
+  type FlipPairsInput,
   type GroupSortInput,
   MAX_ACTIVITIES_PER_TEACHER,
+  type MissingLettersInput,
+  type RankOrderInput,
+  type ShortAnswerInput,
   type WordSearchInput,
   anagramResponseSchema,
   apiErrorResponseSchema,
   crosswordResponseSchema,
+  flipPairsResponseSchema,
   groupSortResponseSchema,
+  missingLettersResponseSchema,
+  rankOrderResponseSchema,
+  shortAnswerResponseSchema,
   wordSearchResponseSchema,
 } from '@nataskium/shared/schemas'
 import { generateWordSearchLayout } from '@nataskium/shared/word-search'
@@ -57,6 +65,39 @@ const layout = generateWordSearchLayout(['Кот', 'Лес', 'Дом'], { allowD
 if (!layout.ok) throw new Error('Не удалось создать сетку для теста')
 const { width, height, grid, words, allowDiagonals } = layout
 const WORD_SEARCH: WordSearchInput = { ...SETTINGS, content: { width, height, grid, words, allowDiagonals } }
+const FLIP_PAIRS: FlipPairsInput = {
+  title: SETTINGS.title,
+  group: SETTINGS.group,
+  timer: SETTINGS.timer,
+  introTheme: SETTINGS.introTheme,
+  showAnswers: false,
+  gradingScale: null,
+  cards: [{ text: 'Кот', imageId: null }, { text: 'Пёс', imageId: null }],
+}
+const RANK_ORDER: RankOrderInput = {
+  ...SETTINGS,
+  prompt: 'От Солнца',
+  startLabel: 'Ближе',
+  endLabel: 'Дальше',
+  items: ['Меркурий', 'Венера', 'Земля'].map((text) => ({ text, imageId: null })),
+}
+const SHORT_ANSWER: ShortAnswerInput = {
+  ...SETTINGS,
+  shuffleQuestions: true,
+  questions: [{ text: 'Столица Франции?', imageId: null, answers: ['Париж'] }],
+}
+const MISSING_LETTERS: MissingLettersInput = {
+  ...SETTINGS,
+  shuffleQuestions: true,
+  content: {
+    format: 'words',
+    answerMode: 'choices',
+    items: [
+      { word: 'молоко', hint: 'Напиток', imageId: null, gaps: [{ start: 1, end: 2, distractors: ['а', 'е'] }] },
+      { word: 'корова', hint: 'Животное', imageId: null, gaps: [{ start: 1, end: 2, distractors: ['а', 'у'] }] },
+    ],
+  },
+}
 const COMMON_KEYS = [
   'createdAt', 'customGradingScale', 'gradingScale', 'group', 'id', 'introTheme', 'joinCode', 'shareToken', 'showAnswers',
   'timer', 'title', 'updatedAt',
@@ -69,6 +110,7 @@ const CASES = [
     input: ANAGRAM,
     schema: anagramResponseSchema,
     notFound: 'Anagram activity not found',
+    limitReached: 'Activity limit reached',
     responseKeys: [...COMMON_KEYS, 'items', 'shuffleQuestions'].sort(),
     other: { base: '/api/crossword', input: CROSSWORD },
   },
@@ -78,6 +120,7 @@ const CASES = [
     input: CROSSWORD,
     schema: crosswordResponseSchema,
     notFound: 'Crossword not found',
+    limitReached: 'Activity limit reached',
     responseKeys: [...COMMON_KEYS, 'content'].sort(),
     other: { base: '/api/anagram', input: ANAGRAM },
   },
@@ -87,6 +130,7 @@ const CASES = [
     input: GROUP_SORT,
     schema: groupSortResponseSchema,
     notFound: 'Group sort activity not found',
+    limitReached: 'Activity limit reached',
     responseKeys: [...COMMON_KEYS, 'groups'].sort(),
     other: { base: '/api/anagram', input: ANAGRAM },
   },
@@ -96,8 +140,49 @@ const CASES = [
     input: WORD_SEARCH,
     schema: wordSearchResponseSchema,
     notFound: 'Word search not found',
+    limitReached: 'Activity limit reached',
     responseKeys: [...COMMON_KEYS, 'content'].sort(),
     other: { base: '/api/crossword', input: CROSSWORD },
+  },
+  {
+    kind: 'flippairs',
+    base: '/api/flip-pairs',
+    input: FLIP_PAIRS,
+    schema: flipPairsResponseSchema,
+    notFound: 'Activity not found',
+    limitReached: 'Quiz limit reached',
+    responseKeys: [...COMMON_KEYS.filter((key) => key !== 'customGradingScale'), 'cards'].sort(),
+    other: { base: '/api/anagram', input: ANAGRAM },
+  },
+  {
+    kind: 'rankorder',
+    base: '/api/rank-order',
+    input: RANK_ORDER,
+    schema: rankOrderResponseSchema,
+    notFound: 'Activity not found',
+    limitReached: 'Quiz limit reached',
+    responseKeys: [...COMMON_KEYS, 'endLabel', 'items', 'prompt', 'startLabel'].sort(),
+    other: { base: '/api/anagram', input: ANAGRAM },
+  },
+  {
+    kind: 'shortanswer',
+    base: '/api/short-answer',
+    input: SHORT_ANSWER,
+    schema: shortAnswerResponseSchema,
+    notFound: 'Activity not found',
+    limitReached: 'Quiz limit reached',
+    responseKeys: [...COMMON_KEYS, 'questions', 'shuffleQuestions'].sort(),
+    other: { base: '/api/anagram', input: ANAGRAM },
+  },
+  {
+    kind: 'missingletters',
+    base: '/api/missing-letters',
+    input: MISSING_LETTERS,
+    schema: missingLettersResponseSchema,
+    notFound: 'Activity not found',
+    limitReached: 'Quiz limit reached',
+    responseKeys: [...COMMON_KEYS, 'content', 'shuffleQuestions'].sort(),
+    other: { base: '/api/anagram', input: ANAGRAM },
   },
 ] as const
 
@@ -130,7 +215,7 @@ afterAll(async () => {
   await prisma.$disconnect()
 })
 
-describe.each(CASES)('Кабинет: $kind', ({ kind, base, input, schema, notFound, responseKeys, other }) => {
+describe.each(CASES)('Кабинет: $kind', ({ kind, base, input, schema, notFound, limitReached, responseKeys, other }) => {
   async function create(teacherId: string, body: unknown = input, path: string = base) {
     const response = await request('POST', path, { teacherId, body })
     expect(response.status).toBe(201)
@@ -200,7 +285,7 @@ describe.each(CASES)('Кабинет: $kind', ({ kind, base, input, schema, notF
     expect((await stored(created.id)).isPublic).toBe(false)
   })
 
-  it('собственная шкала сохраняется и сбрасывается', async () => {
+  it.skipIf(kind === 'flippairs')('собственная шкала сохраняется и сбрасывается', async () => {
     const teacher = await createTeacher(prisma)
     const customGradingScale = [{ minPercent: 0, label: 'Ещё раз' }, { minPercent: 60, label: 'Молодец' }]
     const { created, etag, path } = await create(teacher.id, { ...input, gradingScale: 'custom', customGradingScale })
@@ -279,7 +364,7 @@ describe.each(CASES)('Кабинет: $kind', ({ kind, base, input, schema, notF
     const over = await request('POST', base, { teacherId: teacher.id, body: input })
 
     expect(over.status).toBe(409)
-    expect(await errorOf(over)).toBe('Activity limit reached')
+    expect(await errorOf(over)).toBe(limitReached)
     expect(await prisma.quiz.count()).toBe(MAX_ACTIVITIES_PER_TEACHER)
   })
 })

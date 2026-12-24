@@ -1,1 +1,1 @@
-export { type ActivityRouterAccess, type ActivityRouterDeps, activityResponseBase, activityResponseSettings, makeActivityRouter } from './activityRouter'
+export { type ActivityRouterAccess, type ActivityRouterDeps, activityResponseBase, activityResponseSettings, activityResponseUngraded, imageUrlOf, makeActivityRouter } from './activityRouter'

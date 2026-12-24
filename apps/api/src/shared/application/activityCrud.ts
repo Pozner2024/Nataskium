@@ -8,6 +8,8 @@ const CONFLICT_STATUS = 409
 // Настройки, общие для типов заданий: своё содержимое тип добавляет сам
 export type ActivitySettings = Omit<QuizInput, 'questions' | 'shuffleQuestions'>
 
+export type UngradedActivitySettings = Omit<ActivitySettings, 'customGradingScale'>
+
 export type StoredActivity<Input> = Input & {
   id: string
   shareToken: string

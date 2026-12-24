@@ -46,7 +46,7 @@
 
 Работаем с Prisma-моделями напрямую. Три слоя:
 
-- **Application** — бизнес-логика (use-cases), по одному файлу на операцию (`login.ts`, `register.ts`)
+- **Application** — бизнес-логика (use-cases), по одному файлу на операцию (`login.ts`, `register.ts`). Исключение — типы заданий, кроме `quiz` и `combo`: операции общие и лежат в `shared/application`, папка типа только привязывает их в одном `{тип}UseCases.ts` (раздел «Общий код типов заданий» в `docs/architecture.md`)
 - **Infrastructure** — работа с БД (репозитории), Prisma-операции
 - **Presentation** — HTTP маршруты (Hono)
 - `app.ts` — единственный файл, который импортирует и Application, и Infrastructure (composition root)

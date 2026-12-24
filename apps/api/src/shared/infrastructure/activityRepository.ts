@@ -7,7 +7,7 @@ import {
 } from '@nataskium/shared/schemas'
 import type { z } from 'zod'
 import { Prisma } from '../../generated/prisma/client'
-import type { ActivityRepository, ActivitySettings, StoredActivity } from '../application'
+import type { ActivityRepository, ActivitySettings, StoredActivity, UngradedActivitySettings } from '../application'
 import { activityRevisionFilter } from './activityRevisionFilter'
 import { isForeignKeyViolation, isUniqueViolation } from './prismaErrors'
 
@@ -37,15 +37,17 @@ export type ActivityStorage<Input> = {
   type: ActivityKind
   label: string
   inputSchema: z.ZodType<Input>
+  // Тип всегда без оценки: собственной шкалы нет в его строгой схеме
+  ungraded?: true
   contentFromRow: (row: ActivityRow) => Record<string, unknown>
   contentToColumns: (input: Input) => { questions: Prisma.InputJsonValue; shuffleQuestions?: boolean }
 }
 
 const storedIntroThemeSchema = introThemeKeySchema.catch(DEFAULT_INTRO_THEME_KEY)
 
-export function makeActivityRepository<Input extends ActivitySettings>(
+export function makeActivityRepository<Input extends UngradedActivitySettings & Partial<Pick<ActivitySettings, 'customGradingScale'>>>(
   prisma: Prisma.TransactionClient,
-  { type, label, inputSchema, contentFromRow, contentToColumns }: ActivityStorage<Input>,
+  { type, label, inputSchema, ungraded, contentFromRow, contentToColumns }: ActivityStorage<Input>,
 ): ActivityRepository<Input> {
   function toStored(row: ActivityRow): StoredActivity<Input> {
     const parsed = inputSchema.safeParse({
@@ -53,7 +55,7 @@ export function makeActivityRepository<Input extends ActivitySettings>(
       ...(row.isPublic === false ? { hiddenFromLibrary: true } : {}),
       showAnswers: row.showAnswers,
       gradingScale: row.gradingScale,
-      customGradingScale: row.customGradingScale,
+      ...(ungraded ? {} : { customGradingScale: row.customGradingScale }),
       group: row.groupSlug,
       timer: timerFromColumns(row.timerMode, row.timeLimitSeconds),
       introTheme: storedIntroThemeSchema.parse(row.introTheme),
@@ -76,7 +78,7 @@ export function makeActivityRepository<Input extends ActivitySettings>(
       title: input.title,
       showAnswers: input.showAnswers,
       gradingScale: input.gradingScale,
-      customGradingScale: input.customGradingScale === null ? Prisma.DbNull : input.customGradingScale,
+      ...(ungraded ? {} : { customGradingScale: input.customGradingScale === null ? Prisma.DbNull : input.customGradingScale }),
       groupSlug: input.group,
       ...timerToColumns(input.timer),
       introTheme: input.introTheme,
