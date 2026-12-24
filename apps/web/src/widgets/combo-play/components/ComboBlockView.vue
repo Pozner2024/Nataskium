@@ -716,12 +716,18 @@ defineExpose({
   padding: 12px 24px;
   border: 0;
   border-radius: var(--radius-pill);
-  background: var(--color-orange);
-  color: var(--color-white);
+  background: var(--g-action);
+  color: var(--g-action-text);
   font: inherit;
   font-size: var(--text-l);
   font-weight: 700;
   cursor: pointer;
+
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      box-shadow: 0 0 0 3px var(--g-action-ring, rgb(var(--rgb-orange) / 0.35));
+    }
+  }
 
   @include tablet {
     flex: none;

@@ -6,6 +6,7 @@
       'intro-player--light': isLight,
       'intro-player--stereometry': introTheme === 'stereometry',
       'intro-player--stereometry-start': introTheme === 'stereometry' && phase === 'start',
+      'intro-player--stereometry-result': introTheme === 'stereometry' && finished,
       'intro-player--probability': probability,
       'intro-player--probability-start': probability && phase === 'start',
       'intro-player--done': phase === 'done',
@@ -37,7 +38,11 @@
       @error="onVideoError"
       @volumechange="syncMuted"
     />
-    <div v-if="phase === 'done'" class="intro-player__scrim" />
+    <div
+      v-if="phase === 'done'"
+      class="intro-player__scrim"
+      :class="{ 'intro-player__scrim--hidden': introTheme === 'stereometry' && !entranceSettled }"
+    />
     <div v-if="(probability || introTheme === 'stereometry') && phase === 'start'" class="intro-player__cover-backdrop" :style="coverBackdropStyle" />
     <StereometryCoverFigures v-if="introTheme === 'stereometry' && phase === 'start'" :paused="rulesOpen" />
     <!-- Живой фон — на стартовом экране и в игре; во время заставки его нет -->
@@ -53,7 +58,7 @@
         v-if="phase === 'playing' || skippable"
         type="button"
         class="intro-player__skip"
-        :class="{ 'intro-player__skip--scrim': hasStartScrim && !probability }"
+        :class="{ 'intro-player__skip--scrim': hasStartScrim && !probability && introTheme !== 'stereometry' }"
         @click="skip"
       >
         {{ skipLabel }}
@@ -65,8 +70,8 @@
     </div>
 
     <div v-if="phase === 'start'" class="intro-player__start">
-      <div class="intro-player__console" :class="{ 'intro-player__console--scrim': hasStartScrim && !probability }">
-        <span v-if="!probability" class="intro-player__dots" aria-hidden="true">
+      <div class="intro-player__console" :class="{ 'intro-player__console--scrim': hasStartScrim }">
+        <span v-if="!probability && introTheme !== 'stereometry'" class="intro-player__dots" aria-hidden="true">
           <i class="intro-player__dot intro-player__dot--green" />
           <i class="intro-player__dot intro-player__dot--orange" />
           <i class="intro-player__dot intro-player__dot--blue" />
@@ -78,20 +83,18 @@
           :style="{ '--title-word-units': titleWordUnits }"
         >{{ title }}</h1>
         <p class="intro-player__hint">{{ hint }}</p>
-        <div class="intro-player__actions">
-          <button type="button" class="intro-player__start-button" @click="start">
-            <svg v-if="!probability && introTheme !== 'stereometry'" class="intro-player__start-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-              <polygon points="6 3 20 12 6 21 6 3" />
-            </svg>
-            {{ startLabel }}
-            <svg v-if="probability || introTheme === 'stereometry'" class="intro-player__start-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-              <path d="M4 12h16m-6-6 6 6-6 6" />
-            </svg>
-          </button>
-          <button v-if="rules.length > 0" type="button" class="intro-player__rules-link" @click="rulesOpen = true">
-            {{ rulesLabel }}
-          </button>
-        </div>
+        <button type="button" class="intro-player__start-button" @click="start">
+          <svg v-if="!probability && introTheme !== 'stereometry'" class="intro-player__start-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <polygon points="6 3 20 12 6 21 6 3" />
+          </svg>
+          {{ startLabel }}
+          <svg v-if="probability || introTheme === 'stereometry'" class="intro-player__start-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M4 12h16m-6-6 6 6-6 6" />
+          </svg>
+        </button>
+        <button v-if="rules.length > 0" type="button" class="intro-player__rules-link" @click="rulesOpen = true">
+          {{ rulesLabel }}
+        </button>
       </div>
     </div>
 
@@ -289,6 +292,8 @@ let resizeObserver: ResizeObserver | null = null
 
 const scrollReleased = ref(false)
 const finished = ref(false)
+// В «Стереометрии» туман появляется плавно уже после прилёта первого задания
+const entranceSettled = ref(!props.intro || props.introTheme !== 'stereometry')
 
 // undefined — первый вопрос ещё не запросил вылет, null — вылет уже использован или его нет.
 let firstEntrance: ReturnType<typeof createIntroEntrance> | undefined
@@ -334,7 +339,29 @@ provide(PLAYER_ENTRANCE_KEY, {
   },
   take: () => {
     if (firstEntrance !== undefined || !props.introTheme || !rootRef.value) return null
-    firstEntrance = createIntroEntrance(props.introTheme, rootRef.value, isReducedMotion(), themeSound.value)
+    const entrance = createIntroEntrance(props.introTheme, rootRef.value, isReducedMotion(), themeSound.value)
+    if (!entrance) {
+      firstEntrance = null
+      entranceSettled.value = true
+      return null
+    }
+    if (props.introTheme !== 'stereometry') {
+      firstEntrance = entrance
+      return firstEntrance
+    }
+    firstEntrance = {
+      run: async (target) => {
+        try {
+          await entrance.run(target)
+        } finally {
+          entranceSettled.value = true
+        }
+      },
+      cancel: () => {
+        entrance.cancel()
+        entranceSettled.value = true
+      },
+    }
     return firstEntrance
   },
   swap: () => {
@@ -358,6 +385,17 @@ provide(PLAYER_ENTRANCE_KEY, {
 const rulesOpen = ref(false)
 provide(PLAYER_PAUSE_KEY, computed(() => rulesOpen.value && phase.value === 'done'))
 provide(PLAYER_RESULT_KEY, finished)
+
+watch(
+  () => props.introTheme,
+  (theme) => {
+    if (phase.value !== 'done') entranceSettled.value = !props.intro || theme !== 'stereometry'
+  },
+)
+
+watch(finished, (done) => {
+  if (done) entranceSettled.value = true
+})
 provide(PLAYER_SOUND_KEY, (name) => themeSound.value?.play(name))
 
 provide(PLAYER_SCROLL_KEY, scrollRef)
@@ -774,7 +812,15 @@ $controls-bottom-wide: 18px;
   --g-muted: #60617d;
   --g-line: #b5b3ca;
   --g-surface: var(--color-white);
-  --g-surface-hover: #edf5ff;
+  --g-surface-hover: #f7efe7;
+  --g-accent: #685785;
+  --g-accent-soft: rgb(104 87 133 / 0.14);
+  --g-accent-ring: rgb(104 87 133 / 0.28);
+  --g-timer-track: rgb(104 87 133 / 0.14);
+  --g-timer-fill: #685785;
+  --g-timer-fill-rgb: 104 87 133;
+  --g-timer-text: #242744;
+  --g-timer-tick: #685785;
   --g-card-scrim: #fffaf3;
   --g-sticky: var(--g-card-scrim);
   --entrance-bleed: 0px;
@@ -787,22 +833,15 @@ $controls-bottom-wide: 18px;
 
   .intro-player__scrim {
     background: radial-gradient(ellipse at center, rgb(var(--rgb-white) / 0.86) 28%, transparent 76%);
-  }
+    transition: opacity 0.6s ease;
 
-  .intro-player__console {
-    align-items: center;
-    border: 0;
-    box-shadow: var(--entrance-shadow);
-    text-align: center;
-  }
+    &--hidden {
+      opacity: 0;
+    }
 
-  .intro-player__type {
-    margin-top: 0;
-    background: #d8ebff;
-  }
-
-  .intro-player__dots {
-    display: none;
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
   }
 
   @include tablet {
@@ -811,13 +850,115 @@ $controls-bottom-wide: 18px;
   }
 }
 
+.intro-player--stereometry-result {
+  --g-accent: var(--g-text);
+
+  :deep([class$='__percent']) {
+    color: var(--g-text);
+    letter-spacing: -0.03em;
+  }
+
+  :deep([class$='__grade']) {
+    padding: 8px 20px;
+    border: 0;
+    border-radius: var(--radius-m);
+    background: #d8ebff;
+    box-shadow: inset 0 0 0 1.5px rgb(114 146 204 / 0.45);
+    color: var(--g-text);
+  }
+
+  :deep([class$='__again']) {
+    width: auto;
+    min-width: 200px;
+    max-width: 100%;
+    min-height: 52px;
+    padding: 10px 24px;
+    border: 0;
+    border-radius: var(--radius-m);
+    background: #bfe6cf;
+    box-shadow: none;
+    color: var(--g-text);
+    font-family: var(--font-body);
+    font-size: var(--text-l);
+    font-weight: 700;
+
+    @media (hover: hover) {
+      &:hover:not(:disabled) {
+        background: #bfe6cf;
+        box-shadow: inset 0 0 0 100vmax rgb(0 0 0 / 0.06);
+      }
+    }
+
+    &:active:not(:disabled) {
+      background: #bfe6cf;
+      box-shadow: inset 0 0 0 100vmax rgb(0 0 0 / 0.12);
+      transform: scale(0.99);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :deep([class$='__again']:active:not(:disabled)) {
+      transform: none;
+    }
+  }
+}
+
 .intro-player--probability {
   --probability-center: rgb(8 9 12 / 0.94);
   --probability-edge: rgb(8 9 12 / 0.26);
+  --g-text: #f5f6f8;
+  --g-muted: rgb(var(--rgb-white) / 0.8);
+  --g-surface: rgb(var(--rgb-white) / 0.09);
+  --g-surface-hover: rgb(var(--rgb-white) / 0.17);
+  --g-chip: rgb(var(--rgb-white) / 0.13);
+  --g-line: rgb(var(--rgb-white) / 0.34);
+  --g-divider: rgb(var(--rgb-white) / 0.16);
+  --g-sticky: #131517;
+  --g-accent: var(--color-white);
+  --g-accent-soft: rgb(var(--rgb-white) / 0.18);
+  --g-accent-ring: rgb(var(--rgb-white) / 0.28);
+  --g-action: var(--color-white);
+  --g-action-text: #141518;
+  --g-action-ring: rgb(var(--rgb-white) / 0.35);
+  --g-timer-track: rgb(var(--rgb-white) / 0.14);
+  --g-timer-fill: var(--color-white);
+  --g-timer-fill-rgb: var(--rgb-white);
+  --g-timer-text: var(--color-white);
+  --g-timer-tick: #141518;
+  --g-card-scrim: rgb(16 17 20 / 0.86);
+  --probability-card-border: rgb(var(--rgb-white) / 0.16);
+  --probability-card-shadow: 0 18px 44px rgb(0 0 0 / 0.48), inset 0 1px 0 rgb(var(--rgb-white) / 0.08);
+  --probability-badge-border: rgb(var(--rgb-white) / 0.26);
+  --probability-badge-bg: rgb(var(--rgb-white) / 0.06);
 
   &.intro-player--light {
     --probability-center: rgb(255 255 255 / 0.95);
     --probability-edge: rgb(249 250 255 / 0.32);
+    --g-text: #141518;
+    --g-muted: #4a4e5e;
+    --g-surface: rgb(var(--rgb-white) / 0.78);
+    --g-surface-hover: rgb(20 21 24 / 0.07);
+    --g-chip: rgb(var(--rgb-white) / 0.88);
+    --g-line: rgb(20 21 24 / 0.32);
+    --g-divider: rgb(20 21 24 / 0.14);
+    --g-sticky: rgb(255 255 255 / 0.96);
+    --g-accent: #141518;
+    --g-accent-soft: rgb(20 21 24 / 0.1);
+    --g-accent-ring: rgb(20 21 24 / 0.22);
+    --g-action: #141518;
+    --g-action-text: var(--color-white);
+    --g-action-ring: rgb(20 21 24 / 0.24);
+    --g-focus: #141518;
+    --g-timer-track: rgb(20 21 24 / 0.12);
+    --g-timer-fill: #141518;
+    --g-timer-fill-rgb: 20 21 24;
+    --g-timer-text: #141518;
+    --g-timer-tick: #141518;
+    --g-card-scrim: rgb(255 255 255 / 0.88);
+    --probability-card-border: rgb(var(--rgb-text) / 0.14);
+    --probability-card-shadow: 0 16px 40px rgb(var(--rgb-night) / 0.1), inset 0 1px 0 rgb(var(--rgb-white) / 0.8);
+    --probability-badge-border: rgb(var(--rgb-text) / 0.24);
+    --probability-badge-bg: rgb(var(--rgb-text) / 0.04);
   }
 
   .intro-player__scrim {
@@ -828,11 +969,7 @@ $controls-bottom-wide: 18px;
 .intro-player__cover-backdrop {
   position: absolute;
   inset: 0;
-  background: #141518;
-}
-
-.intro-player__actions {
-  display: contents;
+  pointer-events: none;
 }
 
 .intro-player__start-arrow {
@@ -841,226 +978,104 @@ $controls-bottom-wide: 18px;
   flex: none;
   fill: none;
   stroke: currentcolor;
-  stroke-width: 1.8;
+  stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
 .intro-player--probability-start {
-  --cover-pair: url('./cover-pair-dark.webp');
-  --cover-orbit: rgb(var(--rgb-white) / 0.095);
+  --probability-btn-bg: var(--color-white);
+  --probability-btn-text: #141518;
+  --probability-btn-hover: rgb(0 0 0 / 0.08);
+  --probability-btn-active: rgb(0 0 0 / 0.14);
 
   .intro-player__cover-backdrop {
-    background: radial-gradient(ellipse at 28% 42%, #202125, transparent 56%), #131517;
-
-    @include desktop {
-      &::after {
-        content: '';
-        position: absolute;
-        inset: 20% 5%;
-        max-width: 1540px;
-        margin-inline: auto;
-        border: 1px solid var(--cover-orbit);
-        border-radius: 50%;
-        transform: rotate(-9deg);
-      }
-    }
+    // Верхняя полоса приглушает кубики за прозрачной кнопкой «Пропустить» (контраст ≥ 8:1)
+    background:
+      linear-gradient(180deg, rgb(16 17 20 / 0.72) 0%, rgb(16 17 20 / 0.18) 26%, transparent 50%),
+      radial-gradient(ellipse at center, rgb(16 17 20 / 0.42) 32%, rgb(16 17 20 / 0.12) 100%);
   }
 
   &.intro-player--light {
-    --cover-pair: url('./cover-pair-light.webp');
-    --cover-orbit: rgb(var(--rgb-text) / 0.085);
+    --probability-btn-bg: #141518;
+    --probability-btn-text: var(--color-white);
+    --probability-btn-hover: rgb(var(--rgb-white) / 0.12);
+    --probability-btn-active: rgb(var(--rgb-white) / 0.2);
 
     .intro-player__cover-backdrop {
-      background: radial-gradient(ellipse at 62% 48%, #f8f6f4, #e6e3e1 80%);
-    }
-  }
-
-  .intro-player__start {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    align-content: safe center;
-    gap: 10px;
-    padding: 8px 24px 80px;
-
-    &::after {
-      content: '';
-      grid-area: 1 / 1;
-      justify-self: center;
-      width: min(100%, 300px);
-      max-height: 30dvh;
-      aspect-ratio: 18 / 13;
-      background: var(--cover-pair) center / contain no-repeat;
-      pointer-events: none;
-    }
-
-    @include tablet {
-      grid-template-columns: minmax(0, 48fr) minmax(0, 52fr);
-      gap: 16px;
-      padding: 8px 6% 52px;
-
-      &::after {
-        grid-area: 1 / 2;
-        width: 100%;
-        max-height: none;
-      }
-    }
-
-    @include desktop {
-      grid-template-columns: minmax(0, 46fr) minmax(0, 54fr);
-      gap: clamp(16px, 2.4vw, 42px);
-      padding-inline: max(7%, calc((100% - 1500px) / 2));
+      background:
+        linear-gradient(180deg, rgb(244 243 242 / 0.78) 0%, rgb(244 243 242 / 0.22) 26%, transparent 50%),
+        radial-gradient(ellipse at center, rgb(244 243 242 / 0.45) 32%, rgb(244 243 242 / 0.1) 100%);
     }
   }
 
   .intro-player__console {
-    grid-row: 2;
-    width: 100%;
-    max-width: none;
-    min-width: 0;
-    margin: 0;
-    padding: 0;
-    border: 0;
-
-    @include tablet {
-      grid-row: 1;
-    }
+    border: 1px solid var(--probability-card-border);
+    box-shadow: var(--probability-card-shadow);
+    backdrop-filter: blur(12px);
   }
 
   .intro-player__type {
-    min-height: 32px;
-    margin: 0;
-    border: 1px solid var(--g-line);
-    background: transparent;
+    min-height: 34px;
+    margin-top: 0;
+    border: 1px solid var(--probability-badge-border);
+    background: var(--probability-badge-bg);
     color: var(--g-muted);
-    font-size: var(--text-m);
+    font-size: var(--text-s);
+    letter-spacing: 0.02em;
     text-transform: none;
-  }
-
-  .intro-player__title {
-    margin-top: 16px;
-    --title-target-size: 30px;
-
-    &--long {
-      --title-target-size: 23px;
-    }
-
-    @include tablet {
-      --title-target-size: clamp(24px, 5.5vw, 46px);
-    }
-
-    @include desktop {
-      --title-target-size: clamp(34px, 4.25vw, 70px);
-
-      &--long {
-        --title-target-size: clamp(24px, 2.8vw, 38px);
-      }
-    }
-  }
-
-  .intro-player__hint {
-    margin-bottom: 16px;
-  }
-
-  .intro-player__actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px 16px;
   }
 
   .intro-player__start-button {
-    width: auto;
-    min-height: 48px;
-    padding-inline: 16px;
+    min-height: 64px;
     border-radius: var(--radius-m);
-    background: var(--color-orange);
-    color: var(--color-text);
+    background: var(--probability-btn-bg);
+    color: var(--probability-btn-text);
     font-family: var(--font-body);
-    font-size: var(--text-l);
+    font-size: var(--text-xl);
     text-transform: none;
+
+    @include tablet {
+      min-height: 60px;
+    }
 
     @media (hover: hover) {
       &:hover {
-        box-shadow: inset 0 0 0 100vmax rgb(0 0 0 / 0.06);
+        background: var(--probability-btn-bg);
+        box-shadow: inset 0 0 0 100vmax var(--probability-btn-hover);
       }
     }
 
     &:active {
-      background: var(--color-orange);
+      background: var(--probability-btn-bg);
+      box-shadow: inset 0 0 0 100vmax var(--probability-btn-active);
+      transform: scale(0.99);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .intro-player__start-button:active {
+      transform: none;
     }
   }
 }
 
-
 .intro-player--stereometry-start {
-  @media (orientation: landscape) {
-    min-height: 0;
-  }
-
   .intro-player__cover-backdrop {
     background:
-      linear-gradient(180deg, rgb(255 250 243 / 0.34), rgb(255 250 243 / 0.16) 36%, transparent 58%),
+      linear-gradient(180deg, rgb(255 250 243 / 0.38) 0%, transparent 30%),
       var(--stereometry-poster-portrait) center / cover no-repeat;
 
     @media (orientation: landscape) {
       background:
-        linear-gradient(90deg, rgb(255 250 243 / 0.75) 0%, rgb(255 250 243 / 0.60) 24%, rgb(255 250 243 / 0.22) 49%, transparent 76%),
+        linear-gradient(180deg, rgb(255 250 243 / 0.34) 0%, transparent 28%),
         var(--stereometry-poster) center / cover no-repeat;
     }
 
     @include tablet {
       background:
-        linear-gradient(90deg, rgb(255 250 243 / 0.75) 0%, rgb(255 250 243 / 0.60) 24%, rgb(255 250 243 / 0.22) 49%, transparent 76%),
+        linear-gradient(180deg, rgb(255 250 243 / 0.34) 0%, transparent 28%),
         var(--stereometry-poster) center / cover no-repeat;
-    }
-  }
-
-  .intro-player__skip {
-    background: transparent;
-  }
-
-  .intro-player__start {
-    display: flex;
-    align-items: flex-start;
-    justify-content: center;
-    padding: clamp(16px, 5dvh, 48px) 26px 84px;
-
-    @media (orientation: landscape) {
-      align-items: safe center;
-      padding: 8px 26px 52px;
-    }
-
-    @include tablet {
-      align-items: center;
-      justify-content: flex-start;
-      padding: 8px 7% 52px;
-    }
-
-    @include desktop {
-      padding-inline: max(7%, calc((100% - 1500px) / 2));
-    }
-  }
-
-  .intro-player__console {
-    align-items: center;
-    width: 100%;
-    max-width: 430px;
-    min-width: 0;
-    margin: 0 auto;
-    padding: 0;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
-    box-shadow: none;
-    text-align: center;
-
-    @include tablet {
-      align-items: flex-start;
-      flex: 0 1 48%;
-      max-width: 620px;
-      margin: auto auto auto 0;
-      text-align: left;
     }
   }
 
@@ -1068,106 +1083,61 @@ $controls-bottom-wide: 18px;
     @media (orientation: portrait) {
       .intro-player__cover-backdrop {
         background:
-          linear-gradient(180deg, rgb(255 250 243 / 0.34), rgb(255 250 243 / 0.16) 36%, transparent 58%),
+          linear-gradient(180deg, rgb(255 250 243 / 0.38) 0%, transparent 30%),
           var(--stereometry-poster-portrait) center / cover no-repeat;
       }
-
-      .intro-player__start {
-        align-items: flex-start;
-        justify-content: center;
-        padding-top: clamp(16px, 5dvh, 48px);
-      }
-
-      .intro-player__console {
-        flex: 1;
-        align-items: center;
-        max-width: 560px;
-        margin: 0 auto;
-        text-align: center;
-      }
-
-      .intro-player__actions {
-        justify-content: center;
-      }
     }
+  }
+
+  .intro-player__console {
+    border: 0;
+    background: rgb(255 250 243 / 0.94);
+    box-shadow: var(--entrance-shadow);
+    backdrop-filter: blur(8px);
   }
 
   .intro-player__type {
-    min-height: 28px;
-    margin: 0;
-    padding-inline: 12px;
-    border: 1px solid rgb(91 87 111 / 0.33);
-    background: transparent;
-    color: var(--g-muted);
+    min-height: 34px;
+    margin-top: 0;
+    background: #d8ebff;
+    box-shadow: inset 0 0 0 1.5px rgb(114 146 204 / 0.4);
+    color: var(--g-text);
     font-size: var(--text-s);
+    letter-spacing: 0.02em;
     text-transform: none;
-  }
-
-  .intro-player__title {
-    --title-target-size: 30px;
-
-    margin-top: 12px;
-
-    &--long {
-      --title-target-size: 23px;
-    }
-
-    @media (orientation: landscape) {
-      --title-target-size: 24px;
-      margin-top: 8px;
-    }
-
-    @include tablet {
-      --title-target-size: clamp(26px, 5vw, 44px);
-    }
-
-    @include desktop {
-      --title-target-size: clamp(34px, 4vw, 66px);
-
-      &--long {
-        --title-target-size: clamp(26px, 2.8vw, 38px);
-      }
-    }
-  }
-
-  .intro-player__hint {
-    margin-bottom: 16px;
-  }
-
-  .intro-player__actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 4px 16px;
-    max-width: 100%;
-
-    @include tablet {
-      justify-content: flex-start;
-      max-width: none;
-    }
   }
 
   .intro-player__start-button {
-    width: auto;
-    min-height: 48px;
-    padding-inline: 18px;
+    min-height: 64px;
+    border: 0;
     border-radius: var(--radius-m);
-    background: var(--color-orange);
-    color: var(--color-text);
+    background: #bfe6cf;
+    color: var(--g-text);
     font-family: var(--font-body);
-    font-size: var(--text-l);
+    font-size: var(--text-xl);
     text-transform: none;
+
+    @include tablet {
+      min-height: 60px;
+    }
 
     @media (hover: hover) {
       &:hover {
-        background: var(--color-orange);
+        background: #bfe6cf;
         box-shadow: inset 0 0 0 100vmax rgb(0 0 0 / 0.06);
       }
     }
 
     &:active {
-      background: var(--color-orange);
+      background: #bfe6cf;
+      box-shadow: inset 0 0 0 100vmax rgb(0 0 0 / 0.12);
+      transform: scale(0.99);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .intro-player__start-button:active {
+      transform: none;
     }
   }
 }
@@ -1373,6 +1343,7 @@ $controls-bottom-wide: 18px;
   -webkit-tap-highlight-color: transparent;
   transition:
     transform 0.15s ease,
+    box-shadow 0.15s ease,
     background-color 0.15s ease;
 
   @media (hover: hover) {
@@ -1654,6 +1625,7 @@ $controls-bottom-wide: 18px;
 
 @media (prefers-reduced-motion: reduce) {
   .intro-player-fade-enter-active,
+  .intro-player__scrim,
   .intro-player__skip,
   .intro-player__control,
   .intro-player__start-button {
@@ -1680,6 +1652,16 @@ $controls-bottom-wide: 18px;
   text-decoration: underline;
   text-underline-offset: 4px;
   cursor: pointer;
+
+  @media (hover: hover) {
+    &:hover {
+      opacity: 0.78;
+    }
+  }
+
+  &:active {
+    opacity: 0.65;
+  }
 
   &:focus-visible {
     outline: 3px solid var(--g-focus);

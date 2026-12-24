@@ -293,7 +293,7 @@ $board-white: '@/assets/images/pcb-white.webp';
 
   @media (hover: hover) {
     &:hover:not(:disabled) {
-      box-shadow: 0 0 0 3px rgb(var(--rgb-orange) / 0.35);
+      box-shadow: 0 0 0 3px var(--g-action-ring, rgb(var(--rgb-orange) / 0.35));
     }
   }
 

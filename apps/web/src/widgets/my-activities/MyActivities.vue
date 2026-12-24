@@ -145,7 +145,11 @@
         >
           <ActivityCard :activity="activity" :layout="view === 'tiles' ? 'tile' : 'row'" :to="playPreviewPath(activity)">
             <template #preview>
-              <IntroThemePreview :tone="findTheme(activity.introTheme).tone" :theme-key="activity.introTheme">
+              <IntroThemePreview
+                :tone="findTheme(activity.introTheme).tone"
+                :theme-key="activity.introTheme"
+                :compact="activity.thumbnail !== null && (activity.thumbnail.type === 'truefalse' || activity.thumbnail.type === 'anagram' || activity.thumbnail.type === 'shortanswer')"
+              >
                 <ActivityThumbnail v-if="activity.thumbnail" :thumbnail="activity.thumbnail" />
               </IntroThemePreview>
             </template>

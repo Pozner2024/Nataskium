@@ -306,8 +306,14 @@ $radius: 2cqw;
   line-clamp: 2;
 }
 
+.activity-thumbnail__body--truefalse {
+  justify-content: center;
+  gap: 8cqw;
+}
+
 .activity-thumbnail__body--truefalse .activity-thumbnail__text {
-  flex: 1;
+  flex: none;
+  text-align: center;
   -webkit-line-clamp: 3;
   line-clamp: 3;
 }
@@ -322,6 +328,15 @@ $radius: 2cqw;
 
 .activity-thumbnail__body--truefalse .activity-thumbnail__options {
   flex: none;
+  gap: 5cqw;
+}
+
+.activity-thumbnail__body--truefalse .activity-thumbnail__option {
+  min-height: 18cqw;
+  padding: 2.5cqw 4cqw;
+  border-radius: 4cqw;
+  font-size: 6cqw;
+  font-weight: 700;
 }
 
 %plate {
@@ -345,13 +360,13 @@ $radius: 2cqw;
 }
 
 .activity-thumbnail__option--yes {
-  border-color: var(--color-green);
-  background: rgb(var(--rgb-green) / 0.3);
+  border-color: rgb(var(--rgb-green) / 0.65);
+  background: rgb(var(--rgb-green) / 0.16);
 }
 
 .activity-thumbnail__option--no {
-  border-color: var(--color-orange);
-  background: rgb(var(--rgb-orange) / 0.3);
+  border-color: rgb(var(--rgb-orange) / 0.75);
+  background: rgb(var(--rgb-orange) / 0.18);
 }
 
 .activity-thumbnail__terms {

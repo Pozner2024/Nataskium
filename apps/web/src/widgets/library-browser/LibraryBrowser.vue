@@ -84,7 +84,11 @@
     <template v-else>
       <ul class="library-browser__list" :class="`library-browser__list--${view}`">
         <li v-for="quiz in quizzes" :key="quiz.number" class="library-browser__card">
-          <IntroThemePreview :tone="findTheme(quiz.introTheme).tone" :theme-key="quiz.introTheme">
+          <IntroThemePreview
+            :tone="findTheme(quiz.introTheme).tone"
+            :theme-key="quiz.introTheme"
+            :compact="quiz.thumbnail !== null && (quiz.thumbnail.type === 'truefalse' || quiz.thumbnail.type === 'anagram' || quiz.thumbnail.type === 'shortanswer')"
+          >
             <ActivityThumbnail v-if="quiz.thumbnail" :thumbnail="quiz.thumbnail" />
           </IntroThemePreview>
           <div class="library-browser__info">

@@ -1,6 +1,20 @@
 <template>
   <div>
+    <!-- Нейтральный каркас вне IntroPlayer: пока тема задания неизвестна, не мигаем тёмно-синим фоном -->
+    <section v-if="view.kind === 'loading'" class="play-skeleton__player play-skeleton__player--inline">
+      <p class="play-page__message" role="status">{{ t('play.loading') }}</p>
+      <!-- Тот же каркас сервер отдаёт до загрузки скриптов: server/plugins/playSkeleton.ts -->
+      <div class="play-skeleton__stage" aria-hidden="true">
+        <div class="play-skeleton__card">
+          <span class="play-skeleton__line play-skeleton__line--type" />
+          <span class="play-skeleton__line" />
+          <span class="play-skeleton__line play-skeleton__line--short" />
+          <span class="play-skeleton__line play-skeleton__line--button" />
+        </div>
+      </div>
+    </section>
     <IntroPlayer
+      v-else
       :key="`${view.kind}:${switchGeneration}`"
       :intro="intro !== null"
       skippable
@@ -28,7 +42,7 @@
       />
       <component
         :is="view.component"
-        v-else-if="view.kind !== 'loading' && view.kind !== 'notFound' && view.kind !== 'failed' && activeSource"
+        v-else-if="view.kind !== 'notFound' && view.kind !== 'failed' && activeSource"
         :source="activeSource"
         :initial="view.initial"
       />
@@ -37,22 +51,10 @@
           <p class="play-page__alert" role="alert">{{ t('play.notFound') }}</p>
         </div>
       </section>
-      <section v-else-if="view.kind === 'failed'" class="play-page">
+      <section v-else class="play-page">
         <div class="play-page__status">
           <p class="play-page__alert" role="alert">{{ t('play.failed') }}</p>
           <button class="play-page__button" type="button" @click="reload">{{ t('play.retry') }}</button>
-        </div>
-      </section>
-      <section v-else class="play-page">
-        <p class="play-page__message" role="status">{{ t('play.loading') }}</p>
-        <!-- Тот же каркас сервер отдаёт до загрузки скриптов: server/plugins/playSkeleton.ts -->
-        <div class="play-skeleton__stage" aria-hidden="true">
-          <div class="play-skeleton__card">
-            <span class="play-skeleton__line play-skeleton__line--type" />
-            <span class="play-skeleton__line" />
-            <span class="play-skeleton__line play-skeleton__line--short" />
-            <span class="play-skeleton__line play-skeleton__line--button" />
-          </div>
         </div>
       </section>
     </IntroPlayer>

@@ -9,6 +9,7 @@
         'intro-theme-preview--probability': isProbabilityTheme(themeKey),
         'intro-theme-preview--schematic': isProbabilityTheme(themeKey) && !$slots.default,
         'intro-theme-preview--stereometry': themeKey === 'stereometry',
+        'intro-theme-preview--compact': compact,
       },
     ]"
     aria-hidden="true"
@@ -29,9 +30,10 @@ import { computed } from 'vue'
 import { isNataskiumTheme, isProbabilityTheme } from './catalog'
 import type { IntroThemeTone } from './types'
 
-const { themeKey = null } = defineProps<{
+const { themeKey = null, compact = false } = defineProps<{
   tone: IntroThemeTone
   themeKey?: string | null
+  compact?: boolean
 }>()
 const showBoard = computed(() => isNataskiumTheme(themeKey))
 </script>
@@ -59,6 +61,7 @@ $preview-tile-size: 120px;
     --preview-text: rgb(255 255 255 / 0.85);
     --preview-surface: rgb(255 255 255 / 0.12);
     --preview-line: rgb(255 255 255 / 0.5);
+    --preview-accent: var(--color-blue-light);
   }
 
   &--light {
@@ -67,6 +70,7 @@ $preview-tile-size: 120px;
     --preview-text: rgb(26 33 64 / 0.75);
     --preview-surface: rgb(255 255 255 / 0.62);
     --preview-line: rgb(26 33 64 / 0.55);
+    --preview-accent: var(--color-blue-dark);
 
     box-shadow: inset 0 0 0 1px rgb(var(--rgb-blue) / 0.2);
   }
@@ -74,10 +78,16 @@ $preview-tile-size: 120px;
 
 .intro-theme-preview--probability {
   &.intro-theme-preview--dark {
+    --preview-accent: var(--color-white);
+    --preview-game-bg: rgb(12 13 16 / 0.73);
+
     background: #101114 url('./probability/posters/dark.webp') center / cover no-repeat;
   }
 
   &.intro-theme-preview--light {
+    --preview-accent: #141518;
+    --preview-game-bg: rgb(255 255 255 / 0.78);
+
     background: #f0efef url('./probability/posters/light.webp') center / cover no-repeat;
   }
 
@@ -85,33 +95,39 @@ $preview-tile-size: 120px;
     border-color: var(--preview-line);
     background: var(--preview-game-bg);
   }
-
-  &.intro-theme-preview--dark {
-    --preview-game-bg: rgb(12 13 16 / 0.73);
-  }
-
-  &.intro-theme-preview--light {
-    --preview-game-bg: rgb(255 255 255 / 0.78);
-  }
 }
 
 .intro-theme-preview--stereometry {
   --preview-line: #b5b3ca;
   --preview-surface: var(--color-white);
   --preview-text: #242744;
+  --preview-muted: #60617d;
+  --preview-accent: #685785;
 
-  background: #fffaf3 url('./stereometry/poster.webp') center / cover no-repeat;
+  background: #fffaf3 url('./stereometry/poster.webp') center 65% / cover no-repeat;
 
   .intro-theme-preview__card {
-    width: 65%;
-    height: 68%;
-    border-color: var(--color-white);
-    background: #fffaf3;
-    box-shadow: 0 3px 8px rgb(var(--rgb-night) / 0.14);
+    width: 68%;
+    height: 62%;
+    padding: 6% 7%;
+    border: 1.5px solid rgb(var(--rgb-white) / 0.95);
+    border-radius: var(--radius-s);
+    background: rgb(255 250 243 / 0.94);
+    box-shadow: 0 3px 0 #eae2df, 0 8px 18px rgb(var(--rgb-night) / 0.14);
+  }
+
+  &.intro-theme-preview--compact .intro-theme-preview__card {
+    height: auto;
+    max-height: 68%;
   }
 
   .intro-theme-preview__question {
     align-self: center;
+  }
+
+  .intro-theme-preview__options i {
+    border-radius: 5px;
+    box-shadow: 0 1.5px 0 #e8e5ee;
   }
 }
 
