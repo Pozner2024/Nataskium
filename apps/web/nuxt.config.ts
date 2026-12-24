@@ -21,8 +21,11 @@ const CLIENT_ONLY_PATHS = ['/auth/**', '/teacher', '/teacher/**', '/play/**', '/
 const DEV_ONLY_PATHS = ['/nat', '/auth-card-preview', '/teacher-preview', '/intro-preview']
 // Порт API в dev (API_PORT по умолчанию в apps/api)
 const DEV_API_PORT = 3001
+// Сборка для тестов в браузере (playwright.config.ts) лежит отдельно от обычной
+const E2E_BUILD_DIR = process.env.E2E_BUILD_DIR
 
 export default defineNuxtConfig({
+  ...(E2E_BUILD_DIR ? { buildDir: `${E2E_BUILD_DIR}/nuxt` } : {}),
   compatibilityDate: '2026-10-20',
   modules: [
     '@nuxt/fonts',
@@ -80,6 +83,7 @@ export default defineNuxtConfig({
     PREFIXES.flatMap((prefix) => CLIENT_ONLY_PATHS.map((path) => [`${prefix}${path}`, { ssr: false }] as const)),
   ),
   nitro: {
+    ...(E2E_BUILD_DIR ? { output: { dir: `${E2E_BUILD_DIR}/output` } } : {}),
     // Только nuxt dev: фронт ходит на относительный /api, запросы same-origin, и cookie с Path=/api/auth уходит.
     // В production /api отдаёт Caddy, в сборку это не попадает
     devProxy: {

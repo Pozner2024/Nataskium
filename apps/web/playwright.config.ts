@@ -1,17 +1,23 @@
 import { defineConfig, devices } from '@playwright/test'
 
-const BASE_URL = 'http://localhost:3000'
-const DEV_SERVER_TIMEOUT_MS = 120_000
+// Свой порт: на 3000 обычно запущен nuxt dev
+const PORT = 3100
+const BASE_URL = `http://localhost:${PORT}`
+const BUILD_TIMEOUT_MS = 300_000
+const E2E_BUILD_DIR = 'node_modules/.cache/nuxt-e2e'
 
 export default defineConfig({
   testDir: 'tests/e2e',
   // Русский браузер: с английским корень сайта перенаправляет на /en. Определение языка проверяет languageSwitch.spec.ts
   use: { baseURL: BASE_URL, locale: 'ru-RU' },
+  // Собранный сайт, а не nuxt dev: в dev страница загружает сотни отдельных файлов и не успевает за время ожидания тестов.
+  // TEST оставляет в сборке /nat и другие dev-страницы, E2E_BUILD_DIR не даёт затереть .nuxt и .output
   webServer: {
-    command: 'npm run dev',
+    command: `npm run build && node ${E2E_BUILD_DIR}/output/server/index.mjs`,
+    env: { TEST: 'true', E2E_BUILD_DIR, PORT: String(PORT) },
     url: BASE_URL,
-    reuseExistingServer: true,
-    timeout: DEV_SERVER_TIMEOUT_MS,
+    reuseExistingServer: false,
+    timeout: BUILD_TIMEOUT_MS,
   },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
