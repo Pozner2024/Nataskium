@@ -8,7 +8,7 @@ const ORIGIN = `http://${HOST}:${PORT}`
 const START_ATTEMPTS = 100
 const RETRY_MS = 100
 const TIMEOUT_MS = 5_000
-const PAGES = ['/', '/en', '/de', '/fr', '/auth/login', '/teacher', '/play/example', '/library']
+const PAGES = ['/', '/en', '/de', '/fr', '/auth/login', '/teacher', '/play/example', '/library', '/privacy', '/refund']
 const server = spawn(process.execPath, ['apps/web/.output/server/index.mjs'], {
   env: { NODE_ENV: 'production', HOST, PORT, PATH: process.env.PATH },
   stdio: ['ignore', 'ignore', 'inherit'],

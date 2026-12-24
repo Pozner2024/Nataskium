@@ -63,7 +63,14 @@ export const useCrosswordPlayStore = defineStore('crossword-play', () => {
   let pendingTimeout: ReturnType<typeof setTimeout> | null = null
 
   const clock = usePlayClock(() => phase.value === 'result' || isCompleting.value)
-  const loader = usePlayLoader({ type: 'crossword', apply })
+  const loader = usePlayLoader({
+    type: 'crossword',
+    apply,
+    onReset: () => {
+      clearPendingTimeout()
+      clock.reset()
+    },
+  })
   const { source, status } = loader
 
   const totalWords = computed(() => words.value.length)
@@ -430,7 +437,7 @@ export const useCrosswordPlayStore = defineStore('crossword-play', () => {
   }
 
   function expire(): void {
-    if (phase.value === 'result' || isCompleting.value || isFinishing.value) return
+    if (status.value !== 'ready' || phase.value === 'result' || isCompleting.value || isFinishing.value) return
     clearPendingTimeout()
     isChecking.value = false
     timedOut.value = true

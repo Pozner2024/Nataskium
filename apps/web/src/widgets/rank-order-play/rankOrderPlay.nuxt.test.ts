@@ -297,5 +297,30 @@ describe('RankOrderPlay (сортировка стрелками, проверк
     expect(store.timedOut).toBe(false)
     expect(store.checkError).toBe('failed')
     expect(store.result).toBeNull()
+    expect(store.startedAt).toBeNull()
+    expect(store.elapsedSeconds).toBe(30)
+  })
+
+  it('restart сбрасывает часы до ответа загрузки, и expire во время загрузки не срабатывает', async () => {
+    const reload = Promise.withResolvers<PlayRankOrderResponse>()
+    vi.mocked(playApi.get).mockReturnValueOnce(reload.promise)
+
+    const store = useRankOrderPlayStore()
+    await store.load(SOURCE, makeRankOrder({ showAnswers: false, isGraded: true, timer: { mode: 'limit', seconds: 30 } }))
+    expect(store.startedAt).not.toBeNull()
+
+    const pending = store.restart()
+    expect(store.status).toBe('loading')
+    expect(store.startedAt).toBeNull()
+
+    store.expire()
+    await flushPromises()
+    expect(rankOrderPlayApi.finish).not.toHaveBeenCalled()
+    expect(store.phase).toBe('playing')
+
+    reload.resolve(makeRankOrder({ version: 'v2', timer: { mode: 'limit', seconds: 30 } }))
+    await pending
+    expect(store.status).toBe('ready')
+    expect(store.startedAt).not.toBeNull()
   })
 })

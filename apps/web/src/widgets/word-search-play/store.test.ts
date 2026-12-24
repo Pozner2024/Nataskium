@@ -98,4 +98,32 @@ describe('завершение поиска слов во время прове�
     expect(wordSearchPlayApi.finish).toHaveBeenNthCalledWith(2, SOURCE, { version: 'v1', found: [SEGMENT] })
     expect(store.result).toEqual(FINISHED.result)
   })
+
+  it('expire во время активного finish не ставит ложное timedOut и не перезаписывает часы', async () => {
+    const store = useWordSearchPlayStore()
+    const finish = Promise.withResolvers<PlayWordSearchFinishResponse>()
+    vi.mocked(wordSearchPlayApi.finish).mockReturnValue(finish.promise)
+    await store.load(SOURCE, INITIAL)
+
+    const pending = store.finish()
+    store.expire()
+    finish.resolve(FINISHED)
+    await pending
+
+    expect(wordSearchPlayApi.finish).toHaveBeenCalledTimes(1)
+    expect(store.timedOut).toBe(false)
+    expect(store.phase).toBe('result')
+  })
+
+  it('dispose очищает метаданные и сетку предыдущего задания', async () => {
+    const store = useWordSearchPlayStore()
+    await store.load(SOURCE, INITIAL)
+    store.dispose()
+
+    expect(store.title).toBe('')
+    expect(store.version).toBe('')
+    expect(store.grid).toEqual([])
+    expect(store.wordCount).toBe(0)
+    expect(store.timer).toEqual({ mode: 'none' })
+  })
 })

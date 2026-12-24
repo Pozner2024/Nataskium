@@ -42,7 +42,14 @@ export const useRankOrderPlayStore = defineStore('rank-order-play', () => {
   let pendingTimeout: ReturnType<typeof setTimeout> | null = null
 
   const clock = usePlayClock(() => phase.value === 'result' || isCompleting.value)
-  const loader = usePlayLoader({ type: 'rankorder', apply })
+  const loader = usePlayLoader({
+    type: 'rankorder',
+    apply,
+    onReset: () => {
+      clearPendingTimeout()
+      clock.reset()
+    },
+  })
   const { source, status } = loader
 
   // Оценка или скрытые ответы: один ответ через finish, без промежуточных проверок
@@ -170,7 +177,7 @@ export const useRankOrderPlayStore = defineStore('rank-order-play', () => {
   }
 
   function expire(): void {
-    if (phase.value === 'result' || isCompleting.value || timedOut.value || isChecking.value) return
+    if (status.value !== 'ready' || phase.value === 'result' || isCompleting.value || timedOut.value || isChecking.value) return
     clearPendingTimeout()
     if (isSingleAnswer.value) void finishOnExpire()
     else showTimedOutResult()
@@ -189,6 +196,8 @@ export const useRankOrderPlayStore = defineStore('rank-order-play', () => {
     const isCurrent = loader.track()
     if (currentSource === null) return showTimedOutResult()
     timedOut.value = true
+    if (timer.value.mode === 'limit') clock.stopAt(timer.value.seconds)
+    else clock.stop()
     isChecking.value = true
     checkError.value = ''
     try {

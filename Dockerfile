@@ -31,8 +31,8 @@ WORKDIR /app
 USER node
 ENV NODE_ENV=production
 COPY --from=api-dependencies /app/runtime/ ./
-COPY --from=api-build --chown=node:node /app/apps/api/dist apps/api/dist
-RUN node --input-type=module -e "import 'sharp'; import '@node-rs/argon2'; import '@prisma/client/runtime/client'; import '@prisma/adapter-pg'" \
+COPY --from=api-build /app/apps/api/dist apps/api/dist
+RUN node --input-type=module -e "import 'sharp'; import '@node-rs/argon2'; import '@prisma/client/runtime/client'; import '@prisma/adapter-pg'; import '@aws-sdk/client-s3'; import '@smithy/node-http-handler'; import 'hono'; import '@hono/node-server'; import 'jose'; import 'pg'; import 'zod'" \
     && test -z "$(find . -type d \( -name effect -o -name tar -o -name esbuild -o -name prisma \) -path '*/node_modules/*' -print -quit)"
 CMD ["node", "apps/api/dist/index.mjs"]
 

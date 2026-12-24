@@ -1,5 +1,11 @@
 import type { ActivityKind } from '@nataskium/shared/schemas'
-import type { ConvertedActivity, ParsedActivity } from '@nataskium/shared/template-switch'
+import {
+  createMulberry32,
+  hashSeed,
+  seededShuffle,
+  type ConvertedActivity,
+  type ParsedActivity,
+} from '@nataskium/shared/template-switch'
 import { parseStoredActivityRow, type RawActivityRow } from '../../../shared/application'
 import { assertNever } from '../../../shared/utils'
 import type {
@@ -138,12 +144,27 @@ function parsedToPlayable(parsed: ParsedActivity, meta: PlayableMeta): PlayableA
   }
 }
 
-function convertedToPlayable(converted: ConvertedActivity, meta: PlayableMeta): PlayableActivityEntry {
+function shufflePlayOrder<T>(items: readonly T[], seedKey: string, target: ActivityKind): T[] {
+  return seededShuffle(items, createMulberry32(hashSeed(`${seedKey}:${target}:play-order`)))
+}
+
+function convertedToPlayable(
+  converted: ConvertedActivity,
+  meta: PlayableMeta,
+  sourceType: ActivityKind,
+  seedKey: string,
+): PlayableActivityEntry {
   const { timed, graded, shuffled } = playableFields(converted.input, meta)
   const isSwitched = true
   switch (converted.type) {
-    case 'quiz':
-      return { type: 'quiz', activity: { ...shuffled, questions: converted.input.questions, isSwitched } }
+    case 'quiz': {
+      // Из «Сортировки» вопросы идут блоками по группам: перемешиваем на сервере, чтобы не раскрывать разбиение
+      const questions =
+        sourceType === 'groupsort'
+          ? shufflePlayOrder(converted.input.questions, seedKey, 'quiz')
+          : converted.input.questions
+      return { type: 'quiz', activity: { ...shuffled, questions, isSwitched } }
+    }
     case 'matching':
       return { type: 'matching', activity: { ...graded, pairs: converted.input.pairs, isSwitched } }
     case 'truefalse':
@@ -154,16 +175,27 @@ function convertedToPlayable(converted: ConvertedActivity, meta: PlayableMeta): 
     }
     case 'groupsort':
       return { type: 'groupsort', activity: { ...graded, groups: converted.input.groups, isSwitched } }
-    case 'anagram':
-      return { type: 'anagram', activity: { ...shuffled, items: converted.input.items, isSwitched } }
+    case 'anagram': {
+      // Из «Расставь по порядку» и «Сортировки» слова идут в исходной последовательности: перемешиваем порядок
+      const items =
+        sourceType === 'rankorder' || sourceType === 'groupsort'
+          ? shufflePlayOrder(converted.input.items, seedKey, 'anagram')
+          : converted.input.items
+      return { type: 'anagram', activity: { ...shuffled, items, isSwitched } }
+    }
     case 'flippairs':
       return { type: 'flippairs', activity: { ...timed, cards: converted.input.cards, isSwitched } }
     case 'crossword':
       return { type: 'crossword', activity: { ...graded, content: converted.input.content, isSwitched } }
     case 'wordsearch':
       return { type: 'wordsearch', activity: { ...graded, content: converted.input.content, isSwitched } }
-    case 'shortanswer':
-      return { type: 'shortanswer', activity: { ...shuffled, questions: converted.input.questions, isSwitched } }
+    case 'shortanswer': {
+      const questions =
+        sourceType === 'groupsort'
+          ? shufflePlayOrder(converted.input.questions, seedKey, 'shortanswer')
+          : converted.input.questions
+      return { type: 'shortanswer', activity: { ...shuffled, questions, isSwitched } }
+    }
     case 'missingletters':
       return { type: 'missingletters', activity: { ...shuffled, content: converted.input.content, isSwitched } }
     default:
@@ -218,7 +250,7 @@ export function makePlayActivityResolver(deps: {
     } else {
       const converted = cache.convert(seedKey, parsed, effectiveType)
       if (converted === null) return null
-      entry = convertedToPlayable(converted, meta)
+      entry = convertedToPlayable(converted, meta, parsed.type, seedKey)
     }
 
     const compatibleTemplates =

@@ -77,8 +77,16 @@ export const useWordSearchPlayStore = defineStore('word-search-play', () => {
   let completeTimeout: ReturnType<typeof setTimeout> | null = null
   let unconfirmedSegment: PlayWordSearchSegment | null = null
 
-  const clock = usePlayClock(() => phase.value === 'result')
-  const loader = usePlayLoader({ type: 'wordsearch', apply })
+  const clock = usePlayClock(() => phase.value === 'result' || isCompleting.value)
+  const loader = usePlayLoader({
+    type: 'wordsearch',
+    apply,
+    onReset: () => {
+      unconfirmedSegment = null
+      clearTimeouts()
+      clock.reset()
+    },
+  })
   const { source, status } = loader
 
   const foundCount = computed(() => foundWords.value.length)
@@ -236,7 +244,7 @@ export const useWordSearchPlayStore = defineStore('word-search-play', () => {
   }
 
   function expire(): void {
-    if (phase.value !== 'playing' || timedOut.value) return
+    if (status.value !== 'ready' || phase.value !== 'playing' || isCompleting.value || isFinishing.value || timedOut.value) return
     timedOut.value = true
     if (timer.value.mode === 'limit') clock.stopAt(timer.value.seconds)
     else clock.stop()
@@ -257,6 +265,15 @@ export const useWordSearchPlayStore = defineStore('word-search-play', () => {
     loader.dispose()
     clearBoard()
     clock.reset()
+    title.value = ''
+    showAnswers.value = true
+    version.value = ''
+    timer.value = { mode: 'none' }
+    width.value = 0
+    height.value = 0
+    allowDiagonals.value = false
+    grid.value = []
+    wordCount.value = 0
   }
 
   return {

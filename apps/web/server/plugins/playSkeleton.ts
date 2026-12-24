@@ -1,7 +1,11 @@
+import { DEFAULT_LOCALE, SUPPORTED_LOCALES } from '@nataskium/shared/locales'
 import { defineNitroPlugin } from '#imports'
 
-// /play/<token> и /library/quiz/<номер>-<slug>, в том числе с префиксом языка
-const PLAY_PATH_PATTERN = /^(?:\/[a-z]{2})?\/(?:play|library\/quiz)\/[^/]/
+// Только те префиксы, для которых в nuxt.config.ts включён ssr: false: на SSR-страницах 404 (/ru/play/..., /es/play/...)
+// Nuxt не удаляет #__nuxt-loader, и скелетон навсегда перекрыл бы страницу ошибки
+const HTTP_ERROR_STATUS = 400
+const LOCALE_PREFIXES = SUPPORTED_LOCALES.filter((code) => code !== DEFAULT_LOCALE).join('|')
+const PLAY_PATH_PATTERN = new RegExp(`^(?:\\/(?:${LOCALE_PREFIXES}))?\\/(?:play|library\\/quiz)\\/[^/]+\\/?$`)
 
 // id — как у встроенного загрузчика Nuxt: он сам убирает этот блок, когда страница готова.
 // Внутренняя разметка карточки повторяется в PlayPage.vue, стили общие — playSkeleton.scss
@@ -17,6 +21,9 @@ const PLAY_SKELETON = `<div id="__nuxt-loader"><div class="play-skeleton" aria-h
 
 export default defineNitroPlugin((nitroApp) => {
   nitroApp.hooks.hook('render:html', (html, { event }) => {
-    if (PLAY_PATH_PATTERN.test(event.path)) html.body.push(PLAY_SKELETON)
+    const pathname = event.path.split('?')[0] ?? ''
+    if (event.node.res.statusCode < HTTP_ERROR_STATUS && PLAY_PATH_PATTERN.test(pathname)) {
+      html.body.push(PLAY_SKELETON)
+    }
   })
 })

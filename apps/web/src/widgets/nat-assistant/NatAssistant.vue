@@ -181,7 +181,7 @@
 <script setup lang="ts">
 import { ASSISTANT_QUESTION_MAX_LENGTH } from '@nataskium/shared/schemas'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useTemplateRef, watch } from 'vue'
-import { useI18n } from '#imports'
+import { useI18n, useRoute } from '#imports'
 import { NatBadgeIcon } from '@/shared'
 import type { AssistantArticleId } from './types'
 import { useNatAssistant } from './useNatAssistant'
@@ -195,6 +195,7 @@ const NAT_SIZE_NORMAL = 50
 const NAT_SIZE_COMPACT = 28
 
 const { t } = useI18n()
+const route = useRoute()
 const titleId = useId()
 const faqId = useId()
 const privacyNoticeId = useId()
@@ -265,10 +266,23 @@ let lastScrollY = 0
 
 function onPageScroll() {
   const { scrollY } = window
+  if (scrollY <= SCROLL_STEP_PX) {
+    isLauncherCompact.value = false
+    lastScrollY = scrollY
+    return
+  }
   if (Math.abs(scrollY - lastScrollY) < SCROLL_STEP_PX) return
-  isLauncherCompact.value = scrollY > lastScrollY && scrollY > SCROLL_STEP_PX
+  isLauncherCompact.value = scrollY > lastScrollY
   lastScrollY = scrollY
 }
+
+watch(
+  () => route.fullPath,
+  () => {
+    isLauncherCompact.value = false
+    lastScrollY = 0
+  },
+)
 
 let isScrollLocked = false
 let isUnmounted = false

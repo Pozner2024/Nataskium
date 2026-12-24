@@ -2,7 +2,7 @@
 // Картинки неизменяемы (имя — UUID), поэтому лежат в общей папке и докачиваются, а не копируются заново
 import { spawn } from 'node:child_process'
 import { createReadStream, createWriteStream, existsSync, readFileSync } from 'node:fs'
-import { mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises'
+import { mkdir, open, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { pipeline } from 'node:stream/promises'
 import { parseArgs, parseEnv } from 'node:util'
@@ -11,7 +11,10 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000
 const DEFAULT_RETENTION_DAYS = 14
 const DOWNLOAD_TIMEOUT_MS = 30_000
 const MAX_NETWORK_FAILURES_IN_ROW = 5
+const RETRYABLE_HTTP_STATUS = 500
+const RATE_LIMIT_HTTP_STATUS = 429
 const PARTIAL_SUFFIX = '.partial'
+const LOCK_FILE = '.backup.lock'
 // Копия другого, ещё идущего запуска моложе суток
 const PARTIAL_MAX_AGE_MS = MS_PER_DAY
 const COPY_NAME = /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}Z$/
@@ -42,8 +45,7 @@ async function inDatabase(command, { input, output }) {
   const child = spawn('docker', [...compose, 'exec', '-T', 'db', ...command], { stdio: ['pipe', 'pipe', 'inherit'] })
   const exited = new Promise((resolve, reject) => child.once('error', reject).once('close', resolve))
   const written = input ? pipeline(createReadStream(input), child.stdin) : child.stdin.end()
-  await Promise.all([pipeline(child.stdout, output), written])
-  const code = await exited
+  const [, , code] = await Promise.all([pipeline(child.stdout, output), written, exited])
   if (code !== 0) throw new Error(`${command[0]} failed with code ${code}`)
 }
 
@@ -73,7 +75,27 @@ async function fetchImage(id) {
   if (networkFailuresInRow >= MAX_NETWORK_FAILURES_IN_ROW) return null
   try {
     const response = await fetch(`${imagesBaseUrl}/quiz-images/${id}.webp`, { signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS) })
-    const image = response.ok ? new Uint8Array(await response.arrayBuffer()) : null
+    if (response.status >= RETRYABLE_HTTP_STATUS || response.status === RATE_LIMIT_HTTP_STATUS) {
+      await response.body?.cancel().catch(() => {})
+      networkFailuresInRow++
+      return null
+    }
+    if (!response.ok) {
+      await response.body?.cancel().catch(() => {})
+      networkFailuresInRow = 0
+      return null
+    }
+    const contentType = response.headers.get('content-type')?.toLowerCase() ?? ''
+    if (!contentType.startsWith('image/webp')) {
+      await response.body?.cancel().catch(() => {})
+      networkFailuresInRow++
+      return null
+    }
+    const image = new Uint8Array(await response.arrayBuffer())
+    if (image.byteLength === 0) {
+      networkFailuresInRow++
+      return null
+    }
     networkFailuresInRow = 0
     return image
   } catch {
@@ -116,31 +138,62 @@ async function removeExpired(root, imagesDir) {
   for (const file of await readdir(imagesDir)) if (!kept.has(file)) await rm(join(imagesDir, file))
 }
 
-const imagesDir = join(args.dir, 'images')
-const name = `${new Date().toISOString().slice(0, 19).replaceAll(':', '-')}Z`
-const partial = join(args.dir, `${name}${PARTIAL_SUFFIX}`)
-await mkdir(imagesDir, PRIVATE_DIR)
-await mkdir(partial, PRIVATE_DIR)
-try {
-  await dumpDatabase(partial)
-  const ids = await listImageIds(partial)
-  let missing = 0
-  for (const id of ids) if (!(await downloadImage(id, imagesDir))) missing++
-  await rename(partial, join(args.dir, name))
-  console.info(`Backup ${name}: ${ids.length} images, ${missing} missing in storage`)
-  if (missing > 0) process.exitCode = 2
-} catch (error) {
-  await rm(partial, { recursive: true, force: true })
-  console.error('Backup failed:', error instanceof Error ? error.message : 'unknown error')
-  process.exitCode = 1
+async function acquireLock(lockPath) {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const handle = await open(lockPath, 'wx', PRIVATE_FILE_MODE)
+      try {
+        await handle.writeFile(`${process.pid}\n`)
+      } catch (writeError) {
+        await rm(lockPath, { force: true }).catch(() => {})
+        throw writeError
+      } finally {
+        await handle.close()
+      }
+      return
+    } catch (error) {
+      if (error?.code !== 'EEXIST' || attempt > 0) throw error
+      const info = await stat(lockPath).catch(() => null)
+      if (info && Date.now() - info.mtimeMs < PARTIAL_MAX_AGE_MS) {
+        throw new Error('Another backup is already running')
+      }
+      await rm(lockPath, { force: true })
+    }
+  }
 }
 
-// Уборка отдельно от копии: её сбой не должен выглядеть как «копия не создана»
+const imagesDir = join(args.dir, 'images')
+const lockPath = join(args.dir, LOCK_FILE)
+const name = `${new Date().toISOString().slice(0, 19).replaceAll(':', '-')}Z`
+const partial = join(args.dir, `${name}${PARTIAL_SUFFIX}`)
+await mkdir(args.dir, PRIVATE_DIR)
+await acquireLock(lockPath)
 try {
-  await removeAbandoned(args.dir)
-  // Старые копии удаляются только после удачной новой
-  if (process.exitCode !== 1) await removeExpired(args.dir, imagesDir)
-} catch (error) {
-  console.error('Cleanup of old backups failed:', error instanceof Error ? error.message : 'unknown error')
-  process.exitCode ??= 3
+  await mkdir(imagesDir, PRIVATE_DIR)
+  await mkdir(partial, { mode: 0o700 })
+  try {
+    await dumpDatabase(partial)
+    const ids = await listImageIds(partial)
+    let missing = 0
+    for (const id of ids) if (!(await downloadImage(id, imagesDir))) missing++
+    await rename(partial, join(args.dir, name))
+    console.info(`Backup ${name}: ${ids.length} images, ${missing} missing in storage`)
+    if (missing > 0) process.exitCode = 2
+  } catch (error) {
+    await rm(partial, { recursive: true, force: true })
+    console.error('Backup failed:', error instanceof Error ? error.message : 'unknown error')
+    process.exitCode = 1
+  }
+
+  // Уборка отдельно от копии: её сбой не должен выглядеть как «копия не создана»
+  try {
+    await removeAbandoned(args.dir)
+    // Старые копии удаляются только после удачной новой
+    if (process.exitCode !== 1) await removeExpired(args.dir, imagesDir)
+  } catch (error) {
+    console.error('Cleanup of old backups failed:', error instanceof Error ? error.message : 'unknown error')
+    process.exitCode ??= 3
+  }
+} finally {
+  await rm(lockPath, { force: true })
 }

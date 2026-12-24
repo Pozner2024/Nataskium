@@ -95,7 +95,21 @@ describe('makeBodyReceptionGuard', () => {
     const socket = await sendUnfinished(port, 'a', '/ignore')
     socket.resume()
 
+    await once(socket, 'close')
     await expect.poll(async () => (await post('a')).status, { timeout: 5_000 }).toBe(200)
+  })
+
+  it('GET с недосланным телом закрывает соединение после ответа и не оставляет сокет без слота', async () => {
+    const { port, post } = await start({ timeoutMs: LONG_TIMEOUT_MS, total: 1, perIp: 1 })
+    const socket = connect(port, '127.0.0.1')
+    sockets.push(socket)
+    socket.on('error', () => {})
+    await once(socket, 'connect')
+    socket.write('GET / HTTP/1.1\r\nHost: x\r\nX-Test-Ip: a\r\nContent-Length: 100\r\n\r\nhe')
+    socket.resume()
+
+    await once(socket, 'close')
+    expect((await post('a')).status).toBe(200)
   })
 
   it('маршрут-исключение ни времени, ни мест не тратит', async () => {

@@ -28,12 +28,18 @@ export async function isSchemaReady(prisma: PrismaClient): Promise<boolean> {
          (tgrelid = 'quizzes'::regclass AND tgname = 'update_quiz_revision')
          OR (tgrelid = 'quiz_images'::regclass AND tgname = 'queue_image_deletion')
        ))
-      AND (SELECT count(*) = 3 FROM pg_constraint
+      AND (SELECT count(*) = 5 FROM pg_constraint
            WHERE conrelid = 'quizzes'::regclass AND convalidated AND (
              (conname = 'quizzes_type_check' AND pg_get_constraintdef(oid) LIKE '%''puzzle''%')
              OR conname = 'quizzes_puzzle_no_grade_check'
              OR (conname = 'quizzes_puzzle_questions_check' AND pg_get_constraintdef(oid) LIKE '%''5''%')
+             OR (conname = 'quizzes_intro_theme_check'
+                 AND pg_get_constraintdef(oid) LIKE '%''probability-light''%'
+                 AND pg_get_constraintdef(oid) LIKE '%''stereometry''%')
+             OR (conname = 'quizzes_rankorder_questions_check'
+                 AND pg_get_constraintdef(oid) NOT LIKE '%grading_scale%')
            ))
+      AND EXISTS (SELECT 1 FROM library_groups WHERE slug = 'other')
     ) AS ready
   `
   return row?.ready === true

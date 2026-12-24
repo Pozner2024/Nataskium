@@ -315,10 +315,53 @@ describe('библиотека: смена шаблона, когда учите
     expect(matchingTemplates).toContain('quiz')
     expect(matchingTemplates).not.toContain('flippairs')
     expect(matchingTemplates).not.toContain('missingletters')
+    expect(matchingTemplates).not.toContain('crossword')
+    expect(await matching.resolveForGet(SHARE_TOKEN, { template: 'crossword' })).toBeNull()
+    expect(
+      (await matching.resolveForGet(SHARE_TOKEN, { requesterTeacherId: OTHER_ID, template: 'crossword' }))?.entry.type,
+    ).toBe('crossword')
 
     const shortAnswer = libraryResolver({ type: 'shortanswer', questions: SHORT_ANSWERS })
     expect((await shortAnswer.resolveForGet(SHARE_TOKEN))?.compatibleTemplates).not.toContain('quiz')
     expect(await shortAnswer.resolveForGet(SHARE_TOKEN, { template: 'quiz' })).toBeNull()
+  })
+
+  it('сортировка → quiz/shortanswer и порядок → anagram: живое переключение перемешивает порядок на сервере', async () => {
+    const groups = [
+      { name: 'Фрукты', items: ['яблоко', 'груша', 'слива', 'вишня', 'персик'] },
+      { name: 'Овощи', items: ['морковь', 'огурец', 'тыква', 'капуста', 'редис'] },
+    ]
+    const groupSort = libraryResolver({ type: 'groupsort', questions: groups })
+    const rawOrder = groups.flatMap((g) => g.items)
+
+    const asQuiz = await groupSort.resolveForGet(SHARE_TOKEN, { template: 'quiz' })
+    const quizFromSource = await groupSort.sources.quizzes.findByShareToken(SHARE_TOKEN, { template: 'quiz' })
+    expect(asQuiz?.entry.type).toBe('quiz')
+    if (asQuiz?.entry.type === 'quiz') {
+      const texts = asQuiz.entry.activity.questions.map((q) => q.text)
+      expect(texts).not.toEqual(rawOrder)
+      expect(quizFromSource?.questions.map((q) => q.text)).toEqual(texts)
+    }
+
+    const asShort = await groupSort.resolveForGet(SHARE_TOKEN, { template: 'shortanswer' })
+    const shortFromSource = await groupSort.sources.shortAnswer.findByShareToken(SHARE_TOKEN, { template: 'shortanswer' })
+    expect(asShort?.entry.type).toBe('shortanswer')
+    if (asShort?.entry.type === 'shortanswer') {
+      const texts = asShort.entry.activity.questions.map((q) => q.text)
+      expect(texts).not.toEqual(rawOrder)
+      expect(shortFromSource?.questions.map((q) => q.text)).toEqual(texts)
+    }
+
+    const rankItems = ['альфа', 'бета', 'гамма', 'дельта', 'эпсилон', 'дзета'].map((text) => ({ text, imageId: null }))
+    const rankOrder = libraryResolver({
+      type: 'rankorder',
+      questions: { prompt: '', startLabel: '', endLabel: '', items: rankItems },
+    })
+    const asAnagram = await rankOrder.resolveForGet(SHARE_TOKEN, { template: 'anagram' })
+    expect(asAnagram?.entry.type).toBe('anagram')
+    if (asAnagram?.entry.type === 'anagram') {
+      expect(asAnagram.entry.activity.items.map((item) => item.word)).not.toEqual(rankItems.map((i) => i.text))
+    }
   })
 
   it('«Открой пары»: скрывать нечего, набор форматов гостя такой же, как у учителя', async () => {

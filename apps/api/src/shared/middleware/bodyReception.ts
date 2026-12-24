@@ -4,6 +4,9 @@ import { ServiceBusyError } from '../errors'
 import { makeConcurrencySlots } from '../utils'
 
 const BUSY_RETRY_AFTER_SECONDS = 5
+// Чуть больше DRAIN_TIMEOUT_MS (500 мс) в @hono/node-server: обычное небольшое тело успеет дочитаться,
+// а недосланное на раннем ответе (401, 404, 429) закроется без 30-секундного удержания слота
+const EARLY_RESPONSE_TIMEOUT_MS = 600
 
 export type BodyReceptionLimits = {
   // Тело должно прийти целиком за это время, иначе соединение закрывается
@@ -31,7 +34,7 @@ export function makeBodyReceptionGuard(deps: BodyReceptionDeps): MiddlewareHandl
     const release = slots.tryAcquire(deps.clientIp(c))
     if (release === null) throw new ServiceBusyError(BUSY_RETRY_AFTER_SECONDS)
 
-    const timer = setTimeout(() => incoming.destroy(), deps.timeoutMs)
+    let timer = setTimeout(() => incoming.destroy(), deps.timeoutMs)
     const finish = () => {
       clearTimeout(timer)
       release()
@@ -39,9 +42,23 @@ export function makeBodyReceptionGuard(deps: BodyReceptionDeps): MiddlewareHandl
     // end — тело пришло целиком, close — обрыв соединения
     incoming.once('end', finish)
     incoming.once('close', finish)
-    // Ответ ушёл раньше тела (401, 404, 429): у недосланного тела close не приходит, и место держалось бы до таймера.
-    // Таймер остаётся: он закроет соединение, если тело так и не дойдёт
-    if (outgoing instanceof ServerResponse) outgoing.once('close', release)
+    // Ответ ушёл раньше тела (401, 404, 429 или GET/HEAD с телом): слот не освобождаем, пока соединение живо.
+    // GET/HEAD адаптер не дренирует вовсе — закрываем сразу после отправки ответа; остальные — по короткому таймеру
+    if (outgoing instanceof ServerResponse) {
+      outgoing.once('close', () => {
+        if (incoming.readableEnded || incoming.destroyed) return
+        if (incoming.method === 'GET' || incoming.method === 'HEAD') {
+          setImmediate(() => {
+            if (!incoming.readableEnded && !incoming.destroyed) incoming.destroy()
+          })
+          return
+        }
+        if (EARLY_RESPONSE_TIMEOUT_MS < deps.timeoutMs) {
+          clearTimeout(timer)
+          timer = setTimeout(() => incoming.destroy(), EARLY_RESPONSE_TIMEOUT_MS)
+        }
+      })
+    }
     return next()
   }
 }

@@ -14,7 +14,7 @@ export default defineConfig({
   // TEST оставляет в сборке /nat и другие dev-страницы, E2E_BUILD_DIR не даёт затереть .nuxt и .output
   webServer: {
     command: `npm run build && node ${E2E_BUILD_DIR}/output/server/index.mjs`,
-    env: { TEST: 'true', E2E_BUILD_DIR, PORT: String(SITE_PORT) },
+    env: { TEST: 'true', E2E_BUILD_DIR, HOST: '127.0.0.1', PORT: String(SITE_PORT) },
     url: SITE_URL,
     reuseExistingServer: false,
     timeout: BUILD_TIMEOUT_MS,

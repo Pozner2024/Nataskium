@@ -19,5 +19,7 @@ export function revealsHiddenAnswers(source: ParsedActivity, template: ActivityK
   // У «Открой пары» showAnswers всегда false, но скрывать там нечего
   if (template === source.type || source.type === 'flippairs' || source.settings.showAnswers) return false
   if (template === 'quiz') return !VISIBLE_ANSWER_SOURCES.has(source.type)
+  // В сопоставлении банк слов уже виден: длины слов и пересечения сетки кроссворда однозначно восстанавливают пары
+  if (template === 'crossword' && source.type === 'matching') return true
   return REVEALING_TEMPLATES.has(template)
 }

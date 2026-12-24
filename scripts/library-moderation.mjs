@@ -34,7 +34,9 @@ try {
   const { rows: [quiz] } = await db.query(ACTIONS[action], [publicNumber])
   if (quiz) {
     const visible = quiz.is_public && quiz.deleted_at === null && quiz.moderation_hidden_at === null
-    console.info(`№${quiz.public_number} «${quiz.title}» (${quiz.type}): ${visible ? 'visible in the library' : 'not visible in the library'}`)
+    // Убираем управляющие символы из пользовательского названия перед выводом в терминал
+    const safeTitle = String(quiz.title).replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ')
+    console.info(`№${quiz.public_number} «${safeTitle}» (${quiz.type}): ${visible ? 'visible in the library' : 'not visible in the library'}`)
     console.info(`hidden by moderation: ${quiz.moderation_hidden_at?.toISOString() ?? 'no'}`)
   } else {
     console.error('Activity not found')

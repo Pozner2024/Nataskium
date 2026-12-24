@@ -10,11 +10,12 @@ type PlayResponse = Awaited<ReturnType<typeof playApi.get>>
 type PlayLoaderOptions<K extends PlayResponse['type']> = {
   type: K
   apply: (response: Extract<PlayResponse, { type: K }>) => void
+  onReset?: () => void
 }
 
 // Загрузка для игр на одном поле (кроссворд, поиск слов, порядок, пары): проверки идут по ходу игры,
 // и их ошибки показывает само поле, а не страница
-export function usePlayLoader<K extends PlayResponse['type']>({ type, apply }: PlayLoaderOptions<K>) {
+export function usePlayLoader<K extends PlayResponse['type']>({ type, apply, onReset }: PlayLoaderOptions<K>) {
   const source = ref<PlaySource | null>(null)
   const status = ref<PlayLoadStatus>('loading')
   let epoch = 0
@@ -42,6 +43,7 @@ export function usePlayLoader<K extends PlayResponse['type']>({ type, apply }: P
   async function load(nextSource?: PlaySource | null, initial?: PlayResponse): Promise<void> {
     if (nextSource !== undefined) source.value = nextSource
     invalidate()
+    onReset?.()
     if (initial !== undefined) {
       accept(initial)
       return

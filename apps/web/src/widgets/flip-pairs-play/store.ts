@@ -41,7 +41,14 @@ export const useFlipPairsPlayStore = defineStore('flip-pairs-play', () => {
   let pendingTimeout: ReturnType<typeof setTimeout> | null = null
 
   const clock = usePlayClock(() => phase.value === 'result' || isCompleting)
-  const loader = usePlayLoader({ type: 'flippairs', apply })
+  const loader = usePlayLoader({
+    type: 'flippairs',
+    apply,
+    onReset: () => {
+      clearPendingTimeout()
+      clock.reset()
+    },
+  })
   const { status } = loader
 
   const totalPairs = computed(() => Math.floor(cards.value.length / 2))
@@ -149,7 +156,7 @@ export const useFlipPairsPlayStore = defineStore('flip-pairs-play', () => {
   }
 
   function expire(): void {
-    if (phase.value === 'result' || isCompleting) return
+    if (status.value !== 'ready' || phase.value === 'result' || isCompleting) return
     clearPendingTimeout()
     isLocked.value = false
     justMatchedPairId.value = null
