@@ -1,8 +1,5 @@
-export { makeCreateCombo } from './application/createCombo'
-export type { CreateComboDeps, CreateComboOptions } from './application/createCombo'
-export { makeDeleteCombo } from './application/deleteCombo'
-export { makeGetCombo } from './application/getCombo'
-export { makeUpdateCombo } from './application/updateCombo'
+export { makeCreateCombo, makeDeleteCombo, makeGetCombo, makeUpdateCombo } from './application/comboUseCases'
+export type { CreateComboDeps, CreateComboOptions } from './application/comboUseCases'
 export { makeComboRepository } from './infrastructure/comboRepository'
 export { COMBO_ROUTES_BASE_PATH, makeComboRouter } from './presentation/comboRoutes'
 export type {

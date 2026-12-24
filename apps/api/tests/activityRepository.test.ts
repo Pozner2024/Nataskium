@@ -1,6 +1,7 @@
 import { type AnagramInput, type CrosswordInput, DEFAULT_INTRO_THEME_KEY } from '@nataskium/shared/schemas'
 import { describe, expect, it, vi } from 'vitest'
 import { makeAnagramRepository } from '../src/features/anagram'
+import { makeComboRepository } from '../src/features/combo'
 import { makeCrosswordRepository } from '../src/features/crossword'
 import { makeFillBlanksRepository } from '../src/features/fillBlanks'
 import { makeFlipPairsRepository } from '../src/features/flipPairs'
@@ -128,6 +129,7 @@ describe('makeActivityRepository', () => {
 
   it.each([
     { label: 'rank order', make: makeRankOrderRepository },
+    { label: 'combo', make: makeComboRepository },
     { label: 'missing letters', make: makeMissingLettersRepository },
   ])('испорченное содержимое — ошибка чтения: $label', async ({ label, make }) => {
     const { prisma } = setup({ ...ROW, questions: { broken: true } })

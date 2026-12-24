@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID } from 'node:crypto'
 import {
   type AnagramInput,
+  type ComboInput,
   type CrosswordInput,
   type FlipPairsInput,
   type GroupSortInput,
@@ -11,6 +12,7 @@ import {
   type WordSearchInput,
   anagramResponseSchema,
   apiErrorResponseSchema,
+  comboResponseSchema,
   crosswordResponseSchema,
   flipPairsResponseSchema,
   groupSortResponseSchema,
@@ -98,6 +100,14 @@ const MISSING_LETTERS: MissingLettersInput = {
     ],
   },
 }
+const COMBO: ComboInput = {
+  ...SETTINGS,
+  shuffleQuestions: true,
+  blocks: [
+    { kind: 'truefalse', item: { statement: 'Земля круглая', answer: true } },
+    { kind: 'anagram', item: { word: 'Париж', hint: 'Столица' } },
+  ],
+}
 const COMMON_KEYS = [
   'createdAt', 'customGradingScale', 'gradingScale', 'group', 'id', 'introTheme', 'joinCode', 'shareToken', 'showAnswers',
   'timer', 'title', 'updatedAt',
@@ -182,6 +192,16 @@ const CASES = [
     notFound: 'Activity not found',
     limitReached: 'Quiz limit reached',
     responseKeys: [...COMMON_KEYS, 'content', 'shuffleQuestions'].sort(),
+    other: { base: '/api/anagram', input: ANAGRAM },
+  },
+  {
+    kind: 'combo',
+    base: '/api/combo',
+    input: COMBO,
+    schema: comboResponseSchema,
+    notFound: 'Activity not found',
+    limitReached: 'Quiz limit reached',
+    responseKeys: [...COMMON_KEYS, 'blocks', 'shuffleQuestions'].sort(),
     other: { base: '/api/anagram', input: ANAGRAM },
   },
 ] as const

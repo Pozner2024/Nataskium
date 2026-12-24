@@ -20,6 +20,7 @@ export {
   type ActivityImageFiles,
   type ActivityImageLinks,
   imageStorageUnavailable,
+  requireUsableImages,
 } from './activityImages'
 export {
   type ActivityTransaction,

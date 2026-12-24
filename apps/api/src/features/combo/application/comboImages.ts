@@ -1,7 +1,7 @@
 import type { ComboInput } from '@nataskium/shared/schemas'
+import { requireUsableImages } from '../../../shared/application'
 import { assertNever } from '../../../shared/utils'
-import type { ComboImageFiles, ComboImageLinks } from '../types'
-import { duplicateImage, imageStorageUnavailable, unknownImage } from './comboErrors'
+import type { ComboImageFiles } from '../types'
 
 export function collectComboImageIds(input: ComboInput, files: ComboImageFiles | null): string[] {
   const ids: string[] = []
@@ -31,27 +31,6 @@ export function collectComboImageIds(input: ComboInput, files: ComboImageFiles |
         assertNever(block)
     }
   }
-  if (ids.length > 0 && files === null) throw imageStorageUnavailable()
-  if (new Set(ids).size !== ids.length) throw duplicateImage()
+  requireUsableImages(ids, files)
   return ids
-}
-
-export async function syncComboImages(
-  images: ComboImageLinks,
-  quizId: string,
-  teacherId: string,
-  ids: string[],
-): Promise<string[]> {
-  if ((await images.attach(quizId, teacherId, ids)) !== ids.length) throw unknownImage()
-  return images.detachMissing(quizId, teacherId, ids)
-}
-
-export async function discardImages(files: ComboImageFiles | null, ids: string[]): Promise<void> {
-  if (files === null || ids.length === 0) return
-  try {
-    const deleted = await files.deleteDetached(ids)
-    await files.removeFiles(deleted)
-  } catch (error) {
-    console.error('Combo image cleanup failed', error instanceof Error ? error.name : 'unknown')
-  }
 }

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { apiErrorResponseSchema, puzzleResponseSchema } from '@nataskium/shared/schemas'
+import { apiErrorResponseSchema, comboResponseSchema, puzzleResponseSchema } from '@nataskium/shared/schemas'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { makeTokenService } from '../../src/features/auth'
 import { quizImageKey } from '../../src/features/quiz-images'
@@ -13,6 +13,15 @@ import { createTestPrisma, truncateAll } from './testDatabase'
 
 const tokens = makeTokenService({ jwtSecret: TEST_ENV.JWT_SECRET, hmacSecret: TEST_ENV.HMAC_SECRET })
 type Images = readonly [string | null, string | null]
+
+const quizBlock = (imageId: string | null, optionImageId: string | null = null, texts = ['Париж', 'Рим']) => ({
+  kind: 'quiz',
+  question: {
+    text: 'Столица Франции?',
+    imageId,
+    options: texts.map((text, index) => ({ text, isCorrect: index === 0, imageId: index === 0 ? optionImageId : null })),
+  },
+})
 
 const CASES = [
   { kind: 'flippairs', base: '/api/flip-pairs', cleanup: 'Flip pairs', content: ([a, b]: Images) => ({ cards: [{ text: 'Кот', imageId: a }, { text: 'Пёс', imageId: b }] }) },
@@ -52,6 +61,18 @@ const CASES = [
           { word: 'корова', hint: 'Животное', imageId: b, gaps: [{ start: 1, end: 2, distractors: ['а', 'у'] }] },
         ],
       },
+    }),
+  },
+  {
+    kind: 'combo',
+    base: '/api/combo',
+    cleanup: 'Combo',
+    content: ([a, b]: Images) => ({
+      showAnswers: false,
+      blocks: [
+        quizBlock(a),
+        { kind: 'shortanswer', question: { text: 'Столица Италии?', imageId: b, answers: ['Рим'] } },
+      ],
     }),
   },
 ] as const
@@ -225,6 +246,73 @@ describe('Картинки: missingletters, смена формата', () => {
     expect(saved.status).toBe(200)
     expect(await links()).toEqual({})
     expect(objects.size).toBe(0)
+  })
+})
+
+describe('Картинки: combo, блоки', () => {
+  const BASE = '/api/combo'
+  const inputOf = (blocks: object[]) => ({ title: 'Комбо', showAnswers: false, blocks })
+
+  it('картинки всех видов блоков привязаны, отданы с адресами и удаляются вместе с блоком', async () => {
+    const { request, addImage, objects, storage } = setup()
+    const teacher = await createTeacher(prisma)
+    const images: string[] = []
+    for (let i = 0; i < 5; i++) images.push(await addImage(teacher.id))
+    const [question, option, short, letters, order] = images as [string, string, string, string, string]
+    const quiz = quizBlock(question, option)
+    const trueFalse = { kind: 'truefalse', item: { statement: 'Земля круглая', answer: true } }
+    const blocks = [
+      quiz,
+      trueFalse,
+      { kind: 'shortanswer', question: { text: 'Столица Италии?', imageId: short, answers: ['Рим'] } },
+      { kind: 'anagram', item: { word: 'Париж', hint: 'Столица' } },
+      {
+        kind: 'missingletters',
+        answerMode: 'choices',
+        item: { word: 'молоко', hint: 'Напиток', imageId: letters, gaps: [{ start: 1, end: 2, distractors: ['а'] }] },
+      },
+      {
+        kind: 'rankorder',
+        content: {
+          prompt: 'От Солнца',
+          startLabel: 'Ближе',
+          endLabel: 'Дальше',
+          items: [{ text: 'Меркурий', imageId: order }, { text: 'Венера', imageId: null }, { text: 'Земля', imageId: null }],
+        },
+      },
+    ]
+    const created = await request('POST', BASE, teacher.id, inputOf(blocks))
+    expect(created.status).toBe(201)
+    // Сырое тело, а не результат parse: схема молча отбросила бы лишние поля
+    const body = (await created.json()) as { id: string; blocks: unknown }
+    expect(comboResponseSchema.safeParse(body).success).toBe(true)
+    const withUrls: unknown = JSON.parse(JSON.stringify(blocks), (_key, value: unknown) => {
+      if (typeof value !== 'object' || value === null || !('imageId' in value)) return value
+      return { ...value, imageUrl: typeof value.imageId === 'string' ? storage.publicUrl(quizImageKey(value.imageId)) : null }
+    })
+    expect(body.blocks).toEqual(withUrls)
+    expect(await links()).toEqual(Object.fromEntries(images.map((image) => [image, body.id])))
+
+    const saved = await request('PATCH', `${BASE}/${body.id}`, teacher.id, inputOf([quiz, trueFalse]), activityEtag(created))
+
+    expect(saved.status).toBe(200)
+    expect(await links()).toEqual({ [question]: body.id, [option]: body.id })
+    expect([...objects.keys()].sort()).toEqual([question, option].map(quizImageKey).sort())
+  })
+
+  it('одинаковые варианты: сохранить нельзя, но старое задание с ними открывается', async () => {
+    const { request } = setup()
+    const teacher = await createTeacher(prisma)
+    const other = { kind: 'anagram', item: { word: 'Париж', hint: 'Столица' } }
+    const duplicate = [quizBlock(null, null, ['Париж', 'Париж']), other]
+    expect((await request('POST', BASE, teacher.id, inputOf(duplicate))).status).toBe(400)
+
+    const created = await request('POST', BASE, teacher.id, inputOf([quizBlock(null), other]))
+    const { id } = (await created.json()) as { id: string }
+    await prisma.quiz.update({ where: { id }, data: { questions: duplicate } })
+    const read = await request('GET', `${BASE}/${id}`, teacher.id)
+    expect(read.status).toBe(200)
+    expect((await request('PATCH', `${BASE}/${id}`, teacher.id, inputOf(duplicate), activityEtag(read))).status).toBe(400)
   })
 })
 

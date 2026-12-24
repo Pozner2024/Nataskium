@@ -391,7 +391,7 @@ shared/
 - `shared/infrastructure` — `makeActivityRepository(prisma, storage)`
 - `shared/presentation` — `makeActivityRouter`, `activityResponseBase` и `activityResponseSettings` (то же без `createdAt`: для `matchings` и `trueFalse`), `activityResponseUngraded` (без собственной шкалы: для `flipPairs` и `puzzle`)
 
-Папка типа описывает только своё: `ActivityStorage` (схема и перевод содержимого в колонки и обратно), тексты ошибок и сборку ответа. Поля содержимого в ответе перечисляются поимённо. Так устроены все типы без картинок: `anagram`, `crossword`, `wordSearch`, `groupSort`, `fillBlanks`, `matchings`, `trueFalse`. Новый тип без картинок делать по образцу `crossword`. С картинками — `flipPairs`, `rankOrder`, `shortAnswer`, `missingLetters`, `puzzle`; образец — `rankOrder`. У типов без оценки в `ActivityStorage` стоит `ungraded`. Со своими копиями остались `quiz` и `combo`; порядок переноса — в `.claude/plans/activity-shared-crud.md`.
+Папка типа описывает только своё: `ActivityStorage` (схема и перевод содержимого в колонки и обратно), тексты ошибок и сборку ответа. Поля содержимого в ответе перечисляются поимённо. Так устроены все типы без картинок: `anagram`, `crossword`, `wordSearch`, `groupSort`, `fillBlanks`, `matchings`, `trueFalse`. Новый тип без картинок делать по образцу `crossword`. С картинками — `flipPairs`, `rankOrder`, `shortAnswer`, `missingLetters`, `puzzle`, `combo`; образец — `rankOrder`. У `combo` сбор картинок из разных блоков вынесен в `comboImages.ts`. У типов без оценки в `ActivityStorage` стоит `ungraded`. Со своим кодом осталась только викторина (`quiz`): в её папке ещё список, корзина, папки и смена шаблона. История переноса — в `.claude/plans/activity-shared-crud.md`.
 
 ### Тесты (бэкенд)
 
