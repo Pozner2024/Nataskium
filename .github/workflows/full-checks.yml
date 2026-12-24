@@ -1,0 +1,46 @@
+name: Nataskium full checks
+# Долгие проверки — вручную: GitHub → Actions → Nataskium full checks → Run workflow. Обязательны перед выкладкой сайта
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      NUXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.5.1
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm exec --offline -- playwright install --with-deps chromium
+      - run: npm run test:e2e -w apps/web
+
+  production:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      NUXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.5.1
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm exec --offline -- playwright install --with-deps chromium
+      - name: Production images and isolated HTTPS smoke
+        run: |
+          node scripts/ci-environment.mjs
+          docker compose --env-file .env.smoke -p nataskium-smoke -f docker-compose.production.yml build web
+          docker compose --env-file .env.smoke -p nataskium-smoke -f docker-compose.production.yml up -d --build --wait --wait-timeout 180
+          node scripts/ci-smoke.mjs
