@@ -6,3 +6,15 @@ export {
   type CreateConvertedCopyDeps,
   createConvertedActivityCopy,
 } from './createActivityCopy'
+export {
+  type ActivityErrors,
+  type ActivityGroupInput,
+  type ActivityRepository,
+  type ActivitySettings,
+  type StoredActivity,
+  activityErrors,
+} from './activityCrud'
+export { type CreateActivityDeps, type CreateActivityOptions, makeCreateActivity } from './createActivity'
+export { makeDeleteActivity } from './deleteActivity'
+export { makeGetActivity } from './getActivity'
+export { makeUpdateActivity } from './updateActivity'

@@ -238,10 +238,11 @@ ESLint правило `no-restricted-imports` проверяет и запрещ
 3. Адрес редактора в `newActivityPath` (`teacherPages.ts`)
 4. Переводы `gameTypes.<kind>` × 4 локали: `name`, `description`
 5. Рисунок в `GameTypePreview`
-6. Редактор (виджет редактора и страница кабинета)
-7. Игра (виджет игры) и её ветка в `PlayPage`
-8. Ветка в `takenEditPath` (редактор копии из библиотеки)
-9. Ветка в превью `toActivityThumbnail`
+6. Сервер: папка типа в `features/` на общем коде (образец — `crossword`) и строки в `app.ts`
+7. Редактор (виджет редактора и страница кабинета)
+8. Игра (виджет игры) и её ветка в `PlayPage`
+9. Ветка в `takenEditPath` (редактор копии из библиотеки)
+10. Ветка в превью `toActivityThumbnail`
 
 ### CSS и стили
 
@@ -377,10 +378,20 @@ export function createApp() {
 ```
 shared/
 ├── errors/                кастомные ошибки
-├── infrastructure/        конфиг БД (Prisma client)
+├── application/           общие операции с заданиями, разбор и копирование
+├── infrastructure/        Prisma client и общее хранилище заданий
 ├── middleware/            Hono middleware
+├── presentation/          общие маршруты кабинета
 └── utils/                 помощники
 ```
+
+**Общий код типов заданий** ([ADR-0017](adr/0017-activity-type-contract.md), шаг 2). Создание, чтение, изменение и удаление написаны один раз:
+
+- `shared/application` — `makeCreateActivity`, `makeGetActivity`, `makeUpdateActivity`, `makeDeleteActivity`, `activityErrors`
+- `shared/infrastructure` — `makeActivityRepository(prisma, storage)`
+- `shared/presentation` — `makeActivityRouter` и `activityResponseBase`
+
+Папка типа описывает только своё: `ActivityStorage` (схема и перевод содержимого в колонки и обратно), тексты ошибок и сборку ответа. Поля содержимого в ответе перечисляются поимённо. Так устроены `anagram` и `crossword` — новый тип без картинок делать по их образцу. Остальные типы пока со своими копиями; порядок переноса — в `.claude/plans/activity-shared-crud.md`.
 
 ### Тесты (бэкенд)
 

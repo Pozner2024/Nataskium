@@ -6,3 +6,4 @@ export { assertImageKey, createImageStorage, makeS3ImageStorage } from './imageS
 export type { ImageContentType, ImageStorage, S3ImageStorageConfig, StoredObject } from './imageStorage'
 export { createAiProvider, makeOpenAiCompatibleProvider } from './aiProvider'
 export type { OpenAiCompatibleConfig } from './aiProvider'
+export { type ActivityRow, type ActivityStorage, makeActivityRepository } from './activityRepository'
