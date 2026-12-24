@@ -8,6 +8,8 @@ const E2E_BUILD_DIR = 'node_modules/.cache/nuxt-e2e'
 
 export default defineConfig({
   testDir: 'tests/e2e',
+  // github — упавшие тесты видны на странице запуска, без чтения журнала
+  reporter: process.env.CI ? [['github'], ['list']] : 'list',
   // Русский браузер: с английским корень сайта перенаправляет на /en. Определение языка проверяет languageSwitch.spec.ts
   use: { baseURL: BASE_URL, locale: 'ru-RU' },
   // Собранный сайт, а не nuxt dev: в dev страница загружает сотни отдельных файлов и не успевает за время ожидания тестов.
