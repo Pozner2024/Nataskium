@@ -1,11 +1,14 @@
 <template>
   <section class="ws-board">
-    <PlayTimerPortal />
+    <PlayTimerPortal v-if="store.timer.mode !== 'none'">
+      <PlayTimer :mode="store.timer.mode" />
+    </PlayTimerPortal>
 
     <EntranceCard
       class="ws-board__card"
       items=".ws-board__header, .ws-board__grid"
-      @landed="landed = true"
+      @entering="store.holdClock()"
+      @landed="onLanded"
     >
       <div class="ws-board__header">
       <p class="ws-board__progress" role="status">
@@ -77,7 +80,7 @@ import type { PlayWordSearchSegment } from '@nataskium/shared/schemas'
 import { storeToRefs } from 'pinia'
 import { computed, ref, useTemplateRef } from 'vue'
 import { useI18n } from '#imports'
-import { EntranceCard, PlayTimerPortal, usePlayerSound } from '@/features/play-session'
+import { EntranceCard, PlayTimer, PlayTimerPortal, usePlayerSound } from '@/features/play-session'
 import { useWordSearchPlayStore, wsCellKey } from '../store'
 import { useWordSearchSelection } from '../useWordSearchSelection'
 
@@ -86,6 +89,12 @@ const store = useWordSearchPlayStore()
 const playSound = usePlayerSound()
 const gridEl = useTemplateRef<HTMLElement>('gridEl')
 const landed = ref(false)
+
+function onLanded(played: boolean): void {
+  landed.value = true
+  if (played) store.restartClock()
+}
+
 const { width, height, allowDiagonals } = storeToRefs(store)
 
 const isBoardDisabled = computed(

@@ -87,7 +87,6 @@ function segmentSignature(r1: number, c1: number, r2: number, c2: number): strin
 
 type CellState = {
   letter: string
-  key: string
   directions: Set<WordSearchDirection>
 }
 
@@ -99,7 +98,7 @@ type CandidatePlacement = {
 }
 
 function tryPlaceAll(
-  items: ReadonlyArray<{ originalIndex: number; word: string; cells: string[]; keys: string[] }>,
+  items: ReadonlyArray<{ originalIndex: number; word: string; cells: string[] }>,
   size: number,
   directions: readonly WordSearchDirection[],
   rand: () => number,
@@ -142,7 +141,8 @@ function tryPlaceAll(
             const cc = c + dc * i
             const existing = board[cr]![cc]
             if (existing === null || existing === undefined) continue
-            if (existing.key !== item.keys[i] || existing.directions.has(direction)) {
+            // На пересечении нужна одна и та же буква, даже если при проверке ответа Е и Ё равнозначны.
+            if (existing.letter !== item.cells[i] || existing.directions.has(direction)) {
               valid = false
               break
             }
@@ -174,7 +174,6 @@ function tryPlaceAll(
       if (existing === null || existing === undefined) {
         board[cr]![cc] = {
           letter: item.cells[i]!,
-          key: item.keys[i]!,
           directions: new Set([chosen.direction]),
         }
       } else {
@@ -283,7 +282,6 @@ export function generateWordSearchLayout(
       originalIndex,
       word: trimmed,
       cells,
-      keys: cells.map(wordSearchCellKey),
     }
   })
 

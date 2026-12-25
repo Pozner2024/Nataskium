@@ -156,13 +156,13 @@
 import { MAX_ACTIVITIES_PER_TEACHER, PUZZLE_SIZES, QUIZ_TITLE_MAX_LENGTH } from '@nataskium/shared/schemas'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { NuxtLink } from '#components'
-import { navigateTo, onBeforeRouteLeave, useI18n, useLocalePath } from '#imports'
+import { navigateTo, useI18n, useLocalePath } from '#imports'
 import { imageApi, playUrl, type UploadedImage } from '@/entities/quiz'
 import { ActivitySettings, GroupSelect, type ActivitySettingsValue } from '@/features/activity-settings'
 import { authorizedRequest } from '@/features/auth'
 import { ImageField } from '@/features/image-field'
 import { AppConfirmDialog, PUZZLE_CELL, TEACHER_PATHS, puzzlePiecePath } from '@/shared'
-import { EditorCheatSheet, EditorSkeleton, EditorWorkspace } from '@/shared/editor'
+import { EditorCheatSheet, EditorSkeleton, EditorWorkspace, onBeforeEditorLeave } from '@/shared/editor'
 import { usePuzzleEditorStore } from './store'
 
 const props = defineProps<{ puzzleId?: string }>()
@@ -294,7 +294,7 @@ watch(isLeaveOpen, (isOpen) => {
   if (!isOpen) answerLeave(false)
 })
 
-onBeforeRouteLeave(() => {
+onBeforeEditorLeave(() => {
   if (!store.isDirty && !isUploading.value) return true
   isLeaveOpen.value = true
   return new Promise<boolean>((resolve) => {

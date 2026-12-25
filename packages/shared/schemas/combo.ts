@@ -1,6 +1,6 @@
 import { z } from './zod'
 import { playSwitchMetaShape } from './playSwitchMeta'
-import { ANAGRAM_WORD_MAX_LENGTH, anagramItemSchema } from './anagram'
+import { ANAGRAM_WORD_MAX_LENGTH, anagramAnswerSchema, anagramItemSchema } from './anagram'
 import {
   customGradingScaleResponseSchema,
   customGradingScaleSchema,
@@ -275,7 +275,7 @@ export const playComboAnswerSchema = z.discriminatedUnion('kind', [
   }),
   z.strictObject({
     kind: z.literal('anagram'),
-    word: z.string().trim().min(1).max(ANAGRAM_WORD_MAX_LENGTH),
+    word: z.string().trim().pipe(anagramAnswerSchema),
   }),
   z.strictObject({
     kind: z.literal('missingletters'),

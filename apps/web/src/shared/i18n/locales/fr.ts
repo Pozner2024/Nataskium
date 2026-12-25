@@ -1019,6 +1019,7 @@ const messages: Messages = {
     },
     folders: {
       all: 'Toutes',
+      loadError: 'Impossible de charger les dossiers. Vos activités restent accessibles.',
       chipAdd: 'Dossier',
       createHint: 'Ranger les activités par classe ou par thème',
       count: 'Activités\u00a0: {count}',

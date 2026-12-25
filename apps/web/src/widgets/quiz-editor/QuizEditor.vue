@@ -147,13 +147,13 @@
 import { MAX_QUESTIONS, MAX_QUIZZES_PER_TEACHER, QUIZ_TITLE_MAX_LENGTH, QUIZ_ACTIVITY, type AiGenerateResponse } from '@nataskium/shared/schemas'
 import { computed, nextTick, toRaw, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { NuxtLink } from '#components'
-import { navigateTo, onBeforeRouteLeave, useI18n, useLocalePath } from '#imports'
+import { navigateTo, useI18n, useLocalePath } from '#imports'
 import { playUrl } from '@/entities/quiz'
 import { ActivitySettings, GroupSelect, type ActivitySettingsValue } from '@/features/activity-settings'
 import { AiInlineGenerator } from '@/features/ai-activity-form'
 import { authorizedRequest } from '@/features/auth'
 import { AppConfirmDialog, TEACHER_PATHS } from '@/shared'
-import { EditorCheatSheet, EditorSkeleton, EditorWorkspace } from '@/shared/editor'
+import { EditorCheatSheet, EditorSkeleton, EditorWorkspace, onBeforeEditorLeave } from '@/shared/editor'
 import QuestionCard from './components/QuestionCard.vue'
 import { issueText } from './quizErrors'
 import { useQuizEditorStore } from './store'
@@ -328,7 +328,7 @@ watch(isLeaveOpen, (isOpen) => {
   if (!isOpen) answerLeave(false)
 })
 
-onBeforeRouteLeave(() => {
+onBeforeEditorLeave(() => {
   if (!hasPendingChanges.value) return true
   isLeaveOpen.value = true
   return new Promise<boolean>((resolve) => {

@@ -107,7 +107,7 @@ export const playAnagramResponseSchema = z
   })
   .strict()
 
-const anagramAnswerSchema = z
+export const anagramAnswerSchema = z
   .string()
   .min(1)
   .max(ANAGRAM_WORD_MAX_LENGTH * 2)

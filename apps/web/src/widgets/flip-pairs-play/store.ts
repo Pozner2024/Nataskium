@@ -200,6 +200,8 @@ export const useFlipPairsPlayStore = defineStore('flip-pairs-play', () => {
     restart,
     expire,
     pauseClock: clock.pauseClock,
+    holdClock: clock.holdClock,
+    restartClock: clock.restartClock,
     resumeClock: clock.resumeClock,
     dispose,
   }

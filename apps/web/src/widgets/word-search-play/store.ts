@@ -222,6 +222,7 @@ export const useWordSearchPlayStore = defineStore('word-search-play', () => {
 
     const found = foundWords.value.map((entry) => entry.segment)
     if (unconfirmedSegment !== null) found.push(unconfirmedSegment)
+    if (!timedOut.value) clock.stop()
 
     try {
       const response = await wordSearchPlayApi.finish(currentSource, {
@@ -230,7 +231,6 @@ export const useWordSearchPlayStore = defineStore('word-search-play', () => {
       })
       if (!isCurrent()) return
       unconfirmedSegment = null
-      if (!timedOut.value) clock.stop()
       result.value = response.result
       review.value = response.review
       phase.value = 'result'
@@ -309,6 +309,8 @@ export const useWordSearchPlayStore = defineStore('word-search-play', () => {
     expire,
     restart,
     pauseClock: clock.pauseClock,
+    holdClock: clock.holdClock,
+    restartClock: clock.restartClock,
     resumeClock: clock.resumeClock,
     dispose,
   }

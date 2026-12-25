@@ -31,7 +31,7 @@ function layoutSignature(layout: WordSearchContent | null): string {
 }
 
 function wordsSignature(words: readonly string[], allowDiagonals: boolean): string {
-  return `${allowDiagonals ? '1' : '0'}:${words.map((w) => wordSearchKey(w)).join('|')}`
+  return JSON.stringify([allowDiagonals, words.map((word) => word.trim().normalize('NFC'))])
 }
 
 function normalizeErrorPath(raw: string): string {

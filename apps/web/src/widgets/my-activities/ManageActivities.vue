@@ -67,7 +67,10 @@
       </li>
     </ul>
 
-    <p v-if="foldersStore.folders.length === 0" class="manage-activities__empty-hint">
+    <p v-if="status === 'foldersError' || status === 'retryingFolders'" class="manage-activities__empty-hint">
+      {{ t('teacher.folders.loadError') }}
+    </p>
+    <p v-else-if="foldersStore.folders.length === 0" class="manage-activities__empty-hint">
       {{ t('teacher.folders.noFoldersYet') }}
     </p>
 

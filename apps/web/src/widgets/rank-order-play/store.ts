@@ -38,6 +38,7 @@ export const useRankOrderPlayStore = defineStore('rank-order-play', () => {
   const result = ref<QuizResult | null>(null)
   const review = ref<RankOrderReview | null>(null)
   const submittedOrder = ref<string[]>([])
+  const isOrderFrozen = computed(() => submittedOrder.value.length > 0)
 
   let pendingTimeout: ReturnType<typeof setTimeout> | null = null
 
@@ -92,6 +93,7 @@ export const useRankOrderPlayStore = defineStore('rank-order-play', () => {
   }
 
   function moveItem(fromIndex: number, toIndex: number): void {
+    if (isOrderFrozen.value) return
     if (status.value !== 'ready' || phase.value !== 'playing' || isChecking.value || isCompleting.value) return
     if (
       fromIndex === toIndex ||
@@ -112,6 +114,7 @@ export const useRankOrderPlayStore = defineStore('rank-order-play', () => {
   }
 
   async function check(): Promise<void> {
+    if (isOrderFrozen.value) return
     if (status.value !== 'ready' || phase.value !== 'playing' || isChecking.value || isCompleting.value) return
     const currentSource = source.value
     if (currentSource === null) return
@@ -148,21 +151,24 @@ export const useRankOrderPlayStore = defineStore('rank-order-play', () => {
 
   async function finish(): Promise<void> {
     if (status.value !== 'ready' || phase.value !== 'playing' || isChecking.value || isCompleting.value) return
+    if (isOrderFrozen.value && checkError.value === 'changed') return
     const currentSource = source.value
     if (currentSource === null) return
 
     isChecking.value = true
     checkError.value = ''
     const isCurrent = loader.track()
-    const order = items.value.map((item) => item.text)
+    const expiredAtSubmit = isOrderFrozen.value
+    const order = expiredAtSubmit ? submittedOrder.value : items.value.map((item) => item.text)
+    if (!expiredAtSubmit) clock.stop()
 
     try {
       const response = await rankOrderPlayApi.finish(currentSource, { version: version.value, order })
       if (!isCurrent() || phase.value !== 'playing') return
       result.value = response.result
       review.value = response.review ?? null
+      timedOut.value = expiredAtSubmit
       submittedOrder.value = order
-      clock.stop()
       phase.value = 'result'
     } catch (error) {
       if (!isCurrent()) return
@@ -177,44 +183,19 @@ export const useRankOrderPlayStore = defineStore('rank-order-play', () => {
   }
 
   function expire(): void {
-    if (status.value !== 'ready' || phase.value === 'result' || isCompleting.value || timedOut.value || isChecking.value) return
+    if (status.value !== 'ready' || phase.value === 'result' || isCompleting.value || isOrderFrozen.value) return
+    if (isChecking.value && !isSingleAnswer.value) return
     clearPendingTimeout()
-    if (isSingleAnswer.value) void finishOnExpire()
-    else showTimedOutResult()
-  }
-
-  function showTimedOutResult(): void {
-    isChecking.value = false
-    timedOut.value = true
     if (timer.value.mode === 'limit') clock.stopAt(timer.value.seconds)
     else clock.stop()
-    phase.value = 'result'
-  }
-
-  async function finishOnExpire(): Promise<void> {
-    const currentSource = source.value
-    const isCurrent = loader.track()
-    if (currentSource === null) return showTimedOutResult()
-    timedOut.value = true
-    if (timer.value.mode === 'limit') clock.stopAt(timer.value.seconds)
-    else clock.stop()
-    isChecking.value = true
-    checkError.value = ''
-    try {
-      const order = items.value.map((item) => item.text)
-      const response = await rankOrderPlayApi.finish(currentSource, { version: version.value, order })
-      if (!isCurrent() || phase.value !== 'playing') return
-      result.value = response.result
-      review.value = response.review ?? null
-      submittedOrder.value = order
-      showTimedOutResult()
-    } catch (error) {
-      if (!isCurrent() || phase.value !== 'playing') return
-      timedOut.value = false
-      checkError.value = error instanceof ApiError && error.status === CONFLICT_STATUS ? 'changed' : 'failed'
-    } finally {
-      if (isCurrent()) isChecking.value = false
+    if (!isSingleAnswer.value || source.value === null) {
+      timedOut.value = true
+      phase.value = 'result'
+      return
     }
+    // После ошибки сети повторяем именно тот порядок, который был на момент окончания времени.
+    submittedOrder.value = items.value.map((item) => item.text)
+    if (!isChecking.value) void finish()
   }
 
   function dispose(): void {
@@ -240,6 +221,7 @@ export const useRankOrderPlayStore = defineStore('rank-order-play', () => {
     showAnswers,
     isGraded,
     isSingleAnswer,
+    isOrderFrozen,
     result,
     review,
     submittedOrder,
@@ -263,6 +245,8 @@ export const useRankOrderPlayStore = defineStore('rank-order-play', () => {
     restart,
     expire,
     pauseClock: clock.pauseClock,
+    holdClock: clock.holdClock,
+    restartClock: clock.restartClock,
     resumeClock: clock.resumeClock,
     dispose,
   }

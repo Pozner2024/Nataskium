@@ -15,6 +15,7 @@
       autocapitalize="characters"
       spellcheck="false"
       enterkeyhint="done"
+      :disabled="store.timedOut"
       :aria-label="t('crosswordPlay.inputLabel')"
       @beforeinput="onHiddenBeforeInput"
       @input="onHiddenInput"
@@ -30,7 +31,8 @@
 
     <EntranceCard
       items=".crossword-board__clue-slot, .crossword-board__grid-wrap"
-      @landed="landed = true"
+      @entering="store.holdClock()"
+      @landed="onLanded"
     >
       <div class="crossword-board__clue-slot">
       <div v-if="store.activeWord" class="crossword-board__clue-bar">
@@ -67,6 +69,7 @@
               'crossword-board__cell--wrong': wrongWordKeys.has(cell.key) && !store.lockedCells[cell.key],
             }"
             type="button"
+            :disabled="store.timedOut"
             :aria-label="cellAriaLabel(cell)"
             @click="onCellClick(cell.row, cell.col)"
           >
@@ -78,21 +81,26 @@
     </div>
     </EntranceCard>
 
+    <p v-if="store.timedOut" role="status">{{ t('play.timer.timeUp') }}</p>
     <p v-if="store.actionError === 'conflict'" class="crossword-board__error" role="alert">
-      {{ t('crosswordPlay.versionConflict') }}
+      {{ t('play.changed') }}
     </p>
     <p v-else-if="store.actionError === 'failed'" class="crossword-board__error" role="alert">
-      {{ t('crosswordPlay.checkFailed') }}
+      {{ store.timedOut ? t('play.failed') : t('crosswordPlay.checkFailed') }}
     </p>
 
     <div class="crossword-board__footer" :class="{ 'crossword-board__footer--waiting': !landed }">
+      <button v-if="store.actionError === 'conflict'" class="crossword-board__finish" type="button" @click="store.load()">
+        {{ t('play.restart') }}
+      </button>
       <button
+        v-else
         class="crossword-board__finish"
         type="button"
         :disabled="store.isFinishing || store.isChecking || store.isCompleting"
         @click="store.finish()"
       >
-        {{ store.isFinishing ? t('crosswordPlay.finishing') : t('crosswordPlay.finish') }}
+        {{ finishLabel }}
       </button>
     </div>
   </div>
@@ -111,6 +119,16 @@ const store = useCrosswordPlayStore()
 const playSound = usePlayerSound()
 const hiddenInput = useTemplateRef<HTMLInputElement>('hiddenInput')
 const landed = ref(false)
+
+function onLanded(played: boolean): void {
+  landed.value = true
+  if (played) store.restartClock()
+}
+
+const finishLabel = computed(() => {
+  if (store.isFinishing) return t('crosswordPlay.finishing')
+  return store.timedOut ? t('play.retry') : t('crosswordPlay.finish')
+})
 
 const gridCells = computed<Array<GridCell | null>>(() => {
   const w = store.width

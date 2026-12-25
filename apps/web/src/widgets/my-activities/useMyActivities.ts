@@ -52,22 +52,26 @@ export function useMyActivities() {
   const isRemoving = ref(false)
 
   async function load(): Promise<void> {
+    if (status.value === 'retryingFolders') return
     isRemoveFailed.value = false
     const requestOwnerId = auth.teacher?.id ?? null
     const loginVersion = auth.loginVersion
     const hadCache = hasValidCache()
+    const retryFolders = hadCache && status.value === 'foldersError'
     if (!hadCache) {
       store.clear()
       status.value = 'loading'
+    } else if (retryFolders) {
+      status.value = 'retryingFolders'
     }
-    if (!foldersStore.isValidFor(requestOwnerId, loginVersion)) {
+    if (!retryFolders && !foldersStore.isValidFor(requestOwnerId, loginVersion)) {
       foldersStore.clear()
     }
     const loadGeneration = store.startLoad()
 
     try {
       const [{ quizzes }, foldersResult] = await Promise.all([
-        authorizedRequest((accessToken) => quizApi.list(accessToken)),
+        retryFolders ? { quizzes: store.activities } : authorizedRequest((accessToken) => quizApi.list(accessToken)),
         authorizedRequest((accessToken) => folderApi.list(accessToken)).catch(() => null),
       ])
       if (!auth.isAuthenticated || auth.teacher?.id !== requestOwnerId || auth.loginVersion !== loginVersion
@@ -75,9 +79,12 @@ export function useMyActivities() {
       if (requestOwnerId !== null && foldersResult !== null) {
         foldersStore.setFolders(foldersResult.folders, requestOwnerId, loginVersion)
       }
-      status.value = 'ready'
+      status.value = foldersResult === null ? 'foldersError' : 'ready'
     } catch {
       if (!hadCache) status.value = 'error'
+      else if (!foldersStore.isValidFor(requestOwnerId, loginVersion)) status.value = 'foldersError'
+    } finally {
+      if (status.value === 'retryingFolders') status.value = 'foldersError'
     }
   }
 

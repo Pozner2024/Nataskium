@@ -1,3 +1,4 @@
+export { onBeforeEditorLeave } from './onBeforeEditorLeave'
 export { default as EditorCheatSheet } from '../ui/EditorCheatSheet.vue'
 export { default as EditorCheatSheetsToggle } from '../ui/EditorCheatSheetsToggle.vue'
 export { default as EditorSettingsHint } from '../ui/EditorSettingsHint.vue'

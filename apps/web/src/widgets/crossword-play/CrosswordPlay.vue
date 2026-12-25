@@ -18,10 +18,10 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted } from 'vue'
+import { onBeforeUnmount, onMounted, provide } from 'vue'
 import { useI18n, useSeoMeta } from '#imports'
 import type { PlayCrosswordResponse } from '@/entities/crossword'
-import { usePlayerPause } from '@/features/play-session'
+import { PLAY_TIMER_KEY, usePlayerPause } from '@/features/play-session'
 import type { PlaySource } from '@/shared'
 import CrosswordBoard from './components/CrosswordBoard.vue'
 import CrosswordResult from './components/CrosswordResult.vue'
@@ -36,7 +36,8 @@ const props = defineProps<{
 const { t } = useI18n()
 const store = useCrosswordPlayStore()
 
-useCrosswordPlayTimer()
+const timer = useCrosswordPlayTimer()
+provide(PLAY_TIMER_KEY, timer)
 usePlayerPause(store.pauseClock, store.resumeClock)
 
 useSeoMeta({

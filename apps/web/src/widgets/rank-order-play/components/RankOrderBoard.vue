@@ -1,8 +1,13 @@
 <template>
   <div class="rank-order-board">
+    <PlayTimerPortal v-if="store.timer.mode !== 'none'">
+      <PlayTimer :mode="store.timer.mode" />
+    </PlayTimerPortal>
+
     <EntranceCard
       items=".rank-order-board__prompt, .rank-order-board__endpoint, .rank-order-board__card"
-      @landed="landed = true"
+      @entering="store.holdClock()"
+      @landed="onLanded"
     >
       <p v-if="store.prompt" class="rank-order-board__prompt">{{ store.prompt }}</p>
 
@@ -90,6 +95,7 @@
       {{ summaryMessage }}
     </p>
 
+    <p v-if="store.isOrderFrozen" role="status">{{ t('play.timer.timeUp') }}</p>
     <div v-if="store.checkError" class="rank-order-board__error" role="alert">
       <p>{{ store.checkError === 'changed' ? t('rankOrderPlay.changed') : t('rankOrderPlay.checkError') }}</p>
       <button v-if="store.checkError === 'changed'" class="rank-order-board__restart" type="button" @click="store.restart()">
@@ -97,11 +103,11 @@
       </button>
     </div>
 
-    <div class="rank-order-board__actions" :class="{ 'rank-order-board__actions--waiting': !landed }">
+    <div v-if="store.checkError !== 'changed'" class="rank-order-board__actions" :class="{ 'rank-order-board__actions--waiting': !landed }">
       <button
         class="rank-order-board__check"
         type="button"
-        :disabled="isLocked"
+        :disabled="store.isChecking || store.isCompleting"
         @click="submit"
       >
         {{ actionLabel }}
@@ -113,7 +119,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, useTemplateRef } from 'vue'
 import { useI18n } from '#imports'
-import { EntranceCard } from '@/features/play-session'
+import { EntranceCard, PlayTimer, PlayTimerPortal } from '@/features/play-session'
 import { useRankOrderPlayStore } from '../store'
 
 const { t } = useI18n()
@@ -122,14 +128,20 @@ const listRef = useTemplateRef<HTMLOListElement>('listRef')
 const brokenImages = ref<Record<string, boolean>>({})
 const landed = ref(false)
 
+function onLanded(played: boolean): void {
+  landed.value = true
+  if (played) store.restartClock()
+}
+
 const dragIndex = ref<number | null>(null)
 const dragOffsetY = ref(0)
 let activePointerId: number | null = null
 let dragStartY = 0
 
-const isLocked = computed(() => store.isChecking || store.isCompleting)
+const isLocked = computed(() => store.isChecking || store.isCompleting || store.isOrderFrozen)
 
 const actionLabel = computed(() => {
+  if (store.isOrderFrozen) return store.isChecking ? t('rankOrderPlay.finishing') : t('play.retry')
   if (store.isSingleAnswer && !store.showAnswers) {
     return store.isChecking ? t('rankOrderPlay.finishing') : t('rankOrderPlay.finish')
   }
@@ -171,7 +183,7 @@ function startDrag(event: PointerEvent, index: number): void {
 }
 
 function onDragMove(event: PointerEvent): void {
-  if (activePointerId !== event.pointerId || dragIndex.value === null) return
+  if (isLocked.value || activePointerId !== event.pointerId || dragIndex.value === null) return
   const list = listRef.value
   if (list === null) return
 

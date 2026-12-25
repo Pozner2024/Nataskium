@@ -1,6 +1,18 @@
 <template>
   <slot name="header" :trash-events="trashEvents" :is-trash-active="dragOverTarget === TRASH_DROP_TARGET" />
   <div class="my-activities">
+    <div v-if="status === 'foldersError' || status === 'retryingFolders'" class="my-activities__error">
+      <p role="alert">{{ t('teacher.folders.loadError') }}</p>
+      <button
+        class="my-activities__retry"
+        type="button"
+        :disabled="status === 'retryingFolders'"
+        @click="emit('retry')"
+      >
+        {{ status === 'retryingFolders' ? t('teacher.activities.loading') : t('teacher.activities.retry') }}
+      </button>
+    </div>
+
     <div v-if="status === 'loading'" class="my-activities__loading">
       <p class="my-activities__status" role="status">{{ t('teacher.activities.loading') }}</p>
       <div class="my-activities__toolbar" aria-hidden="true">
@@ -292,8 +304,12 @@ const filteredActivities = computed(() => {
     })
   }
 
-  const folderId = foldersStore.activeFolderId
-  return props.activities.filter((activity) => (activity.folderId ?? null) === folderId)
+  const folder = activeFolder.value
+  if (folder !== null) return props.activities.filter((activity) => activity.folderId === folder.id)
+
+  // При неполном списке папок задания из недоступных папок остаются в корне.
+  const folderIds = new Set(foldersStore.folders.map(({ id }) => id))
+  return props.activities.filter((activity) => !activity.folderId || !folderIds.has(activity.folderId))
 })
 
 function playPreviewPath(activity: Activity): string {

@@ -47,6 +47,7 @@ export function usePlaySession<K extends PlayResponse['type'], F extends { resul
   let inflight: Promise<void> = Promise.resolve()
   // Обычный finish уже идёт: истечение времени его не заменяет и «Время вышло» не ставит
   let finishing = false
+  let submittedElapsedSeconds: number | null = null
 
   const isIdle = computed(() => status.value === 'ready' && !busy.value && !timedOut.value && !isFinished())
 
@@ -100,6 +101,7 @@ export function usePlaySession<K extends PlayResponse['type'], F extends { resul
     timer.value = { mode: 'none' }
     result.value = null
     timedOut.value = false
+    submittedElapsedSeconds = null
     finishing = false
     retryAction = null
     options.resetGame()
@@ -142,11 +144,12 @@ export function usePlaySession<K extends PlayResponse['type'], F extends { resul
 
   async function submitFinish(): Promise<void> {
     const runEpoch = epoch
+    if (submittedElapsedSeconds === null) submittedElapsedSeconds = clock.elapsedNow()
     finishing = true
     try {
       const response = await options.finish(activeSource(), version.value)
       if (runEpoch !== epoch) return
-      clock.elapsedSeconds.value = clock.elapsedNow()
+      clock.elapsedSeconds.value = submittedElapsedSeconds
       result.value = response.result
       options.showResult(response)
     } finally {

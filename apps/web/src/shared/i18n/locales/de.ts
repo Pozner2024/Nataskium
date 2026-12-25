@@ -1018,6 +1018,7 @@ const messages: Messages = {
     },
     folders: {
       all: 'Alle',
+      loadError: 'Die Ordner konnten nicht geladen werden. Ihre Aufgaben sind weiterhin verfügbar.',
       chipAdd: 'Ordner',
       createHint: 'Aufgaben nach Klasse oder Thema ordnen',
       count: 'Aufgaben: {count}',

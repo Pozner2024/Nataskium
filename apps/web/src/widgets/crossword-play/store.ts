@@ -61,6 +61,8 @@ export const useCrosswordPlayStore = defineStore('crossword-play', () => {
   const timedOut = ref(false)
 
   let pendingTimeout: ReturnType<typeof setTimeout> | null = null
+  let expiredAnswers: (string | null)[] | null = null
+  let submittedElapsedSeconds: number | null = null
 
   const clock = usePlayClock(() => phase.value === 'result' || isCompleting.value)
   const loader = usePlayLoader({
@@ -74,6 +76,9 @@ export const useCrosswordPlayStore = defineStore('crossword-play', () => {
   const { source, status } = loader
 
   const totalWords = computed(() => words.value.length)
+  const canEdit = computed(() =>
+    phase.value === 'playing' && !timedOut.value && !isChecking.value && !isFinishing.value && !isCompleting.value,
+  )
   const solvedCount = computed(() => Object.keys(solvedWords.value).length)
   const activeWord = computed(() =>
     activeWordIndex.value === null ? null : (words.value[activeWordIndex.value] ?? null),
@@ -88,6 +93,8 @@ export const useCrosswordPlayStore = defineStore('crossword-play', () => {
 
   function clearBoard(): void {
     clearPendingTimeout()
+    expiredAnswers = null
+    submittedElapsedSeconds = null
     phase.value = 'playing'
     cells.value = {}
     lockedCells.value = {}
@@ -224,7 +231,7 @@ export const useCrosswordPlayStore = defineStore('crossword-play', () => {
   }
 
   async function checkWord(wordIndex: number): Promise<CrosswordCheckOutcome> {
-    if (phase.value !== 'playing' || isChecking.value || isFinishing.value || isCompleting.value) return null
+    if (!canEdit.value) return null
     if (solvedWords.value[wordIndex]) return null
     const currentSource = source.value
     const answer = wordValue(wordIndex)
@@ -321,7 +328,7 @@ export const useCrosswordPlayStore = defineStore('crossword-play', () => {
   }
 
   async function typeText(raw: string): Promise<CrosswordCheckOutcome> {
-    if (phase.value !== 'playing' || isChecking.value || isFinishing.value || isCompleting.value) return null
+    if (!canEdit.value) return null
     flushPendingWrongClear()
     const wordIdx = activeWordIndex.value
     const word = activeWord.value
@@ -356,7 +363,7 @@ export const useCrosswordPlayStore = defineStore('crossword-play', () => {
   }
 
   function backspace(): void {
-    if (phase.value !== 'playing' || isChecking.value || isFinishing.value || isCompleting.value) return
+    if (!canEdit.value) return
     flushPendingWrongClear()
     const wordIdx = activeWordIndex.value
     const word = activeWord.value
@@ -397,13 +404,14 @@ export const useCrosswordPlayStore = defineStore('crossword-play', () => {
 
     const prevStartedAt = clock.startedAt.value
     const prevElapsed = clock.elapsedSeconds.value
-    if (!timedOut.value) clock.stop()
+    if (!timedOut.value) {
+      clock.stop()
+      submittedElapsedSeconds = clock.elapsedSeconds.value
+    }
 
     // Для честной оценки: если слово было проверено с ошибкой на 1-й попытке, отправляем тот первый неверный ответ
-    const answers = words.value.map((_, index) => {
-      if (firstWrongAnswers.value[index] !== undefined) return firstWrongAnswers.value[index]!
-      return wordValue(index)
-    })
+    const answers = expiredAnswers ?? words.value.map((_, index) => firstWrongAnswers.value[index] ?? wordValue(index))
+    if (timedOut.value) expiredAnswers = answers
 
     const isCurrent = loader.track()
     try {
@@ -424,6 +432,10 @@ export const useCrosswordPlayStore = defineStore('crossword-play', () => {
       if (!timedOut.value) {
         clock.startedAt.value = prevStartedAt
         clock.elapsedSeconds.value = prevElapsed
+        submittedElapsedSeconds = null
+      } else {
+        clock.startedAt.value = null
+        clock.elapsedSeconds.value = submittedElapsedSeconds
       }
       actionError.value = error instanceof ApiError && error.status === CONFLICT_STATUS ? 'conflict' : 'failed'
     }
@@ -437,10 +449,11 @@ export const useCrosswordPlayStore = defineStore('crossword-play', () => {
   }
 
   function expire(): void {
-    if (status.value !== 'ready' || phase.value === 'result' || isCompleting.value || isFinishing.value) return
+    if (timedOut.value || status.value !== 'ready' || phase.value === 'result' || isCompleting.value || isFinishing.value) return
     clearPendingTimeout()
     isChecking.value = false
     timedOut.value = true
+    submittedElapsedSeconds = timer.value.mode === 'limit' ? timer.value.seconds : clock.elapsedNow()
     if (timer.value.mode === 'limit') clock.stopAt(timer.value.seconds)
     else clock.stop()
     void finish()
@@ -499,6 +512,8 @@ export const useCrosswordPlayStore = defineStore('crossword-play', () => {
     restart,
     expire,
     pauseClock: clock.pauseClock,
+    holdClock: clock.holdClock,
+    restartClock: clock.restartClock,
     resumeClock: clock.resumeClock,
     dispose,
   }

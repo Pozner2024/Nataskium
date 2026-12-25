@@ -1018,6 +1018,7 @@ const messages: Messages = {
     },
     folders: {
       all: 'All',
+      loadError: 'Couldn’t load folders. Your activities are still available.',
       chipAdd: 'Folder',
       createHint: 'Organize activities by class or topic',
       count: 'Activities: {count}',

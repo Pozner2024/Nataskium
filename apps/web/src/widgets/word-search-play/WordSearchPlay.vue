@@ -18,10 +18,10 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted } from 'vue'
+import { onBeforeUnmount, onMounted, provide } from 'vue'
 import { useI18n, useSeoMeta } from '#imports'
 import type { PlayWordSearchResponse } from '@/entities/word-search'
-import { usePlayerPause } from '@/features/play-session'
+import { PLAY_TIMER_KEY, usePlayerPause } from '@/features/play-session'
 import type { PlaySource } from '@/shared'
 import WordSearchBoard from './components/WordSearchBoard.vue'
 import WordSearchResult from './components/WordSearchResult.vue'
@@ -36,7 +36,8 @@ const props = defineProps<{
 const { t } = useI18n()
 const store = useWordSearchPlayStore()
 
-useWordSearchPlayTimer()
+const timer = useWordSearchPlayTimer()
+provide(PLAY_TIMER_KEY, timer)
 usePlayerPause(store.pauseClock, store.resumeClock)
 
 useSeoMeta({

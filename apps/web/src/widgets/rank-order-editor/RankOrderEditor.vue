@@ -262,7 +262,8 @@
           <p v-if="errorMessage" class="rank-order-editor__error-text" role="alert">{{ errorMessage }}</p>
           <p v-if="store.isDirty && !isSaving" class="rank-order-editor__unsaved">{{ t('teacher.rankOrderEditor.unsaved') }}</p>
           <div class="rank-order-editor__actions">
-            <button class="rank-order-editor__save" type="submit" :disabled="isSaving">
+            <span v-if="isUploading" role="status">{{ t('teacher.quizEditor.image.uploading') }}</span>
+            <button class="rank-order-editor__save" type="submit" :disabled="isSaving || isUploading">
               {{ isSaving ? t('teacher.rankOrderEditor.saving') : t('teacher.rankOrderEditor.save') }}
             </button>
           </div>
@@ -294,14 +295,14 @@ import {
 } from '@nataskium/shared/schemas'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, toRaw, useTemplateRef, watch } from 'vue'
 import { NuxtLink } from '#components'
-import { navigateTo, onBeforeRouteLeave, useI18n, useLocalePath } from '#imports'
+import { navigateTo, useI18n, useLocalePath } from '#imports'
 import { imageApi, playUrl, type UploadedImage } from '@/entities/quiz'
 import { ActivitySettings, GroupSelect, type ActivitySettingsValue } from '@/features/activity-settings'
 import { AiInlineGenerator } from '@/features/ai-activity-form'
 import { authorizedRequest } from '@/features/auth'
-import { ImageField } from '@/features/image-field'
+import { ImageField, provideImageUploads } from '@/features/image-field'
 import { AppConfirmDialog, TEACHER_PATHS } from '@/shared'
-import { EditorCheatSheet, EditorSkeleton, EditorWorkspace } from '@/shared/editor'
+import { EditorCheatSheet, EditorSkeleton, EditorWorkspace, onBeforeEditorLeave } from '@/shared/editor'
 import { issueText } from './rankOrderErrors'
 import { useRankOrderEditorStore } from './store'
 
@@ -317,13 +318,15 @@ const savedNotice = useTemplateRef<HTMLElement>('savedNotice')
 const settings = useTemplateRef<{ validate: () => boolean }>('settings')
 
 const isSaving = computed(() => store.saveStatus === 'saving')
+const isUploading = provideImageUploads()
+const hasPendingChanges = computed(() => store.isDirty || isUploading.value)
 const titleError = computed(() => fieldError('title'))
 const groupError = computed(() => fieldError('group'))
 const promptError = computed(() => fieldError('prompt'))
 const startLabelError = computed(() => fieldError('startLabel'))
 const endLabelError = computed(() => fieldError('endLabel'))
 const itemsError = computed(() => fieldError('items'))
-const isSavedNoticeShown = computed(() => store.saveStatus === 'saved' && !store.isDirty)
+const isSavedNoticeShown = computed(() => store.saveStatus === 'saved' && !hasPendingChanges.value)
 const copyMessage = ref('')
 const isLeaveOpen = ref(false)
 
@@ -348,8 +351,8 @@ watch(
   { immediate: true },
 )
 
-function uploadItemImage(file: File): Promise<UploadedImage> {
-  return authorizedRequest((accessToken) => imageApi.upload(file, accessToken))
+function uploadItemImage(file: File, signal?: AbortSignal): Promise<UploadedImage> {
+  return authorizedRequest((accessToken) => imageApi.upload(file, accessToken, signal))
 }
 
 function fieldError(key: string): string | undefined {
@@ -419,6 +422,7 @@ function updateSettings(patch: Partial<ActivitySettingsValue>): void {
 }
 
 async function save(): Promise<boolean> {
+  if (isUploading.value) return false
   const isContentValid = store.validate()
   const isSettingsValid = settings.value?.validate() ?? true
   if (!isContentValid || !isSettingsValid) {
@@ -458,7 +462,7 @@ async function copyLink(): Promise<void> {
 }
 
 function warnBeforeUnload(event: BeforeUnloadEvent): void {
-  if (store.isDirty) event.preventDefault()
+  if (hasPendingChanges.value) event.preventDefault()
 }
 
 let resolveLeave: ((canLeave: boolean) => void) | null = null
@@ -472,8 +476,8 @@ watch(isLeaveOpen, (isOpen) => {
   if (!isOpen) answerLeave(false)
 })
 
-onBeforeRouteLeave(() => {
-  if (!store.isDirty) return true
+onBeforeEditorLeave(() => {
+  if (!hasPendingChanges.value) return true
   isLeaveOpen.value = true
   return new Promise<boolean>((resolve) => {
     resolveLeave = resolve

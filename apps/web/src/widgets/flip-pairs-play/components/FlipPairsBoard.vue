@@ -8,7 +8,11 @@
       {{ announcementText }}
     </p>
 
-    <EntranceCard items=".flip-pairs-board__card">
+    <EntranceCard
+      items=".flip-pairs-board__card"
+      @entering="store.holdClock()"
+      @landed="onLanded"
+    >
       <div
         ref="gridRef"
         class="flip-pairs-board__grid"
@@ -119,6 +123,10 @@ const gridRef = ref<HTMLElement | null>(null)
 const cardRefs: (HTMLButtonElement | null)[] = []
 const brokenImages = ref<Record<number, boolean>>({})
 const flyTargets = ref<Record<number, FlyTarget>>({})
+
+function onLanded(played: boolean): void {
+  if (played) store.restartClock()
+}
 
 function setCardRef(index: number, el: Element | ComponentPublicInstance | null): void {
   cardRefs[index] = el instanceof HTMLButtonElement ? el : null

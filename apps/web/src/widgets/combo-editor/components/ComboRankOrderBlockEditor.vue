@@ -65,7 +65,7 @@
     </div>
 
     <ol class="combo-ro-editor__items">
-      <li v-for="(item, itemIdx) in block.content.items" :key="itemIdx" class="combo-ro-editor__item">
+      <li v-for="(item, itemIdx) in block.content.items" :key="itemKey(item)" class="combo-ro-editor__item">
         <div class="combo-ro-editor__item-head">
           <span class="combo-ro-editor__item-num">{{ t('teacher.rankOrderEditor.itemLabel', { n: itemIdx + 1 }) }}</span>
           <div class="combo-ro-editor__item-controls">
@@ -151,7 +151,7 @@ import {
   RANK_ORDER_PROMPT_MAX_LENGTH,
   type ComboBlock,
 } from '@nataskium/shared/schemas'
-import { computed } from 'vue'
+import { computed, toRaw } from 'vue'
 import { useI18n } from '#imports'
 import type { UploadedImage } from '@/entities/quiz'
 import { ImageField } from '@/features/image-field'
@@ -172,6 +172,17 @@ const block = computed<RankOrderBlock | null>(() => {
   const candidate = store.activity.blocks[props.index]
   return candidate?.kind === 'rankorder' ? candidate : null
 })
+
+const itemKeys = new WeakMap<object, number>()
+let nextItemKey = 0
+
+function itemKey(item: RankOrderBlock['content']['items'][number]): number {
+  const raw = toRaw(item)
+  const known = itemKeys.get(raw)
+  if (known !== undefined) return known
+  itemKeys.set(raw, nextItemKey)
+  return nextItemKey++
+}
 </script>
 
 <style scoped lang="scss">

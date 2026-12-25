@@ -75,12 +75,13 @@
 
 <script setup lang="ts">
 import { IMAGE_TOO_LARGE_REASON, UNSUPPORTED_IMAGE_REASON } from '@nataskium/shared/schemas'
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, inject, onBeforeUnmount, ref } from 'vue'
 import { useI18n } from '#imports'
 import { ACCEPTED_IMAGE_TYPES, pickImageFile, validateImageFile, type UploadedImage } from '@/entities/quiz'
 import { ApiError } from '@/shared'
 import ImageCropDialog from './components/ImageCropDialog.vue'
 import { CARD_IMAGE_ASPECT, OPTION_IMAGE_ASPECT, QUESTION_IMAGE_ASPECT } from './imageCrop'
+import { IMAGE_UPLOADS_KEY } from './provideImageUploads'
 
 type FieldStatus = 'idle' | 'uploading' | 'tooLarge' | 'notImage' | 'failed'
 
@@ -120,6 +121,7 @@ const emit = defineEmits<{
 const { t } = useI18n()
 const fileInput = ref<HTMLInputElement | null>(null)
 const uploadKey = Symbol()
+const trackUpload = inject(IMAGE_UPLOADS_KEY, null)
 let uploadController: AbortController | undefined
 const status = ref<FieldStatus>('idle')
 const isDragOver = ref(false)
@@ -172,12 +174,17 @@ function onCropFailed(): void {
   status.value = 'notImage'
 }
 
+function setUploading(active: boolean): void {
+  trackUpload?.(uploadKey, active)
+  emit('uploading', uploadKey, active)
+}
+
 async function runUpload(file: File, source: File): Promise<void> {
   if (status.value === 'uploading') return
   const controller = new AbortController()
   uploadController = controller
   status.value = 'uploading'
-  emit('uploading', uploadKey, true)
+  setUploading(true)
   try {
     const image = await props.upload(file, controller.signal)
     if (isUnmounted) return
@@ -188,7 +195,7 @@ async function runUpload(file: File, source: File): Promise<void> {
     status.value = uploadErrorStatus(error)
   } finally {
     uploadController = undefined
-    if (!isUnmounted) emit('uploading', uploadKey, false)
+    if (!isUnmounted) setUploading(false)
   }
 }
 
@@ -239,7 +246,7 @@ onBeforeUnmount(() => {
   isUnmounted = true
   if (!uploadController) return
   uploadController.abort()
-  emit('uploading', uploadKey, false)
+  setUploading(false)
 })
 </script>
 
