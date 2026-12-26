@@ -533,6 +533,10 @@ function cardAriaLabel(index: number, text: string, hasImage: boolean): string {
   @include tablet {
     padding: 8px;
   }
+
+  @include phone-landscape {
+    padding: 6px;
+  }
 }
 
 .flip-pairs-board__face--both {
@@ -569,6 +573,13 @@ function cardAriaLabel(index: number, text: string, hasImage: boolean): string {
     right: 8px;
     width: 26px;
     height: 26px;
+  }
+
+  @include phone-landscape {
+    top: 6px;
+    right: 6px;
+    width: 22px;
+    height: 22px;
   }
 
   svg {
