@@ -7,6 +7,7 @@
       'intro-player--stereometry': introTheme === 'stereometry',
       'intro-player--stereometry-start': introTheme === 'stereometry' && phase === 'start',
       'intro-player--stereometry-result': introTheme === 'stereometry' && finished,
+      'intro-player--mechanics': introTheme === 'mechanics',
       'intro-player--probability': probability,
       'intro-player--probability-start': probability && phase === 'start',
       'intro-player--done': phase === 'done',
@@ -372,7 +373,7 @@ provide(PLAYER_ENTRANCE_KEY, {
     if (questionSwap?.key !== props.introTheme || questionSwap.reduced !== reduced) {
       questionSwap?.swap?.cancel()
       const stage = rootRef.value
-      const camera = stage && props.introTheme === 'stereometry'
+      const camera = stage && (props.introTheme === 'stereometry' || props.introTheme === 'mechanics')
         ? { stage, advance: (index?: number) => themeSceneRef.value?.advance(index) }
         : undefined
       questionSwap = {
@@ -993,6 +994,100 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
 
   .intro-player__scrim {
     background: radial-gradient(ellipse at center, var(--probability-center) 36%, var(--probability-edge) 100%);
+  }
+}
+
+.intro-player--mechanics {
+  --g-text: #f4f3f1;
+  --g-muted: rgb(var(--rgb-white) / 0.76);
+  --g-surface: rgb(var(--rgb-white) / 0.08);
+  --g-surface-hover: rgb(var(--rgb-white) / 0.15);
+  --g-line: rgb(var(--rgb-white) / 0.36);
+  --g-divider: rgb(var(--rgb-white) / 0.16);
+  --g-sticky: #15171b;
+  --g-accent: #ffd6a3;
+  --g-on-accent: #17181b;
+  --g-accent-soft: rgb(255 214 163 / 0.2);
+  --g-accent-ring: rgb(255 214 163 / 0.4);
+  --g-action: #ffd6a3;
+  --g-action-text: #17181b;
+  --g-card-scrim: rgb(20 21 24 / 0.9);
+  --g-more: rgb(20 21 24 / 0.75);
+  --entrance-bleed: 0px;
+  --entrance-bg: var(--g-card-scrim);
+  --entrance-padding: 20px 18px 24px;
+  --entrance-radius: var(--radius-l);
+  --entrance-shadow: inset 0 0 0 1px rgb(255 226 190 / 0.22), 0 24px 60px rgb(0 0 0 / 0.5);
+
+  background: #15171b;
+
+  // Лампа и механизмы по краям остаются видны, центр под карточкой спокойный
+  .intro-player__scrim {
+    background: radial-gradient(ellipse at center, rgb(18 19 22 / 0.5) 20%, rgb(18 19 22 / 0) 78%);
+    animation: mechanics-scrim 1.2s ease both;
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
+  }
+
+  .intro-player__dots {
+    display: none;
+  }
+
+  .intro-player__console {
+    border: 1px solid rgb(var(--rgb-white) / 0.16);
+    box-shadow: 0 24px 60px rgb(0 0 0 / 0.5);
+  }
+
+  .intro-player__type {
+    min-height: 34px;
+    margin-top: 0;
+    border: 1px solid rgb(var(--rgb-white) / 0.26);
+    background: transparent;
+    color: var(--g-muted);
+    font-size: var(--text-s);
+    letter-spacing: 0.02em;
+    text-transform: none;
+  }
+
+  .intro-player__start-button {
+    border-radius: var(--radius-m);
+    background: #f4f3f1;
+    color: #17181b;
+    font-family: var(--font-body);
+    text-transform: none;
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--color-white);
+      }
+    }
+
+    &:active {
+      background: #dddbd7;
+    }
+  }
+
+  // Таймер стоит там же, где горит лампа: без подложки белые цифры на ней не видны (контраст около 1:1)
+  .intro-player__timer :deep(.play-timer__dial) {
+    @include tablet-or-phone-landscape {
+      border-radius: var(--radius-pill);
+      background: var(--g-card-scrim);
+      box-shadow: 0 0 0 8px var(--g-card-scrim);
+    }
+  }
+
+  // Счётчик и стрелки игр стоят под карточкой, прямо на блестящих шарах: фон непрозрачный
+  .intro-player__content :deep([class*='__counter']) {
+    --g-surface: #26272a;
+    --g-surface-hover: #36373b;
+  }
+}
+
+@keyframes mechanics-scrim {
+  from {
+    opacity: 0;
   }
 }
 

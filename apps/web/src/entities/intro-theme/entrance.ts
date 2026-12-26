@@ -7,6 +7,15 @@ import cityIntroUrl from './stereometry/sounds/intro.mp3?no-inline'
 import paperUrl from './stereometry/sounds/paper.mp3?no-inline'
 import tapUrl from './stereometry/sounds/tap.mp3?no-inline'
 import ascentUrl from './stereometry/sounds/ascent.mp3?no-inline'
+import mechanicsRollUrl from './mechanics/sounds/roll.mp3?no-inline'
+import mechanicsLeverUrl from './mechanics/sounds/lever.mp3?no-inline'
+import mechanicsStrikeUrl from './mechanics/sounds/strike.mp3?no-inline'
+import mechanicsSwitchUrl from './mechanics/sounds/switch.mp3?no-inline'
+import mechanicsCardUrl from './mechanics/sounds/card.mp3?no-inline'
+import mechanicsSelectUrl from './mechanics/sounds/select.mp3?no-inline'
+import mechanicsCorrectUrl from './mechanics/sounds/correct.mp3?no-inline'
+import mechanicsWrongUrl from './mechanics/sounds/wrong.mp3?no-inline'
+import { createMechanicsEntrance, createMechanicsSwap } from './mechanics/entrance'
 import { createStereometryEntrance, createStereometrySwap } from './stereometry/entrance'
 import { findTheme, isProbabilityTheme } from './catalog'
 import { createFadeEntrance } from './entrances/fadeEntrance'
@@ -23,6 +32,21 @@ const PROBABILITY_ANSWER_CUES = {
   wrong: { url: probabilityWrongUrl, volume: 0.7 },
 }
 
+const MECHANICS_CUES = {
+  mechanicsRoll: { url: mechanicsRollUrl, volume: 0.5 },
+  mechanicsLever: { url: mechanicsLeverUrl, volume: 0.55 },
+  mechanicsStrike: { url: mechanicsStrikeUrl, volume: 0.6 },
+  mechanicsSwitch: { url: mechanicsSwitchUrl, volume: 0.45 },
+  mechanicsCard: { url: mechanicsCardUrl, volume: 0.4 },
+  // Смена вопроса звучит часто, поэтому заметно тише интро
+  mechanicsRelease: { url: mechanicsSwitchUrl, volume: 0.1 },
+  mechanicsStrikeSoft: { url: mechanicsStrikeUrl, volume: 0.2 },
+  mechanicsCatch: { url: mechanicsSwitchUrl, volume: 0.14 },
+  select: { url: mechanicsSelectUrl, volume: 0.4 },
+  correct: { url: mechanicsCorrectUrl, volume: 0.45 },
+  wrong: { url: mechanicsWrongUrl, volume: 0.45 },
+}
+
 // Вылет первого вопроса для темы. stage — корень проигрывателя: в нём рисуется сигнал над скримом.
 // При reduced motion — плавное проявление без движения и без звука. null — у темы нет своего вылета
 // (общий вылет тем-роликов появится вместе с первым роликом, ADR 0015)
@@ -35,6 +59,7 @@ export function createIntroEntrance(
   const theme = findTheme(themeKey)
   if (theme.kind !== 'code') return null
   if (reducedMotion) return createFadeEntrance()
+  if (theme.key === 'mechanics') return createMechanicsEntrance(sound)
   if (theme.key === 'stereometry') return createStereometryEntrance(stage, sound)
   if (isProbabilityTheme(theme.key)) return createProbabilityEntrance(stage, sound)
   return createNataskiumEntrance(stage, theme.tone, sound)
@@ -53,12 +78,14 @@ export function createQuestionSwap(
   if (theme.key === 'stereometry') {
     return scene ? createStereometrySwap(scene.stage, sound, scene.advance) : createSlideSwap(false)
   }
+  if (theme.key === 'mechanics') return scene ? createMechanicsSwap(scene.advance) : createSlideSwap(false)
   return theme.kind === 'code' && !isProbabilityTheme(theme.key) ? createNataskiumSwap(theme.tone, sound) : createSlideSwap(false)
 }
 
 // Звуки темы кодом; у тем без своих звуков — null
 export function createIntroSound(themeKey: string | null | undefined): IntroSound | null {
   if (findTheme(themeKey).kind !== 'code') return null
+  if (themeKey === 'mechanics') return createThemeSound(MECHANICS_CUES)
   if (themeKey === 'stereometry') {
     return createThemeSound({
       select: { url: tapUrl, volume: 1 },

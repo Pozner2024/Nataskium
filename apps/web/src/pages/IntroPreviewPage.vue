@@ -10,7 +10,7 @@
     :total-stops="isStereometry ? STEREOMETRY_PREVIEW_STOPS : 1"
     :style="{ '--header-height': '0px' }"
     :type-label="intro.typeLabel"
-    :title="isStereometry ? 'Геометрия куба' : 'Математика цивилизаций'"
+    :title="TITLES[themeKey ?? ''] ?? 'Математика цивилизаций'"
     :hint="intro.hint"
     start-label="Начать"
     skip-label="Пропустить заставку"
@@ -21,6 +21,7 @@
     mute-label="Выключить звук"
   >
     <StereometryPreview v-if="isStereometry" @restart="runKey++" />
+    <MechanicsPreview v-else-if="themeKey === 'mechanics'" @restart="runKey++" />
     <main v-else class="intro-preview-page">
       <div class="intro-preview-page__banner">
         <h1 class="intro-preview-page__title">Математика цивилизаций</h1>
@@ -43,11 +44,13 @@
 import { computed, onMounted, ref, useTemplateRef } from 'vue'
 import { useRoute, useSeoMeta } from '#imports'
 import { IntroPlayer } from '@/widgets/intro-player'
+import { MechanicsPreview } from '@/widgets/mechanics-preview'
 import { StereometryPreview, STEREOMETRY_PREVIEW_STOPS } from '@/widgets/stereometry-preview'
 import { IntroTheme } from '@/entities/intro-theme'
 
 useSeoMeta({ robots: 'noindex, nofollow' })
 
+const TITLES: Record<string, string> = { stereometry: 'Геометрия куба', mechanics: 'Законы механики' }
 const CARDS = ['VII', '19', 'XIII', '2', 'XX', '9']
 const BADGES = ['blue', 'green', 'orange', 'graphite']
 const LETTERS = ['А', 'Б', 'В', 'Г', 'Д', 'Е']

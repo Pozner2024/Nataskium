@@ -410,6 +410,7 @@ const messages: Messages = {
         probabilityLight: 'Probability Theory: Light',
         probabilityDark: 'Probability Theory: Dark',
         stereometry: 'Solid Geometry',
+        mechanics: 'Mechanics',
       },
     },
     rules: {

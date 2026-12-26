@@ -405,6 +405,7 @@ export default {
         probabilityLight: 'Теория вероятностей: светлая',
         probabilityDark: 'Теория вероятностей: тёмная',
         stereometry: 'Стереометрия',
+        mechanics: 'Механика',
       },
     },
     rules: {

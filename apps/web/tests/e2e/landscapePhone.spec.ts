@@ -143,6 +143,14 @@ for (const viewport of LANDSCAPE_PHONES) {
       })
     }
 
+    test('тема «Механика»: кнопки игры не перекрыты', async ({ page }) => {
+      await openGame(page, { type: 'quiz', quiz: { ...GAMES.quiz.quiz, introTheme: 'mechanics' } }, viewport)
+      await expect(page.locator('.intro-player__start-button')).toBeInViewport({ ratio: 1 })
+      await page.locator('.intro-player__start-button').click()
+      await expect(page.locator('.play-question__option').first()).toBeVisible()
+      expect(await coveredButtons(page)).toEqual([])
+    })
+
     for (const title of [COMMON.title, 'Столицы европейских государств и их достопримечательности']) {
       test(`стартовый экран «${title}»: «Начать» видна без прокрутки`, async ({ page }) => {
         await openGame(page, { type: 'quiz', quiz: { ...GAMES.quiz.quiz, title } }, viewport)

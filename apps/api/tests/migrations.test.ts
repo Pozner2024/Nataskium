@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { ACTIVITY_KINDS } from '@nataskium/shared/schemas'
+import { ACTIVITY_KINDS, INTRO_THEME_KEYS } from '@nataskium/shared/schemas'
 import { describe, expect, it } from 'vitest'
 
 const MIGRATIONS_DIR = fileURLToPath(new URL('../prisma/migrations', import.meta.url))
@@ -70,7 +70,7 @@ const MANUAL_CHECKS = [
     'quizzes_time_limit_check',
     `CHECK ( ("timer_mode" = 'limit' AND "time_limit_seconds" IS NOT NULL AND "time_limit_seconds" BETWEEN 60 AND 10800) OR ("timer_mode" <> 'limit' AND "time_limit_seconds" IS NULL) )`,
   ],
-  ['quizzes', 'quizzes_intro_theme_check', `CHECK ("intro_theme" IN ('nataskium-night', 'nataskium-day', 'probability-light', 'probability-dark', 'stereometry'))`],
+  ['quizzes', 'quizzes_intro_theme_check', `CHECK ("intro_theme" IN ('nataskium-night', 'nataskium-day', 'probability-light', 'probability-dark', 'stereometry', 'mechanics'))`],
   ['quizzes', 'quizzes_type_check', `CHECK ("type" IN ('quiz', 'matching', 'truefalse', 'fillblanks', 'groupsort', 'anagram', 'flippairs', 'crossword', 'wordsearch', 'rankorder', 'shortanswer', 'missingletters', 'puzzle', 'combo'))`],
   // CASE обязателен: в AND jsonb_array_length на не-массиве может вычислиться первым и бросить ошибку
   [
@@ -258,6 +258,20 @@ describe('миграции', () => {
 
   it('refresh-токены удаляются вместе с учителем', () => {
     expect(readAllMigrations()).toContain(REFRESH_TOKENS_CASCADE)
+  })
+
+  // Каждая новая тема пересоздаёт CHECK целиком: в базе действует последний, и он не должен потерять чужие темы
+  it('последний quizzes_intro_theme_check в точности соответствует INTRO_THEME_KEYS', () => {
+    const definitions = readdirSync(MIGRATIONS_DIR, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map(({ name }) => name)
+      .sort()
+      .flatMap((name) => [
+        ...readFileSync(join(MIGRATIONS_DIR, name, 'migration.sql'), 'utf8').matchAll(/ADD CONSTRAINT "quizzes_intro_theme_check"([^;]+);/g),
+      ])
+    const last = definitions.at(-1)?.[1] ?? ''
+    const keys = [...last.matchAll(/'([^']+)'/g)].map(([, key]) => key)
+    expect(keys.toSorted()).toEqual([...INTRO_THEME_KEYS].toSorted())
   })
 
   it('quizzes_type_check в точности соответствует ACTIVITY_KINDS (ADR-0017)', () => {

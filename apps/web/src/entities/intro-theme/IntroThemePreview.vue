@@ -9,6 +9,7 @@
         'intro-theme-preview--probability': isProbabilityTheme(themeKey),
         'intro-theme-preview--schematic': isProbabilityTheme(themeKey) && !$slots.default,
         'intro-theme-preview--stereometry': themeKey === 'stereometry',
+        'intro-theme-preview--mechanics': themeKey === 'mechanics',
         'intro-theme-preview--compact': compact,
       },
     ]"
@@ -128,6 +129,19 @@ $preview-tile-size: 120px;
   .intro-theme-preview__options i {
     border-radius: 5px;
     box-shadow: 0 1.5px 0 #e8e5ee;
+  }
+}
+
+.intro-theme-preview--mechanics {
+  --preview-surface: rgb(var(--rgb-white) / 0.1);
+  --preview-line: rgb(var(--rgb-white) / 0.4);
+  --preview-accent: #ffd6a3;
+
+  background: #15171b url('./mechanics/poster.webp') center / cover no-repeat;
+
+  .intro-theme-preview__card {
+    border: 1px solid rgb(255 226 190 / 0.3);
+    background: rgb(20 21 24 / 0.86);
   }
 }
 
