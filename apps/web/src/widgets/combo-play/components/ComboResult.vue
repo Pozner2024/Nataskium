@@ -123,6 +123,7 @@ onMounted(() => focusInPlace(heading.value))
   font-size: var(--text-xl);
   font-weight: 600;
   line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 
 .combo-result__note {
@@ -157,7 +158,8 @@ onMounted(() => focusInPlace(heading.value))
 }
 
 .combo-result__again {
-  @include play-secondary;
+  @include play-action;
+
   margin-top: 20px;
 }
 
@@ -215,6 +217,7 @@ onMounted(() => focusInPlace(heading.value))
   margin: 0;
   font-size: var(--text-s);
   line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 
 .combo-result__row-title {

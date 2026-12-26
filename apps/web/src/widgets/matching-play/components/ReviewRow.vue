@@ -55,7 +55,7 @@ const state = computed(() => {
     border-top-color: transparent;
   }
 
-  @include tablet {
+  @include tablet-or-phone-landscape {
     grid-template-columns: 220px minmax(0, 1fr);
     gap: 0 16px;
   }
@@ -84,6 +84,7 @@ const state = computed(() => {
   display: block;
   margin-top: 6px;
   font-weight: 500;
+  overflow-wrap: anywhere;
 
   b {
     padding: 1px 6px;

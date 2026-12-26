@@ -54,8 +54,11 @@ const FILL_BLANKS = {
 
 let wrapper: VueWrapper | undefined
 
+// Игра подгружается отдельным файлом: когда идут все тесты сразу, секунды по умолчанию мало
+const GAME_LOAD_TIMEOUT_MS = 5000
+
 async function waitForLoaded(page: VueWrapper) {
-  await vi.waitFor(() => expect(page.find('.play-page__message').exists()).toBe(false))
+  await vi.waitFor(() => expect(page.find('.play-page__message').exists()).toBe(false), { timeout: GAME_LOAD_TIMEOUT_MS })
   await flushPromises()
 }
 

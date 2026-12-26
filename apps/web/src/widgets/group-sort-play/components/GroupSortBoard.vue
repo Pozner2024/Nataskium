@@ -24,7 +24,7 @@
             <span>{{ t('groupSortPlay.allSorted') }}</span>
           </p>
           <template v-else>
-            <p id="group-sort-tray-title" class="group-sort-board__tray-title">
+            <p id="group-sort-tray-title" ref="trayTitle" class="group-sort-board__tray-title" tabindex="-1">
               {{ t('groupSortPlay.trayTitle') }}
             </p>
             <p class="group-sort-board__tray-count">
@@ -144,15 +144,18 @@
 import { computed, inject, onBeforeUnmount, onMounted, ref, useTemplateRef, type ComponentPublicInstance } from 'vue'
 import { useI18n } from '#imports'
 import { EntranceCard, PLAYER_SCROLL_KEY, PlayTimer, usePlayerSound } from '@/features/play-session'
+import { focusInPlace, isDialogOpen } from '@/shared'
 import { useGroupSortPlayStore } from '../store'
 import { useGroupSortDrag, type DragSource, type DropTarget } from '../useGroupSortDrag'
 
 const { t } = useI18n()
 const landed = ref(false)
+const trayTitle = useTemplateRef<HTMLElement>('trayTitle')
 
 function onLanded(played: boolean): void {
   landed.value = true
   if (played) store.restartClock()
+  focusInPlace(trayTitle.value)
 }
 const store = useGroupSortPlayStore()
 const playSound = usePlayerSound()
@@ -237,7 +240,7 @@ function dropItem(source: DragSource, target: DropTarget | null): void {
 }
 
 function onKeydown(event: KeyboardEvent): void {
-  if (event.key === 'Escape' && store.picked !== null && drag.dragged.value === null) {
+  if (event.key === 'Escape' && store.picked !== null && drag.dragged.value === null && !isDialogOpen()) {
     store.clearPick()
   }
 }
@@ -355,7 +358,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   height: 24px;
   border-radius: 50%;
   background: var(--g-ok);
-  color: var(--color-white);
+  color: var(--g-on-ok);
   font-size: var(--text-s);
   font-weight: 700;
   line-height: 1;
@@ -378,11 +381,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 
 .group-sort-board__return-btn {
   align-self: flex-start;
-  min-height: 36px;
+  min-height: 44px;
   padding: 6px 12px;
   border: 1px solid var(--g-divider);
   border-radius: var(--radius-s);
-  background: var(--g-bg);
+  background: var(--g-surface);
   color: var(--g-text);
   font: inherit;
   font-size: var(--text-s);
@@ -413,7 +416,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   padding: 8px 14px;
   border: 2px solid var(--g-divider);
   border-radius: var(--radius-m);
-  background: var(--g-bg);
+  background: var(--g-surface);
   color: var(--g-text);
   font: inherit;
   font-size: var(--text-m);
@@ -634,8 +637,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   padding: 8px 14px;
   border: 2px solid var(--g-accent);
   border-radius: var(--radius-m);
-  background: var(--g-bg);
-  color: var(--g-text);
+  background: var(--g-hand);
+  color: var(--color-white);
   font-size: var(--text-m);
   font-weight: 700;
   line-height: 1.25;

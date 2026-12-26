@@ -180,6 +180,8 @@ defineExpose({ focus: () => focusInPlace(heading.value) })
   color: var(--g-muted);
   font-size: var(--text-s);
   font-weight: 700;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .combo-ro-play__dot {
@@ -190,7 +192,7 @@ defineExpose({ focus: () => focusInPlace(heading.value) })
   padding: 0 5px;
   border-radius: var(--radius-pill);
   background: var(--g-accent);
-  color: var(--color-white);
+  color: var(--g-on-accent);
   font-family: var(--font-display);
   font-size: var(--text-xs);
   font-weight: 700;

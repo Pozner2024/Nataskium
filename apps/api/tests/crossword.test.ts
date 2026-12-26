@@ -10,7 +10,8 @@ import {
   type CrosswordRepository,
   type StoredCrossword,
 } from '../src/features/crossword'
-import { makeCheckCrossword, makeFinishCrossword, makeGetPlayActivity } from '../src/features/play'
+import { makeCheckCrossword, makeFinishCrossword } from '../src/features/play'
+import { makeGetPlayActivity } from './fakes/playActivity'
 
 const QUIZ_ID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
 const TEACHER_ID = 'teacher-1'

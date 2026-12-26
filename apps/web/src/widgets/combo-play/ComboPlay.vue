@@ -239,6 +239,7 @@ watch(() => [store.current, store.phase, store.busy, store.advancing, store.stat
 }
 
 .combo-play__arrow {
+  position: relative;
   display: grid;
   place-items: center;
   width: 32px;
@@ -253,6 +254,8 @@ watch(() => [store.current, store.phase, store.busy, store.advancing, store.stat
   font-size: var(--text-2xl);
   font-weight: 700;
   cursor: pointer;
+
+  @include play-arrow-tap-area;
 
   &:disabled {
     opacity: 0.4;

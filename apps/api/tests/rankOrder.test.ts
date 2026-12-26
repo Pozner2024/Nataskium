@@ -14,7 +14,7 @@ import {
   type LibraryRepository,
   makeTakeLibraryQuiz,
 } from '../src/features/library'
-import { makeCheckRankOrder, makeFinishRankOrder, makeGetPlayActivity } from '../src/features/play'
+import { makeCheckRankOrder, makeFinishRankOrder } from '../src/features/play'
 import {
   makeCreateRankOrder,
   makeDeleteRankOrder,
@@ -24,6 +24,7 @@ import {
 } from '../src/features/rankOrder'
 import { toActivityThumbnail, type ActivityImageCopier } from '../src/shared/application'
 import { AppError, ExternalServiceError } from '../src/shared/errors'
+import { makeGetPlayActivity } from './fakes/playActivity'
 
 const TEACHER_ID = '00000000-0000-4000-8000-000000000001'
 const QUIZ_ID = '00000000-0000-4000-8000-000000000099'

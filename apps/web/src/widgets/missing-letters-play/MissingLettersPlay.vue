@@ -330,6 +330,7 @@ watch(() => [store.current, store.phase, store.status], moveFocus)
 }
 
 .missing-letters-play__arrow {
+  position: relative;
   display: grid;
   place-items: center;
   width: 32px;
@@ -346,6 +347,8 @@ watch(() => [store.current, store.phase, store.status], moveFocus)
   line-height: 1;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+
+  @include play-arrow-tap-area;
 
   &:focus-visible {
     outline: 3px solid var(--g-focus);

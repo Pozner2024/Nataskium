@@ -1,8 +1,9 @@
 import { changePasswordSchema, deleteAccountSchema, googleReauthStartSchema, updateProfileSchema } from '@nataskium/shared/schemas'
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
+import { useLocalePath, useRouter } from '#imports'
 import { authApi, authorizedRequest, logout as signOut, useAuthForm, useAuthStore, useSessionSync } from '@/features/auth'
 import type { ChangePasswordPayload } from '@/features/change-password'
-import { ApiError, NETWORK_ERROR_STATUS, useCurrentLocale } from '@/shared'
+import { ApiError, AUTH_PATHS, NETWORK_ERROR_STATUS, useCurrentLocale } from '@/shared'
 
 const GOOGLE_ACCOUNTS_ORIGIN = 'https://accounts.google.com'
 
@@ -10,6 +11,8 @@ const GOOGLE_ACCOUNTS_ORIGIN = 'https://accounts.google.com'
 // useSessionSync — только в обработчиках: он работает лишь в браузере
 export function useTeacherSettings() {
   const locale = useCurrentLocale()
+  const localePath = useLocalePath()
+  const router = useRouter()
   const auth = useAuthStore()
   const logoutFailed = ref(false)
 
@@ -72,6 +75,9 @@ export function useTeacherSettings() {
       isDeleteOpen.value = false
       // Сервер уже удалил аккаунт, сессии и refresh-cookie: очищаем сессию здесь и в других вкладках
       useSessionSync().publishLogout()
+      // Layout кабинета при конце сессии уходит на главную: наш переход начинается после него и заменяет его
+      await nextTick()
+      await router.replace(localePath({ path: AUTH_PATHS.accountDeleted, query: { status: 'deleted' } }))
     })
   }
 

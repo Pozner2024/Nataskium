@@ -134,7 +134,7 @@ const severity = computed<'high' | 'medium' | 'low'>(() => {
 
 .stat-row__rate--low {
   background: rgb(var(--rgb-green) / 0.16);
-  color: var(--color-green-dark);
+  color: var(--color-text);
 }
 
 .stat-row__label {

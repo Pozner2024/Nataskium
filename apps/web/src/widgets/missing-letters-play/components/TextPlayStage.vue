@@ -33,6 +33,7 @@
 
               <button
                 v-else
+                ref="slots"
                 type="button"
                 class="text-play-stage__slot"
                 :class="{
@@ -114,8 +115,9 @@ import {
   MISSING_LETTERS_STUDENT_INPUT_MAX_LENGTH,
   type MissingLettersAnswerMode,
 } from '@nataskium/shared/schemas'
-import { computed, ref, type ComponentPublicInstance } from 'vue'
+import { computed, ref, useTemplateRef, type ComponentPublicInstance } from 'vue'
 import { useI18n } from '#imports'
+import { focusInPlace } from '@/shared'
 
 type WordPart = { kind: 'text'; text: string } | { kind: 'gap'; gapIndex: number }
 type LineToken = { kind: 'space'; text: string } | { kind: 'word'; parts: WordPart[] }
@@ -139,6 +141,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const activeGap = ref(0)
+const slotButtons = useTemplateRef<HTMLButtonElement[]>('slots')
 const inputRefs = ref<(HTMLInputElement | null)[]>([])
 
 const isAllFilled = computed(() => props.totalGaps > 0 && props.filledCount === props.totalGaps)
@@ -231,9 +234,13 @@ function onSubmit(): void {
 }
 
 function focus(): void {
-  if (props.answerMode === 'keyboard' && props.canAnswer) {
+  if (!props.canAnswer) return
+  if (props.answerMode === 'keyboard') {
     inputRefs.value[0]?.focus()
+    return
   }
+  // Кто листает слова стрелками, остаётся на стрелке: возвращаем только потерянный фокус
+  if (document.activeElement === document.body) focusInPlace(slotButtons.value?.[0])
 }
 
 defineExpose({ focus })
@@ -309,8 +316,9 @@ defineExpose({ focus })
 }
 
 .text-play-stage__word {
-  display: inline;
-  white-space: nowrap;
+  display: inline-block;
+  max-width: 100%;
+  word-break: break-all;
 }
 
 .text-play-stage__input {
@@ -401,7 +409,7 @@ defineExpose({ focus })
     border-style: solid;
     border-color: var(--g-accent);
     background: var(--g-accent);
-    color: var(--color-white);
+    color: var(--g-on-accent);
   }
 }
 
@@ -513,7 +521,7 @@ defineExpose({ focus })
   &--selected {
     border-color: var(--g-accent);
     background: var(--g-accent);
-    color: var(--color-white);
+    color: var(--g-on-accent);
   }
 }
 

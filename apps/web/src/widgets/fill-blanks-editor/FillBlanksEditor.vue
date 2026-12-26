@@ -719,7 +719,7 @@ onBeforeUnmount(() => {
 }
 
 .fill-blanks-editor__counter--over {
-  color: var(--color-orange-dark);
+  color: var(--color-text);
   font-weight: 700;
 }
 

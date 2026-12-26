@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { defineComponent, h, inject } from 'vue'
+import { defineComponent, h, inject, ref } from 'vue'
 import { flushPromises } from '@vue/test-utils'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { PLAYER_ENTRANCE_KEY, type PlayerEntrance } from '@/features/play-session'
@@ -103,6 +103,48 @@ describe('IntroPlayer: звук, пропуск и вылет темы кодо�
     await flushPromises()
     expect(fakes.sound.unlock).not.toHaveBeenCalled()
     expect(fakes.scene.play).not.toHaveBeenCalled()
+  })
+
+  it('при reduced motion звуков нет, поэтому нет и кнопки звука', async () => {
+    prefersReducedMotion(true)
+    const wrapper = await mountPlayer('nataskium-night')
+    await wrapper.get('.intro-player__start-button').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('.game').exists()).toBe(true)
+    expect(wrapper.find('[aria-label="Выключить звук"]').exists()).toBe(false)
+  })
+
+  it('звук, выключенный до смены формата, остаётся выключенным в новом проигрывателе', async () => {
+    const wrapper = await mountSuspended(IntroPlayer, {
+      props: { ...LABELS, introTheme: 'nataskium-night', muted: true },
+      slots: { default: () => h(Game) },
+    })
+    expect(fakes.sound.setMuted).toHaveBeenLastCalledWith(true)
+    await wrapper.get('.intro-player__start-button').trigger('click')
+    await waitFrames()
+    await wrapper.get('[aria-label="Включить звук"]').trigger('click')
+    expect(wrapper.emitted('update:muted')).toEqual([[false]])
+  })
+
+  it('кнопка звука глушит и включает звуки темы, когда состояние хранит страница', async () => {
+    const Page = defineComponent({
+      setup() {
+        const muted = ref(false)
+        return () => h(IntroPlayer, {
+          ...LABELS,
+          introTheme: 'nataskium-night',
+          muted: muted.value,
+          'onUpdate:muted': (value: boolean) => { muted.value = value },
+        }, { default: () => h(Game) })
+      },
+    })
+    const wrapper = await mountSuspended(Page)
+    await wrapper.get('.intro-player__start-button').trigger('click')
+    await waitFrames()
+    await wrapper.get('[aria-label="Выключить звук"]').trigger('click')
+    expect(fakes.sound.setMuted).toHaveBeenLastCalledWith(true)
+    await wrapper.get('[aria-label="Включить звук"]').trigger('click')
+    expect(fakes.sound.setMuted).toHaveBeenLastCalledWith(false)
   })
 
   it('кнопка звука глушит и включает звуки темы', async () => {

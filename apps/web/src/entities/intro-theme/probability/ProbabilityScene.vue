@@ -7,6 +7,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
 import type { IntroSound, IntroThemeTone } from '../types'
+import { withTimeout } from '../withTimeout'
 
 type Renderer = NonNullable<ReturnType<typeof import('./renderer')['createProbabilityRenderer']>>
 
@@ -109,7 +110,7 @@ onMounted(() => {
   document.addEventListener('visibilitychange', skipIfHidden)
   ready = (async () => {
     try {
-      const { createProbabilityRenderer, PROBABILITY_INTRO_SECONDS } = await import('./renderer')
+      const { createProbabilityRenderer, PROBABILITY_INTRO_SECONDS } = await withTimeout(import('./renderer'))
       if (disposed) return
       duration = PROBABILITY_INTRO_SECONDS
       renderer = createProbabilityRenderer(element, tone)

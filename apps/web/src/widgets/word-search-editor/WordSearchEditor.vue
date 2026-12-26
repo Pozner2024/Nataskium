@@ -663,7 +663,7 @@ onBeforeUnmount(() => {
 .ws-editor__field-error,
 .ws-editor__error-text {
   margin: 0;
-  color: var(--color-orange-dark);
+  color: var(--color-text);
   font-size: var(--text-s);
   font-weight: 600;
 }

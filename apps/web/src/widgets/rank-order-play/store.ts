@@ -160,7 +160,8 @@ export const useRankOrderPlayStore = defineStore('rank-order-play', () => {
     const isCurrent = loader.track()
     const expiredAtSubmit = isOrderFrozen.value
     const order = expiredAtSubmit ? submittedOrder.value : items.value.map((item) => item.text)
-    if (!expiredAtSubmit) clock.stop()
+    // Часы идут до успешного ответа: после сбоя отправки лимит времени должен действовать дальше
+    const submittedElapsed = clock.elapsedNow() ?? clock.elapsedSeconds.value
 
     try {
       const response = await rankOrderPlayApi.finish(currentSource, { version: version.value, order })
@@ -169,6 +170,8 @@ export const useRankOrderPlayStore = defineStore('rank-order-play', () => {
       review.value = response.review ?? null
       timedOut.value = expiredAtSubmit
       submittedOrder.value = order
+      clock.stop()
+      clock.elapsedSeconds.value = submittedElapsed
       phase.value = 'result'
     } catch (error) {
       if (!isCurrent()) return

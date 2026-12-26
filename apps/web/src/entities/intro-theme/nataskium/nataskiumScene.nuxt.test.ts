@@ -10,19 +10,26 @@ const SCENE_SIZE = { width: 1440, height: 810 }
 
 // Подмена GSAP: проверяется договор сцены (play/skip/clean/revert), а не само движение
 type FakeGsapState = { onComplete: (() => void) | null; reverted: number }
+type CueCall = (...args: unknown[]) => void
 
 function fakeGsap(state: FakeGsapState) {
+  const cues: Array<() => void> = []
   const timeline = {
     fromTo: () => timeline,
     to: () => timeline,
     addLabel: () => timeline,
-    call: () => timeline,
+    call: (cue: CueCall, args: unknown[] = []) => {
+      cues.push(() => cue(...args))
+      return timeline
+    },
     play: () => timeline,
     eventCallback: (_event: string, callback: () => void) => {
       state.onComplete = callback
       return timeline
     },
+    // Как настоящий GSAP: перемотка вызывает все пропущенные события
     progress: () => {
+      for (const cue of cues) cue()
       state.onComplete?.()
       return timeline
     },
@@ -91,6 +98,16 @@ describe('NataskiumScene: интро', () => {
     await flushPromises()
     expect(wrapper.find('.nataskium-scene__logo').exists()).toBe(false)
     expect(wrapper.emitted('clean')).toHaveLength(1)
+  })
+
+  it('skip не проигрывает разом все звуки, до которых интро не дошло', async () => {
+    const sound = { unlock: vi.fn(), play: vi.fn(), setMuted: vi.fn(), stop: vi.fn(), dispose: vi.fn() }
+    const wrapper = await mountSuspended(NataskiumScene, { props: { tone: 'dark', sound } })
+    const playing = wrapper.vm.play()
+    await flushPromises()
+    wrapper.vm.skip()
+    await playing
+    expect(sound.play).not.toHaveBeenCalled()
   })
 
   it('размонтирование посреди интро снимает анимацию и не оставляет play висеть', async () => {

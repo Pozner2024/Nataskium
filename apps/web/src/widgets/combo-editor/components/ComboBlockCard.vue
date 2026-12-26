@@ -88,6 +88,7 @@
               type="text"
               :maxlength="OPTION_TEXT_MAX_LENGTH"
               :placeholder="t('teacher.comboEditor.optionPlaceholder', { n: optIndex + 1 })"
+              :aria-label="t('teacher.comboEditor.optionPlaceholder', { n: optIndex + 1 })"
               :disabled="disabled"
               :aria-invalid="fieldError(`blocks.${index}.question.options.${optIndex}.text`) !== undefined"
             >
@@ -413,7 +414,7 @@ function changeQuizOption(optionIndex: number): void {
   padding: 3px 8px;
   border-radius: var(--radius-pill);
   background: rgb(var(--rgb-orange) / 0.14);
-  color: var(--color-orange-dark);
+  color: var(--color-text);
   font-size: var(--text-xs);
   font-weight: 700;
 }
@@ -608,7 +609,7 @@ function changeQuizOption(optionIndex: number): void {
 
 .combo-block-card__error {
   margin: 0;
-  color: var(--color-orange-dark);
+  color: var(--color-text);
   font-size: var(--text-s);
   font-weight: 600;
 }

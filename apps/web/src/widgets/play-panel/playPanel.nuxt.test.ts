@@ -343,6 +343,58 @@ describe('PlayPanel: смена шаблона', () => {
     expect(radios[0]!.element.checked).toBe(true)
   })
 
+  it('после смены формата фокус возвращается на выбранный формат, а не теряется', async () => {
+    const wrapper = await mountSuspended(PlayPanel, {
+      props: {
+        title: 'Столицы',
+        source: SOURCE,
+        introTheme: 'nataskium-night',
+        originalType: 'quiz',
+        activeTemplate: 'quiz',
+        compatibleTemplates: ['matching'],
+      },
+      attachTo: document.body,
+    })
+    mounted.push(wrapper)
+    await flushPromises()
+
+    const chosen = wrapper.get<HTMLInputElement>('.play-panel__template-input[value="matching"]')
+    chosen.element.focus()
+    await wrapper.setProps({ isSwitchingTemplate: true })
+    // Браузер снимает фокус с отключённого поля, happy-dom — нет: фокус сбрасывается через временную кнопку
+    const temporary = document.body.appendChild(document.createElement('button'))
+    temporary.focus()
+    temporary.blur()
+    temporary.remove()
+    expect(document.activeElement).toBe(document.body)
+    await wrapper.setProps({ isSwitchingTemplate: false, activeTemplate: 'matching' })
+    await flushPromises()
+    expect(document.activeElement).toBe(chosen.element)
+  })
+
+  it('смена формата не отбирает фокус, если его успели перенести в другое место', async () => {
+    const wrapper = await mountSuspended(PlayPanel, {
+      props: {
+        title: 'Столицы',
+        source: SOURCE,
+        introTheme: 'nataskium-night',
+        originalType: 'quiz',
+        activeTemplate: 'quiz',
+        compatibleTemplates: ['matching'],
+      },
+      attachTo: document.body,
+    })
+    mounted.push(wrapper)
+    await flushPromises()
+
+    wrapper.get<HTMLInputElement>('.play-panel__template-input[value="matching"]').element.focus()
+    await wrapper.setProps({ isSwitchingTemplate: true })
+    ;(gear(wrapper).element as HTMLButtonElement).focus()
+    await wrapper.setProps({ isSwitchingTemplate: false, activeTemplate: 'matching' })
+    await flushPromises()
+    expect(document.activeElement).toBe(gear(wrapper).element)
+  })
+
   it('при переключённом шаблоне: плашка, возврат к оригиналу, «Сохранить как копию» и каноническая ссылка без ?template=', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined)
     vi.spyOn(navigator, 'clipboard', 'get').mockReturnValue({ writeText } as unknown as Clipboard)

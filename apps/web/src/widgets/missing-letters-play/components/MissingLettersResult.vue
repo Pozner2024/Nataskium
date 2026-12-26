@@ -177,7 +177,8 @@ onMounted(() => focusInPlace(heading.value))
 }
 
 .missing-letters-result__again {
-  @include play-secondary;
+  @include play-action;
+
   margin-top: 20px;
 }
 
@@ -236,6 +237,7 @@ onMounted(() => focusInPlace(heading.value))
   font-size: var(--text-l);
   font-weight: 700;
   line-height: 1.5;
+  overflow-wrap: anywhere;
 
   @include desktop {
     font-size: var(--text-2xl);
@@ -253,6 +255,7 @@ onMounted(() => focusInPlace(heading.value))
   margin: 0;
   color: var(--g-muted);
   font-size: var(--text-s);
+  overflow-wrap: anywhere;
 }
 
 .missing-letters-result__passage {
@@ -262,6 +265,7 @@ onMounted(() => focusInPlace(heading.value))
   box-shadow: inset 0 0 0 1px var(--g-line);
   font-size: var(--text-l);
   line-height: 1.9;
+  overflow-wrap: anywhere;
 
   @include tablet {
     padding: 22px 26px;

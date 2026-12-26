@@ -416,7 +416,7 @@ onMounted(load)
 
 .trash-activities__btn--restore {
   background: rgb(var(--rgb-green) / 0.14);
-  color: var(--color-green-dark);
+  color: var(--color-text);
 
   @media (hover: hover) {
     &:hover:not(:disabled) {

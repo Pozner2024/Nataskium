@@ -816,8 +816,8 @@ defineExpose({
   padding: 0 12px;
   border: 2px solid var(--color-orange);
   border-radius: var(--radius-s);
-  background: var(--g-surface);
-  color: var(--g-text);
+  background: var(--g-hand);
+  color: var(--color-white);
   font-family: var(--font-display);
   font-size: var(--text-2xl);
   font-weight: 700;

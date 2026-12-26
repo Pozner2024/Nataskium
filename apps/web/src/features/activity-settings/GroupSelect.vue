@@ -92,7 +92,7 @@ onMounted(load)
 }
 
 .group-select__error {
-  color: var(--color-orange-dark);
+  color: var(--color-text);
   font-weight: 500;
   font-size: var(--text-s);
   line-height: 1.3;

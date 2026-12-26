@@ -34,7 +34,7 @@ export function makeRequestPasswordReset(deps: RequestPasswordResetDeps) {
     // писем этого адреса и шлёт письмо его владельцу. Сырой токен — только в письмо, в базе — его HMAC
     const now = deps.now()
     const reset = { teacherId: teacher.id, expiresAt: new Date(now.getTime() + PASSWORD_RESET_TTL_MS) }
-    if (deps.emailDelivery && 'prepare' in deps.emailDelivery) {
+    if (deps.emailDelivery) {
       const ticket = deps.emailDelivery.prepare('passwordReset.request', input.locale ?? DEFAULT_LOCALE, now)
       await deps.passwordResets.replaceForTeacher({ ...reset, ...ticket })
       return
@@ -46,19 +46,6 @@ export function makeRequestPasswordReset(deps: RequestPasswordResetDeps) {
     // Учителя удалили между поиском и записью: письма нет, ответ тот же, что для любого email
     if (!saved) return
     const send = () => deps.emailSender.sendPasswordResetEmail(teacher.email, rawToken, teacher.displayName, input.locale ?? DEFAULT_LOCALE)
-    if (!deps.emailDelivery) {
-      sendInBackground('passwordReset.request', send)
-      return
-    }
-
-    deps.emailDelivery.enqueue({
-      operation: 'passwordReset.request',
-      tokenHash,
-      send,
-      async isCurrent() {
-        const record = await deps.passwordResets.findByTokenHash(tokenHash)
-        return record !== null && record.expiresAt > deps.now()
-      },
-    })
+    sendInBackground('passwordReset.request', send)
   }
 }

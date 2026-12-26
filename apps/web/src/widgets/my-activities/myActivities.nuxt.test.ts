@@ -3,7 +3,7 @@ import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useAuthStore } from '@/features/auth'
 import { fillBlanksApi } from '@/entities/fill-blanks'
-import { folderApi } from '@/entities/folder'
+import { folderApi, useFoldersStore } from '@/entities/folder'
 import { matchingApi } from '@/entities/matching'
 import { quizApi } from '@/entities/quiz'
 import { trueFalseApi } from '@/entities/true-false'
@@ -337,6 +337,117 @@ describe('Мои задания: заполнение пропусков', () =>
   })
 })
 
+describe('Мои задания: папки не загрузились', () => {
+  const FOLDER = { id: 'folder-1', name: 'Математика', quizCount: 1 }
+  const IN_FOLDER = { ...QUIZZES[1]!, folderId: FOLDER.id }
+
+  it('показывает предупреждение и задания из папок, «Повторить» запрашивает только папки', async () => {
+    const list = vi.spyOn(quizApi, 'list').mockResolvedValue({ quizzes: [QUIZZES[0]!, IN_FOLDER] })
+    const folders = vi.spyOn(folderApi, 'list').mockRejectedValueOnce(new Error('network'))
+    const wrapper = await mountPage()
+
+    expect(wrapper.find('[role="alert"]').exists()).toBe(true)
+    expect(wrapper.text()).toContain('Дроби')
+
+    folders.mockResolvedValue({ folders: [FOLDER] })
+    await wrapper.find('.my-activities__retry').trigger('click')
+    await flushPromises()
+
+    expect(list).toHaveBeenCalledTimes(1)
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    expect(wrapper.find('.folder-card').exists()).toBe(true)
+  })
+
+  it('задание удалили во время повтора: папки всё равно загружаются', async () => {
+    vi.spyOn(quizApi, 'list').mockResolvedValue({ quizzes: [QUIZZES[0]!, IN_FOLDER] })
+    const folders = vi.spyOn(folderApi, 'list').mockRejectedValueOnce(new Error('network'))
+    const wrapper = await mountPage()
+
+    const retry = Promise.withResolvers<Awaited<ReturnType<typeof folderApi.list>>>()
+    folders.mockReturnValueOnce(retry.promise).mockResolvedValue({ folders: [FOLDER] })
+    await wrapper.find('.my-activities__retry').trigger('click')
+    useMyActivitiesStore().removeById('q1')
+    retry.resolve({ folders: [FOLDER] })
+    await flushPromises()
+
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    expect(wrapper.find('.folder-card').exists()).toBe(true)
+    expect(wrapper.text()).not.toContain('Столицы')
+  })
+
+  it('ушли со страницы во время повтора: старая страница не отменяет загрузку новой', async () => {
+    const list = vi.spyOn(quizApi, 'list').mockResolvedValueOnce({ quizzes: [QUIZZES[0]!] })
+    const folders = vi.spyOn(folderApi, 'list').mockRejectedValueOnce(new Error('network'))
+    const oldPage = await mountPage()
+
+    const retry = Promise.withResolvers<Awaited<ReturnType<typeof folderApi.list>>>()
+    folders.mockReturnValueOnce(retry.promise).mockResolvedValue({ folders: [FOLDER] })
+    await oldPage.find('.my-activities__retry').trigger('click')
+    oldPage.unmount()
+
+    const fresh = Promise.withResolvers<Awaited<ReturnType<typeof quizApi.list>>>()
+    list.mockReturnValueOnce(fresh.promise)
+    const newPage = await mountPage()
+    retry.resolve({ folders: [FOLDER] })
+    await flushPromises()
+    fresh.resolve({ quizzes: QUIZZES })
+    await flushPromises()
+
+    expect(folders).toHaveBeenCalledTimes(3)
+    expect(newPage.text()).toContain('Дроби')
+  })
+
+  it('кэша заданий нет, а список изменился во время загрузки: загрузка не зависает', async () => {
+    const first = Promise.withResolvers<Awaited<ReturnType<typeof quizApi.list>>>()
+    vi.spyOn(quizApi, 'list').mockReturnValueOnce(first.promise).mockResolvedValue({ quizzes: QUIZZES })
+    vi.spyOn(folderApi, 'list').mockResolvedValue({ folders: [FOLDER] })
+    useFoldersStore().setFolders([FOLDER], TEACHER.id, useAuthStore().loginVersion)
+    const wrapper = await mountPage()
+
+    useMyActivitiesStore().removeById('q9')
+    first.resolve({ quizzes: QUIZZES })
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Дроби')
+  })
+
+  it('задание удалили во время фоновой загрузки: созданное за это время задание всё равно появляется', async () => {
+    const list = vi.spyOn(quizApi, 'list').mockResolvedValueOnce({ quizzes: [QUIZZES[0]!] })
+    vi.spyOn(folderApi, 'list').mockResolvedValue({ folders: [] })
+    const first = await mountPage()
+    first.unmount()
+
+    const background = Promise.withResolvers<Awaited<ReturnType<typeof quizApi.list>>>()
+    list.mockReturnValueOnce(background.promise).mockResolvedValue({ quizzes: [QUIZZES[1]!] })
+    const second = await mountPage()
+    useMyActivitiesStore().removeById('q1')
+    background.resolve({ quizzes: QUIZZES })
+    await flushPromises()
+
+    expect(second.text()).toContain('Дроби')
+    expect(second.text()).not.toContain('Столицы')
+  })
+
+  it('задание удалили во время фоновой загрузки: папки запрашиваются ещё раз', async () => {
+    const list = vi.spyOn(quizApi, 'list').mockResolvedValueOnce({ quizzes: [QUIZZES[0]!, IN_FOLDER] })
+    const folders = vi.spyOn(folderApi, 'list').mockRejectedValueOnce(new Error('network'))
+    const first = await mountPage()
+    first.unmount()
+
+    const background = Promise.withResolvers<Awaited<ReturnType<typeof quizApi.list>>>()
+    list.mockReturnValueOnce(background.promise).mockResolvedValue({ quizzes: [IN_FOLDER] })
+    folders.mockResolvedValue({ folders: [FOLDER] })
+    const second = await mountPage()
+    useMyActivitiesStore().removeById('q1')
+    background.resolve({ quizzes: [QUIZZES[0]!, IN_FOLDER] })
+    await flushPromises()
+
+    expect(second.find('[role="alert"]').exists()).toBe(false)
+    expect(second.find('.folder-card').exists()).toBe(true)
+    expect(second.text()).not.toContain('Столицы')
+  })
+})
+
 describe('Мои задания: SWR-кэш', () => {
   it('отдаёт кэш без повторного loading в той же сессии и обновляет список в фоне', async () => {
     const list = vi.spyOn(quizApi, 'list').mockResolvedValueOnce({ quizzes: QUIZZES })
@@ -362,6 +473,7 @@ describe('Мои задания: SWR-кэш', () => {
   })
 
   it('ошибка фонового обновления сохраняет кэш и не показывает ошибку', async () => {
+    vi.spyOn(folderApi, 'list').mockResolvedValue({ folders: [] })
     const list = vi.spyOn(quizApi, 'list').mockResolvedValueOnce({ quizzes: QUIZZES })
     const first = await mountPage()
     first.unmount()

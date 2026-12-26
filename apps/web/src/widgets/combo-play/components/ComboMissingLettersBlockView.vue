@@ -213,6 +213,7 @@ defineExpose({ focus: () => focusInPlace(heading.value) })
   font-size: var(--text-m);
   font-weight: 600;
   line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 
 .combo-ml-play__word {
@@ -228,6 +229,8 @@ defineExpose({ focus: () => focusInPlace(heading.value) })
 }
 
 .combo-ml-play__segment {
+  max-width: 100%;
+  overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
 

@@ -4,7 +4,6 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   makeCheckWordSearch,
   makeFinishWordSearch,
-  makeGetPlayActivity,
   toPlayWordSearchResponse,
 } from '../src/features/play'
 import {
@@ -15,6 +14,7 @@ import {
   type StoredWordSearch,
   type WordSearchRepository,
 } from '../src/features/wordSearch'
+import { makeGetPlayActivity } from './fakes/playActivity'
 
 const QUIZ_ID = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'
 const TEACHER_ID = 'teacher-1'

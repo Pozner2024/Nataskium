@@ -60,7 +60,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, useTempla
 import { useI18n, useSeoMeta } from '#imports'
 import type { PlayTrueFalseResponse } from '@/entities/true-false'
 import { EntranceCard, PlayTimer, PlayTimerPortal, PLAY_TIMER_KEY, usePlayerPause, usePlayerScrollRelease, usePlayerSound } from '@/features/play-session'
-import type { PlaySource } from '@/shared'
+import { isDialogOpen, type PlaySource } from '@/shared'
 import AnswerButtons from './components/AnswerButtons.vue'
 import StatementCard from './components/StatementCard.vue'
 import TrueFalseResult from './components/TrueFalseResult.vue'
@@ -145,7 +145,7 @@ const TYPING_SELECTOR = 'input, textarea, select, [contenteditable]'
 
 function onKeydown(event: KeyboardEvent): void {
   if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
-  if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
+  if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || isDialogOpen()) return
   if (event.target instanceof Element && event.target.closest(TYPING_SELECTOR)) return
   if (event.key === 'ArrowLeft') store.prev()
   else store.forward()
@@ -307,6 +307,7 @@ watch(() => [store.current, store.phase, store.busy, store.advancing, store.stat
 }
 
 .true-false-play__arrow {
+  position: relative;
   display: grid;
   place-items: center;
   width: 32px;
@@ -323,6 +324,8 @@ watch(() => [store.current, store.phase, store.busy, store.advancing, store.stat
   line-height: 1;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+
+  @include play-arrow-tap-area;
 
   &:focus-visible {
     outline: 3px solid var(--g-focus);

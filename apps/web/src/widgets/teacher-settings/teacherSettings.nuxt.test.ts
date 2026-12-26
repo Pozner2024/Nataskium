@@ -1,8 +1,10 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, nextTick } from 'vue'
+import { useRouter } from '#imports'
 import { ApiError } from '@/shared'
 import { authApi, useAuthStore } from '@/features/auth'
+import TeacherLayout from '../../../app/layouts/teacher.vue'
 import { useTeacherSettings } from './useTeacherSettings'
 
 const TEACHER = {
@@ -120,6 +122,27 @@ describe('удаление аккаунта по паролю', () => {
     expect(settings.isDeleteOpen.value).toBe(false)
     expect(useAuthStore().status).toBe('anonymous')
     expect(useAuthStore().accessToken).toBeNull()
+  })
+
+  // Layout кабинета сам уводит на главную, как только сессия закончилась: итог удаления не должен потеряться
+  it('успех: открывается страница «Аккаунт удалён», а не главная', async () => {
+    vi.spyOn(authApi, 'deleteAccount').mockResolvedValue()
+    const router = useRouter()
+    await router.push('/teacher/settings')
+    let settings: ReturnType<typeof useTeacherSettings> | undefined
+    const Settings = defineComponent({
+      setup() {
+        settings = useTeacherSettings()
+        return () => null
+      },
+    })
+    const wrapper = await mountSuspended(TeacherLayout, { route: '/teacher/settings', slots: { default: Settings } })
+
+    await settings!.deleteAccount('qa-correct-horse')
+
+    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/auth/account-deleted?status=deleted'))
+    expect(useAuthStore().isAuthenticated).toBe(false)
+    wrapper.unmount()
   })
 
   it('закрытие диалога убирает ошибку прошлой попытки', async () => {

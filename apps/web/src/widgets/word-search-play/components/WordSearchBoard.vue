@@ -11,7 +11,7 @@
       @landed="onLanded"
     >
       <div class="ws-board__header">
-      <p class="ws-board__progress" role="status">
+      <p ref="progress" class="ws-board__progress" role="status" tabindex="-1">
         {{ t('wordSearchPlay.progress', { found: store.foundCount, total: store.wordCount }) }}
       </p>
       <p class="ws-board__hint">
@@ -48,10 +48,9 @@
     </div>
     </EntranceCard>
 
+    <p v-if="store.timedOut" class="ws-board__time-up">{{ t('play.timer.timeUp') }}</p>
     <div v-if="store.actionError" class="ws-board__error-box" role="alert">
-      <p class="ws-board__error">
-        {{ store.actionError === 'conflict' ? t('wordSearchPlay.versionConflict') : t('wordSearchPlay.checkFailed') }}
-      </p>
+      <p class="ws-board__error">{{ errorText }}</p>
       <button
         v-if="store.actionError === 'conflict'"
         class="ws-board__reload"
@@ -62,14 +61,14 @@
       </button>
     </div>
 
-    <div class="ws-board__footer" :class="{ 'ws-board__footer--waiting': !landed }">
+    <div v-if="store.actionError !== 'conflict'" class="ws-board__footer" :class="{ 'ws-board__footer--waiting': !landed }">
       <button
         class="ws-board__finish"
         type="button"
         :disabled="store.isFinishing || store.isCompleting"
         @click="store.finish()"
       >
-        {{ store.isFinishing ? t('wordSearchPlay.finishing') : t('wordSearchPlay.finish') }}
+        {{ finishLabel }}
       </button>
     </div>
   </section>
@@ -81,6 +80,7 @@ import { storeToRefs } from 'pinia'
 import { computed, ref, useTemplateRef } from 'vue'
 import { useI18n } from '#imports'
 import { EntranceCard, PlayTimer, PlayTimerPortal, usePlayerSound } from '@/features/play-session'
+import { focusInPlace } from '@/shared'
 import { useWordSearchPlayStore, wsCellKey } from '../store'
 import { useWordSearchSelection } from '../useWordSearchSelection'
 
@@ -90,9 +90,12 @@ const playSound = usePlayerSound()
 const gridEl = useTemplateRef<HTMLElement>('gridEl')
 const landed = ref(false)
 
+const progress = useTemplateRef<HTMLElement>('progress')
+
 function onLanded(played: boolean): void {
   landed.value = true
   if (played) store.restartClock()
+  focusInPlace(progress.value)
 }
 
 const { width, height, allowDiagonals } = storeToRefs(store)
@@ -100,6 +103,16 @@ const { width, height, allowDiagonals } = storeToRefs(store)
 const isBoardDisabled = computed(
   () => store.isChecking || store.isFinishing || store.isCompleting || store.timedOut,
 )
+
+const errorText = computed(() => {
+  if (store.actionError === 'conflict') return t('play.changed')
+  return store.timedOut ? t('play.failed') : t('wordSearchPlay.checkFailed')
+})
+
+const finishLabel = computed(() => {
+  if (store.isFinishing) return t('wordSearchPlay.finishing')
+  return store.timedOut ? t('play.retry') : t('wordSearchPlay.finish')
+})
 
 async function handleSelect(segment: PlayWordSearchSegment): Promise<void> {
   const outcome = await store.checkSelection(segment)
@@ -377,6 +390,11 @@ function cellClasses(row: number, col: number): Record<string, boolean> {
   background: var(--g-bad-soft);
   color: var(--g-text);
   animation: ws-shake 0.36s ease;
+}
+
+.ws-board__time-up {
+  margin: 0;
+  text-align: center;
 }
 
 .ws-board__error-box {

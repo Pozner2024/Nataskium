@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
-import { makeFinishMatching, makeGetPlayActivity } from '../src/features/play'
+import { makeFinishMatching } from '../src/features/play'
 import type { PlayFillBlanksSource, PlayMatchingSource, PlayQuizSource, PlayShuffle, PlayTrueFalseSource, PlayableMatching } from '../src/features/play'
 import { AppError } from '../src/shared/errors'
 import { secureShuffle } from '../src/shared/utils'
+import { makeGetPlayActivity } from './fakes/playActivity'
 
 const QUIZ_TOKEN = 'q'.repeat(22)
 const MATCHING_TOKEN = 'm'.repeat(22)

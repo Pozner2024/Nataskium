@@ -304,6 +304,18 @@ describe('TrueFalsePlay: стрелки и клавиши', () => {
     expect(wrapper.get('h1').text()).toBe('Вода мокрая')
   })
 
+  it('клавиши не листают утверждения под открытым окном «Как играть»', async () => {
+    const wrapper = await answeredFirst()
+    const dialog = document.createElement('dialog')
+    dialog.setAttribute('open', '')
+    document.body.append(dialog)
+
+    press('ArrowLeft')
+    await flushPromises()
+    expect(wrapper.get('h1').text()).toBe('Вода мокрая')
+    dialog.remove()
+  })
+
   it('клавиши игнорируются в поле ввода и с модификаторами', async () => {
     const wrapper = await answeredFirst()
     const input = document.createElement('input')

@@ -71,7 +71,7 @@ useSeoMeta({ title: () => t('teacher.plan.metaTitle'), robots: 'noindex, nofollo
   padding: 4px 12px;
   border-radius: var(--radius-pill);
   background: rgb(var(--rgb-green) / 0.14);
-  color: var(--color-green-dark);
+  color: var(--color-text);
   font-size: var(--text-s);
   font-weight: 700;
 }

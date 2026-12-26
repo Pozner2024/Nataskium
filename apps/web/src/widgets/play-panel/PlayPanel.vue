@@ -78,7 +78,7 @@
     </div>
     <p class="play-panel__status" role="status">{{ copyMessage }}</p>
 
-    <div v-if="switchError || templateOptions.length > 0" class="play-panel__switch">
+    <div v-if="switchError || templateOptions.length > 0" ref="switcher" class="play-panel__switch">
       <p v-if="switchError" class="play-panel__switch-error" role="alert">{{ switchError }}</p>
       <fieldset v-if="templateOptions.length > 0" class="play-panel__templates" :disabled="isSwitchingTemplate">
         <legend class="play-panel__legend">{{ t('playPanel.switchTemplate') }}</legend>
@@ -164,7 +164,7 @@ import {
   type ActivityKind,
   type IntroThemeKey,
 } from '@nataskium/shared/schemas'
-import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { NuxtLink } from '#components'
 import { navigateTo, useI18n, useLocalePath, useRoute, useRouter } from '#imports'
 import { authorizedRequest, restoreSession, useAuthStore } from '@/features/auth'
@@ -173,7 +173,7 @@ import { ActivityTypeIcon } from '@/entities/activity'
 import { IntroThemePreview, findTheme } from '@/entities/intro-theme'
 import { libraryApi } from '@/entities/library'
 import { playUrl, quizApi } from '@/entities/quiz'
-import { ApiError, AppButton, AppDialog, AUTH_PATHS, type PlaySource, TEACHER_PATHS } from '@/shared'
+import { ApiError, AppButton, AppDialog, AUTH_PATHS, focusInPlace, type PlaySource, TEACHER_PATHS } from '@/shared'
 
 const UNAUTHORIZED_STATUS = 401
 const CONFLICT_STATUS = 409
@@ -217,6 +217,7 @@ const auth = useAuthStore()
 const styles = INTRO_THEME_KEYS.map((key) => findTheme(key))
 const settings = useTemplateRef<HTMLElement>('settings')
 const settingsButton = useTemplateRef<HTMLButtonElement>('settingsButton')
+const switcher = useTemplateRef<HTMLElement>('switcher')
 const isSettingsOpen = ref(false)
 const isShareOpen = ref(false)
 const currentShareUrl = ref('')
@@ -427,6 +428,18 @@ watch(isSettingsOpen, (open) => {
   } else {
     detachMenuListeners()
   }
+})
+
+// На время смены формата список отключён, и браузер снимает с него фокус: потом он возвращается на выбранный формат
+let hadSwitcherFocus = false
+watch(() => props.isSwitchingTemplate, async (isSwitching) => {
+  if (isSwitching) {
+    hadSwitcherFocus = switcher.value?.contains(document.activeElement) ?? false
+    return
+  }
+  await nextTick()
+  if (!hadSwitcherFocus || document.activeElement !== document.body) return
+  focusInPlace(switcher.value?.querySelector<HTMLInputElement>('.play-panel__template-input:checked'))
 })
 
 onBeforeUnmount(() => {

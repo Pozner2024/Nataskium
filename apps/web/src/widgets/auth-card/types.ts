@@ -1,5 +1,5 @@
 // verifyEmail, linkGoogle и resetPassword — форма из одного пароля, forgotPassword — из одной почты,
-// googleCallback — экран ожидания без формы; accountDeleted и accountNotDeleted — итог удаления аккаунта через Google,
+// googleCallback — экран ожидания без формы; accountDeleted и accountNotDeleted — итог удаления аккаунта,
 // тоже без формы (причина отказа — в formError)
 export type AuthCardMode =
   | 'login'

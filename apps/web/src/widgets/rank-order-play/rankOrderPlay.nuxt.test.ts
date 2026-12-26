@@ -301,6 +301,42 @@ describe('RankOrderPlay (сортировка стрелками, проверк
     expect(store.elapsedSeconds).toBe(30)
   })
 
+  it('после сбоя ручной отправки лимит времени продолжает действовать', async () => {
+    vi.mocked(rankOrderPlayApi.finish).mockRejectedValue(new Error('network'))
+    const store = useRankOrderPlayStore()
+    await store.load(SOURCE, makeRankOrder({ showAnswers: false, isGraded: true, timer: { mode: 'limit', seconds: 30 } }))
+    const startedAt = store.startedAt
+    vi.setSystemTime(Date.now() + 10_000)
+
+    await store.finish()
+    expect(store.checkError).toBe('failed')
+    expect(store.startedAt).toBe(startedAt)
+    expect(store.elapsedSeconds).toBeNull()
+
+    store.expire()
+    await flushPromises()
+    const orderAtExpire = store.items.map((item) => item.text)
+    store.moveItem(0, 1)
+    await store.finish()
+    expect(rankOrderPlayApi.finish).toHaveBeenLastCalledWith(SOURCE, { version: 'v1', order: orderAtExpire })
+    expect(store.elapsedSeconds).toBe(30)
+  })
+
+  it('время прохождения не включает ожидание ответа сервера', async () => {
+    const store = useRankOrderPlayStore()
+    await store.load(SOURCE, makeRankOrder({ isGraded: true }))
+    vi.setSystemTime(Date.now() + 10_000)
+    vi.mocked(rankOrderPlayApi.finish).mockImplementationOnce(async () => {
+      vi.setSystemTime(Date.now() + 5_000)
+      return { result: { percent: 100, correctCount: 3, partialCount: 0, totalCount: 3, grade: null } }
+    })
+
+    await store.finish()
+
+    expect(store.phase).toBe('result')
+    expect(store.elapsedSeconds).toBe(10)
+  })
+
   it('restart сбрасывает часы до ответа загрузки, и expire во время загрузки не срабатывает', async () => {
     const reload = Promise.withResolvers<PlayRankOrderResponse>()
     vi.mocked(playApi.get).mockReturnValueOnce(reload.promise)

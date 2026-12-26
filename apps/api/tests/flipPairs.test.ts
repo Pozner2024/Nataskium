@@ -14,8 +14,8 @@ import {
 } from '../src/features/flipPairs'
 import { makeTakeLibraryQuiz, type LibraryQuizCopyRow, type LibraryRepository } from '../src/features/library'
 import type { ActivityImageCopier } from '../src/shared/application'
-import { makeGetPlayActivity } from '../src/features/play'
 import { AppError, ExternalServiceError } from '../src/shared/errors'
+import { makeGetPlayActivity } from './fakes/playActivity'
 
 const IMAGE_A = '11111111-1111-4111-8111-111111111111'
 const IMAGE_B = '22222222-2222-4222-8222-222222222222'

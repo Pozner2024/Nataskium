@@ -5,7 +5,7 @@
     :style="{ '--columns': size === 2 ? total : size }"
     @keydown.esc="clearSelection(true)"
   >
-    <div class="puzzle-board__progress" role="status" aria-atomic="true">
+    <div ref="progress" class="puzzle-board__progress" role="status" aria-atomic="true" tabindex="-1">
       <span :key="wrong !== null ? `wrong-${wrongCount}` : hint" :class="{ 'puzzle-board__error': wrong !== null }">{{ hint }}</span>
       <span class="puzzle-board__count">{{ placed.size }} / {{ total }}</span>
     </div>
@@ -97,6 +97,8 @@ const { t } = useI18n()
 const playSound = usePlayerSound()
 const board = useTemplateRef('board')
 const tray = useTemplateRef('tray')
+const progress = useTemplateRef('progress')
+defineExpose({ focus: () => focusInPlace(progress.value) })
 const pictureId = useId()
 const picture = `url(#${pictureId})`
 const size = props.initial.size

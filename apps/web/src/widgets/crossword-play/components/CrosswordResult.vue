@@ -1,17 +1,26 @@
 <template>
   <section class="crossword-result">
-    <p v-if="store.timedOut" class="crossword-result__timeout">{{ t('play.timer.timeUp') }}</p>
-    <h2 class="crossword-result__heading">{{ t('crosswordPlay.resultHeading') }}</h2>
+    <h1 ref="heading" class="crossword-result__heading" tabindex="-1">
+      {{ t('crosswordPlay.result.finished', { title: store.title }) }}
+    </h1>
+    <p v-if="store.timedOut" class="crossword-result__note">{{ t('crosswordPlay.result.timedOutNote') }}</p>
 
-    <div v-if="store.result" class="crossword-result__score">
-      <p class="crossword-result__percent">{{ store.result.percent }}%</p>
+    <template v-if="store.result">
+      <p class="crossword-result__percent">{{ t('play.percent', { percent: store.result.percent }) }}</p>
       <PlayResultGrade :result="store.result" class="crossword-result__grade" />
-    </div>
+      <p class="crossword-result__stat">
+        {{ t('play.correctOf', { correct: store.result.correctCount, total: store.result.totalCount }) }}
+      </p>
+    </template>
 
-    <p v-if="formattedTime" class="crossword-result__time">
+    <p v-if="formattedTime" class="crossword-result__stat crossword-result__stat--time">
       {{ t('play.timer.elapsed', { time: formattedTime }) }}
     </p>
 
+    <button class="crossword-result__again" type="button" @click="store.restart()">{{ t('play.again') }}</button>
+
+    <p v-if="!store.review" class="crossword-result__hidden">{{ t('crosswordPlay.result.hidden') }}</p>
+    <h2 v-else-if="store.review.length > 0" class="crossword-result__review-title">{{ t('crosswordPlay.result.reviewTitle') }}</h2>
     <ul v-if="store.review && store.review.length > 0" class="crossword-result__review">
       <li
         v-for="(entry, index) in store.review"
@@ -27,21 +36,21 @@
       </li>
     </ul>
 
-    <button class="crossword-result__again" type="button" @click="store.restart()">
-      {{ t('crosswordPlay.playAgain') }}
-    </button>
   </section>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted, useTemplateRef } from 'vue'
 import { useI18n } from '#imports'
 import { formatClock } from '@/features/play-session'
-import { PlayResultGrade } from '@/shared'
+import { focusInPlace, PlayResultGrade } from '@/shared'
 import { useCrosswordPlayStore } from '../store'
 
 const { t } = useI18n()
 const store = useCrosswordPlayStore()
+const heading = useTemplateRef<HTMLElement>('heading')
+
+onMounted(() => focusInPlace(heading.value))
 
 const formattedTime = computed(() =>
   store.timer.mode !== 'none' && store.elapsedSeconds !== null ? formatClock(store.elapsedSeconds) : null,
@@ -71,49 +80,74 @@ const formattedTime = computed(() =>
   }
 }
 
-.crossword-result__timeout {
-  margin: 0;
-  color: var(--g-bad);
-  font-size: var(--text-s);
-  font-weight: 700;
-}
-
 .crossword-result__heading {
   margin: 0;
   color: var(--g-text);
-  font-family: var(--font-display);
-  font-size: var(--text-2xl);
-  font-weight: 700;
+  font-size: var(--text-xl);
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+
+  &:focus {
+    outline: none;
+  }
 }
 
-.crossword-result__score {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
+.crossword-result__note {
+  margin: 0;
+  color: var(--g-muted);
+  font-size: var(--text-l);
+  font-weight: 500;
+  line-height: 1.4;
 }
 
 .crossword-result__percent {
   margin: 0;
   color: var(--g-accent);
   font-family: var(--font-display);
-  font-size: var(--text-5xl);
-  font-weight: 800;
+  font-size: var(--text-7xl);
+  font-weight: 700;
   line-height: 1.1;
+  white-space: nowrap;
 }
 
 .crossword-result__grade {
   margin: 0;
+  padding: 10px 24px;
+  border-radius: var(--radius-pill);
+  background: var(--g-ok-soft);
+  box-shadow: inset 0 0 0 2px var(--g-ok);
   color: var(--g-text);
-  font-size: var(--text-l);
+  font-size: var(--text-2xl);
   font-weight: 700;
+  line-height: 1.3;
 }
 
-.crossword-result__time {
+.crossword-result__stat {
+  margin: 0;
+  color: var(--g-text);
+  font-size: var(--text-xl);
+  font-weight: 600;
+  line-height: 1.35;
+
+  &--time {
+    color: var(--g-muted);
+  }
+}
+
+.crossword-result__hidden {
   margin: 0;
   color: var(--g-muted);
-  font-size: var(--text-s);
-  font-weight: 600;
+  font-size: var(--text-m);
+  line-height: 1.4;
+}
+
+.crossword-result__review-title {
+  margin: 16px 0 0;
+  color: var(--g-text);
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  line-height: 1.3;
 }
 
 .crossword-result__review {
@@ -135,6 +169,7 @@ const formattedTime = computed(() =>
   border-radius: var(--radius-s);
   border: 1.5px solid var(--g-line);
   background: var(--g-surface);
+  overflow-wrap: anywhere;
 
   &--ok {
     border-color: var(--g-ok);
@@ -177,6 +212,9 @@ const formattedTime = computed(() =>
 
 .crossword-result__again {
   @include play-action;
-  margin-top: 6px;
+
+  min-height: 60px;
+  margin-top: 14px;
+  font-size: var(--text-xl);
 }
 </style>

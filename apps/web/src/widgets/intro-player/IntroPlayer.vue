@@ -136,7 +136,7 @@
         </svg>
       </button>
       <button
-        v-if="phase === 'playing' || (phase === 'done' && themeSound)"
+        v-if="phase === 'playing' || (phase === 'done' && themeSound && soundUnlocked)"
         type="button"
         class="intro-player__control"
         :class="{ 'intro-player__control--scrim': hasStartScrim }"
@@ -250,6 +250,9 @@ const props = withDefaults(
 
 const emit = defineEmits<{ done: [] }>()
 
+// Выбор живёт на странице: при смене формата проигрыватель создаётся заново, а звук остаётся как был
+const isMuted = defineModel<boolean>('muted', { default: false })
+
 type Phase = 'start' | 'playing' | 'done'
 
 const LONG_TITLE_LENGTH = 50
@@ -261,7 +264,8 @@ const videoRef = ref<HTMLVideoElement | null>(null)
 const themeSceneRef = ref<InstanceType<typeof IntroTheme> | null>(null)
 // Звуки темы кодом: включаются в обработчике «Начать» (жест пользователя), при пропуске и reduced motion молчат
 const themeSound = shallowRef<IntroSound | null>(props.introTheme ? createIntroSound(props.introTheme) : null)
-let soundUnlocked = false
+if (isMuted.value) themeSound.value?.setMuted(true)
+const soundUnlocked = ref(false)
 const probability = computed(() => isProbabilityTheme(props.introTheme))
 const coverBackdropStyle = computed(() => (
   props.introTheme === 'stereometry'
@@ -283,7 +287,6 @@ const timerRef = ref<HTMLElement | null>(null)
 const phase = ref<Phase>(props.intro ? 'start' : 'done')
 const canFullscreen = ref(false)
 const isFullscreen = ref(false)
-const isMuted = ref(false)
 const hasMore = ref(false)
 const timerCount = ref(0)
 // Ролик играть нельзя (нет ролика, reduced-motion или ошибка загрузки): «Начать» ведёт сразу к содержимому
@@ -327,7 +330,7 @@ watch(
     if (created) {
       created.setMuted(isMuted.value)
       preloadSound(created)
-      if (soundUnlocked && !isReducedMotion()) created.unlock()
+      if (soundUnlocked.value && !isReducedMotion()) created.unlock()
     }
     themeSound.value = created
   },
@@ -454,6 +457,8 @@ async function playWithSoundOrMuted(video: HTMLVideoElement) {
     await video.play()
     return
   } catch {
+    // «Пропустить» прерывает запуск: ролик уже не нужен
+    if (phase.value !== 'playing') return
     video.muted = true
   }
   try {
@@ -466,7 +471,7 @@ async function playWithSoundOrMuted(video: HTMLVideoElement) {
 function start() {
   if (props.introTheme) {
     if (!isReducedMotion()) {
-      soundUnlocked = true
+      soundUnlocked.value = true
       themeSound.value?.unlock()
       void playThemeIntro()
       return
@@ -488,7 +493,7 @@ function skip() {
   if (props.introTheme) {
     // «Пропустить» на стартовом экране — тоже жест: звуки игры включаются, звук интро обрывается
     if (!isReducedMotion()) {
-      soundUnlocked = true
+      soundUnlocked.value = true
       themeSound.value?.unlock()
     }
     themeSound.value?.stop()
@@ -509,8 +514,10 @@ function syncMuted() {
 
 function toggleMuted() {
   if (themeSound.value) {
-    isMuted.value = !isMuted.value
-    themeSound.value.setMuted(isMuted.value)
+    // Значение хранит страница: сразу после записи isMuted ещё старый
+    const muted = !isMuted.value
+    isMuted.value = muted
+    themeSound.value.setMuted(muted)
     return
   }
   if (videoRef.value) videoRef.value.muted = !videoRef.value.muted
@@ -632,6 +639,8 @@ $controls-count: 3;
 $controls-width-wide: $controls-count * $control-size-wide + ($controls-count - 1) * $controls-gap;
 // Центр кнопок вровень с кнопкой нижней полосы игры («Проверить»: 14px отступ + 56px кнопка): 18 + 48 / 2 = 14 + 56 / 2
 $controls-bottom-wide: 18px;
+// Телефон на боку: кнопки столбиком справа, под них оставлена колонка
+$controls-column: $control-size-wide + $game-corner-gap * 2;
 
 @mixin pressable($shadow-size, $pressed-size) {
   transition:
@@ -662,6 +671,7 @@ $controls-bottom-wide: 18px;
   --g-divider: rgb(var(--rgb-white) / 0.2);
   --g-sticky: var(--color-night);
   --g-accent: var(--color-blue-light);
+  --g-on-accent: var(--color-night);
   --g-accent-soft: rgb(var(--rgb-blue-light) / 0.34);
   --g-accent-ring: rgb(var(--rgb-blue-light) / 0.5);
   --g-ok: var(--color-green-light);
@@ -718,6 +728,17 @@ $controls-bottom-wide: 18px;
     aspect-ratio: 16 / 9;
   }
 
+  @include phone-landscape {
+    width: 100%;
+    height: calc(100vh - var(--header-height));
+    height: calc(100dvh - var(--header-height));
+    min-height: 220px;
+    margin: 0;
+    aspect-ratio: auto;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
   &:fullscreen {
     width: 100%;
     height: 100%;
@@ -737,6 +758,7 @@ $controls-bottom-wide: 18px;
   --g-divider: rgb(var(--rgb-text) / 0.22);
   --g-sticky: rgb(var(--rgb-white) / 0.96);
   --g-accent: var(--color-blue-dark);
+  --g-on-accent: var(--color-white);
   --g-accent-soft: rgb(37 73 197 / 0.2);
   --g-accent-ring: rgb(var(--rgb-blue) / 0.38);
   --g-ok: #2f7a14;
@@ -767,6 +789,10 @@ $controls-bottom-wide: 18px;
 
   @include desktop {
     --player-rail-width: 128px;
+  }
+
+  @include phone-landscape {
+    --player-rail-width: 84px;
   }
 
   &:fullscreen {
@@ -915,6 +941,7 @@ $controls-bottom-wide: 18px;
   --g-divider: rgb(var(--rgb-white) / 0.16);
   --g-sticky: #131517;
   --g-accent: var(--color-white);
+  --g-on-accent: #141518;
   --g-accent-soft: rgb(var(--rgb-white) / 0.18);
   --g-accent-ring: rgb(var(--rgb-white) / 0.28);
   --g-action: var(--color-white);
@@ -926,6 +953,7 @@ $controls-bottom-wide: 18px;
   --g-timer-text: var(--color-white);
   --g-timer-tick: #141518;
   --g-card-scrim: rgb(16 17 20 / 0.86);
+  --g-more: rgb(16 17 20 / 0.75);
   --probability-card-border: rgb(var(--rgb-white) / 0.16);
   --probability-card-shadow: 0 18px 44px rgb(0 0 0 / 0.48), inset 0 1px 0 rgb(var(--rgb-white) / 0.08);
   --probability-badge-border: rgb(var(--rgb-white) / 0.26);
@@ -943,6 +971,7 @@ $controls-bottom-wide: 18px;
     --g-divider: rgb(20 21 24 / 0.14);
     --g-sticky: rgb(255 255 255 / 0.96);
     --g-accent: #141518;
+    --g-on-accent: var(--color-white);
     --g-accent-soft: rgb(20 21 24 / 0.1);
     --g-accent-ring: rgb(20 21 24 / 0.22);
     --g-action: #141518;
@@ -955,6 +984,7 @@ $controls-bottom-wide: 18px;
     --g-timer-text: #141518;
     --g-timer-tick: #141518;
     --g-card-scrim: rgb(255 255 255 / 0.88);
+    --g-more: rgb(var(--rgb-white) / 0.8);
     --probability-card-border: rgb(var(--rgb-text) / 0.14);
     --probability-card-shadow: 0 16px 40px rgb(var(--rgb-night) / 0.1), inset 0 1px 0 rgb(var(--rgb-white) / 0.8);
     --probability-badge-border: rgb(var(--rgb-text) / 0.24);
@@ -1051,6 +1081,10 @@ $controls-bottom-wide: 18px;
       box-shadow: inset 0 0 0 100vmax var(--probability-btn-active);
       transform: scale(0.99);
     }
+
+    @include phone-landscape {
+      min-height: 52px;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -1133,6 +1167,10 @@ $controls-bottom-wide: 18px;
       box-shadow: inset 0 0 0 100vmax rgb(0 0 0 / 0.12);
       transform: scale(0.99);
     }
+
+    @include phone-landscape {
+      min-height: 52px;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -1165,6 +1203,14 @@ $controls-bottom-wide: 18px;
   @include tablet {
     min-height: 60px;
     padding-right: 130px;
+  }
+
+  @include phone-landscape {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: var(--z-player-controls);
+    padding: $game-corner-gap $game-corner-gap 0 0;
   }
 }
 
@@ -1221,6 +1267,10 @@ $controls-bottom-wide: 18px;
   @include tablet {
     padding: 8px 24px 20px;
   }
+
+  @include phone-landscape {
+    padding: 8px 24px;
+  }
 }
 
 // Тот же вид, что у карточки задания после вылета (EntranceCard): синяя рамка, скругление, точки окна
@@ -1243,6 +1293,13 @@ $controls-bottom-wide: 18px;
     border-radius: var(--radius-xl);
   }
 
+  // Справа от карточки — «Пропустить» и кнопка полного экрана
+  @include phone-landscape {
+    max-width: min(460px, calc(100% - 250px));
+    margin-left: 0;
+    padding: 10px 20px;
+  }
+
   &--scrim {
     background: var(--g-card-scrim);
   }
@@ -1251,6 +1308,10 @@ $controls-bottom-wide: 18px;
 .intro-player__dots {
   display: flex;
   gap: 8px;
+
+  @include phone-landscape {
+    display: none;
+  }
 }
 
 .intro-player__dot {
@@ -1286,6 +1347,10 @@ $controls-bottom-wide: 18px;
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
+
+  @include phone-landscape {
+    margin-top: 0;
+  }
 }
 
 .intro-player__title {
@@ -1320,6 +1385,10 @@ $controls-bottom-wide: 18px;
 
   @include tablet {
     margin-bottom: 20px;
+  }
+
+  @include phone-landscape {
+    margin-bottom: 10px;
   }
 }
 
@@ -1364,6 +1433,10 @@ $controls-bottom-wide: 18px;
 
   @include tablet {
     min-height: 64px;
+  }
+
+  @include phone-landscape {
+    min-height: 52px;
   }
 }
 
@@ -1447,6 +1520,19 @@ $controls-bottom-wide: 18px;
         height: 26px;
       }
     }
+
+    @include phone-landscape {
+      top: auto;
+      right: $game-corner-gap;
+      bottom: $game-corner-gap;
+      flex-direction: column;
+      gap: $game-corner-gap;
+
+      .intro-player__control {
+        width: $control-size-wide;
+        height: $control-size-wide;
+      }
+    }
   }
 }
 
@@ -1461,6 +1547,10 @@ $controls-bottom-wide: 18px;
   background: var(--g-sticky);
 
   @include tablet {
+    display: none;
+  }
+
+  @include phone-landscape {
     display: none;
   }
 }
@@ -1522,6 +1612,13 @@ $controls-bottom-wide: 18px;
     width: calc(var(--player-rail-width) - #{$rail-gap});
     min-height: 0;
   }
+
+  @include phone-landscape {
+    top: $game-corner-gap * 2;
+    left: $rail-gap;
+    width: calc(var(--player-rail-width) - #{$rail-gap});
+    min-height: 0;
+  }
 }
 
 .intro-player__body {
@@ -1564,6 +1661,15 @@ $controls-bottom-wide: 18px;
     --player-controls-clearance: #{$controls-clearance};
     // Сколько места справа занимают кнопки в углу (с зазором): нижние полосы игр не заходят под них
     --player-controls-room: #{$controls-edge + $controls-width-wide + $controls-gap};
+
+    padding-top: $game-corner-gap;
+  }
+
+  @include phone-landscape {
+    --player-pad-start: max(#{$controls-column}, calc(#{$rail-gap} + var(--player-rail-width)));
+    --player-pad-end: var(--player-pad-start);
+    --player-controls-clearance: #{$slot-bottom-phone};
+    --player-controls-room: var(--player-pad-end);
 
     padding-top: $game-corner-gap;
   }

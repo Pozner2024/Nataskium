@@ -12,10 +12,10 @@ import {
   makeFinishMatching,
   makeFinishQuiz,
   makeFinishTrueFalse,
-  makeGetPlayActivity,
 } from '../src/features/play'
 import { toActivityThumbnail } from '../src/shared/application'
 import { AppError } from '../src/shared/errors'
+import { makeGetPlayActivity } from './fakes/playActivity'
 
 const UPDATED_AT = new Date('2026-11-28T10:00:00.000Z')
 const VERSION = UPDATED_AT.toISOString()

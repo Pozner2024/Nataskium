@@ -24,7 +24,7 @@
     >
 
     <div class="crossword-board__meta">
-      <p class="crossword-board__progress">
+      <p ref="progress" class="crossword-board__progress" tabindex="-1">
         {{ t('crosswordPlay.progress', { solved: store.solvedCount, total: store.totalWords }) }}
       </p>
     </div>
@@ -81,7 +81,7 @@
     </div>
     </EntranceCard>
 
-    <p v-if="store.timedOut" role="status">{{ t('play.timer.timeUp') }}</p>
+    <p v-if="store.timedOut">{{ t('play.timer.timeUp') }}</p>
     <p v-if="store.actionError === 'conflict'" class="crossword-board__error" role="alert">
       {{ t('play.changed') }}
     </p>
@@ -110,6 +110,7 @@
 import { computed, ref, useTemplateRef } from 'vue'
 import { useI18n } from '#imports'
 import { EntranceCard, PlayTimer, PlayTimerPortal, usePlayerSound } from '@/features/play-session'
+import { focusInPlace } from '@/shared'
 import { useCrosswordPlayStore, wordCellsOf } from '../store'
 
 type GridCell = { row: number; col: number; key: string; number?: number }
@@ -118,11 +119,14 @@ const { t } = useI18n()
 const store = useCrosswordPlayStore()
 const playSound = usePlayerSound()
 const hiddenInput = useTemplateRef<HTMLInputElement>('hiddenInput')
+const progress = useTemplateRef<HTMLElement>('progress')
 const landed = ref(false)
 
 function onLanded(played: boolean): void {
   landed.value = true
   if (played) store.restartClock()
+  // Не на скрытое поле ввода: на телефоне оно сразу открыло бы клавиатуру
+  focusInPlace(progress.value)
 }
 
 const finishLabel = computed(() => {

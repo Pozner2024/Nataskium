@@ -246,6 +246,13 @@ describe('стрелки викторины: разметка', () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', ctrlKey: true }))
     expect(store.viewing).toBe(1)
 
+    const dialog = document.createElement('dialog')
+    dialog.setAttribute('open', '')
+    document.body.append(dialog)
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }))
+    expect(store.viewing).toBe(1)
+    dialog.remove()
+
     wrapper.unmount()
     mounted.pop()
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }))

@@ -153,7 +153,7 @@ const { t } = useI18n()
 
 .stats-summary__badge--ok {
   background: rgb(var(--rgb-green) / 0.2);
-  color: var(--color-green-dark);
+  color: var(--color-text);
 }
 
 .stats-summary__hardest-text,

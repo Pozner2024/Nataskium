@@ -55,6 +55,7 @@
 
             <button
               v-else
+              ref="slots"
               type="button"
               class="words-play-stage__slot"
               :class="{
@@ -135,6 +136,7 @@ import {
 } from '@nataskium/shared/schemas'
 import { computed, nextTick, ref, useTemplateRef, watch, type ComponentPublicInstance } from 'vue'
 import { useI18n } from '#imports'
+import { focusInPlace } from '@/shared'
 import type { WordCheckState } from '../types'
 
 type InlinePart = { kind: 'text'; text: string } | { kind: 'gap'; gapIndex: number }
@@ -162,6 +164,7 @@ const emit = defineEmits<{
 const { t } = useI18n()
 const isImageBroken = ref(false)
 const activeGap = ref(0)
+const slotButtons = useTemplateRef<HTMLButtonElement[]>('slots')
 const inputRefs = ref<(HTMLInputElement | null)[]>([])
 const nextButton = useTemplateRef<HTMLButtonElement>('nextButton')
 
@@ -275,9 +278,13 @@ function onFormSubmit(): void {
 }
 
 function focus(): void {
-  if (props.answerMode === 'keyboard' && props.canAnswer) {
+  if (!props.canAnswer) return
+  if (props.answerMode === 'keyboard') {
     inputRefs.value[0]?.focus()
+    return
   }
+  // Кто листает слова стрелками, остаётся на стрелке: возвращаем только потерянный фокус
+  if (document.activeElement === document.body) focusInPlace(slotButtons.value?.[0])
 }
 
 defineExpose({ focus })
@@ -348,6 +355,7 @@ defineExpose({ focus })
   font-size: var(--text-m);
   font-weight: 500;
   line-height: 1.4;
+  overflow-wrap: anywhere;
 
   @include tablet {
     font-size: var(--text-xl);
@@ -392,13 +400,12 @@ defineExpose({ focus })
 }
 
 .words-play-stage__chunk {
-  display: inline-flex;
-  align-items: center;
-  white-space: nowrap;
+  max-width: 100%;
+  word-break: break-all;
 }
 
 .words-play-stage__text {
-  white-space: pre;
+  white-space: break-spaces;
 }
 
 .words-play-stage__input {
@@ -491,7 +498,7 @@ defineExpose({ focus })
     border-style: solid;
     border-color: var(--g-accent);
     background: var(--g-accent);
-    color: var(--color-white);
+    color: var(--g-on-accent);
     transform: translateY(-1px);
   }
 
@@ -648,7 +655,7 @@ defineExpose({ focus })
   &--selected {
     border-color: var(--g-accent);
     background: var(--g-accent);
-    color: var(--color-white);
+    color: var(--g-on-accent);
   }
 }
 

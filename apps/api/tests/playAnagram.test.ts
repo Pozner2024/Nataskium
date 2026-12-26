@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   makeCheckAnagram,
   makeFinishAnagram,
-  makeGetPlayActivity,
   toPlayAnagramResponse,
   type PlayAnagramSource,
   type PlayShuffle,
@@ -10,6 +9,7 @@ import {
 } from '../src/features/play'
 import { scrambleWord } from '../src/features/play/application/scrambleWord'
 import { AppError } from '../src/shared/errors'
+import { makeGetPlayActivity } from './fakes/playActivity'
 
 const TOKEN = 'a'.repeat(22)
 const UPDATED_AT = new Date('2026-12-04T12:00:00.000Z')

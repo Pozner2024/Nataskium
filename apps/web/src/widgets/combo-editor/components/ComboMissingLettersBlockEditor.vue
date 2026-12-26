@@ -382,7 +382,7 @@ function toggleLetter(letterIndex: number): void {
     border-color: var(--color-orange-dark);
     border-style: dashed;
     background: rgb(var(--rgb-orange) / 0.16);
-    color: var(--color-orange-dark);
+    color: var(--color-text);
   }
 }
 
@@ -424,7 +424,7 @@ function toggleLetter(letterIndex: number): void {
 
 .combo-ml-editor__notice {
   margin: 0;
-  color: var(--color-orange-dark);
+  color: var(--color-text);
   font-size: var(--text-s);
   font-weight: 600;
 }
@@ -470,7 +470,7 @@ function toggleLetter(letterIndex: number): void {
   padding: 2px 10px;
   border-radius: var(--radius-pill);
   background: rgb(var(--rgb-green) / 0.18);
-  color: var(--color-green-dark);
+  color: var(--color-text);
   font-size: var(--text-s);
   font-weight: 700;
 }
@@ -497,7 +497,7 @@ function toggleLetter(letterIndex: number): void {
   background: var(--color-white);
   color: var(--color-text);
   font: inherit;
-  font-size: var(--text-s);
+  font-size: var(--text-m);
   text-align: center;
 
   &[aria-invalid='true'] {
@@ -525,7 +525,7 @@ function toggleLetter(letterIndex: number): void {
 
 .combo-ml-editor__error {
   margin: 0;
-  color: var(--color-orange-dark);
+  color: var(--color-text);
   font-size: var(--text-s);
   font-weight: 600;
 }

@@ -321,6 +321,15 @@ $board-white: '@/assets/images/pcb-white.webp';
   }
 }
 
+// Зона нажатия 44px у круглой стрелки 32px; кнопке нужен position: relative
+@mixin play-arrow-tap-area {
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -6px;
+  }
+}
+
 // Второстепенная кнопка в игре («Попробовать снова»): «стекло» с контуром поверх фона проигрывателя
 @mixin play-secondary {
   display: inline-flex;

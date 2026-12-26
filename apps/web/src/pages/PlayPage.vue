@@ -16,6 +16,7 @@
     <IntroPlayer
       v-else
       :key="`${view.kind}:${switchGeneration}`"
+      v-model:muted="isMuted"
       :intro="intro !== null"
       skippable
       :intro-theme="intro ? introTheme : null"
@@ -186,6 +187,7 @@ const originalType = ref<ActivityKind | null>(null)
 const activeTemplate = ref<ActivityKind | null>(null)
 const compatibleTemplates = ref<ActivityKind[]>([])
 const switchGeneration = ref(0)
+const isMuted = ref(false)
 const isSwitchingTemplate = ref(false)
 const switchError = ref('')
 

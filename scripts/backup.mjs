@@ -17,6 +17,8 @@ const PARTIAL_SUFFIX = '.partial'
 const LOCK_FILE = '.backup.lock'
 // Копия другого, ещё идущего запуска моложе суток
 const PARTIAL_MAX_AGE_MS = MS_PER_DAY
+// Меньше суток между запусками по расписанию: после перезагрузки сервера номер процесса мог достаться другой программе
+const LOCK_MAX_AGE_MS = MS_PER_DAY / 2
 const COPY_NAME = /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}Z$/
 const IMAGE_ID = /^[0-9a-f-]{36}$/
 const PRIVATE_DIR = { recursive: true, mode: 0o700 }
@@ -138,6 +140,23 @@ async function removeExpired(root, imagesDir) {
   for (const file of await readdir(imagesDir)) if (!kept.has(file)) await rm(join(imagesDir, file))
 }
 
+function isProcessAlive(pid) {
+  // Файл создан, но номер ещё не записан: считаем, что запуск идёт
+  if (!Number.isInteger(pid) || pid <= 0) return true
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch (error) {
+    return error?.code !== 'ESRCH'
+  }
+}
+
+async function isLockActive(lockPath) {
+  const info = await stat(lockPath).catch(() => null)
+  if (info === null || Date.now() - info.mtimeMs >= LOCK_MAX_AGE_MS) return false
+  return isProcessAlive(Number.parseInt(await readFile(lockPath, 'utf8').catch(() => ''), 10))
+}
+
 async function acquireLock(lockPath) {
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
@@ -153,13 +172,16 @@ async function acquireLock(lockPath) {
       return
     } catch (error) {
       if (error?.code !== 'EEXIST' || attempt > 0) throw error
-      const info = await stat(lockPath).catch(() => null)
-      if (info && Date.now() - info.mtimeMs < PARTIAL_MAX_AGE_MS) {
-        throw new Error('Another backup is already running')
-      }
+      if (await isLockActive(lockPath)) throw new Error('Another backup is already running')
       await rm(lockPath, { force: true })
     }
   }
+}
+
+// Копия шла дольше LOCK_MAX_AGE_MS, и файл уже принадлежит следующему запуску: чужой не удаляем
+async function releaseLock(lockPath) {
+  const owner = await readFile(lockPath, 'utf8').catch(() => '')
+  if (Number.parseInt(owner, 10) === process.pid) await rm(lockPath, { force: true })
 }
 
 const imagesDir = join(args.dir, 'images')
@@ -195,5 +217,5 @@ try {
     process.exitCode ??= 3
   }
 } finally {
-  await rm(lockPath, { force: true })
+  await releaseLock(lockPath)
 }

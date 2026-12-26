@@ -27,8 +27,15 @@ export function usePlayClock(isStopped: () => boolean) {
     clearPause()
   }
 
+  // Окно «Как играть» могли открыть, пока задание загружалось: тогда отсчёт начнётся после его закрытия
   function start(): void {
+    const wasPaused = paused
     reset()
+    if (wasPaused) {
+      paused = true
+      pausedElapsedMs = 0
+      return
+    }
     startedAt.value = Date.now()
   }
 
@@ -54,8 +61,9 @@ export function usePlayClock(isStopped: () => boolean) {
   // Вылет первого задания (тема интро) не съедает время: пока оно вылетает, таймер стоит на полном лимите,
   // отсчёт начинается с приземления (ADR 0015)
   function holdClock(): void {
-    if (startedAt.value === null) return
+    if (startedAt.value === null && pausedElapsedMs === null) return
     startedAt.value = null
+    pausedElapsedMs = null
     clockHeld.value = true
   }
 

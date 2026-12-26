@@ -17,7 +17,7 @@
         <span>{{ store.startLabel }}</span>
       </p>
 
-      <ol ref="listRef" class="rank-order-board__list" :aria-label="t('rankOrderPlay.listLabel')">
+      <ol ref="listRef" class="rank-order-board__list" tabindex="-1" :aria-label="t('rankOrderPlay.listLabel')">
         <li
           v-for="(item, index) in store.items"
           :key="item.text"
@@ -120,6 +120,7 @@
 import { computed, onBeforeUnmount, ref, useTemplateRef } from 'vue'
 import { useI18n } from '#imports'
 import { EntranceCard, PlayTimer, PlayTimerPortal } from '@/features/play-session'
+import { focusInPlace } from '@/shared'
 import { useRankOrderPlayStore } from '../store'
 
 const { t } = useI18n()
@@ -131,6 +132,7 @@ const landed = ref(false)
 function onLanded(played: boolean): void {
   landed.value = true
   if (played) store.restartClock()
+  focusInPlace(listRef.value)
 }
 
 const dragIndex = ref<number | null>(null)
@@ -292,6 +294,8 @@ onBeforeUnmount(cleanupDragListeners)
   font-size: var(--text-s);
   font-weight: 700;
   line-height: 1.3;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .rank-order-board__endpoint-dot {
@@ -302,7 +306,7 @@ onBeforeUnmount(cleanupDragListeners)
   padding: 0 5px;
   border-radius: var(--radius-pill);
   background: var(--g-accent);
-  color: var(--color-white);
+  color: var(--g-on-accent);
   font-family: var(--font-display);
   font-size: var(--text-xs);
   font-weight: 700;

@@ -70,7 +70,7 @@ onMounted(() => focusInPlace(heading.value))
   padding-top: 8px;
   color: var(--g-text);
 
-  @include tablet {
+  @include tablet-or-phone-landscape {
     padding: 24px 24px 28px;
   }
 
@@ -91,7 +91,7 @@ onMounted(() => focusInPlace(heading.value))
   align-items: center;
   text-align: center;
 
-  @include tablet {
+  @include tablet-or-phone-landscape {
     width: 100%;
     max-width: 520px;
     margin: 0 auto 8px;
@@ -205,7 +205,7 @@ onMounted(() => focusInPlace(heading.value))
   background: var(--g-surface);
   box-shadow: inset 0 0 0 1px var(--g-divider);
 
-  @include tablet {
+  @include tablet-or-phone-landscape {
     padding: 20px 24px;
   }
 }

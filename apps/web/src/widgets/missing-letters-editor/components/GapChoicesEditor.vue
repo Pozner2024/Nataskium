@@ -288,7 +288,7 @@ const isExpanded = computed(() => isOpen.value || hasAnyError.value)
   padding: 2px 10px;
   border-radius: var(--radius-pill);
   background: rgb(var(--rgb-green) / 0.2);
-  color: var(--color-green-dark);
+  color: var(--color-text);
   font-family: var(--font-display);
   font-size: var(--text-s);
   font-weight: 700;
@@ -379,7 +379,7 @@ const isExpanded = computed(() => isOpen.value || hasAnyError.value)
 
 .gap-choices-editor__error {
   margin: 0;
-  color: var(--color-orange-dark);
+  color: var(--color-text);
   font-size: var(--text-s);
   font-weight: 600;
 }

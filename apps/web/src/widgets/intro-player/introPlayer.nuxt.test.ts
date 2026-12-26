@@ -87,6 +87,20 @@ describe('IntroPlayer: фазы', () => {
     expect(wrapper.find('.intro-player__skip').exists()).toBe(false)
   })
 
+  it('«Пропустить», пока ролик ещё загружается: прерванный запуск не включает ролик снова', async () => {
+    let abortPlay: (reason: Error) => void = () => {}
+    vi.mocked(HTMLMediaElement.prototype.play).mockImplementationOnce(
+      () => new Promise<void>((_, reject) => (abortPlay = reject)),
+    )
+    const wrapper = await mountPlayer({ src: VIDEO })
+    await wrapper.get('.intro-player__start-button').trigger('click')
+    await wrapper.get('.intro-player__skip').trigger('click')
+    abortPlay(new Error('AbortError'))
+    await flushPromises()
+
+    expect(HTMLMediaElement.prototype.play).toHaveBeenCalledTimes(1)
+  })
+
   it('конец ролика (ended): done, слот показан, done один раз', async () => {
     const wrapper = await mountPlayer({ src: VIDEO })
     await wrapper.get('.intro-player__start-button').trigger('click')

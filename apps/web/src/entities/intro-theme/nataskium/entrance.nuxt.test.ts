@@ -13,6 +13,7 @@ const STAGE_SIZE = { left: 0, top: 0, width: 1440, height: 810, right: 1440, bot
 const ROUTE_LENGTH = 600
 // Вылет занимает больше 3 с: быстрый выход значит, что сработал путь отказа, а не таймлайн до конца
 const FAILURE_PATH_MAX_MS = 500
+const FAST_TIME_SCALE = 20
 
 // Разметка как у вопроса в проигрывателе: полоса прогресса, под ней карточка с точками окна и элементами
 function setup() {
@@ -95,12 +96,31 @@ describe('createNataskiumEntrance: вылет первого вопроса на
     const { stage, targets } = setup()
     const sound = fakeSound()
     const entrance = createNataskiumEntrance(stage, 'dark', sound)
+    const gsap = await loadGsap()
     const running = entrance.run(targets)
     await flushPromises()
+    // Вылет идёт больше 3 с: в тесте он ускорен, но проходит до конца
+    gsap.globalTimeline.timeScale(FAST_TIME_SCALE)
+    try {
+      await running
+    } finally {
+      gsap.globalTimeline.timeScale(1)
+    }
+
+    expect(sound.played).toEqual(['signal', 'frame', 'answer', 'answer', 'answer', 'dot'])
+  })
+
+  it('cancel (смена стиля, уход со страницы) не проигрывает разом оставшиеся звуки', async () => {
+    const { stage, targets } = setup()
+    const sound = fakeSound()
+    const entrance = createNataskiumEntrance(stage, 'dark', sound)
+    const running = entrance.run(targets)
+    await flushPromises()
+    const before = [...sound.played]
     entrance.cancel()
     await running
 
-    expect(sound.played).toEqual(['signal', 'frame', 'answer', 'answer', 'answer', 'dot'])
+    expect(sound.played).toEqual(before)
   })
 
   it('GSAP не загрузился: сразу конечное состояние без анимации', async () => {

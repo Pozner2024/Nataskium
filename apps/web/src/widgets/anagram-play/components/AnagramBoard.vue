@@ -1,7 +1,7 @@
 <template>
   <div class="anagram-board">
     <div class="anagram-board__top">
-      <p class="anagram-board__progress">
+      <p ref="progress" class="anagram-board__progress" tabindex="-1">
         {{ t('anagramPlay.wordProgress', { current: store.currentIndex + 1, total: store.totalCount }) }}
       </p>
       <PlayTimer :mode="store.timer.mode" />
@@ -137,6 +137,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, type ComponentPublicInstance } from 'vue'
 import { useI18n } from '#imports'
 import { EntranceCard, PlayTimer, usePlayerSound } from '@/features/play-session'
+import { focusInPlace, isDialogOpen } from '@/shared'
 import { useAnagramPlayStore } from '../store'
 import { useAnagramDrag, type LetterDragSource, type LetterDropTarget } from '../useAnagramDrag'
 
@@ -149,9 +150,12 @@ const landed = ref(false)
 
 const hasPlacedLetters = computed(() => store.slots.some((idx) => idx !== null))
 
+const progress = useTemplateRef<HTMLElement>('progress')
+
 function onLanded(played: boolean): void {
   landed.value = true
   if (played) store.restartClock()
+  focusInPlace(progress.value)
 }
 
 const drag = useAnagramDrag({
@@ -217,7 +221,7 @@ async function submit(): Promise<void> {
 
 function onKeydown(event: KeyboardEvent): void {
   if (store.isLocked || event.ctrlKey || event.metaKey || event.altKey) return
-  if (document.querySelector('[role="dialog"]') !== null) return
+  if (isDialogOpen()) return
   const target = event.target instanceof HTMLElement ? event.target : null
   if (target?.closest('input, textarea, select') !== null) return
 
@@ -371,7 +375,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 .anagram-board__slot--filled {
   border-style: solid;
   border-color: var(--g-accent);
-  background: var(--g-bg);
+  background: var(--g-surface);
 }
 
 .anagram-board__slot--over {
@@ -429,12 +433,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   height: 24px;
   border-radius: 50%;
   background: var(--g-ok);
-  color: var(--color-white);
+  color: var(--g-on-ok);
   font-size: var(--text-s);
   line-height: 1;
 
   .anagram-board__feedback--wrong & {
     background: var(--g-bad);
+    color: var(--g-on-bad);
   }
 }
 
@@ -487,7 +492,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   padding: 0;
   border: 2px solid var(--g-divider);
   border-radius: var(--radius-m);
-  background: var(--g-bg);
+  background: var(--g-surface);
   color: var(--g-text);
   font-family: var(--font-display);
   font-size: var(--text-xl);
@@ -530,7 +535,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 }
 
 .anagram-board__clear {
-  min-height: 36px;
+  min-height: 44px;
   padding: 6px 14px;
   border: 1px solid var(--g-divider);
   border-radius: var(--radius-s);
@@ -585,8 +590,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   height: 56px;
   border: 2px solid var(--g-accent);
   border-radius: var(--radius-m);
-  background: var(--g-bg);
-  color: var(--g-text);
+  background: var(--g-hand);
+  color: var(--color-white);
   font-family: var(--font-display);
   font-size: var(--text-2xl);
   font-weight: 700;
