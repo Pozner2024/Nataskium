@@ -158,6 +158,15 @@ for (const viewport of LANDSCAPE_PHONES) {
       })
     }
 
+    // 48 символов: длиннее обычного заголовка, но ещё не «длинный» (от 51)
+    for (const introTheme of ['nataskium-night', 'stereometry', 'probability-light', 'mechanics']) {
+      test(`стартовый экран «${introTheme}», заголовок в несколько строк: «Начать» видна без прокрутки`, async ({ page }) => {
+        const title = 'Столицы европейских государств и крупные города.'
+        await openGame(page, { type: 'quiz', quiz: { ...GAMES.quiz.quiz, title, introTheme } }, viewport)
+        await expect(page.locator('.intro-player__start-button')).toBeInViewport({ ratio: 1 })
+      })
+    }
+
     test('flippairs, карточек 24: найденная пара летит в видимую часть поля', async ({ page }) => {
       const cards = Array.from({ length: 24 }, (_, index) => ({
         pairId: Math.floor(index / 2),

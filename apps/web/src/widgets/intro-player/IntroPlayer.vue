@@ -1469,6 +1469,10 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
     margin-top: 12px;
     --title-target-size: 22px;
   }
+
+  @include phone-landscape {
+    --title-target-size: 20px;
+  }
 }
 
 .intro-player__hint {
