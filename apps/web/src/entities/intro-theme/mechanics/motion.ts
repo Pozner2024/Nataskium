@@ -266,7 +266,8 @@ export function stateAt(time: number): MechanicsState {
 export type MechanicsRest = { side: 'button' | 'magnet'; lever: number }
 export const INTRO_REST: MechanicsRest = { side: 'button', lever: LEVER.stopAngle }
 export const SWING_SECONDS = 1.9
-export const LAMP_DIMMED = 0.72
+const LAMP_COOL_SECONDS = 0.65
+const SWING_PULSE_SECONDS = 0.15
 
 // Пружина на оси возвращает рычаг, но не до вертикали: внизу плоскости уже лежит большой шар
 const LEVER_HOME = 0.03
@@ -327,7 +328,22 @@ function towardsMagnet(time: number) {
   let right = 0
   if (time >= arrival) right = catchAngle
   else if (time > strike) right = sample(rightRise, time - strike)
-  return { left, right, pack, lamp: 1 - (1 - LAMP_DIMMED) * smooth(0, SWING_SECONDS - 0.4, time) }
+  return {
+    left, right, pack,
+    rise: time < pushTime ? 1 : 0,
+    lamp: 1 - smooth(pushTime, pushTime + LAMP_COOL_SECONDS, time),
+  }
+}
+
+// Короткий разогрев с плавным началом и концом и постоянной скоростью между ними.
+function warmLamp(start: number, time: number): number {
+  const edge = 0.05
+  const duration = SWING_SECONDS - start
+  const elapsed = Math.min(duration, Math.max(0, time - start))
+  const slope = 1 / (duration - edge)
+  if (elapsed < edge) return slope * elapsed ** 2 / (2 * edge)
+  if (duration - elapsed < edge) return 1 - slope * (duration - elapsed) ** 2 / (2 * edge)
+  return slope * (elapsed - edge / 2)
 }
 
 function towardsButton(time: number) {
@@ -337,18 +353,21 @@ function towardsButton(time: number) {
   if (time >= arrival) left = -latchAngle(time - arrival, leftRise.speed)
   else if (time > strike) left = -sample(leftRise, time - strike)
   const right = time < strike ? sample(rightFall, time) : pack
-  return { left, right, pack, lamp: LAMP_DIMMED + (1 - LAMP_DIMMED) * smooth(arrival, SWING_SECONDS, time) }
+  const closed = arrival + CONTACT_CLOSE_SECONDS
+  const lampStart = closed + SWING_PULSE_SECONDS
+  return { left, right, pack, rise: smooth(closed, lampStart, time), lamp: warmLamp(lampStart, time) }
 }
 
 // Ход из положения покоя from в противоположное. После SWING_SECONDS сцена стоит
 export function swingAt(from: MechanicsRest, time: number): MechanicsState {
-  const { left, right, pack, lamp } = from.side === 'button' ? towardsMagnet(time) : towardsButton(time)
+  const { left, right, pack, rise, lamp } = from.side === 'button' ? towardsMagnet(time) : towardsButton(time)
   const returning = LEVER_RETURN_RATE * time
   return {
     ...stateAt(MECHANICS_SETTLED_SECONDS),
     lever: LEVER_HOME + (from.lever - LEVER_HOME) * (1 + returning) * Math.exp(-returning),
     bobs: [left, ...Array.from({ length: CRADLE.count - 2 }, () => pack), right],
     button: buttonTravel(left),
+    rise,
     lamp,
   }
 }

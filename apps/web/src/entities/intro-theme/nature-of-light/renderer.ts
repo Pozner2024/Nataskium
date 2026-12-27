@@ -4,9 +4,9 @@ import { SPECTRUM_HEIGHT, SPECTRUM_WIDTH, bakeSpectrum } from './spectrum'
 
 export { EVENTS, NATURE_OF_LIGHT_SECONDS } from './motion'
 
-const MAX_PIXELS = 925_000
+const MAX_PIXELS = 1_320_000
 // Плотность экрана (Retina) сверх предела точек ничего не добавляет: холст 1920x1080 и полный экран рисуются одинаково
-const MAX_DENSITY = 1.5
+const MAX_DENSITY = 2
 // Качество — доля точек по стороне. Быстрая видеокарта получает больше предела, медленная меньше
 const MAX_QUALITY = 1.25
 const MIN_QUALITY = 0.3

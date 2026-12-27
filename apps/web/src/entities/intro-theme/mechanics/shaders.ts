@@ -98,7 +98,7 @@ float sphereOcclusion(vec3 p, vec3 normal, int self) {
 
 float panel(vec2 p, vec2 centre, vec2 size, float soft) {
   vec2 d = abs(p - centre) - size;
-  vec2 edge = smoothstep(vec2(soft), vec2(-soft), d);
+  vec2 edge = 1. - smoothstep(vec2(-soft), vec2(soft), d);
   return edge.x * edge.y;
 }
 
@@ -115,10 +115,10 @@ vec3 wall(vec3 p) {
   const float STEP = 1.35;
   float cell = fract(p.x / STEP) - .5;
   float width = fwidth(p.x) / STEP + .012;
-  float groove = smoothstep(.022 + width, .022, abs(cell));
+  float groove = 1. - smoothstep(.022, .022 + width, abs(cell));
   vec2 pool = vec2(p.x + .2, p.y - 3.2) / vec2(8.4, 4.8);
   float wash = exp(-dot(pool, pool) * 1.7);
-  vec3 color = vec3(.038, .042, .050) * (.16 + 1.25 * wash) * keyLevel();
+  vec3 color = vec3(.019, .032, .057) * (.14 + 1.25 * wash) * keyLevel();
   vec3 d = lampAt - p;
   float l2 = dot(d, d);
   float warm = lamp * 2.9 / (1. + l2 * .13) * (-lampAt.z + 5.2) / sqrt(l2);
@@ -142,11 +142,11 @@ vec3 environment(vec3 p, vec3 d, float rough) {
   }
   if (d.x < -.02) {
     vec2 hit = p.yz + d.yz * (-8. - p.x) / d.x;
-    color += vec3(1.05, 1.1, 1.18) * key * panel(hit, vec2(3.4, .6), vec2(2.9, 3.4), soft);
+    color += vec3(.7, 1.1, 1.65) * key * panel(hit, vec2(3.4, .6), vec2(3.2, 1.5), soft);
   }
   if (d.x > .02) {
     vec2 hit = p.yz + d.yz * (8. - p.x) / d.x;
-    color += vec3(.85, .92, 1.05) * key * panel(hit, vec2(3.2, -.2), vec2(2.9, 2.6), soft);
+    color += vec3(1.3, .88, .52) * key * panel(hit, vec2(3.2, -.2), vec2(3.1, 1.1), soft);
   }
   if (d.y < 0.) {
     vec3 hit = p - d * p.y / d.y;
@@ -160,7 +160,7 @@ vec3 environment(vec3 p, vec3 d, float rough) {
   float range = length(toLamp);
   float angle = acos(clamp(dot(d, toLamp / range), -1., 1.));
   float size = .18 / range;
-  color += LAMP_COLOR * lamp * (9. * smoothstep(size + .02 + rough * .5, size, angle) / (1. + rough * 18.) + .55 * exp(-angle * range * 2.1));
+  color += LAMP_COLOR * lamp * (9. * (1. - smoothstep(size, size + .02 + rough * .5, angle)) / (1. + rough * 18.) + .55 * exp(-angle * range * 2.1));
   return color;
 }
 
@@ -230,7 +230,7 @@ void main() {
         float a = float(i) * PI * 2. / 3. + .4;
         seen += textureLod(reflection, uv + vec2(cos(a), sin(a)) * blur * 1.1 / size, lod);
       }
-      seen *= smoothstep(MIRROR_TOP, MIRROR_TOP - .8, above) / 4.;
+      seen *= (1. - smoothstep(MIRROR_TOP - .8, MIRROR_TOP, above)) / 4.;
     }
     vec3 shine = far * (1. - seen.a) + seen.rgb * seen.rgb * 4.;
     color = diffuse + shine * min(fresnel * 4., .8);
@@ -286,7 +286,7 @@ vec3 polished(vec3 p, vec3 normal, vec3 view, vec3 tint, float rough) {
   vec3 bounced = reflect(-view, normal);
   vec3 seen = reflected || rough > .04 ? environment(p, bounced, rough) : mirrorTrace(p, bounced);
   // Контровой свет: край шара отделяется от тёмного зала
-  vec3 rim = vec3(.20, .22, .25) * keyLevel() * pow(1. - facing, 2.6) * smoothstep(-1.1, .1, normal.y);
+  vec3 rim = vec3(.21, .29, .41) * keyLevel() * pow(1. - facing, 2.4) * smoothstep(-1.1, .1, normal.y);
   return (f * seen + rim) * mix(.45, 1., sphereOcclusion(p, normal, self));
 }
 
@@ -322,14 +322,15 @@ void main() {
   if (kind <= 1) {
     vec4 sphere = spheres[self];
     normal = normalize(world - sphere.xyz);
-    color = polished(world, normal, view, vec3(.80, .81, .83), 0.);
+    vec3 metal = kind == 0 ? vec3(.96, .51, .19) : vec3(.72, .81, .93);
+    color = polished(world, normal, view, metal, 0.);
     if (kind == 0) {
       // Гравировка на шаре: по ней видно, что он катится, а не скользит
       vec3 local = transpose(mat3(model)) * normal;
       float edge = fwidth(local.x) + .004;
-      float band = smoothstep(.115 + edge, .115, abs(local.x));
-      float lines = smoothstep(.012 + edge, .012, abs(abs(local.x) - .135));
-      vec3 satin = surface(vec3(.2), vec3(.50, .51, .53), .34, .9, world, normal, view);
+      float band = 1. - smoothstep(.115, .115 + edge, abs(local.x));
+      float lines = 1. - smoothstep(.012, .012 + edge, abs(abs(local.x) - .135));
+      vec3 satin = surface(vec3(.2), vec3(.73, .36, .12), .34, .9, world, normal, view);
       color = mix(color, satin, band * .85);
       color *= 1. - .75 * lines;
     }
@@ -348,7 +349,7 @@ void main() {
   } else if (kind == 6) {
     // Свет поднимается от кнопки к лампе
     float front = mix(strip.x - .1, strip.y + .1, rise);
-    float lit = smoothstep(front + .05, front - .05, world.y) * step(.001, rise);
+    float lit = (1. - smoothstep(front - .05, front + .05, world.y)) * step(.001, rise);
     float head = exp(-abs(world.y - front) * 7.) * (1. - lamp) * step(.001, rise);
     color = vec3(.018) + LAMP_COLOR * lit * (.75 + 1.4 * head);
   } else if (kind == 7) {
@@ -400,9 +401,11 @@ void main() {
     float height = dot(world.xy - ramp.xy, ramp.zw);
     float edge = side ? min(-height, height + slab.x) : slab.y - abs(world.z);
     float width = fwidth(edge) * .8 + .002;
-    float rim = smoothstep(width + .006, .0, abs(edge));
+    float rim = 1. - smoothstep(.0, width + .006, abs(edge));
     float near = lamp * 5. / (3. + dot(lampAt - world, lampAt - world));
-    color += vec3(.62, .74, .76) * keyLevel() * (rim * .20 + (side ? .016 : .005));
+    float copper = exp(-4. * abs(world.x - spheres[BALLS - 1].x));
+    color += vec3(1., .42, .1) * copper * (rim * .42 + .05);
+    color += vec3(.48, .76, 1.) * keyLevel() * (rim * .20 + (side ? .016 : .005));
     color += LAMP_COLOR * near * (rim * .42 + (side ? .010 : .003));
     alpha += rim * .22 + (side ? .06 : .02);
   }

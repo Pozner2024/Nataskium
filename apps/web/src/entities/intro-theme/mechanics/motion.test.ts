@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { cameraAt, project, type Vec3 } from './camera'
 import {
   BUTTON, CRADLE, EVENTS, GRAVITY, LAMP, LAMP_START, LEVER, MAGNET, MECHANICS_INTRO_SECONDS, MECHANICS_SETTLED_SECONDS,
-  INTRO_REST, LAMP_DIMMED, PEGS, PIN, RAMP, ROLLER_RADIUS, ROLL_ACCELERATION, STOPPER, SWING_EVENTS, SWING_SECONDS, bobCenter, cradleX, otherRest, stateAt,
+  INTRO_REST, PEGS, PIN, RAMP, ROLLER_RADIUS, ROLL_ACCELERATION, STOPPER, SWING_EVENTS, SWING_SECONDS, bobCenter, cradleX, otherRest, stateAt,
   swingAt, type MechanicsState,
 } from './motion'
 
@@ -191,11 +191,27 @@ describe('«Механика»: ход маятника при смене воп
     for (let time = strike + STEP; time < arrival - STEP; time += STEP) expect(energy(time) / start).toBeCloseTo(0.97 ** 2, 2)
   })
 
-  it('ход укладывается в 1,5–2 секунды, лампа только слегка приглушается', () => {
+  it('после отпускания кнопки лампа гаснет, при возврате свет сначала проходит по проводу', () => {
+    const released = swingAt(INTRO_REST, SWING_EVENTS.magnet.strike)
+    expect(released.button).toBe(0)
+    expect(released.rise).toBe(0)
+    expect(released.lamp).toBeGreaterThan(0)
+    expect(released.lamp).toBeLessThan(1)
+    expect(swingAt(INTRO_REST, SWING_EVENTS.magnet.arrival).lamp).toBe(0)
+
+    const frames = SWING_TIMES.map(time => swingAt(onMagnet, time))
+    const pulse = frames.find(frame => frame.rise > 0 && frame.rise < 1)
+    expect(pulse?.button).toBeGreaterThan(0)
+    expect(pulse?.lamp).toBe(0)
+    expect(frames.every(frame => frame.lamp === 0 || frame.rise === 1)).toBe(true)
+    expect(frames.every(frame => frame.button > 0 || frame.rise === 0)).toBe(true)
+  })
+
+  it('ход укладывается в 1,5–2 секунды, лампа гаснет у магнита и загорается у кнопки', () => {
     expect(SWING_SECONDS).toBeGreaterThanOrEqual(1.5)
     expect(SWING_SECONDS).toBeLessThanOrEqual(2)
     for (const { arrival } of Object.values(SWING_EVENTS)) expect(arrival).toBeLessThan(SWING_SECONDS - 0.2)
-    expect(swingAt(INTRO_REST, SWING_SECONDS).lamp).toBeCloseTo(LAMP_DIMMED, 6)
+    expect(swingAt(INTRO_REST, SWING_SECONDS).lamp).toBe(0)
     expect(swingAt(onMagnet, SWING_SECONDS).lamp).toBe(1)
   })
 })

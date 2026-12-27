@@ -7,12 +7,12 @@ export { EVENTS, INTRO_REST, MECHANICS_INTRO_SECONDS, MECHANICS_SETTLED_SECONDS,
 
 // Уровни качества: площадь кадра и размер карт теней. Слабое устройство спускается по ним во время интро
 const QUALITY = [
-  { pixels: 925_000, shadow: 1024, detail: 1 },
+  { pixels: 1_600_000, shadow: 1024, detail: 1 },
   { pixels: 560_000, shadow: 1024, detail: 0.5 },
   { pixels: 210_000, shadow: 512, detail: 0 },
 ]
 const LOWEST_QUALITY = QUALITY.length - 1
-const MAX_DPR = 1.5
+const MAX_DPR = 2
 const ROLLER_INDEX = CRADLE.count
 
 const KEY_UNIT = 0

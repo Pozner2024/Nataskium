@@ -6,15 +6,16 @@ type Shot = { time: number; azimuth: number; elevation: number; x: number; y: nu
 // Широкий экран: камера держится ближе к механизму, который сейчас работает
 const CLOSE: Shot[] = [
   { time: 0, azimuth: 0.42, elevation: 0.15, x: -0.75, y: 2.95, halfWidth: 3.6, halfHeight: 2.1 },
-  { time: 3.7, azimuth: 0.16, elevation: 0.11, x: 0.95, y: 2.35, halfWidth: 3.6, halfHeight: 2.2 },
-  { time: 5.1, azimuth: -0.06, elevation: 0.09, x: -0.45, y: 2.3, halfWidth: 3.7, halfHeight: 2.45 },
+  { time: 1.65, azimuth: 0.33, elevation: 0.18, x: -0.65, y: 3.12, halfWidth: 3.14, halfHeight: 1.85 },
+  { time: 3.7, azimuth: 0.12, elevation: 0.125, x: 1.08, y: 2.45, halfWidth: 3.44, halfHeight: 2.1 },
+  { time: 5.1, azimuth: -0.095, elevation: 0.057, x: -0.45, y: 2.3, halfWidth: 3.7, halfHeight: 2.45 },
   { time: 9, azimuth: -0.16, elevation: 0.075, x: 0.12, y: 2.38, halfWidth: 4.7, halfHeight: 2.75 },
 ]
 // Остальные экраны: вся цепочка в кадре с начала до конца
 const WHOLE: Shot[] = [
   { time: 0, azimuth: -0.3, elevation: 0.16, x: 0, y: 2.35, halfWidth: 4.8, halfHeight: 3.02 },
-  { time: 3.7, azimuth: -0.5, elevation: 0.12, x: 0.05, y: 2.35, halfWidth: 4.6, halfHeight: 3.02 },
-  { time: 5.1, azimuth: -0.42, elevation: 0.1, x: 0.05, y: 2.36, halfWidth: 4.6, halfHeight: 3.02 },
+  { time: 3.7, azimuth: -0.53, elevation: 0.12, x: 0.05, y: 2.35, halfWidth: 4.6, halfHeight: 3.12 },
+  { time: 5.1, azimuth: -0.41, elevation: 0.075, x: 0.05, y: 2.36, halfWidth: 4.6, halfHeight: 3.02 },
   { time: 9, azimuth: -0.24, elevation: 0.08, x: 0.1, y: 2.36, halfWidth: 4.75, halfHeight: 2.8 },
 ]
 const KEYS = ['azimuth', 'elevation', 'x', 'y', 'halfWidth', 'halfHeight'] as const

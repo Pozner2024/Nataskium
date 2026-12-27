@@ -220,7 +220,7 @@ vec3 beams(vec3 ro, vec3 rd, float tmax, float blur) {
   float white = beam(ro, rd, tmax, SOURCE, SOURCE_DIR, 0., vec3(SOURCE_DIR, dot(SOURCE, SOURCE_DIR)), silver, blur);
   if (front > AT_MIRROR) white += beam(ro, rd, tmax, MIRROR_AT, ENTRY_DIR, AT_MIRROR, silver, vec3(FACE_IN, FACE_D.x), blur);
   if (front > AT_SECONDOUT) white += beam(ro, rd, tmax, OUT_AT, OUT_DIR, AT_SECONDOUT, vec3(-FACE_IN.x, FACE_IN.y, FACE_D.x), vec3(-OUT_DIR, -dot(BALL_AT, OUT_DIR)), blur);
-  return vec3(white) + (front > AT_PRISMIN ? fan(ro, rd, tmax, blur) : vec3(0.));
+  return vec3(.91, .965, 1.) * white + (front > AT_PRISMIN ? fan(ro, rd, tmax, blur) : vec3(0.));
 }
 
 // Студия: почти чёрная комната и мягкие прямоугольные светильники, их отражения рисуют грани стекла
@@ -239,7 +239,9 @@ vec3 studio(vec3 rd) {
   float right = panel(rd, normalize(vec3(1., .4, -.5)), normalize(vec3(.5, 0., 1.)), vec2(.14, .5), .08);
   float wall = panel(rd, normalize(vec3(-.75, .12, 1.)), normalize(vec3(1., 0., .75)), vec2(.5, .42), .45);
   float room = glow * .32 * (.6 + .4 * rd.y);
-  return vec3(.97, .985, 1.) * (base + top * .85 + left * .75 + right * .6 + wall * .05 + room);
+  return vec3(.97, .985, 1.) * (top + room)
+       + vec3(.50, .72, 1.) * (base + left + wall * .09)
+       + vec3(1., .82, .64) * right * .8;
 }
 
 // Тела — выпуклые: вход взгляда — самая дальняя из ближних граней, выход — самая близкая из дальних.
@@ -437,7 +439,7 @@ float cove(vec3 p) {
 vec3 table(vec3 p, float shade) {
   vec3 soft = beams(vec3(p.x, 8., p.z), vec3(0., -1., 0.), FAR, .42);
   float key = .5 + .5 * gauss(length(p.xz - vec2(-1., -1.5)) / 7.);
-  vec3 light = vec3(.0052, .0058, .0068) * key * shade + soft * .13;
+  vec3 light = vec3(.003, .006, .012) * key * shade + soft * .26;
   light += spot(p.xz, 0.) * .3;
   light += glow * .3 * shade * vec3(.97, .985, 1.);
   if (front < AT_BALL) return light;
@@ -511,7 +513,17 @@ void main() {
         float mirror = schlick(cosine, square((index - 1.) / (index + 1.)));
         vec3 bounce = reflect(rd, n);
         total += through * mirror * (studio(bounce) + beams(p + n * 2e-3, bounce, FAR, 0.));
-        total += through * edges(n, p, id) * (.012 + .5 * studio(normalize(bounce + vec3(0., .6, 0.))));
+        float bevel = edges(n, p, id);
+        vec3 rim = vec3(.025, .049, .082) + .64 * studio(normalize(bounce + vec3(0., .6, 0.)));
+        total += through * bevel * rim;
+        // Цветной отблеск на стекле появляется при прохождении фронта света.
+        if (id == PRISM_A || id == LENS_GLASS || id == PRISM_B) {
+          float arrival = id == PRISM_A ? AT_PRISMOUT : (id == LENS_GLASS ? AT_LENSIN : AT_SECONDIN);
+          float pulse = lit(arrival) * (.28 + .72 * gauss((front - arrival - FRONT_SOFT) / .64));
+          float height = (p.y - BEAM_Y) / .48;
+          vec3 spill = mix(vec3(.24, .38, 1.), vec3(1., .34, .12), smoothstep(-.4, .4, p.z - LENS_C));
+          total += through * spill * pulse * gauss(height) * (.054 + .7 * bevel);
+        }
         through *= 1. - mirror;
         // Светильники сквозь стекло вдвое тише, чем в блике на грани: иначе внутри видна светлая плоскость
         room = min(room, .45);
@@ -557,7 +569,7 @@ uniform float seed;
 uniform float settle;
 out vec4 colour;
 
-const float MAX_BLUR = .011;
+const float MAX_BLUR = .0065;
 
 // Сжатие яркости отдельно от гаммы: сглаживанию хватает первого, а дорогая степень считается один раз на точку
 vec3 squash(vec3 c) {
