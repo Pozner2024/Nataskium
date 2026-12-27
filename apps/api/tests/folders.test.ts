@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { MAX_FOLDERS_PER_TEACHER, type QuizInput } from '@nataskium/shared/schemas'
+import { MAX_FOLDERS_PER_TEACHER, folderInputSchema, type QuizInput } from '@nataskium/shared/schemas'
 import { describe, expect, it } from 'vitest'
 import {
   makeCreateFolder,
@@ -62,6 +62,20 @@ const SAMPLE_QUIZ: QuizInput = {
     },
   ],
 }
+
+describe('имя папки', () => {
+  it.each([
+    ['управляющий символ', '5\u{0007} класс'],
+    ['перевод строки', '5\nкласс'],
+    ['разворот текста', '5 \u{202E}класс'],
+  ])('отклоняет: %s', (_name, name) => {
+    expect(folderInputSchema.safeParse({ name }).success).toBe(false)
+  })
+
+  it('принимает обычное имя и эмодзи', () => {
+    expect(folderInputSchema.parse({ name: ' 5 «А» 👩‍🏫 ' })).toEqual({ name: '5 «А» 👩‍🏫' })
+  })
+})
 
 describe('папки кабинета учителя', () => {
   it('создаёт, переименовывает и удаляет только свои папки', async () => {

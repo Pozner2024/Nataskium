@@ -23,6 +23,7 @@ const COPY_NAME = /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}Z$/
 const IMAGE_ID = /^[0-9a-f-]{36}$/
 const PRIVATE_DIR = { recursive: true, mode: 0o700 }
 const PRIVATE_FILE_MODE = 0o600
+const OTHERS_ACCESS = 0o077
 
 const { values: args } = parseArgs({
   options: {
@@ -189,6 +190,10 @@ const lockPath = join(args.dir, LOCK_FILE)
 const name = `${new Date().toISOString().slice(0, 19).replaceAll(':', '-')}Z`
 const partial = join(args.dir, `${name}${PARTIAL_SUFFIX}`)
 await mkdir(args.dir, PRIVATE_DIR)
+// mkdir не меняет права уже существующей папки. Сами копии внутри закрыты, поэтому это предупреждение, а не отказ
+if (((await stat(args.dir)).mode & OTHERS_ACCESS) !== 0) {
+  console.warn('Backup folder is accessible to other users: run chmod 700 on it')
+}
 await acquireLock(lockPath)
 try {
   await mkdir(imagesDir, PRIVATE_DIR)

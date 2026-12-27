@@ -95,10 +95,10 @@ export function makeStatsRepository(prisma: PrismaClient): StatsRepository {
       })
     },
 
-    async deleteStats(quizId): Promise<void> {
+    async deleteStats(quizId, teacherId): Promise<void> {
       await prisma.$transaction(async (tx) => {
         await lockStats(tx, quizId)
-        await tx.quizStats.deleteMany({ where: { quizId } })
+        await tx.quizStats.deleteMany({ where: { quizId, quiz: { teacherId } } })
       })
     },
   }

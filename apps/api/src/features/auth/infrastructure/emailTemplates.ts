@@ -113,7 +113,7 @@ const en: EmailTemplates = {
           <p>The password for your ${APP_NAME} account was just changed, and you were signed out on all devices.</p>
           <p>If this was you, you can <a href="${link}">sign in</a> with your new password.</p>
           ${googleUnlinked ? `<p>${googleNote}</p>` : ''}
-          <p>If this wasn't you, reset your password immediately: open the <a href="${link}">sign-in page</a> and choose "Forgot password".</p>
+          <p>If this wasn't you, reset your password immediately: open the <a href="${link}">sign-in page</a> and choose "Forgot your password?".</p>
         `,
       text: [
         hello.text,
@@ -121,7 +121,7 @@ const en: EmailTemplates = {
         `The password for your ${APP_NAME} account was just changed, and you were signed out on all devices.`,
         `If this was you, you can sign in with your new password: ${link}`,
         ...(googleUnlinked ? [googleNote] : []),
-        `If this wasn't you, reset your password immediately: open ${link} and choose "Forgot password".`,
+        `If this wasn't you, reset your password immediately: open ${link} and choose "Forgot your password?".`,
       ].join('\n'),
     }
   },
@@ -132,13 +132,13 @@ const en: EmailTemplates = {
       html: `
           <p>${hello.html}</p>
           <p>Sign-in with Google was just added to your ${APP_NAME} account. You can now sign in with Google or with your password.</p>
-          <p>If this wasn't you, reset your password immediately: open the <a href="${link}">sign-in page</a> and choose "Forgot password".</p>
+          <p>If this wasn't you, reset your password immediately: open the <a href="${link}">sign-in page</a> and choose "Forgot your password?".</p>
         `,
       text: [
         hello.text,
         '',
         `Sign-in with Google was just added to your ${APP_NAME} account. You can now sign in with Google or with your password.`,
-        `If this wasn't you, reset your password immediately: open ${link} and choose "Forgot password".`,
+        `If this wasn't you, reset your password immediately: open ${link} and choose "Forgot your password?".`,
       ].join('\n'),
     }
   },

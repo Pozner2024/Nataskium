@@ -415,6 +415,7 @@ describe('POST /api/auth/google/link: очистка cookie при ошибка�
         sessionPerIp: passLimiter,
         mePerIp: passLimiter,
         forgotPasswordPerIp: passLimiter,
+        forgotPasswordPerIpDay: passLimiter,
         resetPasswordPerIp: passLimiter,
         googleStartPerIp: passLimiter,
         googleCallbackPerIp: passLimiter,

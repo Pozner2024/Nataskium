@@ -175,6 +175,7 @@ export type AuthRouterDeps = {
     sessionPerIp: IpLimiter
     mePerIp: IpLimiter
     forgotPasswordPerIp: IpLimiter
+    forgotPasswordPerIpDay: IpLimiter
     resetPasswordPerIp: IpLimiter
     googleStartPerIp: IpLimiter
     googleCallbackPerIp: IpLimiter
@@ -284,7 +285,9 @@ export function makeAuthRouter(deps: AuthRouterDeps) {
     return c.body(null, NO_CONTENT_STATUS)
   })
 
-  router.post('/forgot-password', deps.limiters.forgotPasswordPerIp.middleware(byIp), async (c) => {
+  // Сначала часовой лимит: отклонённые им запросы не тратят суточный
+  const forgotPasswordLimits = [deps.limiters.forgotPasswordPerIp.middleware(byIp), deps.limiters.forgotPasswordPerIpDay.middleware(byIp)] as const
+  router.post('/forgot-password', ...forgotPasswordLimits, async (c) => {
     const input = await readJsonBody(c, forgotPasswordSchema)
     // Лимит писем по email — внутри use-case, по нормализованному адресу и одинаково для любого email
     await deps.requestPasswordReset(input)

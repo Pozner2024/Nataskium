@@ -14,7 +14,8 @@ const INVALID_RESET = { error: 'The reset link is invalid or expired, request a 
 const MS_PER_HOUR = 60 * 60 * 1000
 const RESET_EMAILS_PER_HOUR = 3
 const RESET_EMAILS_PER_DAY = 5
-const FORGOT_PASSWORD_PER_IP = 30
+const FORGOT_PASSWORD_PER_IP = 3
+const FORGOT_PASSWORD_PER_IP_DAY = 6
 const RESET_PASSWORD_PER_IP = 30
 
 let prisma: PrismaClient
@@ -116,6 +117,26 @@ describe('POST /api/auth/forgot-password', () => {
     expect(blocked.status).toBe(429)
     expect(blocked.headers.get('retry-after')).not.toBeNull()
     expect((await client.post('/forgot-password', { email: 'qa-last@example.test' }, '192.0.2.31')).status).toBe(202)
+  })
+
+  it('один адрес не выбирает общий бюджет писем сброса: учитель с другого адреса получает письмо', async () => {
+    const client = makeClient()
+    await client.signUp()
+    const start = Date.now() + MS_PER_HOUR
+    vi.useFakeTimers({ toFake: ['Date'] })
+    const attackerStatuses: number[] = []
+
+    for (let hour = 0; hour < 4; hour++) {
+      vi.setSystemTime(start + hour * (MS_PER_HOUR + 1000))
+      for (let attempt = 0; attempt < 10; attempt++) {
+        const response = await client.post('/forgot-password', { email: `qa-${hour}-${attempt}@example.test` }, '192.0.2.40')
+        attackerStatuses.push(response.status)
+      }
+    }
+    await client.requestReset(EMAIL, '192.0.2.41')
+
+    expect(attackerStatuses.filter((status) => status === 202)).toHaveLength(FORGOT_PASSWORD_PER_IP_DAY)
+    expect(client.resetEmails()).toHaveLength(1)
   })
 
   it(`бюджет писем сброса: ${RESET_EMAILS_PER_HOUR} в час и ${RESET_EMAILS_PER_DAY} в сутки, ответ при этом не меняется`, async () => {

@@ -99,6 +99,7 @@ export function makeQuizRouter(deps: QuizRouterDeps) {
 
   router.get('/', readLimit, async (c) => {
     const response: QuizListResponse = { quizzes: await deps.listQuizzes(c.get('teacherId')) }
+    c.header('Cache-Control', 'private, no-store')
     return c.json(response)
   })
 
@@ -112,6 +113,7 @@ export function makeQuizRouter(deps: QuizRouterDeps) {
   // Регистрируется до /:id, чтобы «trash» не перехватывался как id
   router.get('/trash', readLimit, async (c) => {
     const { deletedAt, id } = c.req.query()
+    c.header('Cache-Control', 'private, no-store')
     if (deletedAt === undefined && id === undefined) {
       return c.json(await deps.listTrashedQuizzes(c.get('teacherId')))
     }

@@ -452,7 +452,7 @@ describe('resetActivityStats и recordCompletionStats', () => {
     expect(deleteStats).not.toHaveBeenCalled()
 
     await reset(TEACHER_ID, QUIZ_ID)
-    expect(deleteStats).toHaveBeenCalledWith(QUIZ_ID)
+    expect(deleteStats).toHaveBeenCalledWith(QUIZ_ID, TEACHER_ID)
   })
 
   it('recordCompletionStats ограничивает percent в [0, 100] и не падает при ошибке БД', async () => {

@@ -1,3 +1,4 @@
+import { hasNoUnsafeChars } from './textChars'
 import { z } from './zod'
 
 export const MAX_FOLDERS_PER_TEACHER = 50
@@ -6,7 +7,12 @@ export const MAX_FOLDER_NAME_LENGTH = 60
 export const folderIdSchema = z.uuid()
 
 export const folderInputSchema = z.object({
-  name: z.string().trim().min(1).max(MAX_FOLDER_NAME_LENGTH),
+  name: z
+    .string()
+    .trim()
+    .min(1)
+    .max(MAX_FOLDER_NAME_LENGTH)
+    .refine((text) => hasNoUnsafeChars(text), 'Name contains invalid characters'),
 })
 
 export const folderSummarySchema = z.object({

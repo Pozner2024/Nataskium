@@ -64,6 +64,13 @@ describe('Интеграция: анонимная статистика по в�
     return { Authorization: `Bearer ${await tokens.signAccessToken(teacherId)}` }
   }
 
+  it.each(['/api/quizzes', '/api/quizzes/trash', '/api/folders'])('%s: список учителя не остаётся в кешах', async (path) => {
+    const teacher = await createTeacher(prisma)
+    const response = await createTestApp({ prisma }).request(path, { headers: await authHeader(teacher.id) }, fromIp())
+    expect(response.status).toBe(200)
+    expect(response.headers.get('cache-control')).toBe('private, no-store')
+  })
+
   async function createQuiz(app: ReturnType<typeof createTestApp>, teacherId: string) {
     const res = await app.request(
       '/api/quizzes',
