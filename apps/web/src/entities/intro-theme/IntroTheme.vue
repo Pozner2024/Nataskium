@@ -8,6 +8,28 @@
     :sound="sound"
     @clean="emit('clean')"
   />
+  <CubeScene
+    v-else-if="theme.key === 'cube'"
+    ref="cube"
+    :sound="sound"
+    :active="active"
+    @clean="emit('clean')"
+  />
+  <MatrixScene
+    v-else-if="theme.key === 'matrix'"
+    ref="matrix"
+    :sound="sound"
+    :active="active"
+    :finished="finished"
+    @clean="emit('clean')"
+  />
+  <UniverseScene
+    v-else-if="theme.key === 'universe'"
+    ref="universe"
+    :sound="sound"
+    :active="active"
+    @clean="emit('clean')"
+  />
   <StereometryScene
     v-else-if="theme.key === 'stereometry'"
     ref="stereometry"
@@ -39,6 +61,9 @@ import NataskiumScene from './nataskium/NataskiumScene.vue'
 import NatureOfLightScene from './nature-of-light/NatureOfLightScene.vue'
 import ProbabilityScene from './probability/ProbabilityScene.vue'
 import StereometryScene from './stereometry/StereometryScene.vue'
+import CubeScene from './cube/CubeScene.vue'
+import MatrixScene from './matrix/MatrixScene.vue'
+import UniverseScene from './universe/UniverseScene.vue'
 
 const { themeKey = null, state = 'clean', sound = null, active = false, finished = false, totalStops = 1 } = defineProps<{
   themeKey?: string | null
@@ -57,7 +82,10 @@ const stereometry = useTemplateRef<InstanceType<typeof StereometryScene>>('stere
 const mechanics = useTemplateRef<InstanceType<typeof MechanicsScene>>('mechanics')
 const natureOfLight = useTemplateRef<InstanceType<typeof NatureOfLightScene>>('natureOfLight')
 const theme = computed(() => findTheme(themeKey))
-const current = computed(() => stereometry.value ?? mechanics.value ?? natureOfLight.value ?? probability.value ?? scene.value)
+const universe = useTemplateRef<InstanceType<typeof UniverseScene>>('universe')
+const matrix = useTemplateRef<InstanceType<typeof MatrixScene>>('matrix')
+const cube = useTemplateRef<InstanceType<typeof CubeScene>>('cube')
+const current = computed(() => cube.value ?? matrix.value ?? universe.value ?? stereometry.value ?? mechanics.value ?? natureOfLight.value ?? probability.value ?? scene.value)
 
 // Резолвится, когда интро дошло до чистой сцены (или пропущено)
 async function play(): Promise<void> {

@@ -1,0 +1,68 @@
+import { expect, test, type Page } from '@playwright/test'
+
+const TOKEN = 'AAAAAAAAAAAAAAAAAAAAAA'
+const TIMEOUT = 45_000
+const THEMES = ['cube', 'matrix', 'universe'] as const
+const LIMIT = 60
+
+async function openGame(page: Page, theme: typeof THEMES[number]) {
+  const errors: string[] = []
+  page.on('pageerror', error => errors.push(error.message))
+  await page.route('**/api/play/**', route => {
+    const path = new URL(route.request().url()).pathname
+    if (path.endsWith('/check')) return route.fulfill({ json: { correct: [0] } })
+    if (path.endsWith('/finish')) return route.fulfill({ json: { result: { percent: 100, grade: '5', correctCount: 2, partialCount: 0, totalCount: 2 } } })
+    return route.fulfill({ json: {
+      type: 'quiz',
+      quiz: {
+        title: 'Capitals', showAnswers: true, timer: { mode: 'limit', seconds: LIMIT }, version: 'v1', introTheme: theme,
+        questions: ['Capital of France?', 'Capital of Italy?'].map((text, index) => ({
+          text, imageUrl: null, selectCount: 1,
+          options: (index === 0 ? ['Paris', 'Rome'] : ['Rome', 'Paris']).map(option => ({ text: option, imageUrl: null })),
+        })),
+      },
+    } })
+  })
+  await page.goto(`/play/${TOKEN}`)
+  await page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
+  return errors
+}
+
+async function expectPlayable(page: Page, theme: typeof THEMES[number]) {
+  await expect(page.locator('.play-question__text')).toHaveText('Capital of France?', { timeout: TIMEOUT })
+  await expect(page.locator(`.${theme}-scene__canvas`)).toHaveCount(0, { timeout: TIMEOUT })
+  await expect(page.locator('.entrance-card--entering')).toHaveCount(0, { timeout: TIMEOUT })
+  const [minutes = 0, seconds = 0] = (await page.locator('.play-timer__time').innerText()).split(':').map(Number)
+  expect(minutes * 60 + seconds).toBeGreaterThanOrEqual(55)
+  await page.getByRole('button', { name: 'Paris', exact: true }).click()
+  await expect(page.locator('.play-question__text')).toHaveText('Capital of Italy?')
+  await page.getByRole('button', { name: 'Rome', exact: true }).click()
+  await expect(page.getByText('100%', { exact: true })).toBeVisible()
+  await expect(page.locator(`.${theme}-scene__canvas`)).toHaveCount(0)
+}
+
+for (const theme of THEMES) {
+  test(`${theme}: интро, таймер, два вопроса и результат`, async ({ page }) => {
+    test.setTimeout(90_000)
+    const errors = await openGame(page, theme)
+    await page.locator('.intro-player__start-button').click()
+    await expectPlayable(page, theme)
+    expect(errors).toEqual([])
+  })
+
+  test(`${theme}: пропуск не блокирует игру`, async ({ page }) => {
+    test.setTimeout(90_000)
+    const errors = await openGame(page, theme)
+    await page.locator('.intro-player__skip').click()
+    await expectPlayable(page, theme)
+    expect(errors).toEqual([])
+  })
+
+  test(`${theme}: reduced motion не запускает WebGL`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const errors = await openGame(page, theme)
+    await page.locator('.intro-player__start-button').click()
+    await expectPlayable(page, theme)
+    expect(errors).toEqual([])
+  })
+}

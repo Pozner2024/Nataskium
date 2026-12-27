@@ -1,3 +1,4 @@
+import { INTRO_THEME_KEYS } from '@nataskium/shared/schemas'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import type { PrismaClient } from '../../src/generated/prisma/client'
 import { createTestPrisma, truncateAll } from './testDatabase'
@@ -519,10 +520,10 @@ describe('quizzes.type', () => {
       expect(await prisma.$queryRaw<{ intro_theme: string }[]>`SELECT intro_theme FROM quizzes`).toEqual([{ intro_theme: 'nataskium-night' }])
     })
 
-    it('nataskium-day принимается', async () => {
+    it.each(INTRO_THEME_KEYS)('%s принимается', async (key) => {
       await insertWithId()
 
-      await expect(prisma.$executeRawUnsafe(`UPDATE quizzes SET intro_theme = 'nataskium-day' WHERE id = '${QUIZ_ID}'`)).resolves.toBe(1)
+      await expect(prisma.$executeRaw`UPDATE quizzes SET intro_theme = ${key} WHERE id = ${QUIZ_ID}::uuid`).resolves.toBe(1)
     })
 
     it.each([

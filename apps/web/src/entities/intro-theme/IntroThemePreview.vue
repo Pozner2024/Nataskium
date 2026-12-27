@@ -11,6 +11,9 @@
         'intro-theme-preview--stereometry': themeKey === 'stereometry',
         'intro-theme-preview--mechanics': themeKey === 'mechanics',
         'intro-theme-preview--nature-of-light': themeKey === 'nature-of-light',
+        'intro-theme-preview--cube': themeKey === 'cube',
+        'intro-theme-preview--matrix': themeKey === 'matrix',
+        'intro-theme-preview--universe': themeKey === 'universe',
         'intro-theme-preview--compact': compact,
       },
     ]"
@@ -75,6 +78,33 @@ $preview-tile-size: 120px;
     --preview-accent: var(--color-blue-dark);
 
     box-shadow: inset 0 0 0 1px rgb(var(--rgb-blue) / 0.2);
+  }
+}
+
+.intro-theme-preview--cube {
+  background: #020610 url('./cube/game-bg.webp') center / cover no-repeat;
+
+  .intro-theme-preview__card {
+    border-color: #ffc65c;
+    background: rgb(13 17 28 / 0.92);
+  }
+}
+
+.intro-theme-preview--matrix {
+  background: #020c09 url('./matrix/poster.webp') center / cover no-repeat;
+
+  .intro-theme-preview__card {
+    border-color: #69cbab;
+    background: rgb(3 23 19 / 0.87);
+  }
+}
+
+.intro-theme-preview--universe {
+  background: #070e20 url('./universe/landscape.webp') center / cover no-repeat;
+
+  .intro-theme-preview__card {
+    border-color: rgb(185 215 255 / 0.45);
+    background: rgb(6 14 35 / 0.7);
   }
 }
 

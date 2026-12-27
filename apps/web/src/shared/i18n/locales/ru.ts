@@ -407,6 +407,9 @@ export default {
         stereometry: 'Стереометрия',
         mechanics: 'Механика',
         natureOfLight: 'Природа света',
+        cube: 'Числовой код',
+        matrix: 'Матрица',
+        universe: 'Вселенная',
       },
     },
     rules: {

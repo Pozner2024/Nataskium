@@ -28,6 +28,15 @@ import answerDotUrl from './nataskium/sounds/dot.mp3?no-inline'
 import answerSelectUrl from './nataskium/sounds/select.mp3?no-inline'
 import answerWrongUrl from './nataskium/sounds/wrong.mp3?no-inline'
 import { createNatureOfLightSwap } from './nature-of-light/entrance'
+import cubeIntroUrl from './cube/intro.mp3?no-inline'
+import { createCubeEntrance } from './cube/entrance'
+import matrixIntroUrl from './matrix/flight-pulses.mp3?no-inline'
+import matrixAssemblyUrl from './matrix/assembly.mp3?no-inline'
+import matrixSelectUrl from './matrix/select.mp3?no-inline'
+import matrixCorrectUrl from './matrix/correct.mp3?no-inline'
+import matrixWrongUrl from './matrix/wrong.mp3?no-inline'
+import { createMatrixEntrance } from './matrix/entrance'
+import universeIntroUrl from './universe/intro.mp3?no-inline'
 import { createStereometryEntrance, createStereometrySwap } from './stereometry/entrance'
 import { findTheme, isProbabilityTheme } from './catalog'
 import { createFadeEntrance } from './entrances/fadeEntrance'
@@ -86,7 +95,9 @@ export function createIntroEntrance(
 ): IntroEntrance | null {
   const theme = findTheme(themeKey)
   if (theme.kind !== 'code') return null
-  if (reducedMotion) return createFadeEntrance()
+  if (reducedMotion || theme.key === 'universe') return createFadeEntrance()
+  if (theme.key === 'cube') return createCubeEntrance(stage)
+  if (theme.key === 'matrix') return createMatrixEntrance(sound)
   if (theme.key === 'mechanics') return createMechanicsEntrance(sound)
   if (theme.key === 'stereometry') return createStereometryEntrance(stage, sound)
   if (isProbabilityTheme(theme.key)) return createProbabilityEntrance(stage, sound)
@@ -104,6 +115,7 @@ export function createQuestionSwap(
 ): QuestionSwap {
   if (!themeKey || reducedMotion) return createSlideSwap(reducedMotion)
   const theme = findTheme(themeKey)
+  if (theme.key === 'universe' || theme.key === 'matrix' || theme.key === 'cube') return createSlideSwap(true)
   if (theme.key === 'stereometry') {
     return scene ? createStereometrySwap(scene.stage, sound, scene.advance) : createSlideSwap(false)
   }
@@ -117,6 +129,14 @@ export function createIntroSound(themeKey: string | null | undefined): IntroSoun
   if (findTheme(themeKey).kind !== 'code') return null
   if (themeKey === 'mechanics') return createThemeSound(MECHANICS_CUES)
   if (themeKey === 'nature-of-light') return createThemeSound(NATURE_OF_LIGHT_CUES)
+  if (themeKey === 'cube') return createNataskiumSound(cubeIntroUrl)
+  if (themeKey === 'matrix') return createThemeSound({
+    frame: { url: matrixAssemblyUrl, volume: 0.8 },
+    select: { url: matrixSelectUrl, volume: 0.85 },
+    correct: { url: matrixCorrectUrl, volume: 0.85 },
+    wrong: { url: matrixWrongUrl, volume: 0.85 },
+  }, matrixIntroUrl)
+  if (themeKey === 'universe') return createNataskiumSound(universeIntroUrl)
   if (themeKey === 'stereometry') {
     return createThemeSound({
       select: { url: tapUrl, volume: 1 },

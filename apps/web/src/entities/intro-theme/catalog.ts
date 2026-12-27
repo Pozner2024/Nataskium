@@ -11,6 +11,9 @@ const INTRO_THEMES: Record<IntroThemeKey, Omit<IntroThemeEntry, 'key'>> = {
   mechanics: { kind: 'code', tone: 'dark', nameKey: 'play.intro.themes.mechanics', startScrim: true },
   // Интро тёмное, но заканчивается залитым светом экраном: игра идёт в светлой палитре
   'nature-of-light': { kind: 'code', tone: 'light', nameKey: 'play.intro.themes.natureOfLight', startScrim: true },
+  cube: { kind: 'code', tone: 'dark', nameKey: 'play.intro.themes.cube', startScrim: false },
+  matrix: { kind: 'code', tone: 'dark', nameKey: 'play.intro.themes.matrix', startScrim: false },
+  universe: { kind: 'code', tone: 'dark', nameKey: 'play.intro.themes.universe', startScrim: false },
 }
 
 // Неизвестный или пустой ключ (тема не выбрана, тему убрали из каталога) — тема по умолчанию

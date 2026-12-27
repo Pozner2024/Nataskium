@@ -413,6 +413,9 @@ const messages: Messages = {
         stereometry: 'Géométrie dans l’espace',
         mechanics: 'Mécanique',
         natureOfLight: 'Nature de la lumière',
+        cube: 'Code numérique',
+        matrix: 'Matrice',
+        universe: 'Univers',
       },
     },
     rules: {

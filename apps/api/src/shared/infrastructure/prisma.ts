@@ -37,7 +37,10 @@ export async function isSchemaReady(prisma: PrismaClient): Promise<boolean> {
                  AND pg_get_constraintdef(oid) LIKE '%''probability-light''%'
                  AND pg_get_constraintdef(oid) LIKE '%''stereometry''%'
                  AND pg_get_constraintdef(oid) LIKE '%''mechanics''%'
-                 AND pg_get_constraintdef(oid) LIKE '%''nature-of-light''%')
+                 AND pg_get_constraintdef(oid) LIKE '%''nature-of-light''%'
+                 AND pg_get_constraintdef(oid) LIKE '%''universe''%'
+                 AND pg_get_constraintdef(oid) LIKE '%''matrix''%'
+                 AND pg_get_constraintdef(oid) LIKE '%''cube''%')
              OR (conname = 'quizzes_rankorder_questions_check'
                  AND pg_get_constraintdef(oid) NOT LIKE '%grading_scale%')
            ))
