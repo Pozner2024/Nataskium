@@ -17,6 +17,7 @@
         <button
           class="teacher-tabs__tab teacher-tabs__tab--button"
           type="button"
+          aria-haspopup="dialog"
           :aria-expanded="drawerOpen"
           @click="emit('open-drawer')"
         >

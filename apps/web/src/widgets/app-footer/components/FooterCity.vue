@@ -1,7 +1,7 @@
 <template>
   <div class="footer-city" aria-hidden="true">
     <!-- Слои идут снизу вверх: небо → облака → город с прозрачным небом → огни и транспорт → деревья → фонари -->
-    <div class="footer-city__stage">
+    <div v-if="shown" class="footer-city__stage">
       <img class="footer-city__layer" :src="skyImage" alt="" loading="lazy" decoding="async">
       <CityStars />
       <img class="footer-city__cloud footer-city__cloud--left" :src="cloudsLeftImage" alt="" loading="lazy" decoding="async">
@@ -62,6 +62,9 @@ import skyImage from '../images/sky.webp'
 import treesLeftImage from '../images/trees-left.webp'
 import treesRightImage from '../images/trees-right.webp'
 import truckImage from '../images/truck.webp'
+
+// Браузер считает подвал «рядом» и при loading="lazy" качает 540 КБ картинок сразу: сцена создаётся, когда до неё докрутили
+defineProps<{ shown: boolean }>()
 
 const HELICOPTERS = [{ modifier: 'front' }, { modifier: 'back' }]
 const TRUCKS = [{ modifier: 'back' }, { modifier: 'front' }]

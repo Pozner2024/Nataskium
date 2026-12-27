@@ -65,6 +65,7 @@
                 :aria-label="t('teacher.missingLettersEditor.distractorAria', { n: dIndex + 1 })"
                 :disabled="disabled"
                 :aria-invalid="errorOf(`${errorBasePath}.${gapIndex}.distractors.${dIndex}`) !== undefined"
+                :aria-describedby="gapDistractorError(gapIndex) ? `${idPrefix}-gap-${gapIndex}-error` : undefined"
                 @input="emit('updateDistractor', gapIndex, dIndex, ($event.target as HTMLInputElement).value)"
               >
               <button
@@ -90,7 +91,7 @@
             </button>
           </div>
 
-          <p v-if="gapDistractorError(gapIndex)" class="gap-choices-editor__error" role="alert">
+          <p v-if="gapDistractorError(gapIndex)" :id="`${idPrefix}-gap-${gapIndex}-error`" class="gap-choices-editor__error" role="alert">
             {{ gapDistractorError(gapIndex) }}
           </p>
         </li>

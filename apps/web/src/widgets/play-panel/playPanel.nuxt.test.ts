@@ -72,7 +72,7 @@ describe('PlayPanel: «Настройки»', () => {
     expect(wrapper.get('.play-panel__settings').find('[aria-label="Настройки"]').exists()).toBe(true)
   })
 
-  it('открывает и закрывает меню; ссылка и QR-код активны, «Внедрить» отключён', async () => {
+  it('открывает и закрывает меню; ссылка и QR-код активны, «Встроить» отключён', async () => {
     const wrapper = await mountPanel()
     expect(gear(wrapper).attributes('aria-expanded')).toBe('false')
     expect(wrapper.find('#play-panel-settings').exists()).toBe(false)
@@ -81,7 +81,7 @@ describe('PlayPanel: «Настройки»', () => {
     expect(gear(wrapper).attributes('aria-expanded')).toBe('true')
     expect(gear(wrapper).attributes('aria-controls')).toBe('play-panel-settings')
     const items = wrapper.get('#play-panel-settings').findAll('button')
-    expect(items.map((item) => item.text())).toEqual(['Скопировать ссылку', 'Скачать QR-код', 'Внедрить скоро'])
+    expect(items.map((item) => item.text())).toEqual(['Скопировать ссылку', 'Скачать QR-код', 'Встроить скоро'])
     expect(items[0]!.attributes('disabled')).toBeUndefined()
     expect(items[1]!.attributes('disabled')).toBeUndefined()
     expect(items[2]!.attributes('disabled')).toBeDefined()

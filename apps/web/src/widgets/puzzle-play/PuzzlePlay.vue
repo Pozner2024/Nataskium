@@ -29,6 +29,7 @@
       <PlayTimerPortal v-if="initial.timer.mode !== 'none'">
         <PlayTimer :mode="initial.timer.mode" />
       </PlayTimerPortal>
+      <h1 class="puzzle-play__sr-only">{{ initial.title }}</h1>
       <p class="puzzle-play__sr-only" role="status">{{ clock.announcement.value }}</p>
       <EntranceCard class="puzzle-play__card" items=".puzzle-board__piece" @landed="onLanded">
         <PuzzleBoard ref="board" :initial="initial" :active="startedAt !== null" @complete="finish()" />

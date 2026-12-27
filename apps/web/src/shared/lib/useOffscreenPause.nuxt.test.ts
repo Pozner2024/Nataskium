@@ -6,6 +6,7 @@ import { useOffscreenPause } from './useOffscreenPause'
 
 let wrapper: VueWrapper
 let isPaused: Ref<boolean>
+let wasNear: Ref<boolean>
 let notifyObserver: (entries: Partial<IntersectionObserverEntry>[]) => void
 let observedElements: Element[]
 let isObserverDisconnected: boolean
@@ -14,7 +15,7 @@ async function mountScene({ hasTarget = true } = {}) {
   const Scene = defineComponent({
     setup() {
       const target = ref<HTMLElement | null>(null)
-      isPaused = useOffscreenPause(target).isPaused
+      ;({ isPaused, wasNear } = useOffscreenPause(target))
       return () => h('div', hasTarget ? { ref: target } : {})
     },
   })
@@ -68,6 +69,18 @@ describe('useOffscreenPause', () => {
     notifyObserver([{ isIntersecting: false }, { isIntersecting: true }])
 
     expect(isPaused.value).toBe(false)
+  })
+
+  it('запоминает, что элемент уже подходил к экрану', async () => {
+    await mountScene()
+    expect(wasNear.value).toBe(false)
+
+    notifyObserver([{ isIntersecting: false }])
+    expect(wasNear.value).toBe(false)
+
+    notifyObserver([{ isIntersecting: true }])
+    notifyObserver([{ isIntersecting: false }])
+    expect(wasNear.value).toBe(true)
   })
 
   it('не меняет состояние на пустое уведомление', async () => {

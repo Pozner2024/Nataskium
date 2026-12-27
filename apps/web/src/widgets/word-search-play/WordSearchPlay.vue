@@ -1,5 +1,6 @@
 <template>
   <div class="word-search-play" :class="{ 'word-search-play--result': store.phase === 'result' }">
+    <h1 v-if="store.status === 'ready' && store.phase !== 'result'" class="word-search-play__sr-only">{{ store.title }}</h1>
     <p class="word-search-play__sr-only" role="status">{{ timer.announcement.value }}</p>
 
     <p v-if="store.status === 'loading'" class="word-search-play__state" role="status">

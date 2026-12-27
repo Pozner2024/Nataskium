@@ -19,6 +19,20 @@
       </div>
       <p class="image-crop__caption">{{ t('teacher.quizEditor.crop.caption') }}</p>
 
+      <div class="image-crop__moves">
+        <button
+          v-for="move in MOVES"
+          :key="move.labelKey"
+          class="image-crop__move"
+          type="button"
+          :aria-label="t(move.labelKey)"
+          :disabled="!crop"
+          @click="moveBy(...move.shift)"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="move.icon" /></svg>
+        </button>
+      </div>
+
       <label class="image-crop__zoom">
         <span class="image-crop__zoom-label">{{ t('teacher.quizEditor.crop.zoom') }}</span>
         <input
@@ -144,6 +158,14 @@ const KEY_MOVES: Record<string, [number, number]> = {
   ArrowDown: [0, MOVE_KEY_STEP],
 }
 
+// Нажатие вместо перетаскивания: для тех, кому трудно вести палец по экрану
+const MOVES: { labelKey: string; shift: [number, number]; icon: string }[] = [
+  { labelKey: 'teacher.quizEditor.crop.moveLeft', shift: [-MOVE_KEY_STEP, 0], icon: 'M19 12H5M11 6l-6 6 6 6' },
+  { labelKey: 'teacher.quizEditor.crop.moveUp', shift: [0, -MOVE_KEY_STEP], icon: 'M12 19V5M6 11l6-6 6 6' },
+  { labelKey: 'teacher.quizEditor.crop.moveDown', shift: [0, MOVE_KEY_STEP], icon: 'M12 5v14M6 13l6 6 6-6' },
+  { labelKey: 'teacher.quizEditor.crop.moveRight', shift: [MOVE_KEY_STEP, 0], icon: 'M5 12h14M13 6l6 6-6 6' },
+]
+
 const KEY_ZOOMS: Record<string, number> = { '+': ZOOM_KEY_STEP, '=': ZOOM_KEY_STEP, '-': -ZOOM_KEY_STEP }
 
 function onKeydown(event: KeyboardEvent): void {
@@ -239,6 +261,41 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 12px;
   min-height: 44px;
+}
+
+.image-crop__moves {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.image-crop__move {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-s);
+  background: rgb(var(--rgb-blue) / 0.12);
+  color: var(--color-text);
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
 }
 
 .image-crop__zoom-label {

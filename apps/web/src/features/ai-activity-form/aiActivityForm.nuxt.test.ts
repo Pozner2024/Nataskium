@@ -91,7 +91,7 @@ describe('AiActivityForm', () => {
     await wrapper.find('form').trigger('submit')
     await flushPromises()
 
-    expect(wrapper.find('[role="alert"]').text()).toContain('только для викторин')
+    expect(wrapper.find('[role="alert"]').text()).toContain('ИИ пока недоступен')
   })
 })
 

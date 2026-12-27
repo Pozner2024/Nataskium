@@ -109,9 +109,10 @@
         :placeholder="t('teacher.missingLettersEditor.hintPlaceholder')"
         :disabled="disabled"
         :aria-invalid="errorOf(`content.items.${index}.hint`) !== undefined"
+        :aria-describedby="errorOf(`content.items.${index}.hint`) ? `missing-letters-hint-${index}-error` : undefined"
         @input="emit('updateHint', ($event.target as HTMLInputElement).value)"
       >
-      <p v-if="errorOf(`content.items.${index}.hint`)" class="word-card-editor__error" role="alert">
+      <p v-if="errorOf(`content.items.${index}.hint`)" :id="`missing-letters-hint-${index}-error`" class="word-card-editor__error" role="alert">
         {{ errorOf(`content.items.${index}.hint`) }}
       </p>
     </div>

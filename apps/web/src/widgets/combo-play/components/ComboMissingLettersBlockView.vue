@@ -21,7 +21,7 @@
               autocapitalize="off"
               spellcheck="false"
               :maxlength="MISSING_LETTERS_STUDENT_INPUT_MAX_LENGTH"
-              :aria-label="t('play.combo.missingGapAria', { n: segIdx + 1 })"
+              :aria-label="t('missingLettersPlay.gapAria', { n: segIdx + 1 })"
               :disabled="disabled"
               @keydown.enter.prevent="onGapEnter(segIdx)"
             >
@@ -30,7 +30,7 @@
               class="combo-ml-play__slot"
               :class="[gapClass(segIdx), { 'combo-ml-play__slot--active': activeGap === segIdx && !disabled }]"
               type="button"
-              :aria-label="t('play.combo.missingGapAria', { n: segIdx + 1 })"
+              :aria-label="t('missingLettersPlay.gapValueAria', { n: segIdx + 1, value: drafts[segIdx] || t('missingLettersPlay.gapEmpty') })"
               :aria-pressed="activeGap === segIdx"
               :disabled="disabled"
               @click="activeGap = segIdx"

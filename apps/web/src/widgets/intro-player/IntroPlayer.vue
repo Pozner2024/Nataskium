@@ -110,6 +110,8 @@
           ref="scrollRef"
           class="intro-player__content"
           :class="{ 'intro-player__content--released': scrollReleased }"
+          role="region"
+          :aria-label="title"
           tabindex="0"
           @scroll="measureSlot"
         >

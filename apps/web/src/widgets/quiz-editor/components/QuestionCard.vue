@@ -93,6 +93,7 @@
             :placeholder="option.imageId === null ? undefined : t('teacher.quizEditor.optionTextOptional')"
             :aria-label="t('teacher.quizEditor.optionLabel', { n: optionIndex + 1 })"
             :aria-invalid="errorOf(`options.${optionIndex}.text`) !== undefined"
+            :aria-describedby="errorOf(`options.${optionIndex}.text`) ? `${idPrefix}-option-${optionIndex}-error` : undefined"
           >
           <button
             class="question-card__remove-option"
@@ -113,7 +114,7 @@
             @uploading="(key, active) => emit('uploading', key, active)"
             @change="(image, source) => store.setOptionImage(index, optionIndex, image, source)"
           />
-          <p v-if="errorOf(`options.${optionIndex}.text`)" class="question-card__error" role="alert">
+          <p v-if="errorOf(`options.${optionIndex}.text`)" :id="`${idPrefix}-option-${optionIndex}-error`" class="question-card__error" role="alert">
             {{ errorOf(`options.${optionIndex}.text`) }}
           </p>
         </li>

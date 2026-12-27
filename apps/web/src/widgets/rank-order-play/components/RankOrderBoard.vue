@@ -1,5 +1,6 @@
 <template>
   <div class="rank-order-board">
+    <p class="rank-order-board__sr-only" aria-live="polite">{{ moveMessage }}</p>
     <PlayTimerPortal v-if="store.timer.mode !== 'none'">
       <PlayTimer :mode="store.timer.mode" />
     </PlayTimerPortal>
@@ -67,7 +68,7 @@
               type="button"
               :disabled="index === 0 || isLocked"
               :aria-label="t('rankOrderPlay.moveUp', { text: item.text })"
-              @click="store.moveItem(index, index - 1)"
+              @click="moveByArrow(index, index - 1, $event)"
             >
               ↑
             </button>
@@ -76,7 +77,7 @@
               type="button"
               :disabled="index === store.items.length - 1 || isLocked"
               :aria-label="t('rankOrderPlay.moveDown', { text: item.text })"
-              @click="store.moveItem(index, index + 1)"
+              @click="moveByArrow(index, index + 1, $event)"
             >
               ↓
             </button>
@@ -119,7 +120,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, useTemplateRef } from 'vue'
 import { useI18n } from '#imports'
-import { EntranceCard, PlayTimer, PlayTimerPortal } from '@/features/play-session'
+import { EntranceCard, keepArrowFocus, PlayTimer, PlayTimerPortal } from '@/features/play-session'
 import { focusInPlace } from '@/shared'
 import { useRankOrderPlayStore } from '../store'
 
@@ -133,6 +134,15 @@ function onLanded(played: boolean): void {
   landed.value = true
   if (played) store.restartClock()
   focusInPlace(listRef.value)
+}
+
+const moveMessage = ref('')
+
+function moveByArrow(from: number, to: number, event: Event): void {
+  const text = store.items[from]?.text ?? ''
+  store.moveItem(from, to)
+  moveMessage.value = t('rankOrderPlay.movedTo', { text, place: to + 1, total: store.items.length })
+  void keepArrowFocus(event)
 }
 
 const dragIndex = ref<number | null>(null)
@@ -263,6 +273,15 @@ onBeforeUnmount(cleanupDragListeners)
     gap: 16px;
     padding: 8px 0 12px;
   }
+}
+
+.rank-order-board__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .rank-order-board__prompt {

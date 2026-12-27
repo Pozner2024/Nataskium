@@ -34,6 +34,7 @@
             'anagram-board__slot--wrong': store.feedback?.correct === false,
           }"
           type="button"
+          :aria-label="slotLabel(slotIndex, letterIndex)"
           :disabled="store.isBoardLocked || letterIndex === null"
           @pointerdown="onSlotPointerDown($event, letterIndex, slotIndex)"
           @click="tapSlot(slotIndex)"
@@ -93,7 +94,7 @@
       </EntranceCard>
     </div>
 
-    <div class="anagram-board__footer" :class="{ 'anagram-board__footer--waiting': !landed }">
+    <div ref="footer" class="anagram-board__footer" :class="{ 'anagram-board__footer--waiting': !landed }">
       <button
         v-if="store.isStepChecked"
         class="anagram-board__action"
@@ -134,7 +135,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, type ComponentPublicInstance } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, type ComponentPublicInstance } from 'vue'
 import { useI18n } from '#imports'
 import { EntranceCard, PlayTimer, usePlayerSound } from '@/features/play-session'
 import { focusInPlace, isDialogOpen } from '@/shared'
@@ -145,6 +146,7 @@ const { t } = useI18n()
 const store = useAnagramPlayStore()
 const playSound = usePlayerSound()
 const bank = useTemplateRef<HTMLElement>('bank')
+const footer = useTemplateRef<HTMLElement>('footer')
 const slotEls = ref<(HTMLElement | null)[]>([])
 const landed = ref(false)
 
@@ -194,14 +196,29 @@ function onSlotPointerDown(event: PointerEvent, letterIndex: number | null, slot
   drag.startPress(event, { letterIndex, fromSlot: slotIndex })
 }
 
+function slotLabel(slotIndex: number, letterIndex: number | null): string {
+  const letter = letterIndex === null ? t('anagramPlay.slotEmpty') : (store.currentLetters[letterIndex] ?? '')
+  return t('anagramPlay.slotLabel', { n: slotIndex + 1, letter })
+}
+
+// Нажатая буква исчезает из набора вместе с фокусом: он переходит на следующую букву, после последней — на «Проверить»
+async function focusNextLetter(): Promise<void> {
+  await nextTick()
+  const next = bank.value?.querySelector<HTMLButtonElement>('li button') ?? footer.value?.querySelector('button')
+  focusInPlace(next)
+}
+
 function tapBankLetter(letterIndex: number): void {
   if (drag.consumeClick()) return
-  if (store.placeLetterInFirstEmpty(letterIndex)) playSound('select')
+  if (!store.placeLetterInFirstEmpty(letterIndex)) return
+  playSound('select')
+  void focusNextLetter()
 }
 
 function tapSlot(slotIndex: number): void {
   if (drag.consumeClick()) return
   store.removeFromSlot(slotIndex)
+  void focusNextLetter()
 }
 
 function dropLetter(source: LetterDragSource, target: LetterDropTarget | null): void {

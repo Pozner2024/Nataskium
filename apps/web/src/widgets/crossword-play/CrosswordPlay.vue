@@ -1,5 +1,6 @@
 <template>
   <div class="crossword-play" :class="{ 'crossword-play--result': store.phase === 'result' }">
+    <h1 v-if="store.status === 'ready' && store.phase !== 'result'" class="crossword-play__sr-only">{{ store.title }}</h1>
     <p class="crossword-play__sr-only" role="status">{{ timer.announcement.value }}</p>
 
     <p v-if="store.status === 'loading'" class="crossword-play__state" role="status">

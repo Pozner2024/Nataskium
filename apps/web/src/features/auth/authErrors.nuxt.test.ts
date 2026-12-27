@@ -21,7 +21,7 @@ describe('authErrorMessages: один текст на «отказ» без по
 
   it.each([
     ['resetPassword', 'Ссылка недействительна или устарела. Запросите новую'],
-    ['forgotPassword', 'Не удалось отправить ссылку. Проверьте почту и попробуйте ещё раз'],
+    ['forgotPassword', 'Не получилось отправить ссылку. Проверьте почту и попробуйте ещё раз'],
   ] as const)('%s: 400 — «%s»', (context, text) => {
     expect(authErrorMessages(t, context, new ApiError(400)).formError).toBe(text)
   })
@@ -146,9 +146,9 @@ describe('emptyFieldErrors', () => {
 describe('googleErrorMessage: ?error= после входа через Google', () => {
   it.each([
     ['google_cancelled', 'Вход через Google отменён'],
-    ['google_state', 'Не удалось войти через Google. Начните заново'],
+    ['google_state', 'Не получилось войти через Google. Начните заново'],
     ['google_unavailable', 'Google сейчас недоступен. Попробуйте позже или войдите по паролю'],
-    ['google_failed', 'Не удалось войти через Google. Попробуйте ещё раз'],
+    ['google_failed', 'Не получилось войти через Google. Попробуйте ещё раз'],
     ['google_email_unverified', 'Почта в аккаунте Google не подтверждена'],
     ['google_account_conflict', 'К этой почте уже привязан другой аккаунт Google'],
   ])('%s', (code, text) => {
@@ -157,7 +157,7 @@ describe('googleErrorMessage: ?error= после входа через Google', 
 
   // Код из адреса задаёт кто угодно: показываем только свои тексты
   it.each(['<script>alert(1)</script>', 'google_unknown', '', '__proto__', 'constructor'])('незнакомый код %j — общий текст Google', (code) => {
-    expect(googleErrorMessage(t, code)).toBe('Не удалось войти через Google. Попробуйте ещё раз')
+    expect(googleErrorMessage(t, code)).toBe('Не получилось войти через Google. Попробуйте ещё раз')
   })
 
   it.each([undefined, null, ['google_failed'], 42])('не строка (%j) — без сообщения', (code) => {

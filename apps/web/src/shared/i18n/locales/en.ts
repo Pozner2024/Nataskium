@@ -163,7 +163,7 @@ const messages: Messages = {
         password: 'Enter a password',
       },
       deleteGoogle: {
-        cancelled: 'You cancelled signing in with Google.',
+        cancelled: 'You canceled signing in with Google.',
         expired: 'The confirmation has expired or was already used. Start the deletion again.',
         wrongAccount: 'This Google account is not linked to your Nataskium account.',
         hasPassword: 'Your account now has a password. Delete it with the password in your settings.',
@@ -171,7 +171,7 @@ const messages: Messages = {
         unavailable: 'Google or our server is unavailable right now. Try again later.',
       },
       google: {
-        cancelled: 'Google sign-in was cancelled',
+        cancelled: 'Google sign-in was canceled',
         state: 'Could not sign in with Google. Start again',
         unavailable: 'Google is unavailable right now. Try again later or sign in with a password',
         failed: 'Could not sign in with Google. Try again',
@@ -196,7 +196,7 @@ const messages: Messages = {
     truefalse: { name: 'True or false', description: 'Students read statements and decide whether each one is true or false. A quick warm-up or a check of reading homework.' },
     fillblanks: { name: 'Fill in the blanks', description: 'Words are missing from a text. Students place them back from a shared word bank.' },
     groupsort: { name: 'Group sort', description: 'Students sort cards into categories, such as vowels and consonants or parts of speech.' },
-    anagram: { name: 'Anagram', description: 'The letters of a word are scrambled. Students put the word back together. You can add a clue if needed.' },
+    anagram: { name: 'Anagram', description: 'The letters of a word are scrambled. Students put the word back together. You can add a hint if needed.' },
     puzzle: { name: 'Jigsaw puzzle', description: 'Students assemble a picture from shaped pieces. Choose a puzzle size from 4 to 25 pieces.' },
     flippairs: { name: 'Memory match', description: 'Cards lie face down. Students flip two at a time to find matching pairs. Cards can show words or pictures.' },
     crossword: { name: 'Crossword', description: 'The grid is built automatically from your words and clues. Students type words and shared letters help solve crossing ones.' },
@@ -565,7 +565,6 @@ const messages: Messages = {
     },
     combo: {
       anagramPrompt: 'Build the word from the letters',
-      missingGapAria: 'Blank {n}',
       finished: 'You finished “{title}”',
       timedOutNote: 'Time is up: unanswered steps are counted as wrong',
       reviewTitle: 'Your answers',
@@ -736,6 +735,8 @@ const messages: Messages = {
     returnHere: 'Drop here to return to the tray',
     returnCard: 'Return “{card}” to the tray',
     dropHere: 'Drop cards here',
+    placeInto: 'Put “{card}” in the group “{group}”',
+    placedInto: '“{card}” is now in the group “{group}”',
     sortedCount: 'Sorted: {done} of {total}',
     check: 'Check',
     checking: 'Checking…',
@@ -753,6 +754,8 @@ const messages: Messages = {
   anagramPlay: {
     wordProgress: 'Word {current} of {total}',
     slotsLabel: 'Letter slots',
+    slotLabel: 'Slot {n}: {letter}',
+    slotEmpty: 'empty',
     bankLabel: 'Available letters',
     clear: 'Clear',
     check: 'Check',
@@ -786,6 +789,7 @@ const messages: Messages = {
     downShort: 'Down',
     inputLabel: 'Type crossword letters',
     gridLabel: 'Crossword grid',
+    cellLabel: 'row {row}, column {col}',
     finish: 'Finish',
     finishing: 'Checking…',
     checkFailed: 'Could not check your answer, please try again',
@@ -855,6 +859,7 @@ const messages: Messages = {
     changed: 'The activity has changed, please start over.',
     correctPosition: 'In the right place',
     wrongPosition: 'Not in the right place',
+    movedTo: '“{text}”: position {place} of {total}',
     checkedSummary: 'In the right place: {correct} of {total}. Rearrange the rest and check again.',
     result: {
       finished: 'Order in “{title}” completed!',
@@ -895,7 +900,7 @@ const messages: Messages = {
         shortanswer: 'With no timer, students can take as long as they need to give their short answers.',
         missingletters: 'With no timer, students can take as long as they need to fill in the missing letters.',
         puzzle: 'With no timer, students can take as long as they need.',
-        combo: 'With no timer, students can take as long as they need to complete the mixed activity.',
+        combo: 'With no timer, students can take as long as they need to complete the combined quiz.',
       },
       tips: {
         quiz: {
@@ -925,7 +930,7 @@ const messages: Messages = {
         },
         anagram: {
           play: 'Students make words by rearranging jumbled letters.',
-          create: 'Enter the words as they should be spelled. Add clues if needed. The game shuffles their letters.',
+          create: 'Enter the words as they should be spelled. Add hints if needed. The game shuffles their letters.',
           settings: 'You can present words in a random order. You can also choose whether to show correct answers and give a grade.',
         },
         flippairs: {
@@ -981,7 +986,7 @@ const messages: Messages = {
       label: 'Workspace navigation',
       drawerTitle: 'Sections',
       closeDrawer: 'Close sections menu',
-      activities: 'My Activities',
+      activities: 'My activities',
       folders: 'Folders',
       createFolder: 'Create folder',
       trash: 'Trash',
@@ -1153,7 +1158,7 @@ const messages: Messages = {
       toActivities: 'Back to my activities',
       privacyNote: 'Aggregate counters only — no student names or personal data. Only completions via your link or code are counted.',
       unsupportedTitle: 'No question report for this format',
-      unsupportedText: 'This is a practice game without per-question scoring.',
+      unsupportedText: 'Reports are not available for this activity type.',
       refresh: 'Refresh',
       refreshing: 'Refreshing…',
       reset: 'Reset',
@@ -1248,6 +1253,10 @@ const messages: Messages = {
         title: 'Crop image',
         caption: 'This is what students will see',
         zoom: 'Zoom',
+        moveUp: 'Move picture up',
+        moveDown: 'Move picture down',
+        moveLeft: 'Move picture left',
+        moveRight: 'Move picture right',
         frameLabel: 'Crop area. Drag the image or move it with the arrow keys; + and − change the zoom',
         done: 'Done',
         noCrop: 'Don’t crop',
@@ -2152,6 +2161,8 @@ const messages: Messages = {
   missingLettersPlay: {
     wordAria: 'Word with missing letters',
     gapAria: 'Gap {n}',
+    gapValueAria: 'Gap {n}: {value}',
+    gapEmpty: 'empty',
     choicesAria: 'Options for gap {n}',
     activeGapLabel: 'Gap {current} of {total}',
     prevGap: 'Previous gap',
@@ -2278,7 +2289,7 @@ const messages: Messages = {
       '12-14': '12–14 years',
       '15-17': '15–17 years',
       university: 'University',
-      professional: 'Professional',
+      professional: 'Adults',
       other: 'Other',
     },
     countLabel: {
@@ -2312,7 +2323,7 @@ const messages: Messages = {
     errors: {
       invalidInput: 'Please check the fields and try again',
       rateLimited: 'Too many generations. Please try again later',
-      unsupportedKind: 'AI generation is currently available for quizzes only — other types are coming soon',
+      unsupportedKind: 'AI is not available for this activity type yet',
       invalidOutput: 'AI could not build a valid activity. Try refining the topic and retry',
       timedOut: 'The AI took too long to create your activity. Try again.',
       busy: 'AI is busy with another request. Wait a few seconds and try again',
@@ -2362,7 +2373,7 @@ const messages: Messages = {
         chip: 'How do I share an activity?',
         title: 'Sending an activity to students',
         answer:
-          'Save the activity, open “My Activities” and click “Share” on its card to see a code, a link and a QR code. Use whichever suits your class. Students don’t need to sign up.',
+          'Save the activity, open “My activities” and click “Share” on its card to see a code, a link and a QR code. Use whichever suits your class. Students don’t need to sign up.',
         keywords: 'share, sharing, link, send an activity, send the activity, send my activity, send it to, send to students, qr code, join code, activity code',
       },
       resultsPrivacy: {
@@ -2397,14 +2408,14 @@ const messages: Messages = {
         chip: 'Where can I find the report?',
         title: 'Activity report',
         answer:
-          'In “My Activities”, click “…” on the card and choose “Report”. It appears after 5 completions and then updates after every 5 more. Memory match, Put in order and Jigsaw puzzle have no report.',
+          'In “My activities”, click “…” on the card and choose “Report”. It appears after 5 completions and then updates after every 5 more. Memory match, Put in order and Jigsaw puzzle have no report.',
         keywords: 'report, statistic, stats, analytics',
       },
       switchTemplate: {
         chip: 'How do I switch the template?',
         title: 'Another game from the same activity',
         answer:
-          'In “My Activities”, click “…” on the card and choose “Switch template”. You’ll only see templates that fit. This creates a separate copy, and the original stays as it is.',
+          'In “My activities”, click “…” on the card and choose “Switch template”. You’ll only see templates that fit. This creates a separate copy, and the original stays as it is.',
         keywords: 'switch template, switch the template, change template, change the template, different template, another template',
       },
       folders: {

@@ -6,14 +6,14 @@
       <TeacherTabs :drawer-open="isDrawerOpen" @open-drawer="isDrawerOpen = true" />
     </div>
 
-    <div v-if="isDrawerOpen" class="teacher-layout__drawer-backdrop" @click="isDrawerOpen = false">
-      <div
-        class="teacher-layout__drawer"
-        role="dialog"
-        aria-modal="true"
-        :aria-label="t('teacher.sidebar.label')"
-        @click.stop
-      >
+    <dialog
+      ref="drawer"
+      class="teacher-layout__drawer"
+      :aria-label="t('teacher.sidebar.label')"
+      @cancel.prevent="isDrawerOpen = false"
+      @click="onDrawerClick"
+    >
+      <div v-if="isDrawerOpen" class="teacher-layout__drawer-panel">
         <div class="teacher-layout__drawer-head">
           <span class="teacher-layout__drawer-title">{{ t('teacher.sidebar.drawerTitle') }}</span>
           <button
@@ -27,7 +27,7 @@
         </div>
         <TeacherSidebar drawer @navigate="isDrawerOpen = false" />
       </div>
-    </div>
+    </dialog>
 
     <main class="teacher-layout__main" data-pcb>
       <PcbGlow />
@@ -43,7 +43,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useHead, useI18n, useLocalePath, useRoute, useRouter } from '#imports'
 import { useFoldersStore } from '@/entities/folder'
 import { restoreSession, useAuthStore } from '@/features/auth'
@@ -77,19 +77,35 @@ watch(() => route.fullPath, () => {
   isDrawerOpen.value = false
 })
 
-function onKeydown(event: KeyboardEvent) {
-  if (event.key === 'Escape' && isDrawerOpen.value) isDrawerOpen.value = false
+// Содержимое появляется раньше показа: фокус попадает внутрь шторки, а при закрытии браузер возвращает его на кнопку
+const drawer = useTemplateRef<HTMLDialogElement>('drawer')
+watch(isDrawerOpen, (isOpen) => {
+  if (isOpen && !drawer.value?.open) drawer.value?.showModal()
+  if (!isOpen && drawer.value?.open) drawer.value.close()
+}, { flush: 'post' })
+
+// Планшет повернули набок: меню уже видно сбоку, а открытое модальное окно закрывало бы страницу
+const DESKTOP_MEDIA = '(min-width: 1200px)'
+let desktopMedia: MediaQueryList | null = null
+function closeDrawerOnDesktop(event: MediaQueryListEvent) {
+  if (event.matches) isDrawerOpen.value = false
+}
+
+// Панель занимает шторку целиком: клик в сам <dialog> — это клик по затемнению
+function onDrawerClick(event: MouseEvent) {
+  if (event.target === drawer.value) isDrawerOpen.value = false
 }
 
 let stopPcbGlow: (() => void) | null = null
 onMounted(() => {
   stopPcbGlow = initPcbGlow()
   void restoreSession()
-  document.addEventListener('keydown', onKeydown)
+  desktopMedia = window.matchMedia(DESKTOP_MEDIA)
+  desktopMedia.addEventListener('change', closeDrawerOnDesktop)
 })
 onBeforeUnmount(() => {
   stopPcbGlow?.()
-  document.removeEventListener('keydown', onKeydown)
+  desktopMedia?.removeEventListener('change', closeDrawerOnDesktop)
 })
 </script>
 
@@ -109,29 +125,32 @@ onBeforeUnmount(() => {
   z-index: var(--z-header);
 }
 
-.teacher-layout__drawer-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-teacher-drawer);
-  display: flex;
-  background: rgb(var(--rgb-night) / 0.45);
+.teacher-layout__drawer {
+  width: min(304px, 85vw);
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-radius: 0 var(--radius-l) var(--radius-l) 0;
+  background: var(--color-white);
+  color: var(--color-text);
+  box-shadow: 12px 0 32px rgb(var(--rgb-night) / 0.22);
 
-  @include desktop {
-    display: none;
+  &::backdrop {
+    background: rgb(var(--rgb-night) / 0.45);
   }
 }
 
-.teacher-layout__drawer {
+.teacher-layout__drawer-panel {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  width: min(304px, 85vw);
-  height: 100%;
+  min-height: 100%;
   padding: 16px;
-  overflow-y: auto;
-  border-radius: 0 var(--radius-l) var(--radius-l) 0;
-  background: var(--color-white);
-  box-shadow: 12px 0 32px rgb(var(--rgb-night) / 0.22);
 }
 
 .teacher-layout__drawer-head {
@@ -178,6 +197,8 @@ onBeforeUnmount(() => {
   flex: 1;
   flex-direction: column;
   width: 100%;
+  // Подвал всегда ниже экрана: пока список грузится, он не прыгает
+  min-height: calc(100vh - var(--header-height));
   padding: 20px var(--gutter) 40px;
   @include board-zones(
     radial-gradient(ellipse 80% 40% at 100% 0%, #000 0%, transparent 100%),

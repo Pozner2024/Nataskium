@@ -63,7 +63,7 @@
                 'words-play-stage__slot--filled': Boolean(answers[part.gapIndex]),
               }"
               :aria-pressed="activeGap === part.gapIndex"
-              :aria-label="t('missingLettersPlay.gapAria', { n: part.gapIndex + 1 })"
+              :aria-label="t('missingLettersPlay.gapValueAria', { n: part.gapIndex + 1, value: answers[part.gapIndex] || t('missingLettersPlay.gapEmpty') })"
               :disabled="!canAnswer"
               @click="activeGap = part.gapIndex"
             >

@@ -80,8 +80,7 @@
   --z-nat-assistant-launcher: calc(var(--z-player-controls) + 1);
   --z-header: calc(var(--z-nat-assistant-launcher) + 1);
   --z-language-menu: calc(var(--z-header) + 1);
-  --z-teacher-drawer: calc(var(--z-language-menu) + 1);
-  --z-drag-chip: calc(var(--z-teacher-drawer) + 1);
+  --z-drag-chip: calc(var(--z-language-menu) + 1);
   --z-nat-assistant-overlay: calc(var(--z-drag-chip) + 1);
 
   // Единая шкала: в компонентах только эти значения, исключения — фигуры и размеры от контейнера
@@ -118,7 +117,9 @@
   box-sizing: border-box;
 }
 
+// Липкая шапка не закрывает элемент, к которому прокрутил фокус; запас — ширина поля
 html {
+  scroll-padding-top: calc(var(--header-height) + var(--gutter));
   scrollbar-gutter: stable;
 }
 
@@ -128,9 +129,19 @@ body {
   min-height: 100%;
 }
 
-// Липкие шапка и вкладки кабинета не закрывают элемент, к которому прокрутил фокус; запас — ширина поля
+// В кабинете под шапкой ещё и липкие вкладки
 .has-sticky-tabs {
   scroll-padding-top: calc(var(--header-height) + var(--tabs-height) + var(--gutter));
+}
+
+// Пункты самой шапки лежат в зоне отступа: без сброса фокус на них прокручивал бы страницу
+html:has(.app-header:focus-within, .teacher-tabs:focus-within) {
+  scroll-padding-top: 0;
+
+  // Ссылка из шапки оставляет фокус в ней: отступ для якоря задаёт сам заголовок
+  #how-to-start-title {
+    scroll-margin-top: calc(var(--header-height) + var(--gutter));
+  }
 }
 
 :focus-visible {

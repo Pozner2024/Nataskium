@@ -1,5 +1,6 @@
 <template>
   <section class="anagram-play">
+    <h1 v-if="store.status === 'ready' && store.phase !== 'result'" class="anagram-play__sr-only">{{ store.title }}</h1>
     <p class="anagram-play__sr-only" role="status">{{ timer.announcement.value }}</p>
 
     <p v-if="store.status === 'loading'" class="anagram-play__loading" role="status">{{ t('play.loading') }}</p>

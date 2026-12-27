@@ -69,7 +69,7 @@
               plain
               @change="store.activity.group = $event"
             />
-            <p v-if="groupError" id="ws-group-error" class="ws-editor__field-error" role="alert">{{ groupError }}</p>
+            <p v-if="groupError" id="quiz-group-error" class="ws-editor__field-error" role="alert">{{ groupError }}</p>
           </div>
         </template>
 

@@ -17,7 +17,7 @@ export const COMBO_FEEDBACK_CORRECT_MS = 1200
 export const COMBO_FEEDBACK_WRONG_MS = 2000
 export const COMBO_ADVANCE_MS = 500
 
-function isCheckCorrect(check: PlayComboCheckResponse, answer: PlayComboAnswer | null): boolean {
+export function isCheckCorrect(check: PlayComboCheckResponse, answer: PlayComboAnswer | null): boolean {
   if (check.kind === 'quiz') {
     const selected = answer?.kind === 'quiz' ? answer.selected : []
     return selected.length === check.correct.length && selected.every((i) => check.correct.includes(i))

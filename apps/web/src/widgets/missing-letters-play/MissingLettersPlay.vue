@@ -1,5 +1,6 @@
 <template>
   <section class="missing-letters-play">
+    <h1 v-if="store.status === 'ready' && store.phase !== 'result'" class="missing-letters-play__sr-only">{{ store.title }}</h1>
     <p class="missing-letters-play__sr-only" role="status">{{ timer.announcement.value }}</p>
 
     <p v-if="store.status === 'loading'" class="missing-letters-play__loading" role="status">
