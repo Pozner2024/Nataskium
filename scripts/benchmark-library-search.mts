@@ -23,6 +23,7 @@ function docker(args: string[], input?: string): string {
 const setup = `
 CREATE TEMP TABLE quizzes (
   id uuid PRIMARY KEY,
+  public_number integer UNIQUE NOT NULL,
   is_public boolean NOT NULL,
   deleted_at timestamptz,
   moderation_hidden_at timestamptz,
@@ -33,10 +34,10 @@ CREATE TEMP TABLE quizzes (
   questions jsonb NOT NULL
 );
 INSERT INTO quizzes
-SELECT md5(i::text)::uuid, i % 8 <> 0,
+SELECT md5(i::text)::uuid, i, i % 8 <> 0,
   CASE WHEN i % 37 = 0 THEN now() END,
   CASE WHEN i % 97 = 0 THEN now() END,
-  now() - i * interval '1 minute',
+  now() - (i / 10) * interval '1 minute',
   (ARRAY['math', 'languages', 'other'])[1 + (i % 3)],
   (ARRAY['quiz', 'matching', 'truefalse'])[1 + ((i / 3) % 3)],
   CASE
@@ -48,8 +49,12 @@ SELECT md5(i::text)::uuid, i % 8 <> 0,
   END,
   jsonb_build_array(jsonb_build_object('text', repeat(md5(i::text), 8)))
 FROM generate_series(1, ${rows}) i;
-CREATE INDEX ON quizzes (group_slug, created_at DESC);
-CREATE INDEX ON quizzes (type, created_at DESC);
+CREATE INDEX ON quizzes (created_at DESC, public_number DESC)
+  WHERE is_public AND deleted_at IS NULL AND moderation_hidden_at IS NULL;
+CREATE INDEX ON quizzes (group_slug, created_at DESC, public_number DESC)
+  WHERE is_public AND deleted_at IS NULL AND moderation_hidden_at IS NULL;
+CREATE INDEX ON quizzes (type, created_at DESC, public_number DESC)
+  WHERE is_public AND deleted_at IS NULL AND moderation_hidden_at IS NULL;
 ANALYZE quizzes;
 
 CREATE FUNCTION pg_temp.search_p95(query text, repetitions integer) RETURNS double precision
@@ -68,7 +73,8 @@ END;
 $$;
 `
 
-const scenarios = [
+const depth = Math.floor(rows / 50)
+const scenarios: { title: string; filter: string; offsets?: number[] }[] = [
   { title: 'Без поиска', filter: '' },
   { title: 'Математика, викторины', filter: "AND group_slug = 'math' AND type = 'quiz'" },
   { title: 'Частая подстрока по-русски', filter: "AND title ILIKE '%кар%'" },
@@ -76,18 +82,32 @@ const scenarios = [
   { title: 'Редкая подстрока по-французски, сопоставление', filter: "AND type = 'matching' AND title ILIKE '%quarks%'" },
 ]
 
-const measurements = scenarios.flatMap(({ title, filter }) =>
-  [0, Math.floor(rows / 50)].map((offset) => {
+// Граница глубокой страницы вычисляется один раз вне измеряемого запроса.
+const cursor = `
+CREATE TEMP TABLE page_cursor AS
+SELECT created_at, public_number FROM quizzes
+WHERE is_public AND deleted_at IS NULL AND moderation_hidden_at IS NULL
+ORDER BY created_at DESC, public_number DESC
+OFFSET ${depth - 1} LIMIT 1;
+`
+scenarios.push({
+  title: 'Глубокая страница по курсору',
+  offsets: [0],
+  filter: 'AND (created_at, public_number) < (SELECT created_at, public_number FROM page_cursor)',
+})
+
+const measurements = scenarios.flatMap(({ title, filter, offsets = [0, depth] }) =>
+  offsets.map((offset) => {
     const query = `
       WITH page AS (
         SELECT id FROM quizzes
         WHERE is_public AND deleted_at IS NULL AND moderation_hidden_at IS NULL ${filter}
-        ORDER BY created_at DESC, id DESC
+        ORDER BY created_at DESC, public_number DESC
         OFFSET ${offset} LIMIT ${PAGE_SIZE}
       )
       SELECT q.id, q.title, jsonb_array_length(q.questions), jsonb_path_query_array(q.questions, '$[0]')
       FROM quizzes q JOIN page USING (id)
-      ORDER BY q.created_at DESC, q.id DESC`
+      ORDER BY q.created_at DESC, q.public_number DESC`
     return `
 \\echo ${title}, OFFSET ${offset}
 EXPLAIN (ANALYZE, BUFFERS) ${query};
@@ -109,7 +129,7 @@ try {
     }
   }
   console.log(docker(['exec', '-i', container, 'psql', '-X', '-v', 'ON_ERROR_STOP=1', '-U', 'postgres'],
-    setup + measurements.join('\n')))
+    setup + cursor + measurements.join('\n')))
 } finally {
   docker(['stop', container])
 }

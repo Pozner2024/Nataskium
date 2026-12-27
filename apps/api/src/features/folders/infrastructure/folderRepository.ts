@@ -1,5 +1,5 @@
 import type { FolderSummary } from '@nataskium/shared/schemas'
-import type { Prisma } from '../../../generated/prisma/client'
+import type { Prisma, PrismaClient } from '../../../generated/prisma/client'
 import type { FolderRepository } from '../types'
 
 const FOLDER_SELECT = {
@@ -22,7 +22,7 @@ function toFolderSummary(row: FolderRow): FolderSummary {
   }
 }
 
-export function makeFolderRepository(prisma: Prisma.TransactionClient): FolderRepository {
+export function makeFolderRepository(prisma: PrismaClient): FolderRepository {
   return {
     async listByTeacher(teacherId) {
       const rows = await prisma.folder.findMany({
@@ -33,16 +33,19 @@ export function makeFolderRepository(prisma: Prisma.TransactionClient): FolderRe
       return rows.map(toFolderSummary)
     },
 
-    async countByTeacher(teacherId) {
-      return prisma.folder.count({ where: { teacherId } })
-    },
+    async create(teacherId, name, limit) {
+      return prisma.$transaction(async (tx) => {
+        // Сериализуем проверку лимита и создание только для одного учителя.
+        const teachers = await tx.$queryRaw<{ id: string }[]>`
+          SELECT id FROM teachers WHERE id = ${teacherId}::uuid FOR UPDATE
+        `
+        if (!teachers.length) return 'missingTeacher' as const
+        const count = await tx.folder.count({ where: { teacherId } })
+        if (count >= limit) return 'limitReached' as const
 
-    async create(teacherId, name) {
-      const row = await prisma.folder.create({
-        data: { teacherId, name },
-        select: FOLDER_SELECT,
+        const row = await tx.folder.create({ data: { teacherId, name }, select: FOLDER_SELECT })
+        return toFolderSummary(row)
       })
-      return toFolderSummary(row)
     },
 
     async renameOwned(id, teacherId, name) {

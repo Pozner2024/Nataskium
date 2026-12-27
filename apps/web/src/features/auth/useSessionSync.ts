@@ -1,4 +1,3 @@
-import { watch } from 'vue'
 import { type SessionSync, createSessionSync } from './sessionSync'
 import { useAuthStore } from './store'
 
@@ -34,15 +33,16 @@ export function useSessionSync(): SessionSync {
 
   const store = useAuthStore()
   sessionSync = createSessionSync(store)
-  watch(() => store.status, (status) => {
+  store.$subscribe((_mutation, { status }) => {
     if (status !== 'unknown') saveSignedInHint(status === 'authenticated')
-  })
+  }, { detached: true })
   return sessionSync
 }
 
 // После перезагрузки страницы access-токена в памяти нет: сессия возвращается через refresh (httpOnly cookie)
 export async function restoreSession(): Promise<void> {
   const store = useAuthStore()
+  const sync = useSessionSync()
   if (store.status !== 'unknown') return
   if (!hasSignedInHint()) {
     store.clearSession()
@@ -50,7 +50,7 @@ export async function restoreSession(): Promise<void> {
   }
 
   try {
-    await useSessionSync().refreshSession()
+    await sync.refreshSession()
   } catch {
     // Сеть или сервер недоступны: сессия остаётся неизвестной, следующая загрузка страницы попробует снова
   }

@@ -26,6 +26,7 @@ import {
   type ActivityKind,
 } from '@nataskium/shared/schemas'
 import { z } from 'zod'
+import { assertNever } from '../../../shared/utils'
 import type { StatItemDescriptor } from '../types'
 
 const MAX_CONTEXT_SIDE = 24
@@ -210,13 +211,14 @@ export function extractStatItemDescriptors(type: ActivityKind, rawContent: unkno
       })
     }
     default:
-      return []
+      return assertNever(type)
   }
 }
 
 // Канонизированное валидированное содержимое задания целиком (варианты, картинки, дистракторы, answerMode):
 // любое редактирование вопросов меняет content_hash и сбрасывает устаревшую статистику (ADR-0022)
 function parseCanonicalContent(type: ActivityKind, rawContent: unknown): unknown {
+  if (!isStatsSupportedActivity(type)) return rawContent
   switch (type) {
     case QUIZ_ACTIVITY: {
       const parsed = storedQuizQuestionsSchema.safeParse(rawContent)
@@ -263,7 +265,7 @@ function parseCanonicalContent(type: ActivityKind, rawContent: unknown): unknown
       return parsed.success ? parsed.data : rawContent
     }
     default:
-      return rawContent
+      return assertNever(type)
   }
 }
 

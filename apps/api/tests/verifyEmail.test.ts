@@ -211,7 +211,7 @@ describe('verifyEmail: сессия после подтверждения', () =
   })
 
   it('новая семья: в базе HMAC refresh-токена, абсолютный срок 30 дней, лимит семей', async () => {
-    const { verifyEmail, rawToken, refresh } = await setup()
+    const { verifyEmail, rawToken, refresh, hasher } = await setup()
 
     const session = await verifyEmail({ token: rawToken, password: PASSWORD })
 
@@ -219,6 +219,7 @@ describe('verifyEmail: сессия после подтверждения', () =
     expect(refresh.families).toHaveLength(1)
     expect(refresh.families[0]).toEqual({
       maxFamilies: EXPECTED_MAX_SESSIONS,
+      verifiedPasswordHash: hasher.hashOf(PASSWORD),
       token: {
         teacherId: session.teacher.id,
         familyId: expect.any(String),
@@ -228,6 +229,14 @@ describe('verifyEmail: сессия после подтверждения', () =
       },
     })
     expect(JSON.stringify(refresh.families)).not.toContain(session.refreshToken)
+  })
+
+  it('не выдаёт первую сессию, если пароль сменили после активации', async () => {
+    const { verifyEmail, rawToken, refresh } = await setup()
+    refresh.state.passwordChanged = true
+
+    await expect(verifyEmail({ token: rawToken, password: PASSWORD })).rejects.toMatchObject({ status: 401 })
+    expect(refresh.families).toEqual([])
   })
 
   it('teacher — только публичные поля, без хэша пароля', async () => {

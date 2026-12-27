@@ -1,8 +1,6 @@
 import { z } from './zod'
 import {
-  FLIP_PAIRS_ACTIVITY,
-  PUZZLE_ACTIVITY,
-  RANK_ORDER_ACTIVITY,
+  ACTIVITY_KINDS,
   activityKindSchema,
   type ActivityKind,
 } from './activity'
@@ -10,13 +8,32 @@ import { comboBlockKindSchema } from './combo'
 import { quizIdSchema } from './quiz'
 
 export const ACTIVITY_STATS_BATCH_SIZE = 5
-export const STATS_UNSUPPORTED_ACTIVITIES = [FLIP_PAIRS_ACTIVITY, RANK_ORDER_ACTIVITY, PUZZLE_ACTIVITY] as const
+const STATS_SUPPORT = {
+  quiz: true,
+  matching: true,
+  truefalse: true,
+  fillblanks: true,
+  groupsort: true,
+  anagram: true,
+  flippairs: false,
+  crossword: true,
+  wordsearch: true,
+  rankorder: false,
+  shortanswer: true,
+  missingletters: true,
+  puzzle: false,
+  combo: true,
+} as const satisfies Record<ActivityKind, boolean>
 
-const UNSUPPORTED_SET: ReadonlySet<ActivityKind> = new Set(STATS_UNSUPPORTED_ACTIVITIES)
+type SupportedActivity = {
+  [K in ActivityKind]: typeof STATS_SUPPORT[K] extends true ? K : never
+}[ActivityKind]
 
-export function isStatsSupportedActivity(type: ActivityKind): boolean {
-  return !UNSUPPORTED_SET.has(type)
+export function isStatsSupportedActivity(type: ActivityKind): type is SupportedActivity {
+  return STATS_SUPPORT[type]
 }
+
+export const STATS_UNSUPPORTED_ACTIVITIES = ACTIVITY_KINDS.filter((type) => !isStatsSupportedActivity(type))
 
 export const activityStatItemSchema = z.strictObject({
   index: z.number().int().min(0),

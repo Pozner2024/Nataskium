@@ -1,5 +1,5 @@
 // Базовый конфиг генерирует модуль @nuxt/eslint в .nuxt (nuxt prepare / nuxt dev)
-import { dirname, relative, resolve } from 'node:path'
+import { dirname, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import withNuxt from './.nuxt/eslint.config.mjs'
 
@@ -13,7 +13,7 @@ const layerImports = {
   },
   create(context) {
     if (/\.test\.[cm]?[jt]sx?$/.test(context.filename)) return {}
-    const [layer, slice] = relative(sourceRoot, context.filename).split('/')
+    const [layer, slice] = relative(sourceRoot, context.filename).split(sep)
     const level = layers.indexOf(layer)
     if (level < 0) return {}
 
@@ -22,10 +22,11 @@ const layerImports = {
       if (typeof source !== 'string') return
       const target = source.startsWith('@/')
         ? source.slice(2)
-        : source.startsWith('.') ? relative(sourceRoot, resolve(dirname(context.filename), source)) : ''
-      const [targetLayer, targetSlice] = target.split('/')
+        : source.startsWith('.') ? relative(sourceRoot, resolve(dirname(context.filename), source)).split(sep).join('/') : ''
+      const [targetLayer, targetSlice, internal] = target.split('/')
       const targetLevel = layers.indexOf(targetLayer)
-      if (targetLevel > level || (
+      const deepImport = source.startsWith('.') && targetLevel >= 0 && targetLevel < level && internal !== undefined
+      if (deepImport || targetLevel > level || (
         targetLevel === level && level > 0 && (layer === 'pages' || targetSlice !== slice)
       )) {
         context.report({ node: node.source, messageId: 'boundary' })

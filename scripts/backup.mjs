@@ -4,6 +4,8 @@ import { spawn } from 'node:child_process'
 import { createReadStream, createWriteStream, existsSync, readFileSync } from 'node:fs'
 import { mkdir, open, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { createInterface } from 'node:readline'
+import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { parseArgs, parseEnv } from 'node:util'
 
@@ -57,17 +59,42 @@ async function dumpDatabase(folder) {
   await inDatabase(['pg_dump', '-U', 'nataskium_owner', '-d', 'nataskium', '--format=custom'], {
     output: createWriteStream(partial, { mode: PRIVATE_FILE_MODE }),
   })
-  // Полное чтение, а не --list: оглавление лежит в начале файла и читается даже у обрезанной копии
-  await inDatabase(['pg_restore', '--file=/dev/null'], { input: partial, output: createWriteStream('/dev/null') })
   await rename(partial, join(folder, 'database.dump'))
 }
 
+// Полностью читаем архив для проверки и берём ID из того же снимка, пока живая БД меняется.
 async function listImageIds(folder) {
-  const file = join(folder, 'images.txt')
-  await inDatabase(['psql', '-XAt', '-v', 'ON_ERROR_STOP=1', '-U', 'nataskium_owner', '-d', 'nataskium', '-c', 'SELECT id FROM quiz_images ORDER BY id'], {
-    output: createWriteStream(file, { mode: PRIVATE_FILE_MODE }),
+  const ids = []
+  await inDatabase(['pg_restore', '--file=-'], {
+    input: join(folder, 'database.dump'),
+    output: (source) => readImageIds(source, ids),
   })
-  return (await readFile(file, 'utf8')).split('\n').filter((id) => IMAGE_ID.test(id))
+  await writeFile(join(folder, 'images.txt'), ids.join('\n'), { mode: PRIVATE_FILE_MODE })
+  return ids
+}
+
+async function readImageIds(source, ids) {
+  let column = -1
+  let complete = false
+  const lines = createInterface({ input: Readable.from(source), crlfDelay: Infinity })
+  for await (const line of lines) {
+    const header = /^COPY public\.quiz_images \(([^)]+)\) FROM stdin;$/.exec(line)
+    if (header) {
+      if (column !== -1) throw new Error('Duplicate quiz_images section')
+      column = header[1].split(', ').indexOf('id')
+      if (column < 0) throw new Error('Missing quiz_images.id')
+      continue
+    }
+    if (column < 0 || complete) continue
+    if (line === '\\.') {
+      complete = true
+      continue
+    }
+    const id = line.split('\t')[column]
+    if (!IMAGE_ID.test(id)) throw new Error('Invalid quiz_images row')
+    ids.push(id)
+  }
+  if (!complete) throw new Error('Missing or incomplete quiz_images section')
 }
 
 // Хранилище не отвечает — остальные картинки не запрашиваются: иначе тайм-ауты сложились бы в часы

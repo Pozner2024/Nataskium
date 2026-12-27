@@ -19,10 +19,8 @@ function makeFakeFolderRepository(): FolderRepository {
     async listByTeacher(teacherId) {
       return rows.filter((f) => f.teacherId === teacherId).map(({ id, name, quizCount }) => ({ id, name, quizCount }))
     },
-    async countByTeacher(teacherId) {
-      return rows.filter((f) => f.teacherId === teacherId).length
-    },
-    async create(teacherId, name) {
+    async create(teacherId, name, limit) {
+      if (rows.filter((f) => f.teacherId === teacherId).length >= limit) return 'limitReached'
       const folder = { id: randomUUID(), teacherId, name, quizCount: 0 }
       rows.push(folder)
       return { id: folder.id, name: folder.name, quizCount: 0 }

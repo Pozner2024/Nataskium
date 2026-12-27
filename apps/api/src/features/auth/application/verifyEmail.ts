@@ -57,6 +57,6 @@ export function makeVerifyEmail(deps: VerifyEmailDeps) {
     if (activation.status === 'emailTaken') throw new AppError(CONFLICT_STATUS, EMAIL_TAKEN_MESSAGE)
     if (activation.status === 'alreadyUsed') throw invalidVerification()
 
-    return issueSession(deps, activation.teacher)
+    return issueSession(deps, activation.teacher, registration.passwordHash)
   }
 }

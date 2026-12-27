@@ -1,5 +1,5 @@
 // Только для apps/api и packages/shared: у apps/web свой конфиг
-import { dirname, relative, resolve } from 'node:path'
+import { dirname, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import tsParser from '@typescript-eslint/parser'
 
@@ -21,12 +21,16 @@ const apiLayerImports = {
     },
   },
   create(context) {
-    const [root, feature, layer] = relative(apiSource, context.filename).split('/')
+    const [root, feature, featureLayer] = relative(apiSource, context.filename).split(sep)
+    const layer = root === 'shared' ? feature : featureLayer
 
     function check(node) {
       const source = node.source?.value
       if (typeof source !== 'string' || !source.startsWith('.')) return
-      const [targetRoot, targetFeature, targetLayer] = relative(apiSource, resolve(dirname(context.filename), source)).split('/')
+      const [targetRoot, targetFeature, targetLayer] = relative(apiSource, resolve(dirname(context.filename), source)).split(sep)
+      if (targetRoot === 'shared' && FORBIDDEN_LAYERS[layer]?.includes(targetFeature)) {
+        context.report({ node: node.source, messageId: 'layer', data: { layer, target: targetFeature } })
+      }
       if (targetRoot !== 'features') return
       if (root === 'shared') context.report({ node: node.source, messageId: 'shared' })
       if (root !== 'features') return

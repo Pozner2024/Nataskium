@@ -358,6 +358,7 @@ async function fetchInitialResponse(from: PlaySource): Promise<PlayActivityRespo
 async function reload(): Promise<void> {
   if (isLoading || unmounted) return
   isLoading = true
+  let wasAuthenticated: boolean | undefined
   view.value = { kind: 'loading' }
   switchError.value = ''
   try {
@@ -368,6 +369,7 @@ async function reload(): Promise<void> {
     // Для учащихся без флага входа restoreSession завершается мгновенно без сетевых запросов
     await restoreSession()
     if (unmounted) return
+    wasAuthenticated = auth.isAuthenticated
     const response = await fetchInitialResponse(source)
     if (unmounted) return
 
@@ -387,6 +389,7 @@ async function reload(): Promise<void> {
     view.value = error instanceof ApiError && error.status === NOT_FOUND_STATUS ? { kind: 'notFound' } : { kind: 'failed' }
   } finally {
     isLoading = false
+    if (!unmounted && 'initial' in view.value && wasAuthenticated !== auth.isAuthenticated) void refreshTemplates()
   }
 }
 
