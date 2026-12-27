@@ -121,7 +121,7 @@ defineProps<{
   line-height: 1.3;
   touch-action: none;
 
-  @include tablet {
+  @include tablet-or-phone-landscape {
     min-height: 42px;
     font-size: var(--text-l);
   }

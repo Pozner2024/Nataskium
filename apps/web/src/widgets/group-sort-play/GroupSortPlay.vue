@@ -1,5 +1,6 @@
 <template>
   <section class="group-sort-play">
+    <h1 v-if="store.status === 'ready' && store.phase !== 'result'" class="group-sort-play__sr-only">{{ store.title }}</h1>
     <p class="group-sort-play__sr-only" role="status">{{ timer.announcement.value }}</p>
 
     <p v-if="store.status === 'loading'" class="group-sort-play__loading" role="status">{{ t('play.loading') }}</p>

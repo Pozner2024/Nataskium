@@ -190,12 +190,12 @@ function buttonClass(value: boolean): Record<string, boolean> {
 
 .answer-buttons__button--correct .answer-buttons__badge {
   background: var(--g-ok);
-  color: var(--color-white);
+  color: var(--g-on-ok);
 }
 
 .answer-buttons__button--wrong .answer-buttons__badge {
   background: var(--g-bad);
-  color: var(--color-white);
+  color: var(--g-on-bad);
 }
 
 .answer-buttons__button--chosen,

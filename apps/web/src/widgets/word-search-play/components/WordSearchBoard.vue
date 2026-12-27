@@ -1,5 +1,6 @@
 <template>
   <section class="ws-board">
+    <p class="ws-board__sr-only" aria-live="polite">{{ store.wrongCells.length > 0 ? t('play.feedbackWrong') : '' }}</p>
     <PlayTimerPortal v-if="store.timer.mode !== 'none'">
       <PlayTimer :mode="store.timer.mode" />
     </PlayTimerPortal>
@@ -11,7 +12,7 @@
       @landed="onLanded"
     >
       <div class="ws-board__header">
-      <p class="ws-board__progress" role="status">
+      <p ref="progress" class="ws-board__progress" role="status" tabindex="-1">
         {{ t('wordSearchPlay.progress', { found: store.foundCount, total: store.wordCount }) }}
       </p>
       <p class="ws-board__hint">
@@ -38,9 +39,11 @@
           type="button"
           class="ws-board__cell"
           :class="cellClasses(rowIndex, colIndex)"
-          :aria-label="t('wordSearchPlay.cellLabel', { letter, row: rowIndex + 1, col: colIndex + 1 })"
+          :tabindex="focusedCell.row === rowIndex && focusedCell.col === colIndex ? 0 : -1"
+          :aria-label="cellLabel(letter, rowIndex, colIndex)"
           :aria-pressed="isCellSelected(rowIndex, colIndex)"
-          @keydown="selection.onCellKeydown(rowIndex, colIndex, $event)"
+          @focus="focusedCell = { row: rowIndex, col: colIndex }"
+          @keydown="onCellKeydown(rowIndex, colIndex, $event)"
         >
           {{ letter }}
         </button>
@@ -48,10 +51,9 @@
     </div>
     </EntranceCard>
 
+    <p v-if="store.timedOut" class="ws-board__time-up">{{ t('play.timer.timeUp') }}</p>
     <div v-if="store.actionError" class="ws-board__error-box" role="alert">
-      <p class="ws-board__error">
-        {{ store.actionError === 'conflict' ? t('wordSearchPlay.versionConflict') : t('wordSearchPlay.checkFailed') }}
-      </p>
+      <p class="ws-board__error">{{ errorText }}</p>
       <button
         v-if="store.actionError === 'conflict'"
         class="ws-board__reload"
@@ -62,14 +64,14 @@
       </button>
     </div>
 
-    <div class="ws-board__footer" :class="{ 'ws-board__footer--waiting': !landed }">
+    <div v-if="store.actionError !== 'conflict'" class="ws-board__footer" :class="{ 'ws-board__footer--waiting': !landed }">
       <button
         class="ws-board__finish"
         type="button"
         :disabled="store.isFinishing || store.isCompleting"
         @click="store.finish()"
       >
-        {{ store.isFinishing ? t('wordSearchPlay.finishing') : t('wordSearchPlay.finish') }}
+        {{ finishLabel }}
       </button>
     </div>
   </section>
@@ -81,6 +83,7 @@ import { storeToRefs } from 'pinia'
 import { computed, ref, useTemplateRef } from 'vue'
 import { useI18n } from '#imports'
 import { EntranceCard, PlayTimer, PlayTimerPortal, usePlayerSound } from '@/features/play-session'
+import { focusInPlace } from '@/shared'
 import { useWordSearchPlayStore, wsCellKey } from '../store'
 import { useWordSearchSelection } from '../useWordSearchSelection'
 
@@ -90,9 +93,12 @@ const playSound = usePlayerSound()
 const gridEl = useTemplateRef<HTMLElement>('gridEl')
 const landed = ref(false)
 
+const progress = useTemplateRef<HTMLElement>('progress')
+
 function onLanded(played: boolean): void {
   landed.value = true
   if (played) store.restartClock()
+  focusInPlace(progress.value)
 }
 
 const { width, height, allowDiagonals } = storeToRefs(store)
@@ -100,6 +106,16 @@ const { width, height, allowDiagonals } = storeToRefs(store)
 const isBoardDisabled = computed(
   () => store.isChecking || store.isFinishing || store.isCompleting || store.timedOut,
 )
+
+const errorText = computed(() => {
+  if (store.actionError === 'conflict') return t('play.changed')
+  return store.timedOut ? t('play.failed') : t('wordSearchPlay.checkFailed')
+})
+
+const finishLabel = computed(() => {
+  if (store.isFinishing) return t('wordSearchPlay.finishing')
+  return store.timedOut ? t('play.retry') : t('wordSearchPlay.finish')
+})
 
 async function handleSelect(segment: PlayWordSearchSegment): Promise<void> {
   const outcome = await store.checkSelection(segment)
@@ -117,6 +133,35 @@ const selection = useWordSearchSelection({
     void handleSelect(segment)
   },
 })
+
+// В сетке одна остановка Tab, между клетками — стрелки: иначе до «Завершить» пришлось бы пройти все клетки
+const focusedCell = ref({ row: 0, col: 0 })
+
+const ARROW_STEPS: Record<string, { row: number; col: number }> = {
+  ArrowUp: { row: -1, col: 0 },
+  ArrowDown: { row: 1, col: 0 },
+  ArrowLeft: { row: 0, col: -1 },
+  ArrowRight: { row: 0, col: 1 },
+}
+
+function onCellKeydown(row: number, col: number, event: KeyboardEvent): void {
+  const step = ARROW_STEPS[event.key]
+  if (step === undefined) {
+    selection.onCellKeydown(row, col, event)
+    return
+  }
+  event.preventDefault()
+  const next = { row: row + step.row, col: col + step.col }
+  if (next.row < 0 || next.row >= store.height || next.col < 0 || next.col >= store.width) return
+  const cells = gridEl.value?.querySelectorAll<HTMLButtonElement>('button')
+  focusInPlace(cells?.[next.row * store.width + next.col])
+}
+
+function cellLabel(letter: string, row: number, col: number): string {
+  const label = t('wordSearchPlay.cellLabel', { letter, row: row + 1, col: col + 1 })
+  const isFound = store.foundCellColorMap[wsCellKey(row, col)] !== undefined
+  return isFound ? `${label}, ${t('wordSearchPlay.foundStatus')}` : label
+}
 
 function isCellSelected(row: number, col: number): boolean {
   return selection.activeSelectionKeys.value.has(wsCellKey(row, col))
@@ -164,6 +209,15 @@ function cellClasses(row: number, col: number): Record<string, boolean> {
     gap: 14px;
     padding: 14px 24px 18px;
   }
+}
+
+.ws-board__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .ws-board__card {
@@ -377,6 +431,11 @@ function cellClasses(row: number, col: number): Record<string, boolean> {
   background: var(--g-bad-soft);
   color: var(--g-text);
   animation: ws-shake 0.36s ease;
+}
+
+.ws-board__time-up {
+  margin: 0;
+  text-align: center;
 }
 
 .ws-board__error-box {

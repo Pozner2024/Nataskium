@@ -406,7 +406,7 @@ async function saveName() {
 
 .teacher-settings__error {
   margin: 0;
-  color: var(--color-orange-dark);
+  color: var(--color-text);
   font-size: var(--text-s);
   font-weight: 600;
 }

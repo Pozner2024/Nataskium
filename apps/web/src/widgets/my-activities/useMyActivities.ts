@@ -1,4 +1,4 @@
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, onScopeDispose, ref, watch } from 'vue'
 import type { Activity, ActivityType } from '@/entities/activity'
 import { anagramApi } from '@/entities/anagram'
 import { comboApi } from '@/entities/combo'
@@ -50,6 +50,7 @@ export function useMyActivities() {
   const status = ref<ActivitiesStatus>(hasValidCache() ? 'ready' : 'loading')
   const isRemoveFailed = ref(false)
   const isRemoving = ref(false)
+  let isDisposed = false
 
   async function load(): Promise<void> {
     if (status.value === 'retryingFolders') return
@@ -74,8 +75,15 @@ export function useMyActivities() {
         retryFolders ? { quizzes: store.activities } : authorizedRequest((accessToken) => quizApi.list(accessToken)),
         authorizedRequest((accessToken) => folderApi.list(accessToken)).catch(() => null),
       ])
-      if (!auth.isAuthenticated || auth.teacher?.id !== requestOwnerId || auth.loginVersion !== loginVersion
-        || !store.setActivities(quizzes, requestOwnerId, loginVersion, loadGeneration)) return
+      if (!auth.isAuthenticated || auth.teacher?.id !== requestOwnerId || auth.loginVersion !== loginVersion) return
+      if (!store.setActivities(quizzes, requestOwnerId, loginVersion, loadGeneration)) {
+        // Со страницы ушли: новый запрос отменил бы загрузку страницы, открытой после неё
+        if (isDisposed) return
+        // Список изменили во время загрузки: ответ мог устареть, запрос повторяется
+        if (retryFolders) status.value = 'foldersError'
+        await load()
+        return
+      }
       if (requestOwnerId !== null && foldersResult !== null) {
         foldersStore.setFolders(foldersResult.folders, requestOwnerId, loginVersion)
       }
@@ -141,6 +149,7 @@ export function useMyActivities() {
 
   // Токен есть только в браузере: на сервере страница остаётся в состоянии загрузки
   onMounted(load)
+  onScopeDispose(() => { isDisposed = true })
 
   return { activities, status, isRemoveFailed, load, remove, moveToFolder, deleteFolder }
 }

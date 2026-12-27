@@ -1,5 +1,6 @@
 <template>
   <div class="group-sort-board">
+    <p class="group-sort-board__sr-only" aria-live="polite">{{ placedText }}</p>
     <div class="group-sort-board__center">
       <EntranceCard
         items=".group-sort-board__tray, .group-sort-board__group"
@@ -24,7 +25,7 @@
             <span>{{ t('groupSortPlay.allSorted') }}</span>
           </p>
           <template v-else>
-            <p id="group-sort-tray-title" class="group-sort-board__tray-title">
+            <p id="group-sort-tray-title" ref="trayTitle" class="group-sort-board__tray-title" tabindex="-1">
               {{ t('groupSortPlay.trayTitle') }}
             </p>
             <p class="group-sort-board__tray-count">
@@ -76,12 +77,15 @@
             'group-sort-board__group--over': isOverGroup(groupIndex),
             'group-sort-board__group--armed': store.picked !== null || drag.dragged.value !== null,
           }"
-          :role="store.picked !== null ? 'button' : undefined"
-          :tabindex="store.picked !== null ? 0 : undefined"
           @click="tapGroup(groupIndex)"
-          @keydown.enter.prevent="tapGroup(groupIndex)"
-          @keydown.space.prevent="tapGroup(groupIndex)"
         >
+          <button
+            v-if="store.picked !== null"
+            class="group-sort-board__place"
+            type="button"
+            :aria-label="t('groupSortPlay.placeInto', { card: itemText(store.picked), group: groupName })"
+            @click.stop="placeWithButton(groupIndex, $event)"
+          />
           <header class="group-sort-board__group-head">
             <h2 class="group-sort-board__group-name">{{ groupName }}</h2>
             <span class="group-sort-board__group-count">{{ store.itemsInGroup(groupIndex).length }}</span>
@@ -120,6 +124,7 @@
 
     <div class="group-sort-board__footer" :class="{ 'group-sort-board__footer--waiting': !landed }">
       <button
+        ref="checkButton"
         class="group-sort-board__check"
         type="button"
         :disabled="!store.canCheck"
@@ -141,18 +146,21 @@
 </template>
 
 <script setup lang="ts">
-import { computed, inject, onBeforeUnmount, onMounted, ref, useTemplateRef, type ComponentPublicInstance } from 'vue'
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, type ComponentPublicInstance } from 'vue'
 import { useI18n } from '#imports'
 import { EntranceCard, PLAYER_SCROLL_KEY, PlayTimer, usePlayerSound } from '@/features/play-session'
+import { focusInPlace, isDialogOpen } from '@/shared'
 import { useGroupSortPlayStore } from '../store'
 import { useGroupSortDrag, type DragSource, type DropTarget } from '../useGroupSortDrag'
 
 const { t } = useI18n()
 const landed = ref(false)
+const trayTitle = useTemplateRef<HTMLElement>('trayTitle')
 
 function onLanded(played: boolean): void {
   landed.value = true
   if (played) store.restartClock()
+  focusInPlace(trayTitle.value)
 }
 const store = useGroupSortPlayStore()
 const playSound = usePlayerSound()
@@ -207,38 +215,66 @@ function tapItem(itemIndex: number): void {
   store.pickItem(itemIndex)
 }
 
+const placedText = ref('')
+const checkButton = useTemplateRef<HTMLButtonElement>('checkButton')
+
+function placeCard(itemIndex: number, groupIndex: number): void {
+  if (!store.placeItem(itemIndex, groupIndex)) return
+  playSound('select')
+  placedText.value = t('groupSortPlay.placedInto', { card: itemText(itemIndex), group: store.groups[groupIndex] ?? '' })
+}
+
 function tapGroup(groupIndex: number): void {
-  if (store.picked === null) return
-  if (store.placeItem(store.picked, groupIndex)) playSound('select')
+  if (store.picked !== null) placeCard(store.picked, groupIndex)
+}
+
+// Кнопка группы исчезает вместе с выбором: фокус переходит на следующую карточку, после последней — на «Проверить».
+// После касания игра не прокручивается: на телефоне экран уезжал бы от группы к карточкам
+async function placeWithButton(groupIndex: number, event: MouseEvent): Promise<void> {
+  tapGroup(groupIndex)
+  if (store.picked !== null) return
+  await nextTick()
+  const next = tray.value?.querySelector<HTMLButtonElement>('li button') ?? checkButton.value
+  const isKeyboard = event.detail === 0
+  if (isKeyboard) focusInPlace(next)
+  else next?.focus({ preventScroll: true })
 }
 
 function tapPlacedItem(itemIndex: number, groupIndex: number): void {
   if (drag.consumeClick()) return
   if (store.picked !== null && store.picked !== itemIndex) {
-    if (store.placeItem(store.picked, groupIndex)) playSound('select')
+    placeCard(store.picked, groupIndex)
     return
   }
   store.pickItem(itemIndex)
 }
 
-function returnPicked(): void {
-  if (store.picked === null) return
-  store.returnItem(store.picked)
+async function returnPicked(): Promise<void> {
+  const itemIndex = store.picked
+  if (itemIndex === null || !store.returnItem(itemIndex)) return
+  placedText.value = ''
+  await nextTick()
+  focusInPlace(tray.value?.querySelectorAll<HTMLButtonElement>('li button')[store.pool.indexOf(itemIndex)])
 }
 
 function dropItem(source: DragSource, target: DropTarget | null): void {
   if (target?.kind === 'group') {
-    if (store.placeItem(source.item, target.index)) playSound('select')
+    placeCard(source.item, target.index)
     return
   }
   if (target?.kind === 'tray' && source.fromGroup !== null) {
-    store.returnItem(source.item)
+    if (store.returnItem(source.item)) placedText.value = ''
   }
 }
 
 function onKeydown(event: KeyboardEvent): void {
-  if (event.key === 'Escape' && store.picked !== null && drag.dragged.value === null) {
+  if (event.key === 'Escape' && store.picked !== null && drag.dragged.value === null && !isDialogOpen()) {
+    // Кнопка в фокусе исчезнет вместе с выбором: фокус возвращается на саму карточку
+    const active = document.activeElement
+    const isLosingFocus = active?.matches('.group-sort-board__place, .group-sort-board__return-btn') ?? false
+    const card = isLosingFocus ? document.querySelector<HTMLElement>('.group-sort-board__chip--picked') : null
     store.clearPick()
+    focusInPlace(card)
   }
 }
 
@@ -265,6 +301,15 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   @include desktop {
     gap: 20px;
   }
+}
+
+.group-sort-board__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .group-sort-board__center {
@@ -355,7 +400,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   height: 24px;
   border-radius: 50%;
   background: var(--g-ok);
-  color: var(--color-white);
+  color: var(--g-on-ok);
   font-size: var(--text-s);
   font-weight: 700;
   line-height: 1;
@@ -378,11 +423,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 
 .group-sort-board__return-btn {
   align-self: flex-start;
-  min-height: 36px;
+  min-height: 44px;
   padding: 6px 12px;
   border: 1px solid var(--g-divider);
   border-radius: var(--radius-s);
-  background: var(--g-bg);
+  background: var(--g-surface);
   color: var(--g-text);
   font: inherit;
   font-size: var(--text-s);
@@ -413,7 +458,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   padding: 8px 14px;
   border: 2px solid var(--g-divider);
   border-radius: var(--radius-m);
-  background: var(--g-bg);
+  background: var(--g-surface);
   color: var(--g-text);
   font: inherit;
   font-size: var(--text-m);
@@ -479,6 +524,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 }
 
 .group-sort-board__group {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -505,11 +551,17 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 
 .group-sort-board__group--armed {
   cursor: pointer;
+}
 
-  &:focus-visible {
-    outline: 3px solid var(--focus-color);
-    outline-offset: 2px;
-  }
+// Накрывает всю группу; разложенные карточки идут в разметке позже и остаются поверх
+.group-sort-board__place {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: pointer;
 }
 
 .group-sort-board__group--over {
@@ -565,6 +617,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 }
 
 .group-sort-board__group-items {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -634,8 +687,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   padding: 8px 14px;
   border: 2px solid var(--g-accent);
   border-radius: var(--radius-m);
-  background: var(--g-bg);
-  color: var(--g-text);
+  background: var(--g-hand);
+  color: var(--color-white);
   font-size: var(--text-m);
   font-weight: 700;
   line-height: 1.25;

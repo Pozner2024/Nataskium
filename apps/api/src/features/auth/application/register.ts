@@ -55,7 +55,7 @@ export function makeRegister(deps: RegisterDeps) {
       displayName: input.displayName ?? null,
       expiresAt: new Date(now.getTime() + PENDING_REGISTRATION_TTL_MS),
     }
-    if (deps.emailDelivery && 'prepare' in deps.emailDelivery) {
+    if (deps.emailDelivery) {
       const ticket = deps.emailDelivery.prepare('register.verification', locale, now)
       await deps.pendingRegistrations.create({ ...registration, ...ticket })
       return
@@ -65,19 +65,6 @@ export function makeRegister(deps: RegisterDeps) {
     const tokenHash = deps.tokens.hashOpaqueToken(rawToken)
     await deps.pendingRegistrations.create({ ...registration, tokenHash })
     const send = () => deps.emailSender.sendVerificationEmail(input.email, rawToken, locale)
-    if (!deps.emailDelivery) {
-      sendInBackground('register.verification', send)
-      return
-    }
-
-    deps.emailDelivery.enqueue({
-      operation: 'register.verification',
-      tokenHash,
-      send,
-      async isCurrent() {
-        const record = await deps.pendingRegistrations.findByTokenHash(tokenHash)
-        return record !== null && record.expiresAt > deps.now()
-      },
-    })
+    sendInBackground('register.verification', send)
   }
 }

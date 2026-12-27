@@ -1,5 +1,5 @@
 import { loadGsap } from '../loadGsap'
-import type { IntroEntrance, IntroEntranceTargets, IntroSound, IntroThemeTone } from '../types'
+import type { IntroEntrance, IntroEntranceTargets, IntroSound, IntroSoundName, IntroThemeTone } from '../types'
 import { signalRoute, type Point } from './layout'
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
@@ -110,6 +110,11 @@ export function createNataskiumEntrance(stage: HTMLElement, tone: IntroThemeTone
   let finishNow: (() => void) | null = null
   let cancelled = false
 
+  // Отмена перематывает таймлайн в конец: оставшиеся звуки при этом не нужны
+  function playSound(name: IntroSoundName, rate?: number): void {
+    if (!cancelled) sound?.play(name, rate)
+  }
+
   async function run(targets: IntroEntranceTargets): Promise<void> {
     const { card, dots, items, ceiling, onReady } = targets
     const cleanups: Array<() => void> = []
@@ -149,7 +154,7 @@ export function createNataskiumEntrance(stage: HTMLElement, tone: IntroThemeTone
             0,
           )
           tl.to(route.pads, { opacity: 1, duration: PADS.duration, ease: POP_EASE }, SIGNAL.duration * PADS.at)
-          tl.call(() => sound?.play('signal'), [], 0)
+          tl.call(() => playSound('signal'), [], 0)
 
           const frameStart = SIGNAL.duration
           const reach = { half: 0 }
@@ -166,7 +171,7 @@ export function createNataskiumEntrance(stage: HTMLElement, tone: IntroThemeTone
             },
             frameStart,
           )
-          tl.call(() => sound?.play('frame'), [], frameStart)
+          tl.call(() => playSound('frame'), [], frameStart)
           tl.to(route.svg, { opacity: 0, duration: ROUTE_FADE.duration, ease: 'power2.inOut' }, frameStart + ROUTE_FADE.after)
           if (dots) tl.to(dots, { opacity: 1, duration: DOTS.duration, ease: POP_EASE }, frameStart + DOTS.at)
           items.forEach((item, index) => {
@@ -186,13 +191,13 @@ export function createNataskiumEntrance(stage: HTMLElement, tone: IntroThemeTone
             )
             if (index < ITEM_SOUND.maxCount) {
               const rate = ITEM_SOUND.baseRate + index * ITEM_SOUND.stepRate
-              tl.call(() => sound?.play('answer', rate), [], frameStart + ITEMS.at + index * ITEMS.stagger + ITEMS.soundDelay)
+              tl.call(() => playSound('answer', rate), [], frameStart + ITEMS.at + index * ITEMS.stagger + ITEMS.soundDelay)
             }
           })
           const itemsEnd = frameStart + ITEMS.at + items.length * ITEMS.stagger
           const zoomStart = Math.max(frameStart + ZOOM.at, itemsEnd)
           tl.to(card, { scale: 1, duration: ZOOM.duration, ease: 'power3.inOut' }, zoomStart)
-          tl.call(() => sound?.play('dot', ITEM_SOUND.frameEndRate), [], zoomStart + ZOOM.duration)
+          tl.call(() => playSound('dot', ITEM_SOUND.frameEndRate), [], zoomStart + ZOOM.duration)
           finishNow = () => tl.progress(1)
         })
       })

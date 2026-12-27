@@ -72,7 +72,7 @@ describe('PlayPanel: «Настройки»', () => {
     expect(wrapper.get('.play-panel__settings').find('[aria-label="Настройки"]').exists()).toBe(true)
   })
 
-  it('открывает и закрывает меню; ссылка и QR-код активны, «Внедрить» отключён', async () => {
+  it('открывает и закрывает меню; ссылка и QR-код активны, «Встроить» отключён', async () => {
     const wrapper = await mountPanel()
     expect(gear(wrapper).attributes('aria-expanded')).toBe('false')
     expect(wrapper.find('#play-panel-settings').exists()).toBe(false)
@@ -81,7 +81,7 @@ describe('PlayPanel: «Настройки»', () => {
     expect(gear(wrapper).attributes('aria-expanded')).toBe('true')
     expect(gear(wrapper).attributes('aria-controls')).toBe('play-panel-settings')
     const items = wrapper.get('#play-panel-settings').findAll('button')
-    expect(items.map((item) => item.text())).toEqual(['Скопировать ссылку', 'Скачать QR-код', 'Внедрить скоро'])
+    expect(items.map((item) => item.text())).toEqual(['Скопировать ссылку', 'Скачать QR-код', 'Встроить скоро'])
     expect(items[0]!.attributes('disabled')).toBeUndefined()
     expect(items[1]!.attributes('disabled')).toBeUndefined()
     expect(items[2]!.attributes('disabled')).toBeDefined()
@@ -96,13 +96,18 @@ describe('PlayPanel: визуальный стиль', () => {
   it('по превью на каждый стиль: тон тёмный и светлый, превью скрыто от скринридера, название видно', async () => {
     const wrapper = await mountPanel()
     const styles = wrapper.findAll('.play-panel__style')
-    expect(styles).toHaveLength(5)
+    expect(styles).toHaveLength(10)
     expect(styles.map((style) => style.get('.play-panel__style-name').text())).toEqual([
       'Nataskium: ночь',
       'Nataskium: день',
       'Теория вероятностей: светлая',
       'Теория вероятностей: тёмная',
       'Стереометрия',
+      'Механика',
+      'Природа света',
+      'Вселенная',
+      'Матрица',
+      'Числовой код',
     ])
     const previews = styles.map((style) => style.get('.intro-theme-preview'))
     expect(previews[0]!.classes()).toContain('intro-theme-preview--dark')
@@ -110,6 +115,12 @@ describe('PlayPanel: визуальный стиль', () => {
     expect(previews[2]!.classes()).toContain('intro-theme-preview--light')
     expect(previews[3]!.classes()).toContain('intro-theme-preview--dark')
     expect(previews[4]!.classes()).toContain('intro-theme-preview--light')
+    expect(previews[5]!.classes()).toContain('intro-theme-preview--dark')
+    expect(previews[6]!.classes()).toContain('intro-theme-preview--light')
+    for (const [index, key] of ['universe', 'matrix', 'cube'].entries()) {
+      expect(previews[index + 7]!.classes()).toContain('intro-theme-preview--dark')
+      expect(previews[index + 7]!.classes()).toContain(`intro-theme-preview--${key}`)
+    }
     for (const preview of previews) expect(preview.attributes('aria-hidden')).toBe('true')
     expect(wrapper.find('.play-panel__swatch').exists()).toBe(false)
   })
@@ -126,12 +137,14 @@ describe('PlayPanel: визуальный стиль', () => {
   it('выбранный стиль отмечен, выбор другого обновляет модель', async () => {
     const wrapper = await mountPanel('nataskium-day')
     const radios = wrapper.findAll<HTMLInputElement>('.play-panel__style-input')
-    expect(radios.map((radio) => radio.element.checked)).toEqual([false, true, false, false, false])
+    expect(radios.map((radio) => radio.element.checked)).toEqual([false, true, false, false, false, false, false, false, false, false])
     expect(wrapper.get('.play-panel__legend').text()).toBe('Визуальный стиль')
 
     await radios[0]!.setValue(true)
 
     expect(wrapper.emitted('update:introTheme')?.[0]).toEqual(['nataskium-night'])
+    await radios[9]!.setValue(true)
+    expect(wrapper.emitted('update:introTheme')?.at(-1)).toEqual(['cube'])
   })
 })
 
@@ -341,6 +354,58 @@ describe('PlayPanel: смена шаблона', () => {
     // Если родитель не обновил activeTemplate (например, при ошибке), radio не залипает
     expect(radios[1]!.element.checked).toBe(false)
     expect(radios[0]!.element.checked).toBe(true)
+  })
+
+  it('после смены формата фокус возвращается на выбранный формат, а не теряется', async () => {
+    const wrapper = await mountSuspended(PlayPanel, {
+      props: {
+        title: 'Столицы',
+        source: SOURCE,
+        introTheme: 'nataskium-night',
+        originalType: 'quiz',
+        activeTemplate: 'quiz',
+        compatibleTemplates: ['matching'],
+      },
+      attachTo: document.body,
+    })
+    mounted.push(wrapper)
+    await flushPromises()
+
+    const chosen = wrapper.get<HTMLInputElement>('.play-panel__template-input[value="matching"]')
+    chosen.element.focus()
+    await wrapper.setProps({ isSwitchingTemplate: true })
+    // Браузер снимает фокус с отключённого поля, happy-dom — нет: фокус сбрасывается через временную кнопку
+    const temporary = document.body.appendChild(document.createElement('button'))
+    temporary.focus()
+    temporary.blur()
+    temporary.remove()
+    expect(document.activeElement).toBe(document.body)
+    await wrapper.setProps({ isSwitchingTemplate: false, activeTemplate: 'matching' })
+    await flushPromises()
+    expect(document.activeElement).toBe(chosen.element)
+  })
+
+  it('смена формата не отбирает фокус, если его успели перенести в другое место', async () => {
+    const wrapper = await mountSuspended(PlayPanel, {
+      props: {
+        title: 'Столицы',
+        source: SOURCE,
+        introTheme: 'nataskium-night',
+        originalType: 'quiz',
+        activeTemplate: 'quiz',
+        compatibleTemplates: ['matching'],
+      },
+      attachTo: document.body,
+    })
+    mounted.push(wrapper)
+    await flushPromises()
+
+    wrapper.get<HTMLInputElement>('.play-panel__template-input[value="matching"]').element.focus()
+    await wrapper.setProps({ isSwitchingTemplate: true })
+    ;(gear(wrapper).element as HTMLButtonElement).focus()
+    await wrapper.setProps({ isSwitchingTemplate: false, activeTemplate: 'matching' })
+    await flushPromises()
+    expect(document.activeElement).toBe(gear(wrapper).element)
   })
 
   it('при переключённом шаблоне: плашка, возврат к оригиналу, «Сохранить как копию» и каноническая ссылка без ?template=', async () => {

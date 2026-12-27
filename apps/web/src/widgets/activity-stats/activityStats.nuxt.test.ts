@@ -113,7 +113,7 @@ describe('ActivityStats', () => {
     ['/', 'Отчёт ещё не готов', 'после 5 завершённых прохождений'],
     ['/en', 'Report not ready yet', 'after 5 completed attempts'],
     ['/de', 'Der Bericht ist noch nicht verfügbar', 'nach 5 abgeschlossenen Durchläufen'],
-    ['/fr', 'Le rapport n’est pas encore disponible', 'après 5 parties terminées'],
+    ['/fr', 'Le rapport n’est pas encore disponible', 'après 5 participations terminées'],
   ] as const)('объясняет ожидание первого отчёта, не показывая число попыток (%s)', async (route, title, cadence) => {
     vi.spyOn(quizApi, 'getStats').mockResolvedValue(WAITING_STATS)
     const wrapper = await mountStats(route)

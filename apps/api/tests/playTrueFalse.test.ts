@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
-import { gradeTrueFalse, makeCheckTrueFalse, makeFinishTrueFalse, makeGetPlayActivity, toPlayTrueFalseResponse } from '../src/features/play'
+import { gradeTrueFalse, makeCheckTrueFalse, makeFinishTrueFalse, toPlayTrueFalseResponse } from '../src/features/play'
 import type { PlayTrueFalseSource, PlayableTrueFalse } from '../src/features/play'
 import { AppError } from '../src/shared/errors'
+import { makeGetPlayActivity } from './fakes/playActivity'
 
 const TOKEN = 't'.repeat(22)
 const UPDATED_AT = new Date('2026-11-19T10:00:00.000Z')

@@ -1,5 +1,6 @@
 <template>
   <div class="combo-ro-play">
+    <p class="combo-ro-play__sr-only" aria-live="polite">{{ moveMessage }}</p>
     <p ref="heading" class="combo-ro-play__prompt" tabindex="-1">
       {{ block.prompt || t('gameTypes.rankorder.name') }}
     </p>
@@ -35,7 +36,7 @@
               type="button"
               :disabled="disabled || index === 0"
               :aria-label="t('rankOrderPlay.moveUp', { text: item.text })"
-              @click="move(index, index - 1)"
+              @click="move(index, index - 1, $event)"
             >
               ↑
             </button>
@@ -44,7 +45,7 @@
               type="button"
               :disabled="disabled || index === orderedItems.length - 1"
               :aria-label="t('rankOrderPlay.moveDown', { text: item.text })"
-              @click="move(index, index + 1)"
+              @click="move(index, index + 1, $event)"
             >
               ↓
             </button>
@@ -81,6 +82,7 @@
 import { computed, ref, useTemplateRef } from 'vue'
 import { useI18n } from '#imports'
 import type { PlayComboAnswer, PlayComboBlock, PlayComboCheckResponse } from '@/entities/combo'
+import { keepArrowFocus } from '@/features/play-session'
 import { focusInPlace } from '@/shared'
 
 type RankOrderBlock = Extract<PlayComboBlock, { kind: 'rankorder' }>
@@ -122,7 +124,9 @@ function cardClass(index: number): Record<string, boolean> {
   }
 }
 
-function move(fromIndex: number, toIndex: number): void {
+const moveMessage = ref('')
+
+function move(fromIndex: number, toIndex: number, event: Event): void {
   if (props.disabled) return
   if (toIndex < 0 || toIndex >= orderedItems.value.length || fromIndex === toIndex) return
   const next = [...orderedItems.value]
@@ -130,6 +134,8 @@ function move(fromIndex: number, toIndex: number): void {
   if (!moved) return
   next.splice(toIndex, 0, moved)
   orderedItems.value = next
+  moveMessage.value = t('rankOrderPlay.movedTo', { text: moved.text, place: toIndex + 1, total: next.length })
+  void keepArrowFocus(event)
 }
 
 function submit(): void {
@@ -150,6 +156,15 @@ defineExpose({ focus: () => focusInPlace(heading.value) })
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+.combo-ro-play__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .combo-ro-play__prompt {
@@ -180,6 +195,8 @@ defineExpose({ focus: () => focusInPlace(heading.value) })
   color: var(--g-muted);
   font-size: var(--text-s);
   font-weight: 700;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .combo-ro-play__dot {
@@ -190,7 +207,7 @@ defineExpose({ focus: () => focusInPlace(heading.value) })
   padding: 0 5px;
   border-radius: var(--radius-pill);
   background: var(--g-accent);
-  color: var(--color-white);
+  color: var(--g-on-accent);
   font-family: var(--font-display);
   font-size: var(--text-xs);
   font-weight: 700;

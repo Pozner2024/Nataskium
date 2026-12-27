@@ -68,7 +68,7 @@ onBeforeUnmount(() => store.dispose())
   padding: 8px var(--gutter) 24px;
   color: var(--g-text);
 
-  @include tablet {
+  @include tablet-or-phone-landscape {
     max-width: none;
     padding: 0;
   }

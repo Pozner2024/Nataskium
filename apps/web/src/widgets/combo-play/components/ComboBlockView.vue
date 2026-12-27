@@ -15,11 +15,17 @@
           class="combo-block-view__option"
           :class="quizOptionClass(optIndex)"
           type="button"
+          :aria-pressed="isQuizChosen(optIndex)"
+          :aria-label="imageOptionLabel(option, optIndex)"
           :disabled="disabled"
           @click="toggleQuizOption(optIndex)"
         >
           <img v-if="option.imageUrl" class="combo-block-view__option-image" :src="option.imageUrl" alt="">
           <span v-if="option.text">{{ option.text }}</span>
+          <template v-if="quizMark(optIndex)">
+            <span class="combo-block-view__mark" aria-hidden="true">{{ quizMark(optIndex)!.symbol }}</span>
+            <span class="combo-block-view__sr-only">{{ t(quizMark(optIndex)!.label) }}</span>
+          </template>
         </button>
       </div>
     </template>
@@ -33,19 +39,29 @@
           class="combo-block-view__tf-button combo-block-view__tf-button--yes"
           :class="tfButtonClass(true)"
           type="button"
+          :aria-pressed="isTfChosen(true)"
           :disabled="disabled"
           @click="emit('submit', { kind: 'truefalse', answer: true })"
         >
           {{ t('play.trueFalse.yes') }}
+          <template v-if="tfMark(true)">
+            <span class="combo-block-view__mark" aria-hidden="true">{{ tfMark(true)!.symbol }}</span>
+            <span class="combo-block-view__sr-only">{{ t(tfMark(true)!.label) }}</span>
+          </template>
         </button>
         <button
           class="combo-block-view__tf-button combo-block-view__tf-button--no"
           :class="tfButtonClass(false)"
           type="button"
+          :aria-pressed="isTfChosen(false)"
           :disabled="disabled"
           @click="emit('submit', { kind: 'truefalse', answer: false })"
         >
           {{ t('play.trueFalse.no') }}
+          <template v-if="tfMark(false)">
+            <span class="combo-block-view__mark" aria-hidden="true">{{ tfMark(false)!.symbol }}</span>
+            <span class="combo-block-view__sr-only">{{ t(tfMark(false)!.label) }}</span>
+          </template>
         </button>
       </div>
     </template>
@@ -64,6 +80,7 @@
           spellcheck="false"
           :maxlength="SHORT_ANSWER_STUDENT_INPUT_MAX_LENGTH"
           :placeholder="t('play.shortAnswer.placeholder')"
+          :aria-label="t('play.shortAnswer.inputLabel')"
           :disabled="disabled"
         >
         <button
@@ -108,6 +125,7 @@
             'combo-block-view__tile--in-place': isAnagramSlotInPlace(slotIndex, letterIndex),
           }"
           type="button"
+          :aria-label="t('anagramPlay.slotLabel', { n: slotIndex + 1, letter: letterIndex === null ? t('anagramPlay.slotEmpty') : block.letters[letterIndex] })"
           :disabled="disabled || letterIndex === null"
           @pointerdown="onSlotPointerDown($event, letterIndex, slotIndex)"
           @click="onSlotClick(slotIndex)"
@@ -115,7 +133,7 @@
           {{ letterIndex === null ? '' : block.letters[letterIndex] }}
         </button>
       </div>
-      <div class="combo-block-view__anagram-bank">
+      <div ref="anagramBank" class="combo-block-view__anagram-bank">
         <button
           v-for="(letter, letterIndex) in block.letters"
           :key="`bank-${letterIndex}`"
@@ -133,6 +151,7 @@
         </button>
       </div>
       <button
+        ref="anagramSubmit"
         class="combo-block-view__submit"
         type="button"
         :disabled="disabled || !isAnagramComplete"
@@ -186,7 +205,7 @@
 
 <script setup lang="ts">
 import { SHORT_ANSWER_STUDENT_INPUT_MAX_LENGTH } from '@nataskium/shared/schemas'
-import { computed, onBeforeUnmount, ref, useTemplateRef } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef } from 'vue'
 import { useI18n } from '#imports'
 import type { PlayComboAnswer, PlayComboBlock, PlayComboCheckResponse } from '@/entities/combo'
 import { focusInPlace } from '@/shared'
@@ -357,6 +376,15 @@ function onSlotPointerDown(event: PointerEvent, letterIndex: number | null, slot
   startPointerPress(event, letterIndex, slotIndex)
 }
 
+const anagramBank = useTemplateRef<HTMLElement>('anagramBank')
+const anagramSubmit = useTemplateRef<HTMLButtonElement>('anagramSubmit')
+
+// Нажатая буква отключается и теряет фокус: он переходит на следующую свободную, после последней — на «Ответить»
+async function focusNextLetter(): Promise<void> {
+  await nextTick()
+  focusInPlace(anagramBank.value?.querySelector<HTMLButtonElement>('button:not(:disabled)') ?? anagramSubmit.value)
+}
+
 function onBankClick(letterIndex: number): void {
   if (suppressNextClick || props.disabled || anagramSlots.value.includes(letterIndex)) return
   const emptySlot = anagramSlots.value.indexOf(null)
@@ -364,6 +392,7 @@ function onBankClick(letterIndex: number): void {
   const next = [...anagramSlots.value]
   next[emptySlot] = letterIndex
   anagramSlots.value = next
+  void focusNextLetter()
 }
 
 function onSlotClick(slotIndex: number): void {
@@ -372,6 +401,7 @@ function onSlotClick(slotIndex: number): void {
   const next = [...anagramSlots.value]
   next[slotIndex] = null
   anagramSlots.value = next
+  void focusNextLetter()
 }
 
 function toggleQuizOption(optIndex: number): void {
@@ -391,11 +421,43 @@ function toggleQuizOption(optIndex: number): void {
   }
 }
 
+type Mark = { symbol: string; label: string }
+
+const MARK_CORRECT: Mark = { symbol: '✓', label: 'play.optionCorrect' }
+const MARK_WRONG: Mark = { symbol: '✗', label: 'play.optionWrong' }
+const MARK_MISSED: Mark = { symbol: '✓', label: 'play.optionMissed' }
+
+function isQuizChosen(optIndex: number): boolean {
+  if (props.savedAnswer?.kind === 'quiz') return props.savedAnswer.selected.includes(optIndex)
+  return quizSelected.value.includes(optIndex)
+}
+
+function quizMark(optIndex: number): Mark | null {
+  if (props.checkState?.kind !== 'quiz') return null
+  const isCorrect = props.checkState.correct.includes(optIndex)
+  if (isQuizChosen(optIndex)) return isCorrect ? MARK_CORRECT : MARK_WRONG
+  return isCorrect ? MARK_MISSED : null
+}
+
+// aria-label заменяет содержимое кнопки, поэтому отметка после проверки добавляется в него же
+function imageOptionLabel(option: { text: string }, optIndex: number): string | undefined {
+  if (option.text !== '') return undefined
+  const name = t('play.imageOption', { n: optIndex + 1 })
+  const mark = quizMark(optIndex)
+  return mark === null ? name : `${name}, ${t(mark.label)}`
+}
+
+function isTfChosen(value: boolean): boolean {
+  return props.savedAnswer?.kind === 'truefalse' && props.savedAnswer.answer === value
+}
+
+function tfMark(value: boolean): Mark | null {
+  if (props.checkState?.kind !== 'truefalse' || !isTfChosen(value)) return null
+  return props.checkState.correct ? MARK_CORRECT : MARK_WRONG
+}
+
 function quizOptionClass(optIndex: number): Record<string, boolean> {
-  const isChosen =
-    props.savedAnswer?.kind === 'quiz'
-      ? props.savedAnswer.selected.includes(optIndex)
-      : quizSelected.value.includes(optIndex)
+  const isChosen = isQuizChosen(optIndex)
   if (props.checkState?.kind !== 'quiz') {
     return { 'combo-block-view__option--selected': isChosen }
   }
@@ -407,7 +469,7 @@ function quizOptionClass(optIndex: number): Record<string, boolean> {
 }
 
 function tfButtonClass(value: boolean): Record<string, boolean> {
-  const isChosen = props.savedAnswer?.kind === 'truefalse' && props.savedAnswer.answer === value
+  const isChosen = isTfChosen(value)
   if (props.checkState?.kind !== 'truefalse' || !isChosen) {
     return { 'combo-block-view__tf-button--selected': isChosen }
   }
@@ -539,7 +601,7 @@ defineExpose({
   justify-content: center;
   gap: 8px;
   min-height: 54px;
-  padding: 12px 16px;
+  padding: 12px 32px;
   border: 2px solid var(--g-line);
   border-radius: var(--radius-m);
   overflow: hidden;
@@ -600,6 +662,37 @@ defineExpose({
   &:disabled {
     cursor: default;
   }
+}
+
+.combo-block-view__mark {
+  position: absolute;
+  top: 6px;
+  inset-inline-end: 6px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--g-ok);
+  color: var(--g-on-ok);
+  font-size: var(--text-s);
+  font-weight: 800;
+  line-height: 1;
+
+  .combo-block-view__option--wrong &,
+  .combo-block-view__tf-button--wrong & {
+    background: var(--g-bad);
+    color: var(--g-on-bad);
+  }
+}
+
+.combo-block-view__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .combo-block-view__option-image {
@@ -816,8 +909,8 @@ defineExpose({
   padding: 0 12px;
   border: 2px solid var(--color-orange);
   border-radius: var(--radius-s);
-  background: var(--g-surface);
-  color: var(--g-text);
+  background: var(--g-hand);
+  color: var(--color-white);
   font-family: var(--font-display);
   font-size: var(--text-2xl);
   font-weight: 700;

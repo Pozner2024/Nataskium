@@ -252,6 +252,24 @@ describe('useGroupSortDrag', () => {
 })
 
 describe('GroupSortPlay (тап-сортировка, Escape и результат)', () => {
+  it.each(['Enter', ' '])('клавиша «%s» на разложенной карточке доходит до самой карточки и не раскладывает её', async (key) => {
+    const wrapper = await mountSuspended(GroupSortPlay, { props: { source: SOURCE, initial: makeGroupSort() } })
+    mounted.push(wrapper)
+    await flushPromises()
+    const group = () => wrapper.findAll('.group-sort-board__group')[0]!
+    const press = (element: Element) => {
+      const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+      element.dispatchEvent(event)
+      return event
+    }
+
+    await wrapper.findAll('.group-sort-board__pool .group-sort-board__chip')[0]!.trigger('click')
+    await group().trigger('click')
+    const placed = group().find('.group-sort-board__chip--placed')
+
+    expect(press(placed.element).defaultPrevented).toBe(false)
+  })
+
   it('сортирует карточки тапом, снимает выбор по Escape, возвращает карточку и показывает итог', async () => {
     vi.mocked(groupSortPlayApi.finish).mockResolvedValueOnce(FINISH_RESPONSE)
 

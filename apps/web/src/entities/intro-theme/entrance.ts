@@ -7,6 +7,27 @@ import cityIntroUrl from './stereometry/sounds/intro.mp3?no-inline'
 import paperUrl from './stereometry/sounds/paper.mp3?no-inline'
 import tapUrl from './stereometry/sounds/tap.mp3?no-inline'
 import ascentUrl from './stereometry/sounds/ascent.mp3?no-inline'
+import mechanicsRollUrl from './mechanics/sounds/roll.mp3?no-inline'
+import mechanicsLeverUrl from './mechanics/sounds/lever.mp3?no-inline'
+import mechanicsStrikeUrl from './mechanics/sounds/strike.mp3?no-inline'
+import mechanicsSwitchUrl from './mechanics/sounds/switch.mp3?no-inline'
+import mechanicsCardUrl from './mechanics/sounds/card.mp3?no-inline'
+import mechanicsSelectUrl from './mechanics/sounds/select.mp3?no-inline'
+import mechanicsCorrectUrl from './mechanics/sounds/correct.mp3?no-inline'
+import mechanicsWrongUrl from './mechanics/sounds/wrong.mp3?no-inline'
+import { createMechanicsEntrance, createMechanicsSwap } from './mechanics/entrance'
+import lightBeamUrl from './nature-of-light/sounds/beam.mp3?no-inline'
+import lightMirrorUrl from './nature-of-light/sounds/mirror.mp3?no-inline'
+import lightPrismUrl from './nature-of-light/sounds/prism.mp3?no-inline'
+import lightSpectrumUrl from './nature-of-light/sounds/spectrum.mp3?no-inline'
+import lightMergeUrl from './nature-of-light/sounds/merge.mp3?no-inline'
+import lightBloomUrl from './nature-of-light/sounds/bloom.mp3?no-inline'
+import lightForwardUrl from './nature-of-light/sounds/swap-forward.mp3?no-inline'
+import lightBackUrl from './nature-of-light/sounds/swap-back.mp3?no-inline'
+import answerDotUrl from './nataskium/sounds/dot.mp3?no-inline'
+import answerSelectUrl from './nataskium/sounds/select.mp3?no-inline'
+import answerWrongUrl from './nataskium/sounds/wrong.mp3?no-inline'
+import { createNatureOfLightSwap } from './nature-of-light/entrance'
 import cubeIntroUrl from './cube/intro.mp3?no-inline'
 import { createCubeEntrance } from './cube/entrance'
 import matrixIntroUrl from './matrix/flight-pulses.mp3?no-inline'
@@ -32,6 +53,37 @@ const PROBABILITY_ANSWER_CUES = {
   wrong: { url: probabilityWrongUrl, volume: 0.7 },
 }
 
+const MECHANICS_CUES = {
+  mechanicsRoll: { url: mechanicsRollUrl, volume: 0.5 },
+  mechanicsLever: { url: mechanicsLeverUrl, volume: 0.55 },
+  mechanicsStrike: { url: mechanicsStrikeUrl, volume: 0.6 },
+  mechanicsSwitch: { url: mechanicsSwitchUrl, volume: 0.45 },
+  mechanicsCard: { url: mechanicsCardUrl, volume: 0.4 },
+  // Смена вопроса звучит часто, поэтому заметно тише интро
+  mechanicsRelease: { url: mechanicsSwitchUrl, volume: 0.1 },
+  mechanicsStrikeSoft: { url: mechanicsStrikeUrl, volume: 0.2 },
+  mechanicsCatch: { url: mechanicsSwitchUrl, volume: 0.14 },
+  select: { url: mechanicsSelectUrl, volume: 0.4 },
+  correct: { url: mechanicsCorrectUrl, volume: 0.45 },
+  wrong: { url: mechanicsWrongUrl, volume: 0.45 },
+}
+
+// Громкость заложена в самих файлах: разница между ними подобрана на слух в прототипе
+const NATURE_OF_LIGHT_CUES = {
+  lightBeam: { url: lightBeamUrl, volume: 1 },
+  lightMirror: { url: lightMirrorUrl, volume: 1 },
+  lightPrism: { url: lightPrismUrl, volume: 1 },
+  lightSpectrum: { url: lightSpectrumUrl, volume: 1 },
+  lightMerge: { url: lightMergeUrl, volume: 1 },
+  lightBloom: { url: lightBloomUrl, volume: 1 },
+  lightForward: { url: lightForwardUrl, volume: 1 },
+  lightBack: { url: lightBackUrl, volume: 1 },
+  select: { url: answerSelectUrl, volume: 0.4 },
+  correct: { url: answerDotUrl, volume: 0.6 },
+  wrong: { url: answerWrongUrl, volume: 0.5 },
+}
+const NATURE_OF_LIGHT_CARD_MS = 450
+
 // Вылет первого вопроса для темы. stage — корень проигрывателя: в нём рисуется сигнал над скримом.
 // При reduced motion — плавное проявление без движения и без звука. null — у темы нет своего вылета
 // (общий вылет тем-роликов появится вместе с первым роликом, ADR 0015)
@@ -46,8 +98,10 @@ export function createIntroEntrance(
   if (reducedMotion || theme.key === 'universe') return createFadeEntrance()
   if (theme.key === 'cube') return createCubeEntrance(stage)
   if (theme.key === 'matrix') return createMatrixEntrance(sound)
+  if (theme.key === 'mechanics') return createMechanicsEntrance(sound)
   if (theme.key === 'stereometry') return createStereometryEntrance(stage, sound)
   if (isProbabilityTheme(theme.key)) return createProbabilityEntrance(stage, sound)
+  if (theme.key === 'nature-of-light') return createFadeEntrance(NATURE_OF_LIGHT_CARD_MS)
   return createNataskiumEntrance(stage, theme.tone, sound)
 }
 
@@ -65,12 +119,16 @@ export function createQuestionSwap(
   if (theme.key === 'stereometry') {
     return scene ? createStereometrySwap(scene.stage, sound, scene.advance) : createSlideSwap(false)
   }
+  if (theme.key === 'mechanics') return scene ? createMechanicsSwap(scene.advance) : createSlideSwap(false)
+  if (theme.key === 'nature-of-light') return scene ? createNatureOfLightSwap(scene.advance) : createSlideSwap(false)
   return theme.kind === 'code' && !isProbabilityTheme(theme.key) ? createNataskiumSwap(theme.tone, sound) : createSlideSwap(false)
 }
 
 // Звуки темы кодом; у тем без своих звуков — null
 export function createIntroSound(themeKey: string | null | undefined): IntroSound | null {
   if (findTheme(themeKey).kind !== 'code') return null
+  if (themeKey === 'mechanics') return createThemeSound(MECHANICS_CUES)
+  if (themeKey === 'nature-of-light') return createThemeSound(NATURE_OF_LIGHT_CUES)
   if (themeKey === 'cube') return createNataskiumSound(cubeIntroUrl)
   if (themeKey === 'matrix') return createThemeSound({
     frame: { url: matrixAssemblyUrl, volume: 0.8 },

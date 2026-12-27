@@ -26,6 +26,22 @@ test.describe('AppFooter', () => {
     expect(messages.filter(message => HYDRATION_MESSAGE.test(message))).toEqual([])
   })
 
+  test('картинки города не грузятся, пока подвал далеко, и появляются при прокрутке', async ({ page }) => {
+    const cityImages: string[] = []
+    page.on('request', request => {
+      if (/\/(city|sky|water|clouds-left|trees-left)\.[^/]*webp/.test(request.url())) cityImages.push(request.url())
+    })
+
+    await page.goto('/')
+    await waitForHydration(page)
+    await page.waitForLoadState('networkidle')
+    expect(cityImages).toEqual([])
+
+    await page.locator('.app-footer').scrollIntoViewIfNeeded()
+    await expect(page.locator('.footer-city__layer--city')).toBeVisible()
+    await expect.poll(() => cityImages.length).toBeGreaterThan(0)
+  })
+
   async function expectRowsTallEnough(page: Page) {
     const rows = page.locator(ROWS)
     await expect(rows).toHaveCount(ROWS_COUNT)

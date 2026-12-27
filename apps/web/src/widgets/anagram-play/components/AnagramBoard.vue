@@ -1,7 +1,7 @@
 <template>
   <div class="anagram-board">
     <div class="anagram-board__top">
-      <p class="anagram-board__progress">
+      <p ref="progress" class="anagram-board__progress" tabindex="-1">
         {{ t('anagramPlay.wordProgress', { current: store.currentIndex + 1, total: store.totalCount }) }}
       </p>
       <PlayTimer :mode="store.timer.mode" />
@@ -34,6 +34,7 @@
             'anagram-board__slot--wrong': store.feedback?.correct === false,
           }"
           type="button"
+          :aria-label="slotLabel(slotIndex, letterIndex)"
           :disabled="store.isBoardLocked || letterIndex === null"
           @pointerdown="onSlotPointerDown($event, letterIndex, slotIndex)"
           @click="tapSlot(slotIndex)"
@@ -93,7 +94,7 @@
       </EntranceCard>
     </div>
 
-    <div class="anagram-board__footer" :class="{ 'anagram-board__footer--waiting': !landed }">
+    <div ref="footer" class="anagram-board__footer" :class="{ 'anagram-board__footer--waiting': !landed }">
       <button
         v-if="store.isStepChecked"
         class="anagram-board__action"
@@ -134,9 +135,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, type ComponentPublicInstance } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, type ComponentPublicInstance } from 'vue'
 import { useI18n } from '#imports'
 import { EntranceCard, PlayTimer, usePlayerSound } from '@/features/play-session'
+import { focusInPlace, isDialogOpen } from '@/shared'
 import { useAnagramPlayStore } from '../store'
 import { useAnagramDrag, type LetterDragSource, type LetterDropTarget } from '../useAnagramDrag'
 
@@ -144,14 +146,18 @@ const { t } = useI18n()
 const store = useAnagramPlayStore()
 const playSound = usePlayerSound()
 const bank = useTemplateRef<HTMLElement>('bank')
+const footer = useTemplateRef<HTMLElement>('footer')
 const slotEls = ref<(HTMLElement | null)[]>([])
 const landed = ref(false)
 
 const hasPlacedLetters = computed(() => store.slots.some((idx) => idx !== null))
 
+const progress = useTemplateRef<HTMLElement>('progress')
+
 function onLanded(played: boolean): void {
   landed.value = true
   if (played) store.restartClock()
+  focusInPlace(progress.value)
 }
 
 const drag = useAnagramDrag({
@@ -190,14 +196,29 @@ function onSlotPointerDown(event: PointerEvent, letterIndex: number | null, slot
   drag.startPress(event, { letterIndex, fromSlot: slotIndex })
 }
 
+function slotLabel(slotIndex: number, letterIndex: number | null): string {
+  const letter = letterIndex === null ? t('anagramPlay.slotEmpty') : (store.currentLetters[letterIndex] ?? '')
+  return t('anagramPlay.slotLabel', { n: slotIndex + 1, letter })
+}
+
+// Нажатая буква исчезает из набора вместе с фокусом: он переходит на следующую букву, после последней — на «Проверить»
+async function focusNextLetter(): Promise<void> {
+  await nextTick()
+  const next = bank.value?.querySelector<HTMLButtonElement>('li button') ?? footer.value?.querySelector('button')
+  focusInPlace(next)
+}
+
 function tapBankLetter(letterIndex: number): void {
   if (drag.consumeClick()) return
-  if (store.placeLetterInFirstEmpty(letterIndex)) playSound('select')
+  if (!store.placeLetterInFirstEmpty(letterIndex)) return
+  playSound('select')
+  void focusNextLetter()
 }
 
 function tapSlot(slotIndex: number): void {
   if (drag.consumeClick()) return
   store.removeFromSlot(slotIndex)
+  void focusNextLetter()
 }
 
 function dropLetter(source: LetterDragSource, target: LetterDropTarget | null): void {
@@ -217,7 +238,7 @@ async function submit(): Promise<void> {
 
 function onKeydown(event: KeyboardEvent): void {
   if (store.isLocked || event.ctrlKey || event.metaKey || event.altKey) return
-  if (document.querySelector('[role="dialog"]') !== null) return
+  if (isDialogOpen()) return
   const target = event.target instanceof HTMLElement ? event.target : null
   if (target?.closest('input, textarea, select') !== null) return
 
@@ -371,7 +392,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 .anagram-board__slot--filled {
   border-style: solid;
   border-color: var(--g-accent);
-  background: var(--g-bg);
+  background: var(--g-surface);
 }
 
 .anagram-board__slot--over {
@@ -429,12 +450,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   height: 24px;
   border-radius: 50%;
   background: var(--g-ok);
-  color: var(--color-white);
+  color: var(--g-on-ok);
   font-size: var(--text-s);
   line-height: 1;
 
   .anagram-board__feedback--wrong & {
     background: var(--g-bad);
+    color: var(--g-on-bad);
   }
 }
 
@@ -487,7 +509,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   padding: 0;
   border: 2px solid var(--g-divider);
   border-radius: var(--radius-m);
-  background: var(--g-bg);
+  background: var(--g-surface);
   color: var(--g-text);
   font-family: var(--font-display);
   font-size: var(--text-xl);
@@ -530,7 +552,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 }
 
 .anagram-board__clear {
-  min-height: 36px;
+  min-height: 44px;
   padding: 6px 14px;
   border: 1px solid var(--g-divider);
   border-radius: var(--radius-s);
@@ -585,8 +607,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   height: 56px;
   border: 2px solid var(--g-accent);
   border-radius: var(--radius-m);
-  background: var(--g-bg);
-  color: var(--g-text);
+  background: var(--g-hand);
+  color: var(--color-white);
   font-family: var(--font-display);
   font-size: var(--text-2xl);
   font-weight: 700;

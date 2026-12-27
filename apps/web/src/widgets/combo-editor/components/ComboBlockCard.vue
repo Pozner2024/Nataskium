@@ -53,8 +53,9 @@
         :placeholder="t('teacher.comboEditor.quizPlaceholder')"
         :disabled="disabled"
         :aria-invalid="fieldError(`blocks.${index}.question.text`) !== undefined"
+        :aria-describedby="fieldError(`blocks.${index}.question.text`) ? comboErrorId(`blocks.${index}.question.text`) : undefined"
       />
-      <p v-if="fieldError(`blocks.${index}.question.text`)" class="combo-block-card__error" role="alert">
+      <p v-if="fieldError(`blocks.${index}.question.text`)" :id="comboErrorId(`blocks.${index}.question.text`)" class="combo-block-card__error" role="alert">
         {{ fieldError(`blocks.${index}.question.text`) }}
       </p>
 
@@ -88,8 +89,10 @@
               type="text"
               :maxlength="OPTION_TEXT_MAX_LENGTH"
               :placeholder="t('teacher.comboEditor.optionPlaceholder', { n: optIndex + 1 })"
+              :aria-label="t('teacher.comboEditor.optionPlaceholder', { n: optIndex + 1 })"
               :disabled="disabled"
               :aria-invalid="fieldError(`blocks.${index}.question.options.${optIndex}.text`) !== undefined"
+              :aria-describedby="fieldError(`blocks.${index}.question.options.${optIndex}.text`) ? comboErrorId(`blocks.${index}.question.options.${optIndex}.text`) : undefined"
             >
             <button
               class="combo-block-card__icon-remove"
@@ -103,6 +106,7 @@
           </div>
           <p
             v-if="fieldError(`blocks.${index}.question.options.${optIndex}.text`)"
+            :id="comboErrorId(`blocks.${index}.question.options.${optIndex}.text`)"
             class="combo-block-card__error"
             role="alert"
           >
@@ -110,7 +114,7 @@
           </p>
         </li>
       </ul>
-      <p v-if="fieldError(`blocks.${index}.question.options`)" class="combo-block-card__error" role="alert">
+      <p v-if="fieldError(`blocks.${index}.question.options`)" :id="comboErrorId(`blocks.${index}.question.options`)" class="combo-block-card__error" role="alert">
         {{ fieldError(`blocks.${index}.question.options`) }}
       </p>
 
@@ -138,8 +142,9 @@
         :placeholder="t('teacher.comboEditor.statementPlaceholder')"
         :disabled="disabled"
         :aria-invalid="fieldError(`blocks.${index}.item.statement`) !== undefined"
+        :aria-describedby="fieldError(`blocks.${index}.item.statement`) ? comboErrorId(`blocks.${index}.item.statement`) : undefined"
       />
-      <p v-if="fieldError(`blocks.${index}.item.statement`)" class="combo-block-card__error" role="alert">
+      <p v-if="fieldError(`blocks.${index}.item.statement`)" :id="comboErrorId(`blocks.${index}.item.statement`)" class="combo-block-card__error" role="alert">
         {{ fieldError(`blocks.${index}.item.statement`) }}
       </p>
 
@@ -180,8 +185,9 @@
         :placeholder="t('teacher.shortAnswerEditor.questionTextPlaceholder')"
         :disabled="disabled"
         :aria-invalid="fieldError(`blocks.${index}.question.text`) !== undefined"
+        :aria-describedby="fieldError(`blocks.${index}.question.text`) ? comboErrorId(`blocks.${index}.question.text`) : undefined"
       />
-      <p v-if="fieldError(`blocks.${index}.question.text`)" class="combo-block-card__error" role="alert">
+      <p v-if="fieldError(`blocks.${index}.question.text`)" :id="comboErrorId(`blocks.${index}.question.text`)" class="combo-block-card__error" role="alert">
         {{ fieldError(`blocks.${index}.question.text`) }}
       </p>
 
@@ -207,8 +213,9 @@
         :placeholder="t('teacher.shortAnswerEditor.answerPlaceholder')"
         :disabled="disabled"
         :aria-invalid="fieldError(`blocks.${index}.question.answers.0`) !== undefined"
+        :aria-describedby="fieldError(`blocks.${index}.question.answers.0`) ? comboErrorId(`blocks.${index}.question.answers.0`) : undefined"
       >
-      <p v-if="fieldError(`blocks.${index}.question.answers.0`)" class="combo-block-card__error" role="alert">
+      <p v-if="fieldError(`blocks.${index}.question.answers.0`)" :id="comboErrorId(`blocks.${index}.question.answers.0`)" class="combo-block-card__error" role="alert">
         {{ fieldError(`blocks.${index}.question.answers.0`) }}
       </p>
 
@@ -235,8 +242,9 @@
           :placeholder="t('teacher.shortAnswerEditor.synonymPlaceholder')"
           :disabled="disabled"
           :aria-invalid="fieldError(`blocks.${index}.question.answers.1`) !== undefined"
+          :aria-describedby="fieldError(`blocks.${index}.question.answers.1`) ? comboErrorId(`blocks.${index}.question.answers.1`) : undefined"
         >
-        <p v-if="fieldError(`blocks.${index}.question.answers.1`)" class="combo-block-card__error" role="alert">
+        <p v-if="fieldError(`blocks.${index}.question.answers.1`)" :id="comboErrorId(`blocks.${index}.question.answers.1`)" class="combo-block-card__error" role="alert">
           {{ fieldError(`blocks.${index}.question.answers.1`) }}
         </p>
       </div>
@@ -264,8 +272,9 @@
         :placeholder="t('teacher.comboEditor.anagramWordPlaceholder')"
         :disabled="disabled"
         :aria-invalid="fieldError(`blocks.${index}.item.word`) !== undefined"
+        :aria-describedby="fieldError(`blocks.${index}.item.word`) ? comboErrorId(`blocks.${index}.item.word`) : undefined"
       >
-      <p v-if="fieldError(`blocks.${index}.item.word`)" class="combo-block-card__error" role="alert">
+      <p v-if="fieldError(`blocks.${index}.item.word`)" :id="comboErrorId(`blocks.${index}.item.word`)" class="combo-block-card__error" role="alert">
         {{ fieldError(`blocks.${index}.item.word`) }}
       </p>
 
@@ -281,8 +290,9 @@
         :placeholder="t('teacher.comboEditor.anagramHintPlaceholder')"
         :disabled="disabled"
         :aria-invalid="fieldError(`blocks.${index}.item.hint`) !== undefined"
+        :aria-describedby="fieldError(`blocks.${index}.item.hint`) ? comboErrorId(`blocks.${index}.item.hint`) : undefined"
       >
-      <p v-if="fieldError(`blocks.${index}.item.hint`)" class="combo-block-card__error" role="alert">
+      <p v-if="fieldError(`blocks.${index}.item.hint`)" :id="comboErrorId(`blocks.${index}.item.hint`)" class="combo-block-card__error" role="alert">
         {{ fieldError(`blocks.${index}.item.hint`) }}
       </p>
     </template>
@@ -321,6 +331,7 @@ import { computed } from 'vue'
 import { useI18n } from '#imports'
 import type { UploadedImage } from '@/entities/quiz'
 import { ImageField } from '@/features/image-field'
+import { comboErrorId } from '../comboErrors'
 import { useComboEditorStore } from '../store'
 import ComboMissingLettersBlockEditor from './ComboMissingLettersBlockEditor.vue'
 import ComboRankOrderBlockEditor from './ComboRankOrderBlockEditor.vue'
@@ -413,7 +424,7 @@ function changeQuizOption(optionIndex: number): void {
   padding: 3px 8px;
   border-radius: var(--radius-pill);
   background: rgb(var(--rgb-orange) / 0.14);
-  color: var(--color-orange-dark);
+  color: var(--color-text);
   font-size: var(--text-xs);
   font-weight: 700;
 }
@@ -608,7 +619,7 @@ function changeQuizOption(optionIndex: number): void {
 
 .combo-block-card__error {
   margin: 0;
-  color: var(--color-orange-dark);
+  color: var(--color-text);
   font-size: var(--text-s);
   font-weight: 600;
 }

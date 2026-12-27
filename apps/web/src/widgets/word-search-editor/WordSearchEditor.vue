@@ -69,7 +69,7 @@
               plain
               @change="store.activity.group = $event"
             />
-            <p v-if="groupError" id="ws-group-error" class="ws-editor__field-error" role="alert">{{ groupError }}</p>
+            <p v-if="groupError" id="quiz-group-error" class="ws-editor__field-error" role="alert">{{ groupError }}</p>
           </div>
         </template>
 
@@ -663,7 +663,7 @@ onBeforeUnmount(() => {
 .ws-editor__field-error,
 .ws-editor__error-text {
   margin: 0;
-  color: var(--color-orange-dark);
+  color: var(--color-text);
   font-size: var(--text-s);
   font-weight: 600;
 }

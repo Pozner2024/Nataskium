@@ -7,6 +7,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import type { IntroSound } from '../types'
+import { withTimeout } from '../withTimeout'
 import { STEREOMETRY_SWAP_MS } from './entrance'
 
 type CityModule = typeof import('./renderer')
@@ -272,7 +273,7 @@ onMounted(() => {
   document.addEventListener('visibilitychange', skipIfHidden)
   setup = (async () => {
     try {
-      city = await import('./renderer')
+      city = await withTimeout(import('./renderer'))
       if (disposed) return
       renderer = city.createStereometryRenderer(element)
       if (!renderer) return

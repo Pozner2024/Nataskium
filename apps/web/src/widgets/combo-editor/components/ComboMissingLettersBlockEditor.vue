@@ -12,9 +12,10 @@
       :placeholder="t('teacher.missingLettersEditor.wordPlaceholder')"
       :disabled="disabled"
       :aria-invalid="fieldError(`blocks.${index}.item.word`) !== undefined"
+      :aria-describedby="fieldError(`blocks.${index}.item.word`) ? comboErrorId(`blocks.${index}.item.word`) : undefined"
       @input="onWordInput"
     >
-    <p v-if="fieldError(`blocks.${index}.item.word`)" class="combo-ml-editor__error" role="alert">
+    <p v-if="fieldError(`blocks.${index}.item.word`)" :id="comboErrorId(`blocks.${index}.item.word`)" class="combo-ml-editor__error" role="alert">
       {{ fieldError(`blocks.${index}.item.word`) }}
     </p>
 
@@ -110,6 +111,7 @@
               :aria-label="t('teacher.missingLettersEditor.distractorAria', { n: dIdx + 1 })"
               :disabled="disabled"
               :aria-invalid="fieldError(`blocks.${index}.item.gaps.${gapIdx}.distractors.${dIdx}`) !== undefined"
+              :aria-describedby="gapError(gapIdx) ? comboErrorId(`blocks.${index}.item.gaps.${gapIdx}`) : undefined"
               @input="store.setMissingLettersDistractor(index, gapIdx, dIdx, ($event.target as HTMLInputElement).value)"
             >
             <button
@@ -133,7 +135,7 @@
             + {{ t('teacher.missingLettersEditor.addDistractor') }}
           </button>
         </div>
-        <p v-if="gapError(gapIdx)" class="combo-ml-editor__error" role="alert">{{ gapError(gapIdx) }}</p>
+        <p v-if="gapError(gapIdx)" :id="comboErrorId(`blocks.${index}.item.gaps.${gapIdx}`)" class="combo-ml-editor__error" role="alert">{{ gapError(gapIdx) }}</p>
       </div>
     </div>
 
@@ -149,8 +151,9 @@
       :placeholder="t('teacher.missingLettersEditor.hintPlaceholder')"
       :disabled="disabled"
       :aria-invalid="fieldError(`blocks.${index}.item.hint`) !== undefined"
+      :aria-describedby="fieldError(`blocks.${index}.item.hint`) ? comboErrorId(`blocks.${index}.item.hint`) : undefined"
     >
-    <p v-if="fieldError(`blocks.${index}.item.hint`)" class="combo-ml-editor__error" role="alert">
+    <p v-if="fieldError(`blocks.${index}.item.hint`)" :id="comboErrorId(`blocks.${index}.item.hint`)" class="combo-ml-editor__error" role="alert">
       {{ fieldError(`blocks.${index}.item.hint`) }}
     </p>
 
@@ -163,7 +166,7 @@
       :upload="uploadImage"
       @change="(img, src) => store.setBlockImage(index, img, src)"
     />
-    <p v-if="fieldError(`blocks.${index}.item.imageId`)" class="combo-ml-editor__error" role="alert">
+    <p v-if="fieldError(`blocks.${index}.item.imageId`)" :id="comboErrorId(`blocks.${index}.item.imageId`)" class="combo-ml-editor__error" role="alert">
       {{ fieldError(`blocks.${index}.item.imageId`) }}
     </p>
   </div>
@@ -191,6 +194,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from '#imports'
 import type { UploadedImage } from '@/entities/quiz'
 import { ImageField } from '@/features/image-field'
+import { comboErrorId } from '../comboErrors'
 import { useComboEditorStore } from '../store'
 
 type MissingLettersBlock = Extract<ComboBlock, { kind: 'missingletters' }>
@@ -382,7 +386,7 @@ function toggleLetter(letterIndex: number): void {
     border-color: var(--color-orange-dark);
     border-style: dashed;
     background: rgb(var(--rgb-orange) / 0.16);
-    color: var(--color-orange-dark);
+    color: var(--color-text);
   }
 }
 
@@ -424,7 +428,7 @@ function toggleLetter(letterIndex: number): void {
 
 .combo-ml-editor__notice {
   margin: 0;
-  color: var(--color-orange-dark);
+  color: var(--color-text);
   font-size: var(--text-s);
   font-weight: 600;
 }
@@ -470,7 +474,7 @@ function toggleLetter(letterIndex: number): void {
   padding: 2px 10px;
   border-radius: var(--radius-pill);
   background: rgb(var(--rgb-green) / 0.18);
-  color: var(--color-green-dark);
+  color: var(--color-text);
   font-size: var(--text-s);
   font-weight: 700;
 }
@@ -497,7 +501,7 @@ function toggleLetter(letterIndex: number): void {
   background: var(--color-white);
   color: var(--color-text);
   font: inherit;
-  font-size: var(--text-s);
+  font-size: var(--text-m);
   text-align: center;
 
   &[aria-invalid='true'] {
@@ -525,7 +529,7 @@ function toggleLetter(letterIndex: number): void {
 
 .combo-ml-editor__error {
   margin: 0;
-  color: var(--color-orange-dark);
+  color: var(--color-text);
   font-size: var(--text-s);
   font-weight: 600;
 }

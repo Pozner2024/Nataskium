@@ -278,7 +278,7 @@ describe('Resend: письмо «пароль изменён»', () => {
 
     for (const part of [lastBody().html, lastBody().text]) {
       expect(part).toContain('signed out on all devices')
-      expect(part).toContain('Forgot password')
+      expect(part).toContain('Forgot your password?')
     }
   })
 
@@ -311,7 +311,7 @@ describe('Resend: письмо «вход через Google добавлен»',
     const { html, text } = lastBody()
     for (const part of [html, text]) {
       expect(part).toContain('Sign-in with Google was just added')
-      expect(part).toContain('Forgot password')
+      expect(part).toContain('Forgot your password?')
     }
     expect(text).not.toMatch(HTML_TAG)
   })

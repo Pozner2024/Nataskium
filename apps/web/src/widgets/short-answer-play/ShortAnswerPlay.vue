@@ -1,5 +1,6 @@
 <template>
   <section class="short-answer-play">
+    <h1 v-if="store.status === 'ready' && store.phase !== 'result'" class="short-answer-play__sr-only">{{ store.title }}</h1>
     <p class="short-answer-play__sr-only" role="status">{{ timer.announcement.value }}</p>
 
     <p v-if="store.status === 'loading'" class="short-answer-play__loading" role="status">{{ t('play.loading') }}</p>
@@ -90,7 +91,7 @@ import {
   usePlayerScrollRelease,
   usePlayerSound,
 } from '@/features/play-session'
-import type { PlaySource } from '@/shared'
+import { isDialogOpen, type PlaySource } from '@/shared'
 import ShortAnswerQuestion from './components/ShortAnswerQuestion.vue'
 import ShortAnswerResult from './components/ShortAnswerResult.vue'
 import { useShortAnswerPlayStore } from './store'
@@ -169,7 +170,7 @@ const TYPING_SELECTOR = 'input, textarea, select, [contenteditable]'
 
 function onKeydown(event: KeyboardEvent): void {
   if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
-  if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
+  if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || isDialogOpen()) return
   if (event.target instanceof Element && event.target.closest(TYPING_SELECTOR)) return
   if (event.key === 'ArrowLeft') store.prev()
   else store.forward()
@@ -328,6 +329,7 @@ watch(() => [store.current, store.phase, store.busy, store.advancing, store.stat
 }
 
 .short-answer-play__arrow {
+  position: relative;
   display: grid;
   place-items: center;
   width: 32px;
@@ -344,6 +346,8 @@ watch(() => [store.current, store.phase, store.busy, store.advancing, store.stat
   line-height: 1;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+
+  @include play-arrow-tap-area;
 
   &:focus-visible {
     outline: 3px solid var(--g-focus);

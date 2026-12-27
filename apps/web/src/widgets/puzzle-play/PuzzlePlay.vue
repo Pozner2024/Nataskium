@@ -29,9 +29,10 @@
       <PlayTimerPortal v-if="initial.timer.mode !== 'none'">
         <PlayTimer :mode="initial.timer.mode" />
       </PlayTimerPortal>
+      <h1 class="puzzle-play__sr-only">{{ initial.title }}</h1>
       <p class="puzzle-play__sr-only" role="status">{{ clock.announcement.value }}</p>
-      <EntranceCard class="puzzle-play__card" items=".puzzle-board__piece" @landed="start">
-        <PuzzleBoard :initial="initial" :active="startedAt !== null" @complete="finish()" />
+      <EntranceCard class="puzzle-play__card" items=".puzzle-board__piece" @landed="onLanded">
+        <PuzzleBoard ref="board" :initial="initial" :active="startedAt !== null" @complete="finish()" />
       </EntranceCard>
     </template>
   </section>
@@ -51,20 +52,18 @@ import {
   usePlayerScrollRelease,
   usePlayTimer,
 } from '@/features/play-session'
+import { usePlayClock } from '@/features/play-core'
 import { focusInPlace } from '@/shared'
 import PuzzleBoard from './PuzzleBoard.vue'
 
-const MS_PER_SECOND = 1000
 const props = defineProps<{ initial: PlayPuzzleResponse }>()
 const { t } = useI18n()
 const imageState = ref<'loading' | 'ready' | 'failed'>('loading')
 const heading = useTemplateRef('heading')
-const startedAt = ref<number | null>(null)
-const elapsedSeconds = ref<number | null>(null)
+const board = useTemplateRef('board')
 const timedOut = ref(false)
-const finished = computed(() => elapsedSeconds.value !== null)
-let paused = false
-let pausedElapsedMs: number | null = null
+const finished = ref(false)
+const { startedAt, elapsedSeconds, ...playClock } = usePlayClock(() => finished.value)
 
 const clock = usePlayTimer({
   timer: computed(() => props.initial.timer),
@@ -79,40 +78,28 @@ provide(PLAY_TIMER_KEY, clock)
 usePlayerScrollRelease(() => finished.value || imageState.value !== 'ready')
 useSeoMeta({ title: () => props.initial.title, robots: 'noindex, nofollow' })
 
-function start() {
-  if (paused) pausedElapsedMs = 0
-  else startedAt.value = Date.now()
-}
+usePlayerPause(playClock.pauseClock, playClock.resumeClock)
 
-usePlayerPause(
-  () => {
-    paused = true
-    if (startedAt.value === null) return
-    pausedElapsedMs = Date.now() - startedAt.value
-    startedAt.value = null
-  },
-  () => {
-    paused = false
-    if (pausedElapsedMs === null) return
-    startedAt.value = Date.now() - pausedElapsedMs
-    pausedElapsedMs = null
-  },
-)
+function onLanded() {
+  playClock.start()
+  board.value?.focus()
+}
 
 async function finish(isExpired = false) {
   if (startedAt.value === null) return
   const { timer } = props.initial
-  const elapsed = Math.max(0, Math.floor((Date.now() - startedAt.value) / MS_PER_SECOND))
+  const elapsed = playClock.elapsedNow() ?? 0
   timedOut.value = isExpired
-  elapsedSeconds.value = timer.mode === 'limit' ? Math.min(elapsed, timer.seconds) : elapsed
-  startedAt.value = null
+  playClock.stopAt(timer.mode === 'limit' ? Math.min(elapsed, timer.seconds) : elapsed)
+  finished.value = true
   await nextTick()
   focusInPlace(heading.value)
 }
 
 function restart() {
   timedOut.value = false
-  elapsedSeconds.value = null
+  finished.value = false
+  playClock.reset()
 }
 </script>
 

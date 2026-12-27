@@ -41,7 +41,8 @@ export function makeAskAssistant({
       operation.ensureActive()
       if (error instanceof ExternalServiceError) {
         console.error('ExternalServiceError', error.service, error.status)
-        throw assistantUnavailable()
+        // 503 возвращает дневной лимит, поэтому после выполненного вызова отвечаем 502
+        throw error.wasAnswered ? assistantInvalidOutput() : assistantUnavailable()
       }
       throw error
     }

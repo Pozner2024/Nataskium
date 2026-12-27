@@ -201,8 +201,6 @@ const { t } = useI18n()
 
 .how-to-start__title {
   @include section-title;
-
-  scroll-margin-top: calc(var(--header-height) + var(--gutter));
 }
 
 .how-to-start__badge {

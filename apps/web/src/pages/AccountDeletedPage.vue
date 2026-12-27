@@ -8,7 +8,7 @@ import { useI18n, useRoute, useSeoMeta } from '#imports'
 import { deleteGoogleErrorMessage, useSessionSync } from '@/features/auth'
 import { AuthCard } from '@/widgets/auth-card'
 
-// Сюда возвращает API после удаления аккаунта через Google: ?status=deleted или ?error=<код>
+// Сюда ведут удаление с паролем (?status=deleted) и возврат из Google (?status=deleted или ?error=<код>)
 const DELETED_STATUS = 'deleted'
 const FAILED_CODE = 'delete_failed'
 

@@ -65,6 +65,7 @@
                 :aria-label="t('teacher.missingLettersEditor.distractorAria', { n: dIndex + 1 })"
                 :disabled="disabled"
                 :aria-invalid="errorOf(`${errorBasePath}.${gapIndex}.distractors.${dIndex}`) !== undefined"
+                :aria-describedby="gapDistractorError(gapIndex) ? `${idPrefix}-gap-${gapIndex}-error` : undefined"
                 @input="emit('updateDistractor', gapIndex, dIndex, ($event.target as HTMLInputElement).value)"
               >
               <button
@@ -90,7 +91,7 @@
             </button>
           </div>
 
-          <p v-if="gapDistractorError(gapIndex)" class="gap-choices-editor__error" role="alert">
+          <p v-if="gapDistractorError(gapIndex)" :id="`${idPrefix}-gap-${gapIndex}-error`" class="gap-choices-editor__error" role="alert">
             {{ gapDistractorError(gapIndex) }}
           </p>
         </li>
@@ -288,7 +289,7 @@ const isExpanded = computed(() => isOpen.value || hasAnyError.value)
   padding: 2px 10px;
   border-radius: var(--radius-pill);
   background: rgb(var(--rgb-green) / 0.2);
-  color: var(--color-green-dark);
+  color: var(--color-text);
   font-family: var(--font-display);
   font-size: var(--text-s);
   font-weight: 700;
@@ -379,7 +380,7 @@ const isExpanded = computed(() => isOpen.value || hasAnyError.value)
 
 .gap-choices-editor__error {
   margin: 0;
-  color: var(--color-orange-dark);
+  color: var(--color-text);
   font-size: var(--text-s);
   font-weight: 600;
 }

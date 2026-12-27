@@ -28,6 +28,31 @@ describe('usePlayClock', () => {
     expect(clock.elapsedNow()).toBe(7)
   })
 
+  it('окно открыли до старта: отсчёт начинается с нуля, когда его закроют', () => {
+    const clock = usePlayClock(() => false)
+    clock.pauseClock()
+    clock.start()
+    expect(clock.startedAt.value).toBeNull()
+
+    vi.setSystemTime(START + 30 * SECOND)
+    clock.resumeClock()
+    vi.setSystemTime(START + 34 * SECOND)
+    expect(clock.elapsedNow()).toBe(4)
+  })
+
+  it('окно открыли до старта и закрыли во время вылета: отсчёт ждёт приземления', () => {
+    const clock = usePlayClock(() => false)
+    clock.pauseClock()
+    clock.start()
+    clock.holdClock()
+    clock.resumeClock()
+    expect(clock.startedAt.value).toBeNull()
+
+    vi.setSystemTime(START + 3 * SECOND)
+    clock.restartClock()
+    expect(clock.startedAt.value).toBe(START + 3 * SECOND)
+  })
+
   it('после остановки пауза и продолжение часы не запускают', () => {
     let stopped = false
     const clock = usePlayClock(() => stopped)

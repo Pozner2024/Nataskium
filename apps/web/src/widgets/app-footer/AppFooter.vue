@@ -1,6 +1,6 @@
 <template>
   <footer ref="root" class="app-footer" :class="{ 'app-footer--paused': isPaused }">
-    <FooterCity class="app-footer__city" />
+    <FooterCity class="app-footer__city" :shown="wasNear" />
     <div class="app-footer__nav">
       <FooterNav class="app-footer__nav-inner" />
     </div>
@@ -25,7 +25,7 @@ import FooterNav from './components/FooterNav.vue'
 
 const localePath = useLocalePath()
 const root = useTemplateRef<HTMLElement>('root')
-const { isPaused } = useOffscreenPause(root)
+const { isPaused, wasNear } = useOffscreenPause(root)
 // Через useState клиент берёт год сервера: на границе года и в разных поясах они расходятся, и гидратация сломалась бы
 const currentYear = useState('footer-year', () => new Date().getFullYear())
 </script>

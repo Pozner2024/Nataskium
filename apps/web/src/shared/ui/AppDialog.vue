@@ -118,6 +118,7 @@ onMounted(() => sync(isOpen.value))
 }
 
 .app-dialog__close {
+  position: relative;
   display: inline-flex;
   flex: none;
   align-items: center;
@@ -133,6 +134,13 @@ onMounted(() => sync(isOpen.value))
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition: background-color 0.15s ease, color 0.15s ease;
+
+  // Зона нажатия 44px при кружке 36px
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -4px;
+  }
 
   svg {
     width: 20px;

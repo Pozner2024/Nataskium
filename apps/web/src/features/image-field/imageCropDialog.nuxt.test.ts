@@ -50,6 +50,20 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+describe('ImageCropDialog: сдвиг одним нажатием', () => {
+  it('кнопки двигают картинку без перетаскивания', async () => {
+    const wrapper = await mountDialog()
+    const top = () => percent(imageStyle(wrapper).top)
+    const before = top()
+
+    await wrapper.get('button[aria-label="Сдвинуть картинку вверх"]').trigger('click')
+    expect(top()).toBeLessThan(before)
+
+    await wrapper.get('button[aria-label="Сдвинуть картинку вниз"]').trigger('click')
+    expect(top()).toBeCloseTo(before)
+  })
+})
+
 describe('ImageCropDialog: показ', () => {
   it('открыт модально, заголовок, подпись, три кнопки; рамка с пропорцией и подписью для скринридера', async () => {
     const wrapper = await mountDialog()

@@ -217,6 +217,7 @@ onMounted(() => focusInPlace(heading.value))
   border: 2px solid var(--g-divider);
   border-radius: var(--radius-m);
   background: var(--g-surface);
+  overflow-wrap: anywhere;
 }
 
 .anagram-result__item--ok {
@@ -243,13 +244,14 @@ onMounted(() => focusInPlace(heading.value))
   height: 24px;
   border-radius: 50%;
   background: var(--g-ok);
-  color: var(--color-white);
+  color: var(--g-on-ok);
   font-size: var(--text-s);
   font-weight: 700;
   line-height: 1;
 
   .anagram-result__item--wrong & {
     background: var(--g-bad);
+    color: var(--g-on-bad);
   }
 }
 

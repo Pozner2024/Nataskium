@@ -76,6 +76,7 @@ export function makeAuthLimiters(limits: AuthLimits) {
     sessionPerIp: limiter(limits.sessionPerIp),
     mePerIp: limiter(limits.mePerIp),
     forgotPasswordPerIp: limiter(limits.forgotPasswordPerIp),
+    forgotPasswordPerIpDay: limiter(limits.forgotPasswordPerIpDay),
     resetPasswordPerIp: limiter(limits.resetPasswordPerIp),
     googleStartPerIp: limiter(limits.googleStartPerIp),
     googleCallbackPerIp: limiter(limits.googleCallbackPerIp),

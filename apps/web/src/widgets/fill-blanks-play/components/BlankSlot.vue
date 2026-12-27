@@ -120,7 +120,7 @@ $slot-margin-inline: 3px;
 .blank-slot button {
   scroll-margin-top: $tray-clearance;
 
-  @include tablet {
+  @include tablet-or-phone-landscape {
     scroll-margin-top: 16px;
   }
 }
@@ -153,7 +153,7 @@ $slot-margin-inline: 3px;
     background-color 0.2s ease,
     box-shadow 0.2s ease;
 
-  @include tablet {
+  @include tablet-or-phone-landscape {
     min-width: 108px;
     min-height: 42px;
   }

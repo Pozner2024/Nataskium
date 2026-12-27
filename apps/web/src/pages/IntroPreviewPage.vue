@@ -26,6 +26,8 @@
     :rules-close-label="isInteractivePreview ? 'Понятно' : ''"
   >
     <StereometryPreview v-if="isStereometry" @restart="runKey++" />
+    <MechanicsPreview v-else-if="themeKey === 'mechanics'" @restart="runKey++" />
+    <NatureOfLightPreview v-else-if="themeKey === 'nature-of-light'" @restart="runKey++" />
     <main
       v-else-if="isInteractivePreview"
       class="intro-preview-page intro-preview-page--universe"
@@ -83,11 +85,14 @@ import { computed, onMounted, ref, useTemplateRef } from 'vue'
 import { useRoute, useSeoMeta } from '#imports'
 import { EntranceCard } from '@/features/play-session'
 import { IntroPlayer } from '@/widgets/intro-player'
+import { MechanicsPreview } from '@/widgets/mechanics-preview'
+import { NatureOfLightPreview } from '@/widgets/nature-of-light-preview'
 import { StereometryPreview, STEREOMETRY_PREVIEW_STOPS } from '@/widgets/stereometry-preview'
 import { IntroTheme, type GameSoundName } from '@/entities/intro-theme'
 
 useSeoMeta({ robots: 'noindex, nofollow' })
 
+const TITLES: Record<string, string> = { stereometry: 'Геометрия куба', mechanics: 'Законы механики', 'nature-of-light': 'Свет и его законы' }
 const CARDS = ['VII', '19', 'XIII', '2', 'XX', '9']
 const BADGES = ['blue', 'green', 'orange', 'graphite']
 const LETTERS = ['А', 'Б', 'В', 'Г', 'Д', 'Е']
@@ -132,11 +137,10 @@ const isMatrix = computed(() => themeKey.value === 'matrix')
 const isInteractivePreview = computed(() => themeKey.value === 'universe' || isMatrix.value || isCube.value)
 const previewQuiz = computed(() => isCube.value ? CUBE_QUIZ : isMatrix.value ? MATRIX_QUIZ : UNIVERSE_QUIZ)
 const previewTitle = computed(() => {
-  if (isStereometry.value) return 'Геометрия куба'
   if (isCube.value) return 'Объём куба'
   if (isMatrix.value) return 'Двоичная система счисления'
   if (themeKey.value === 'universe') return 'Солнечная система'
-  return 'Математика цивилизаций'
+  return TITLES[themeKey.value ?? ''] ?? 'Математика цивилизаций'
 })
 const intro = computed(() => (!isStereometry.value && route.query.type === 'match' ? INTROS.match : INTROS.quiz))
 const themeFrame = computed(() => route.query.frame === 'logo' || route.query.frame === 'intro')

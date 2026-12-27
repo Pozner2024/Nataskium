@@ -124,7 +124,7 @@ test.describe('авторизация на двух языках', () => {
     await page.goto('/en/auth/login?error=google_cancelled')
     await waitForHydration(page)
 
-    await expect(page.locator('.auth-card__alert-text')).toHaveText('Google sign-in was cancelled')
+    await expect(page.locator('.auth-card__alert-text')).toHaveText('Google sign-in was canceled')
   })
 
   test.describe('язык уходит в запросах, на которые API отвечает письмом', () => {

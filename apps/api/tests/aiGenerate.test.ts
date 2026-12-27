@@ -142,6 +142,26 @@ describe('makeGenerateActivity', () => {
     expect(complete).toHaveBeenCalledTimes(2)
   })
 
+  it('отдаёт 502, а не 503, если провайдер ответил 200 без текста: вызов уже оплачен', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const complete = vi.fn<AiProvider['complete']>().mockRejectedValue(new ExternalServiceError('ai-provider', 200))
+    const generate = makeGenerateActivity({ provider: { complete } })
+
+    await expect(generate(VALID_REQUEST)).rejects.toMatchObject({ status: 502 })
+    expect(complete).toHaveBeenCalledTimes(1)
+  })
+
+  it('отдаёт 502, если первый ответ не подошёл, а повтор закончился сбоем провайдера', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const complete = vi
+      .fn<AiProvider['complete']>()
+      .mockResolvedValueOnce('garbage')
+      .mockRejectedValueOnce(new ExternalServiceError('ai-provider', 503))
+    const generate = makeGenerateActivity({ provider: { complete } })
+
+    await expect(generate(VALID_REQUEST)).rejects.toMatchObject({ status: 502 })
+  })
+
   it('маппит ExternalServiceError провайдера в 503 без повторной попытки', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
     const complete = vi.fn<AiProvider['complete']>().mockRejectedValue(new ExternalServiceError('ai-provider', 500))

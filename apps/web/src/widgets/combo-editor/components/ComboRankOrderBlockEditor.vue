@@ -12,8 +12,9 @@
       :placeholder="t('teacher.rankOrderEditor.promptPlaceholder')"
       :disabled="disabled"
       :aria-invalid="fieldError(`blocks.${index}.content.prompt`) !== undefined"
+      :aria-describedby="fieldError(`blocks.${index}.content.prompt`) ? comboErrorId(`blocks.${index}.content.prompt`) : undefined"
     >
-    <p v-if="fieldError(`blocks.${index}.content.prompt`)" class="combo-ro-editor__error" role="alert">
+    <p v-if="fieldError(`blocks.${index}.content.prompt`)" :id="comboErrorId(`blocks.${index}.content.prompt`)" class="combo-ro-editor__error" role="alert">
       {{ fieldError(`blocks.${index}.content.prompt`) }}
     </p>
 
@@ -31,8 +32,9 @@
           :placeholder="t('teacher.rankOrderEditor.startPlaceholder')"
           :disabled="disabled"
           :aria-invalid="fieldError(`blocks.${index}.content.startLabel`) !== undefined"
+          :aria-describedby="fieldError(`blocks.${index}.content.startLabel`) ? comboErrorId(`blocks.${index}.content.startLabel`) : undefined"
         >
-        <p v-if="fieldError(`blocks.${index}.content.startLabel`)" class="combo-ro-editor__error" role="alert">
+        <p v-if="fieldError(`blocks.${index}.content.startLabel`)" :id="comboErrorId(`blocks.${index}.content.startLabel`)" class="combo-ro-editor__error" role="alert">
           {{ fieldError(`blocks.${index}.content.startLabel`) }}
         </p>
       </div>
@@ -50,8 +52,9 @@
           :placeholder="t('teacher.rankOrderEditor.endPlaceholder')"
           :disabled="disabled"
           :aria-invalid="fieldError(`blocks.${index}.content.endLabel`) !== undefined"
+          :aria-describedby="fieldError(`blocks.${index}.content.endLabel`) ? comboErrorId(`blocks.${index}.content.endLabel`) : undefined"
         >
-        <p v-if="fieldError(`blocks.${index}.content.endLabel`)" class="combo-ro-editor__error" role="alert">
+        <p v-if="fieldError(`blocks.${index}.content.endLabel`)" :id="comboErrorId(`blocks.${index}.content.endLabel`)" class="combo-ro-editor__error" role="alert">
           {{ fieldError(`blocks.${index}.content.endLabel`) }}
         </p>
       </div>
@@ -106,8 +109,9 @@
           :placeholder="t('teacher.rankOrderEditor.itemTextPlaceholder')"
           :disabled="disabled"
           :aria-invalid="fieldError(`blocks.${index}.content.items.${itemIdx}.text`) !== undefined"
+          :aria-describedby="fieldError(`blocks.${index}.content.items.${itemIdx}.text`) ? comboErrorId(`blocks.${index}.content.items.${itemIdx}.text`) : undefined"
         >
-        <p v-if="fieldError(`blocks.${index}.content.items.${itemIdx}.text`)" class="combo-ro-editor__error" role="alert">
+        <p v-if="fieldError(`blocks.${index}.content.items.${itemIdx}.text`)" :id="comboErrorId(`blocks.${index}.content.items.${itemIdx}.text`)" class="combo-ro-editor__error" role="alert">
           {{ fieldError(`blocks.${index}.content.items.${itemIdx}.text`) }}
         </p>
 
@@ -120,13 +124,13 @@
           :upload="uploadImage"
           @change="(img, src) => store.setRankOrderItemImage(index, itemIdx, img, src)"
         />
-        <p v-if="fieldError(`blocks.${index}.content.items.${itemIdx}.imageId`)" class="combo-ro-editor__error" role="alert">
+        <p v-if="fieldError(`blocks.${index}.content.items.${itemIdx}.imageId`)" :id="comboErrorId(`blocks.${index}.content.items.${itemIdx}.imageId`)" class="combo-ro-editor__error" role="alert">
           {{ fieldError(`blocks.${index}.content.items.${itemIdx}.imageId`) }}
         </p>
       </li>
     </ol>
 
-    <p v-if="fieldError(`blocks.${index}.content.items`)" class="combo-ro-editor__error" role="alert">
+    <p v-if="fieldError(`blocks.${index}.content.items`)" :id="comboErrorId(`blocks.${index}.content.items`)" class="combo-ro-editor__error" role="alert">
       {{ fieldError(`blocks.${index}.content.items`) }}
     </p>
 
@@ -155,6 +159,7 @@ import { computed, toRaw } from 'vue'
 import { useI18n } from '#imports'
 import type { UploadedImage } from '@/entities/quiz'
 import { ImageField } from '@/features/image-field'
+import { comboErrorId } from '../comboErrors'
 import { useComboEditorStore } from '../store'
 
 type RankOrderBlock = Extract<ComboBlock, { kind: 'rankorder' }>
@@ -309,7 +314,7 @@ function itemKey(item: RankOrderBlock['content']['items'][number]): number {
 
 .combo-ro-editor__error {
   margin: 0;
-  color: var(--color-orange-dark);
+  color: var(--color-text);
   font-size: var(--text-s);
   font-weight: 600;
 }

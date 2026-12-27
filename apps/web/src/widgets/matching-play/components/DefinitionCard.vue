@@ -123,7 +123,7 @@ $tray-clearance: 200px;
     background-color 0.2s ease,
     box-shadow 0.2s ease;
 
-  @include tablet {
+  @include tablet-or-phone-landscape {
     grid-template-columns: 150px minmax(0, 1fr);
     gap: 0 16px;
     padding: 6px 0;
@@ -139,7 +139,7 @@ $tray-clearance: 200px;
 .definition-card button {
   scroll-margin-top: $tray-clearance;
 
-  @include tablet {
+  @include tablet-or-phone-landscape {
     scroll-margin-top: 16px;
   }
 }
@@ -153,7 +153,7 @@ $tray-clearance: 200px;
   line-height: 1.4;
   overflow-wrap: break-word;
 
-  @include tablet {
+  @include tablet-or-phone-landscape {
     font-size: var(--text-m);
     max-width: 62ch;
     line-height: 1.45;
@@ -269,7 +269,7 @@ $tray-clearance: 200px;
   font-size: var(--text-s);
   font-weight: 600;
 
-  @include tablet {
+  @include tablet-or-phone-landscape {
     display: block;
   }
 }

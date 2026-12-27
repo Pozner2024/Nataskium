@@ -8,6 +8,9 @@ const INTRO_THEMES: Record<IntroThemeKey, Omit<IntroThemeEntry, 'key'>> = {
   'probability-light': { kind: 'code', tone: 'light', nameKey: 'play.intro.themes.probabilityLight', startScrim: true },
   'probability-dark': { kind: 'code', tone: 'dark', nameKey: 'play.intro.themes.probabilityDark', startScrim: true },
   stereometry: { kind: 'code', tone: 'light', nameKey: 'play.intro.themes.stereometry', startScrim: true },
+  mechanics: { kind: 'code', tone: 'dark', nameKey: 'play.intro.themes.mechanics', startScrim: true },
+  // Интро тёмное, но заканчивается залитым светом экраном: игра идёт в светлой палитре
+  'nature-of-light': { kind: 'code', tone: 'light', nameKey: 'play.intro.themes.natureOfLight', startScrim: true },
   cube: { kind: 'code', tone: 'dark', nameKey: 'play.intro.themes.cube', startScrim: false },
   matrix: { kind: 'code', tone: 'dark', nameKey: 'play.intro.themes.matrix', startScrim: false },
   universe: { kind: 'code', tone: 'dark', nameKey: 'play.intro.themes.universe', startScrim: false },

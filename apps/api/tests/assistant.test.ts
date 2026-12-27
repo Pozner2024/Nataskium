@@ -317,6 +317,22 @@ describe('POST /api/assistant/ask', () => {
     expect((await postAsk(app, VALID_BODY)).status).toBe(200)
   })
 
+  it('не возвращает квоты, если провайдер ответил 200 без текста', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const app = buildTestApp({
+      perGuestHour: 1,
+      askAssistant: makeAskAssistant({
+        provider: makeProvider(async () => {
+          throw new ExternalServiceError('ai-provider', 200)
+        }),
+      }),
+    })
+
+    expect((await postAsk(app, VALID_BODY)).status).toBe(502)
+    expect((await postAsk(app, VALID_BODY)).status).toBe(429)
+    errorSpy.mockRestore()
+  })
+
   it('отклоняет второй одновременный запрос от того же пользователя (503)', async () => {
     let releaseFirst!: () => void
     const firstPending = new Promise<void>((resolve) => {

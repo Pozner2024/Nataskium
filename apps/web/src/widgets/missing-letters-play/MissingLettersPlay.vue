@@ -1,5 +1,6 @@
 <template>
   <section class="missing-letters-play">
+    <h1 v-if="store.status === 'ready' && store.phase !== 'result'" class="missing-letters-play__sr-only">{{ store.title }}</h1>
     <p class="missing-letters-play__sr-only" role="status">{{ timer.announcement.value }}</p>
 
     <p v-if="store.status === 'loading'" class="missing-letters-play__loading" role="status">
@@ -330,6 +331,7 @@ watch(() => [store.current, store.phase, store.status], moveFocus)
 }
 
 .missing-letters-play__arrow {
+  position: relative;
   display: grid;
   place-items: center;
   width: 32px;
@@ -346,6 +348,8 @@ watch(() => [store.current, store.phase, store.status], moveFocus)
   line-height: 1;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+
+  @include play-arrow-tap-area;
 
   &:focus-visible {
     outline: 3px solid var(--g-focus);

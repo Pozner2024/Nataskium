@@ -9,6 +9,8 @@
         'intro-theme-preview--probability': isProbabilityTheme(themeKey),
         'intro-theme-preview--schematic': isProbabilityTheme(themeKey) && !$slots.default,
         'intro-theme-preview--stereometry': themeKey === 'stereometry',
+        'intro-theme-preview--mechanics': themeKey === 'mechanics',
+        'intro-theme-preview--nature-of-light': themeKey === 'nature-of-light',
         'intro-theme-preview--cube': themeKey === 'cube',
         'intro-theme-preview--matrix': themeKey === 'matrix',
         'intro-theme-preview--universe': themeKey === 'universe',
@@ -158,6 +160,31 @@ $preview-tile-size: 120px;
   .intro-theme-preview__options i {
     border-radius: 5px;
     box-shadow: 0 1.5px 0 #e8e5ee;
+  }
+}
+
+.intro-theme-preview--mechanics {
+  --preview-surface: rgb(var(--rgb-white) / 0.1);
+  --preview-line: rgb(var(--rgb-white) / 0.4);
+  --preview-accent: #ffd6a3;
+
+  background: #15171b url('./mechanics/poster.webp') center / cover no-repeat;
+
+  .intro-theme-preview__card {
+    border: 1px solid rgb(255 226 190 / 0.3);
+    background: rgb(20 21 24 / 0.86);
+  }
+}
+
+.intro-theme-preview--nature-of-light {
+  --preview-line: #a9adb5;
+  --preview-accent: #17191d;
+
+  background: #0b0c0e url('./nature-of-light/poster.webp') center / cover no-repeat;
+
+  .intro-theme-preview__card {
+    border: 1px solid rgb(var(--rgb-white) / 0.9);
+    background: rgb(248 249 250 / 0.94);
   }
 }
 

@@ -30,7 +30,9 @@ export type AuthLimits = {
   registrationEmailsTotalPerDay: RateLimit
   resetEmailsTotalPerHour: RateLimit
   resetEmailsTotalPerDay: RateLimit
+  // Оба ниже общего потолка писем сброса: один адрес не оставит остальных учителей без письма
   forgotPasswordPerIp: RateLimit
+  forgotPasswordPerIpDay: RateLimit
   resetPasswordPerIp: RateLimit
   googleStartPerIp: RateLimit
   googleCallbackPerIp: RateLimit
@@ -70,7 +72,8 @@ const REGISTRATION_EMAILS_TOTAL_PER_HOUR = 20
 const REGISTRATION_EMAILS_TOTAL_PER_DAY = 60
 const RESET_EMAILS_TOTAL_PER_HOUR = 10
 const RESET_EMAILS_TOTAL_PER_DAY = 30
-const FORGOT_PASSWORD_PER_IP = 30
+const FORGOT_PASSWORD_PER_IP = 3
+const FORGOT_PASSWORD_PER_IP_DAY = 6
 const RESET_PASSWORD_PER_IP = 30
 const GOOGLE_START_PER_IP = 30
 const GOOGLE_CALLBACK_PER_IP = 30
@@ -99,6 +102,7 @@ export const PRODUCTION_LIMITS: AuthLimits = {
   resetEmailsTotalPerHour: { max: RESET_EMAILS_TOTAL_PER_HOUR, windowMs: MS_PER_HOUR },
   resetEmailsTotalPerDay: { max: RESET_EMAILS_TOTAL_PER_DAY, windowMs: MS_PER_DAY },
   forgotPasswordPerIp: { max: FORGOT_PASSWORD_PER_IP, windowMs: MS_PER_HOUR },
+  forgotPasswordPerIpDay: { max: FORGOT_PASSWORD_PER_IP_DAY, windowMs: MS_PER_DAY },
   resetPasswordPerIp: { max: RESET_PASSWORD_PER_IP, windowMs: FIFTEEN_MINUTES_MS },
   googleStartPerIp: { max: GOOGLE_START_PER_IP, windowMs: FIFTEEN_MINUTES_MS },
   googleCallbackPerIp: { max: GOOGLE_CALLBACK_PER_IP, windowMs: FIFTEEN_MINUTES_MS },

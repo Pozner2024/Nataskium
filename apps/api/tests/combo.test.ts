@@ -11,10 +11,11 @@ import {
   type StoredCombo,
 } from '../src/features/combo'
 import { collectComboImageIds } from '../src/features/combo/application/comboImages'
-import { makeCheckCombo, makeFinishCombo, makeGetPlayActivity, type PlayableCombo } from '../src/features/play'
+import { makeCheckCombo, makeFinishCombo, type PlayableCombo } from '../src/features/play'
 import { toActivityThumbnail } from '../src/shared/application'
 import { createCopyWithImages } from '../src/shared/application/copyActivityImages'
 import { AppError } from '../src/shared/errors'
+import { makeGetPlayActivity } from './fakes/playActivity'
 
 const TOKEN = 'b'.repeat(22)
 const UPDATED_AT = new Date('2026-12-07T20:00:00.000Z')

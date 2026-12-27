@@ -115,6 +115,43 @@ describe('завершение поиска слов во время прове�
     expect(store.phase).toBe('result')
   })
 
+  it('после сбоя ручного завершения лимит времени продолжает действовать', async () => {
+    const store = useWordSearchPlayStore()
+    vi.mocked(wordSearchPlayApi.finish).mockRejectedValueOnce(new Error('network')).mockResolvedValueOnce(FINISHED)
+    await store.load(SOURCE, INITIAL)
+    const startedAt = store.startedAt
+
+    await store.finish()
+    expect(store.actionError).toBe('failed')
+    expect(store.startedAt).toBe(startedAt)
+    expect(store.elapsedSeconds).toBeNull()
+
+    store.expire()
+    await vi.waitFor(() => expect(store.phase).toBe('result'))
+    expect(store.timedOut).toBe(true)
+    expect(store.elapsedSeconds).toBe(10)
+  })
+
+  it('время прохождения не включает ожидание ответа сервера', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      const store = useWordSearchPlayStore()
+      await store.load(SOURCE, INITIAL)
+      vi.setSystemTime(Date.now() + 4_000)
+      vi.mocked(wordSearchPlayApi.finish).mockImplementationOnce(async () => {
+        vi.setSystemTime(Date.now() + 5_000)
+        return FINISHED
+      })
+
+      await store.finish()
+
+      expect(store.phase).toBe('result')
+      expect(store.elapsedSeconds).toBe(4)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('dispose очищает метаданные и сетку предыдущего задания', async () => {
     const store = useWordSearchPlayStore()
     await store.load(SOURCE, INITIAL)

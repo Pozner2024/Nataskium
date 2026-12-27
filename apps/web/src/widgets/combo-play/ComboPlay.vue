@@ -1,6 +1,8 @@
 <template>
   <section class="combo-play">
+    <h1 v-if="store.status === 'ready' && store.phase !== 'result'" class="combo-play__sr-only">{{ store.title }}</h1>
     <p class="combo-play__sr-only" role="status">{{ timer.announcement.value }}</p>
+    <p class="combo-play__sr-only" aria-live="polite">{{ verdictText }}</p>
 
     <p v-if="store.status === 'loading'" class="combo-play__loading" role="status">{{ t('play.loading') }}</p>
 
@@ -70,9 +72,9 @@
 </template>
 
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, provide, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, useTemplateRef, watch } from 'vue'
 import { useI18n, useSeoMeta } from '#imports'
-import type { PlayComboAnswer, PlayComboResponse } from '@/entities/combo'
+import type { PlayComboAnswer, PlayComboCheckResponse, PlayComboResponse } from '@/entities/combo'
 import {
   EntranceCard,
   PLAY_TIMER_KEY,
@@ -85,7 +87,7 @@ import {
 import type { PlaySource } from '@/shared'
 import ComboBlockView from './components/ComboBlockView.vue'
 import ComboResult from './components/ComboResult.vue'
-import { useComboPlayStore } from './store'
+import { isCheckCorrect, useComboPlayStore } from './store'
 import { useComboPlayTimer } from './useComboPlayTimer'
 
 const props = defineProps<{ source: PlaySource; initial?: PlayComboResponse }>()
@@ -113,20 +115,27 @@ watch(
   () => store.checkState,
   (state) => {
     if (state === null || store.viewing !== store.current) return
-    const saved = store.answers[store.viewing]
-    const ok =
-      state.kind === 'quiz'
-        ? saved?.kind === 'quiz' &&
-          saved.selected.length === state.correct.length &&
-          saved.selected.every((i) => state.correct.includes(i))
-        : state.kind === 'missingletters'
-          ? state.results.every(Boolean)
-          : state.kind === 'rankorder'
-            ? state.correctPositions.every(Boolean)
-            : state.correct
-    playSound(ok ? 'correct' : 'wrong')
+    playSound(isCheckCorrect(state, store.answers[store.viewing] ?? null) ? 'correct' : 'wrong')
   },
 )
+
+const verdictText = computed(() => {
+  const state = store.checkState
+  if (state === null || store.viewing !== store.current || store.phase === 'result') return ''
+  if (isCheckCorrect(state, store.answers[store.viewing] ?? null)) return t('play.shortAnswer.verdictCorrect')
+  const verdict = t('play.shortAnswer.verdictWrong')
+  const answer = rightAnswer(state)
+  return answer === null ? verdict : `${verdict}. ${t('play.shortAnswer.correctAnswer', { answer })}`
+})
+
+// Верные варианты викторины и «Да/нет» названы на самих кнопках
+function rightAnswer(state: PlayComboCheckResponse): string | null {
+  if (state.kind === 'shortanswer') return state.correctAnswer
+  if (state.kind === 'anagram') return state.rightWord
+  if (state.kind === 'rankorder') return state.correctOrder.join(', ')
+  if (state.kind === 'missingletters') return state.correctAnswers.join(', ')
+  return null
+}
 
 async function moveFocus(): Promise<void> {
   await nextTick()
@@ -239,6 +248,7 @@ watch(() => [store.current, store.phase, store.busy, store.advancing, store.stat
 }
 
 .combo-play__arrow {
+  position: relative;
   display: grid;
   place-items: center;
   width: 32px;
@@ -253,6 +263,8 @@ watch(() => [store.current, store.phase, store.busy, store.advancing, store.stat
   font-size: var(--text-2xl);
   font-weight: 700;
   cursor: pointer;
+
+  @include play-arrow-tap-area;
 
   &:disabled {
     opacity: 0.4;

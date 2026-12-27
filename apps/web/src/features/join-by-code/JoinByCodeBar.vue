@@ -339,7 +339,9 @@ onBeforeUnmount(() => {
   }
 
   .join-code-bar__input {
+    align-self: stretch;
     width: 86px;
+    height: auto;
     padding: 0 4px;
     font-size: var(--text-m);
 

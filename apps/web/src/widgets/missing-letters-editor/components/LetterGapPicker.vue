@@ -324,7 +324,7 @@ function clearGaps(): void {
   border-color: var(--color-orange-dark);
   border-style: dashed;
   background: rgb(var(--rgb-orange) / 0.2);
-  color: var(--color-orange-dark);
+  color: var(--color-text);
 
   @media (hover: hover) {
     &:hover:not(:disabled) {
@@ -408,13 +408,13 @@ function clearGaps(): void {
     border: 1.5px dashed var(--color-orange-dark);
     border-radius: 7px;
     background: rgb(var(--rgb-orange) / 0.22);
-    color: var(--color-orange-dark);
+    color: var(--color-text);
     font-weight: 700;
 
     @media (hover: hover) {
       &:hover:not(:disabled) {
         background: rgb(var(--rgb-orange) / 0.34);
-        color: var(--color-orange-dark);
+        color: var(--color-text);
       }
     }
   }
@@ -473,7 +473,7 @@ function clearGaps(): void {
 
 .letter-gap-picker__notice {
   margin: 0;
-  color: var(--color-orange-dark);
+  color: var(--color-text);
   font-size: var(--text-s);
   font-weight: 600;
   line-height: 1.35;

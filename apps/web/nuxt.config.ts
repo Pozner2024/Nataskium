@@ -21,6 +21,8 @@ const CLIENT_ONLY_PATHS = ['/auth/**', '/teacher', '/teacher/**', '/play/**', '/
 const DEV_ONLY_PATHS = ['/nat', '/auth-card-preview', '/teacher-preview', '/intro-preview']
 // Порт API в dev (API_PORT по умолчанию в apps/api)
 const DEV_API_PORT = 3001
+// Адрес файла переводов содержит хеш их содержимого: после правки текстов адрес новый
+const MESSAGES_CACHE_SECONDS = 365 * 24 * 60 * 60
 // Сборка для тестов в браузере (playwright.config.ts) лежит отдельно от обычной
 const E2E_BUILD_DIR = process.env.E2E_BUILD_DIR
 
@@ -44,10 +46,20 @@ export default defineNuxtConfig({
     },
   ],
   fonts: {
+    // Провайдер общий, а не у каждого шрифта: иначе запасным становится несуществующий шрифт «sans-serif», а не Arial
+    provider: 'google',
     families: [
-      { name: 'Unbounded', provider: 'google', weights: [500, 700] },
-      { name: 'Onest', provider: 'google', weights: [400, 500, 700] },
+      { name: 'Unbounded', weights: [500, 700] },
+      { name: 'Onest', weights: [400, 500, 700] },
     ],
+  },
+  hooks: {
+    // Картинки и звуки страница загружает сама, когда они нужны: заранее пришли бы файлы всех тем и подвала
+    'build:manifest': (manifest) => {
+      for (const resource of Object.values(manifest)) {
+        if (resource.resourceType === 'image' || resource.resourceType === 'audio') resource.prefetch = false
+      }
+    },
   },
   alias: {
     '@': fileURLToPath(new URL('./src', import.meta.url)),
@@ -68,6 +80,7 @@ export default defineNuxtConfig({
       redirectOn: 'root',
       fallbackLocale: DEFAULT_LOCALE,
     },
+    experimental: { httpCacheDuration: MESSAGES_CACHE_SECONDS },
   },
   typescript: {
     tsConfig: {

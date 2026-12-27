@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { makeCheckAnswer, makeFinishQuiz, makeGetPlayActivity } from '../src/features/play'
+import { makeCheckAnswer, makeFinishQuiz } from '../src/features/play'
 import type { PlayFillBlanksSource, PlayMatchingSource, PlayQuizSource, PlayTrueFalseSource, PlayableQuiz } from '../src/features/play'
 import { AppError, ValidationError } from '../src/shared/errors'
+import { makeGetPlayActivity } from './fakes/playActivity'
 
 const TOKEN = 'abcdefghijklmnopqrstuv'
 const UPDATED_AT = new Date('2026-11-13T10:00:00.000Z')

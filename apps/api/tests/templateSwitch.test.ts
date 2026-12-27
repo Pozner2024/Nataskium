@@ -292,7 +292,7 @@ describe('библиотека: смена шаблона, когда учите
     const resolver = libraryResolver({})
 
     const guest = await resolver.resolveForGet(SHARE_TOKEN)
-    expect(guest?.compatibleTemplates).toEqual(['shortanswer', 'anagram', 'crossword', 'wordsearch'])
+    expect(guest?.compatibleTemplates).toEqual(['shortanswer', 'anagram', 'wordsearch'])
     for (const template of REVEALING) {
       expect(await resolver.resolveForGet(SHARE_TOKEN, { template })).toBeNull()
     }
@@ -362,6 +362,88 @@ describe('библиотека: смена шаблона, когда учите
     if (asAnagram?.entry.type === 'anagram') {
       expect(asAnagram.entry.activity.items.map((item) => item.word)).not.toEqual(rankItems.map((i) => i.text))
     }
+  })
+
+  it('анаграмма закрыта гостю, если её подсказка сразу показывает пару, группу или пропуск', async () => {
+    const sources: Partial<RawActivityRow>[] = [
+      { type: 'matching', questions: PAIRS },
+      { type: 'groupsort', questions: [{ name: 'Фрукты', items: ['яблоко', 'груша'] }, { name: 'Овощи', items: ['морковь', 'огурец'] }] },
+      { type: 'fillblanks', questions: { segments: ['Кошка пьёт ', ', корова даёт ', '.'], blanks: ['воду', 'молоко'] } },
+    ]
+    for (const source of sources) {
+      const resolver = libraryResolver(source)
+      expect((await resolver.resolveForGet(SHARE_TOKEN))?.compatibleTemplates).not.toContain('anagram')
+      expect(await resolver.resolveForGet(SHARE_TOKEN, { template: 'anagram' })).toBeNull()
+      const teacher = await resolver.resolveForGet(SHARE_TOKEN, { requesterTeacherId: OTHER_ID, template: 'anagram' })
+      expect(teacher?.entry.type).toBe('anagram')
+    }
+  })
+
+  it('анаграмма закрыта гостю, если рядом с её буквами видно слово с пропуском; викторина из такого задания тоже закрыта', async () => {
+    const item = (word: string, hint: string) => ({ word, hint, imageId: null, gaps: [{ start: 1, end: 2, distractors: [] }] })
+    const items = [item('молоко', 'Белый напиток'), item('корова', 'Даёт молоко'), item('ворона', 'Серая птица')]
+    const sources: Partial<RawActivityRow>[] = [
+      { type: 'missingletters', questions: { format: 'words', answerMode: 'keyboard', items } },
+      { type: 'combo', questions: items.map((block) => ({ kind: 'missingletters', answerMode: 'keyboard', item: block })) },
+    ]
+    for (const source of sources) {
+      const resolver = libraryResolver(source)
+      const guestTemplates = (await resolver.resolveForGet(SHARE_TOKEN))?.compatibleTemplates
+      expect(guestTemplates).not.toContain('anagram')
+      expect(guestTemplates).not.toContain('quiz')
+      expect(await resolver.resolveForGet(SHARE_TOKEN, { template: 'anagram' })).toBeNull()
+      const teacher = await resolver.resolveForGet(SHARE_TOKEN, { requesterTeacherId: OTHER_ID, template: 'anagram' })
+      expect(teacher?.entry.type).toBe('anagram')
+    }
+  })
+
+  it('кроссворд закрыт гостю из любого задания: проверка по одному слову подтвердила бы скрытый ответ', async () => {
+    const items = PAIRS.map(({ term, definition }) => ({ word: term, hint: definition, imageId: null }))
+    const gapped = items.map((item) => ({ ...item, gaps: [{ start: 1, end: 2, distractors: [] }] }))
+    const sources: Partial<RawActivityRow>[] = [
+      {},
+      { type: 'matching', questions: PAIRS },
+      { type: 'anagram', questions: PAIRS.map(({ term, definition }) => ({ word: term, hint: definition })) },
+      { type: 'shortanswer', questions: SHORT_ANSWERS },
+      { type: 'missingletters', questions: { format: 'words', answerMode: 'keyboard', items: gapped } },
+      { type: 'combo', questions: SHORT_ANSWERS.map((item) => ({ kind: 'shortanswer', question: item })) },
+    ]
+    for (const source of sources) {
+      const resolver = libraryResolver(source)
+      expect((await resolver.resolveForGet(SHARE_TOKEN))?.compatibleTemplates).not.toContain('crossword')
+      expect(await resolver.resolveForGet(SHARE_TOKEN, { template: 'crossword' })).toBeNull()
+      expect(await resolver.sources.crossword.findByShareToken(SHARE_TOKEN, { template: 'crossword' })).toBeNull()
+      const teacher = await resolver.resolveForGet(SHARE_TOKEN, { requesterTeacherId: OTHER_ID, template: 'crossword' })
+      expect(teacher?.entry.type).toBe('crossword')
+    }
+  })
+
+  it('слова в анаграмме и поиске слов перемешаны, порядок одинаков при каждом запросе', async () => {
+    const words = ['альфа', 'бета', 'гамма', 'дельта', 'эпсилон', 'дзета']
+    const content = { prompt: 'По алфавиту', startLabel: '', endLabel: '', items: words.map((text) => ({ text, imageId: null })) }
+    const rankOrder = libraryResolver({ type: 'rankorder', questions: content })
+    const combo = libraryResolver({
+      type: 'combo',
+      questions: [{ kind: 'truefalse', item: { statement: 'Альфа — первая буква', answer: true } }, { kind: 'rankorder', content }],
+    })
+    const groupSort = libraryResolver({
+      type: 'groupsort',
+      questions: [{ name: 'А', items: words.slice(0, 3) }, { name: 'Б', items: words.slice(3) }],
+    })
+
+    for (const resolver of [rankOrder, combo, groupSort]) {
+      const wordSearch = await resolver.sources.wordSearch.findByShareToken(SHARE_TOKEN, { template: 'wordsearch' })
+      const found = wordSearch?.content.words.map(({ word }) => word.toLowerCase())
+      expect(found?.toSorted()).toEqual(words.toSorted())
+      expect(found).not.toEqual(words)
+      const again = await resolver.sources.wordSearch.findByShareToken(SHARE_TOKEN, { template: 'wordsearch' })
+      expect(again?.content.words).toEqual(wordSearch?.content.words)
+    }
+
+    const anagram = await combo.sources.anagram.findByShareToken(SHARE_TOKEN, { template: 'anagram' })
+    const anagramWords = anagram?.items.map(({ word }) => word.toLowerCase())
+    expect(anagramWords?.toSorted()).toEqual(words.toSorted())
+    expect(anagramWords).not.toEqual(words)
   })
 
   it('«Открой пары»: скрывать нечего, набор форматов гостя такой же, как у учителя', async () => {

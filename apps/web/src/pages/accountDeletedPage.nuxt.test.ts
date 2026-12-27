@@ -19,7 +19,7 @@ const SESSION = {
 const DELETED_TITLE = 'Аккаунт удалён'
 const NOT_DELETED_TITLE = 'Аккаунт не удалён'
 const WRONG_ACCOUNT = 'Этот аккаунт Google не привязан к вашему аккаунту Nataskium.'
-const FAILED = 'Не удалось подтвердить вход через Google.'
+const FAILED = 'Не получилось подтвердить вход через Google.'
 
 let wrapper: VueWrapper | undefined
 let refreshCalls: number

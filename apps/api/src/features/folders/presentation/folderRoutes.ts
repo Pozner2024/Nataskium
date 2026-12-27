@@ -40,6 +40,7 @@ export function makeFolderRouter(deps: FolderRouterDeps) {
 
   router.get('/', readLimit, async (c) => {
     const response: FolderListResponse = { folders: await deps.listFolders(c.get('teacherId')) }
+    c.header('Cache-Control', 'private, no-store')
     return c.json(response)
   })
 

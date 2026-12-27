@@ -222,7 +222,8 @@ export const useWordSearchPlayStore = defineStore('word-search-play', () => {
 
     const found = foundWords.value.map((entry) => entry.segment)
     if (unconfirmedSegment !== null) found.push(unconfirmedSegment)
-    if (!timedOut.value) clock.stop()
+    // Часы идут до успешного ответа: после сбоя отправки лимит времени должен действовать дальше
+    const submittedElapsed = clock.elapsedNow() ?? clock.elapsedSeconds.value
 
     try {
       const response = await wordSearchPlayApi.finish(currentSource, {
@@ -231,6 +232,8 @@ export const useWordSearchPlayStore = defineStore('word-search-play', () => {
       })
       if (!isCurrent()) return
       unconfirmedSegment = null
+      clock.stop()
+      clock.elapsedSeconds.value = submittedElapsed
       result.value = response.result
       review.value = response.review
       phase.value = 'result'

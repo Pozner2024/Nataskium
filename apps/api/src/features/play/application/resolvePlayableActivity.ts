@@ -176,9 +176,9 @@ function convertedToPlayable(
     case 'groupsort':
       return { type: 'groupsort', activity: { ...graded, groups: converted.input.groups, isSwitched } }
     case 'anagram': {
-      // Из «Расставь по порядку» и «Сортировки» слова идут в исходной последовательности: перемешиваем порядок
+      // Из этих заданий слова идут в исходной последовательности: перемешиваем порядок
       const items =
-        sourceType === 'rankorder' || sourceType === 'groupsort'
+        sourceType === 'rankorder' || sourceType === 'groupsort' || sourceType === 'combo'
           ? shufflePlayOrder(converted.input.items, seedKey, 'anagram')
           : converted.input.items
       return { type: 'anagram', activity: { ...shuffled, items, isSwitched } }
@@ -187,8 +187,12 @@ function convertedToPlayable(
       return { type: 'flippairs', activity: { ...timed, cards: converted.input.cards, isSwitched } }
     case 'crossword':
       return { type: 'crossword', activity: { ...graded, content: converted.input.content, isSwitched } }
-    case 'wordsearch':
-      return { type: 'wordsearch', activity: { ...graded, content: converted.input.content, isSwitched } }
+    case 'wordsearch': {
+      // Номер найденного слова уходит в ответе проверки: порядок не должен зависеть от исходного задания.
+      // Случайное совпадение с ним допустимо: запрет совпадения сам выдавал бы порядок двух слов
+      const words = shufflePlayOrder(converted.input.content.words, seedKey, 'wordsearch')
+      return { type: 'wordsearch', activity: { ...graded, content: { ...converted.input.content, words }, isSwitched } }
+    }
     case 'shortanswer': {
       const questions =
         sourceType === 'groupsort'

@@ -48,7 +48,8 @@ export function makeGenerateActivity({
         operation.ensureActive()
         if (error instanceof ExternalServiceError) {
           console.error('ExternalServiceError', error.service, error.status)
-          throw aiUnavailable()
+          // 503 возвращает дневной лимит, поэтому после выполненного вызова отвечаем 502
+          throw attempt.isRetry || error.wasAnswered ? aiInvalidOutput() : aiUnavailable()
         }
         throw error
       }

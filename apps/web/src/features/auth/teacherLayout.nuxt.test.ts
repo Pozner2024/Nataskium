@@ -27,6 +27,61 @@ afterEach(() => {
   useAuthStore().$patch({ accessToken: null, teacher: null, status: 'unknown' })
 })
 
+describe('layout кабинета: шторка «Разделы»', () => {
+  it('открывается модально с фокусом внутри, Esc закрывает, фокус возвращается на кнопку', async () => {
+    const wrapper = await mountSuspended(TeacherLayout, { route: '/teacher', attachTo: document.body })
+    const showModal = vi.spyOn(HTMLDialogElement.prototype, 'showModal')
+    try {
+      const opener = wrapper.get<HTMLButtonElement>('.teacher-tabs [aria-haspopup="dialog"]')
+      opener.element.focus()
+      await opener.trigger('click')
+
+      const drawer = wrapper.get<HTMLDialogElement>('dialog.teacher-layout__drawer')
+      expect(showModal).toHaveBeenCalledOnce()
+      expect(drawer.element.open).toBe(true)
+      expect(drawer.find('nav').exists()).toBe(true)
+
+      await drawer.trigger('cancel')
+      await nextTick()
+
+      expect(drawer.element.open).toBe(false)
+      expect(drawer.find('nav').exists()).toBe(false)
+      expect(document.activeElement).toBe(opener.element)
+    } finally {
+      showModal.mockRestore()
+      wrapper.unmount()
+    }
+  })
+})
+
+it('layout кабинета: шторка закрывается, когда экран стал шире и меню видно сбоку', async () => {
+  const listeners: ((event: { matches: boolean }) => void)[] = []
+  const matchMedia = vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addEventListener: (_type: string, listener: (event: { matches: boolean }) => void) => listeners.push(listener),
+    removeEventListener: () => undefined,
+    addListener: () => undefined,
+    removeListener: () => undefined,
+    dispatchEvent: () => true,
+  }) as unknown as MediaQueryList)
+  const wrapper = await mountSuspended(TeacherLayout, { route: '/teacher', attachTo: document.body })
+  try {
+    await wrapper.get('.teacher-tabs [aria-haspopup="dialog"]').trigger('click')
+    const drawer = wrapper.get<HTMLDialogElement>('dialog.teacher-layout__drawer')
+    expect(drawer.element.open).toBe(true)
+
+    for (const listener of listeners) listener({ matches: true })
+    await nextTick()
+
+    expect(drawer.element.open).toBe(false)
+  } finally {
+    wrapper.unmount()
+    matchMedia.mockRestore()
+  }
+})
+
 describe('layout кабинета: конец сессии уводит на главную', () => {
   it('подтверждённый выход из редактора убирает черновик до перехода на главную', async () => {
     const signedOut = vi.spyOn(authApi, 'logout').mockResolvedValue()

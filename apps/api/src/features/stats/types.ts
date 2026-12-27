@@ -39,5 +39,5 @@ export type StatsRepository = {
   findOwnedActivity(id: string, teacherId: string): Promise<OwnedActivityForStats | null>
   findPublishedStats(quizId: string, teacherId: string): Promise<PublishedActivityStats | null>
   recordCompletion(record: CompletionStatsRecord): Promise<void>
-  deleteStats(quizId: string): Promise<void>
+  deleteStats(quizId: string, teacherId: string): Promise<void>
 }

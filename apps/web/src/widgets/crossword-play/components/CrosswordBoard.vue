@@ -17,14 +17,17 @@
       enterkeyhint="done"
       :disabled="store.timedOut"
       :aria-label="t('crosswordPlay.inputLabel')"
+      :aria-describedby="store.activeWord ? clueId : undefined"
       @beforeinput="onHiddenBeforeInput"
       @input="onHiddenInput"
       @compositionend="onHiddenCompositionEnd"
       @keydown="onHiddenKeydown"
     >
 
+    <p class="crossword-board__sr-only" aria-live="polite">{{ verdictText }}</p>
+
     <div class="crossword-board__meta">
-      <p class="crossword-board__progress">
+      <p ref="progress" class="crossword-board__progress" tabindex="-1">
         {{ t('crosswordPlay.progress', { solved: store.solvedCount, total: store.totalWords }) }}
       </p>
     </div>
@@ -35,7 +38,7 @@
       @landed="onLanded"
     >
       <div class="crossword-board__clue-slot">
-      <div v-if="store.activeWord" class="crossword-board__clue-bar">
+      <div v-if="store.activeWord" :id="clueId" class="crossword-board__clue-bar">
         <div class="crossword-board__clue-body">
           <span class="crossword-board__clue-tag">
             {{ store.activeWord.number }} ·
@@ -53,7 +56,7 @@
       <div
         class="crossword-board__grid"
         :style="{ '--cw-cols': store.width, '--cw-rows': store.height }"
-        role="grid"
+        role="group"
         :aria-label="t('crosswordPlay.gridLabel')"
       >
         <template v-for="(cell, idx) in gridCells" :key="idx">
@@ -81,7 +84,7 @@
     </div>
     </EntranceCard>
 
-    <p v-if="store.timedOut" role="status">{{ t('play.timer.timeUp') }}</p>
+    <p v-if="store.timedOut">{{ t('play.timer.timeUp') }}</p>
     <p v-if="store.actionError === 'conflict'" class="crossword-board__error" role="alert">
       {{ t('play.changed') }}
     </p>
@@ -107,9 +110,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, useTemplateRef } from 'vue'
+import { computed, ref, useId, useTemplateRef } from 'vue'
 import { useI18n } from '#imports'
 import { EntranceCard, PlayTimer, PlayTimerPortal, usePlayerSound } from '@/features/play-session'
+import { focusInPlace } from '@/shared'
 import { useCrosswordPlayStore, wordCellsOf } from '../store'
 
 type GridCell = { row: number; col: number; key: string; number?: number }
@@ -118,11 +122,21 @@ const { t } = useI18n()
 const store = useCrosswordPlayStore()
 const playSound = usePlayerSound()
 const hiddenInput = useTemplateRef<HTMLInputElement>('hiddenInput')
+const progress = useTemplateRef<HTMLElement>('progress')
 const landed = ref(false)
+const clueId = useId()
+
+const verdictText = computed(() => {
+  if (store.wrongWordIndex !== null) return t('play.feedbackWrong')
+  if (store.justSolvedWordIndex === null) return ''
+  return `${t('play.feedbackCorrect')}. ${t('crosswordPlay.progress', { solved: store.solvedCount, total: store.totalWords })}`
+})
 
 function onLanded(played: boolean): void {
   landed.value = true
   if (played) store.restartClock()
+  // Не на скрытое поле ввода: на телефоне оно сразу открыло бы клавиатуру
+  focusInPlace(progress.value)
 }
 
 const finishLabel = computed(() => {
@@ -263,7 +277,8 @@ async function onHiddenKeydown(event: KeyboardEvent): Promise<void> {
 
 function cellAriaLabel(cell: GridCell): string {
   const letter = store.cells[cell.key]
-  const base = cell.number ? `${cell.number}` : `${cell.row + 1},${cell.col + 1}`
+  const place = t('crosswordPlay.cellLabel', { row: cell.row + 1, col: cell.col + 1 })
+  const base = cell.number ? `${cell.number}, ${place}` : place
   return letter ? `${base}: ${letter}` : base
 }
 </script>
@@ -289,6 +304,15 @@ function cellAriaLabel(cell: GridCell): string {
     gap: 16px;
     padding: 6px 20px 12px;
   }
+}
+
+.crossword-board__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .crossword-board__meta {

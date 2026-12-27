@@ -1,17 +1,26 @@
 <template>
   <section class="ws-result">
-    <p v-if="store.timedOut" class="ws-result__timeout">{{ t('play.timer.timeUp') }}</p>
-    <h2 ref="heading" class="ws-result__heading" tabindex="-1">{{ t('wordSearchPlay.resultHeading') }}</h2>
+    <h1 ref="heading" class="ws-result__heading" tabindex="-1">
+      {{ t('wordSearchPlay.result.finished', { title: store.title }) }}
+    </h1>
+    <p v-if="store.timedOut" class="ws-result__note">{{ t('wordSearchPlay.result.timedOutNote') }}</p>
 
-    <div v-if="store.result" class="ws-result__score">
-      <p class="ws-result__percent">{{ store.result.percent }}%</p>
+    <template v-if="store.result">
+      <p class="ws-result__percent">{{ t('play.percent', { percent: store.result.percent }) }}</p>
       <PlayResultGrade :result="store.result" class="ws-result__grade" />
-    </div>
+      <p class="ws-result__stat">
+        {{ t('play.correctOf', { correct: store.result.correctCount, total: store.result.totalCount }) }}
+      </p>
+    </template>
 
-    <p v-if="formattedTime" class="ws-result__time">
+    <p v-if="formattedTime" class="ws-result__stat ws-result__stat--time">
       {{ t('play.timer.elapsed', { time: formattedTime }) }}
     </p>
 
+    <button class="ws-result__again" type="button" @click="store.restart()">{{ t('play.again') }}</button>
+
+    <p v-if="!store.review" class="ws-result__hidden">{{ t('wordSearchPlay.result.hidden') }}</p>
+    <h2 v-else-if="store.review.length > 0" class="ws-result__review-title">{{ t('wordSearchPlay.result.reviewTitle') }}</h2>
     <ul v-if="store.review && store.review.length > 0" class="ws-result__review">
       <li
         v-for="(entry, index) in store.review"
@@ -29,9 +38,6 @@
       </li>
     </ul>
 
-    <button class="ws-result__again" type="button" @click="store.restart()">
-      {{ t('wordSearchPlay.playAgain') }}
-    </button>
   </section>
 </template>
 
@@ -76,53 +82,74 @@ const formattedTime = computed(() =>
   }
 }
 
-.ws-result__timeout {
-  margin: 0;
-  color: var(--g-bad);
-  font-size: var(--text-s);
-  font-weight: 700;
-}
-
 .ws-result__heading {
   margin: 0;
   color: var(--g-text);
-  font-family: var(--font-display);
-  font-size: var(--text-2xl);
-  font-weight: 700;
+  font-size: var(--text-xl);
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
 
   &:focus {
     outline: none;
   }
 }
 
-.ws-result__score {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
+.ws-result__note {
+  margin: 0;
+  color: var(--g-muted);
+  font-size: var(--text-l);
+  font-weight: 500;
+  line-height: 1.4;
 }
 
 .ws-result__percent {
   margin: 0;
   color: var(--g-accent);
   font-family: var(--font-display);
-  font-size: var(--text-5xl);
-  font-weight: 800;
+  font-size: var(--text-7xl);
+  font-weight: 700;
   line-height: 1.1;
+  white-space: nowrap;
 }
 
 .ws-result__grade {
   margin: 0;
+  padding: 10px 24px;
+  border-radius: var(--radius-pill);
+  background: var(--g-ok-soft);
+  box-shadow: inset 0 0 0 2px var(--g-ok);
   color: var(--g-text);
-  font-size: var(--text-l);
+  font-size: var(--text-2xl);
   font-weight: 700;
+  line-height: 1.3;
 }
 
-.ws-result__time {
+.ws-result__stat {
+  margin: 0;
+  color: var(--g-text);
+  font-size: var(--text-xl);
+  font-weight: 600;
+  line-height: 1.35;
+
+  &--time {
+    color: var(--g-muted);
+  }
+}
+
+.ws-result__hidden {
   margin: 0;
   color: var(--g-muted);
-  font-size: var(--text-s);
-  font-weight: 600;
+  font-size: var(--text-m);
+  line-height: 1.4;
+}
+
+.ws-result__review-title {
+  margin: 16px 0 0;
+  color: var(--g-text);
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  line-height: 1.3;
 }
 
 .ws-result__review {
@@ -188,6 +215,9 @@ const formattedTime = computed(() =>
 
 .ws-result__again {
   @include play-action;
-  margin-top: 6px;
+
+  min-height: 60px;
+  margin-top: 14px;
+  font-size: var(--text-xl);
 }
 </style>

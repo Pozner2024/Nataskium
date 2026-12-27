@@ -112,7 +112,7 @@ async function shutdown(signal: string): Promise<void> {
     clearTimeout(forceExit)
     process.exit(0)
   } catch (error) {
-    console.error('Error during shutdown', error)
+    console.error('Error during shutdown:', error instanceof Error ? error.name : 'unknown error')
     clearTimeout(forceExit)
     process.exit(1)
   }

@@ -3,6 +3,6 @@ BEGIN;
 ALTER TABLE "quizzes" DROP CONSTRAINT "quizzes_intro_theme_check";
 
 ALTER TABLE "quizzes" ADD CONSTRAINT "quizzes_intro_theme_check"
-    CHECK ("intro_theme" IN ('nataskium-night', 'nataskium-day', 'probability-light', 'probability-dark', 'stereometry', 'universe', 'matrix', 'cube'));
+    CHECK ("intro_theme" IN ('nataskium-night', 'nataskium-day', 'probability-light', 'probability-dark', 'stereometry', 'mechanics', 'nature-of-light', 'universe', 'matrix', 'cube'));
 
 COMMIT;

@@ -96,10 +96,10 @@
 </template>
 
 <script setup lang="ts">
-import { type ComponentPublicInstance, computed, ref, watch } from 'vue'
+import { type ComponentPublicInstance, computed, inject, ref, watch } from 'vue'
 import { useI18n } from '#imports'
-import { EntranceCard, PlayTimer, PlayTimerPortal } from '@/features/play-session'
-import { NatBadgeIcon } from '@/shared'
+import { EntranceCard, PLAYER_SCROLL_KEY, PlayTimer, PlayTimerPortal } from '@/features/play-session'
+import { focusInPlace, NatBadgeIcon } from '@/shared'
 import { useFlipPairsPlayStore } from '../store'
 
 const FLY_TARGET_SCALE = 1.4
@@ -118,6 +118,7 @@ interface FlyTarget {
 const { t } = useI18n()
 const store = useFlipPairsPlayStore()
 
+const scrollContainer = inject(PLAYER_SCROLL_KEY, null)
 const boardRef = ref<HTMLElement | null>(null)
 const gridRef = ref<HTMLElement | null>(null)
 const cardRefs: (HTMLButtonElement | null)[] = []
@@ -126,6 +127,7 @@ const flyTargets = ref<Record<number, FlyTarget>>({})
 
 function onLanded(played: boolean): void {
   if (played) store.restartClock()
+  focusInPlace(gridRef.value)
 }
 
 function setCardRef(index: number, el: Element | ComponentPublicInstance | null): void {
@@ -166,6 +168,10 @@ function computeMatchFlyTargets(): void {
   if (!firstEl || !secondEl) return
 
   const boardRect = boardEl.getBoundingClientRect()
+  // Длинное поле листается: пара летит в центр видимой его части
+  const area = scrollContainer?.value?.getBoundingClientRect() ?? { top: 0, bottom: window.innerHeight }
+  const visibleTop = Math.max(boardRect.top, area.top)
+  const visibleHeight = Math.min(boardRect.bottom, area.bottom) - visibleTop
   const pair = [
     { index: firstIndex, rect: firstEl.getBoundingClientRect() },
     { index: secondIndex, rect: secondEl.getBoundingClientRect() },
@@ -181,11 +187,11 @@ function computeMatchFlyTargets(): void {
   const cardWidth = Math.max(leftCard.rect.width, rightCard.rect.width, 1)
   const cardHeight = Math.max(leftCard.rect.height, rightCard.rect.height, 1)
   const maxByWidth = (boardRect.width * FLY_MAX_WIDTH_RATIO - FLY_GAP_PX) / (2 * cardWidth)
-  const maxByHeight = (boardRect.height * FLY_MAX_HEIGHT_RATIO) / cardHeight
+  const maxByHeight = (visibleHeight * FLY_MAX_HEIGHT_RATIO) / cardHeight
   const scale = Math.max(FLY_MIN_SCALE, Math.min(FLY_TARGET_SCALE, maxByWidth, maxByHeight))
 
   const centerX = boardRect.left + boardRect.width / 2
-  const centerY = boardRect.top + boardRect.height / 2
+  const centerY = visibleTop + visibleHeight / 2
   const halfOffset = (cardWidth * scale + FLY_GAP_PX) / 2
 
   flyTargets.value = {
@@ -302,6 +308,13 @@ function cardAriaLabel(index: number, text: string, hasImage: boolean): string {
     max-width: min(100%, calc((100dvh - var(--header-height) - 220px) * var(--cols-desktop) / var(--rows-desktop)));
   }
 
+  // Карточек в ряду — сколько помещается, лишние ряды листаются: в высоту экрана слова не влезли бы
+  @include phone-landscape {
+    grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+    gap: 8px;
+    max-width: 100%;
+  }
+
   @include desktop {
     gap: 12px;
   }
@@ -353,6 +366,17 @@ function cardAriaLabel(index: number, text: string, hasImage: boolean): string {
     .flip-pairs-board__card:nth-child(14) { grid-column: 4; grid-row: 5 / span 2; }
     .flip-pairs-board__card:nth-child(15) { grid-column: 5; grid-row: 5 / span 2; }
     .flip-pairs-board__card:nth-child(16) { grid-column: 6; grid-row: 4 / span 2; }
+  }
+}
+
+.flip-pairs-board__grid--layout-16,
+.flip-pairs-board__grid--layout-20 {
+  @include phone-landscape {
+    grid-template-rows: none;
+
+    .flip-pairs-board__card:nth-child(n) {
+      grid-area: auto;
+    }
   }
 }
 
@@ -451,6 +475,10 @@ function cardAriaLabel(index: number, text: string, hasImage: boolean): string {
   @include tablet {
     padding: 12px;
   }
+
+  @include phone-landscape {
+    padding: 6px;
+  }
 }
 
 .flip-pairs-board__face--back {
@@ -505,6 +533,10 @@ function cardAriaLabel(index: number, text: string, hasImage: boolean): string {
   @include tablet {
     padding: 8px;
   }
+
+  @include phone-landscape {
+    padding: 6px;
+  }
 }
 
 .flip-pairs-board__face--both {
@@ -515,6 +547,11 @@ function cardAriaLabel(index: number, text: string, hasImage: boolean): string {
   @include tablet {
     gap: 8px;
     padding: 10px 10px 10px;
+  }
+
+  @include phone-landscape {
+    gap: 4px;
+    padding: 6px;
   }
 }
 
@@ -536,6 +573,13 @@ function cardAriaLabel(index: number, text: string, hasImage: boolean): string {
     right: 8px;
     width: 26px;
     height: 26px;
+  }
+
+  @include phone-landscape {
+    top: 6px;
+    right: 6px;
+    width: 22px;
+    height: 22px;
   }
 
   svg {
@@ -613,6 +657,10 @@ function cardAriaLabel(index: number, text: string, hasImage: boolean): string {
     font-size: var(--text-xl);
   }
 
+  @include phone-landscape {
+    font-size: var(--text-s);
+  }
+
   .flip-pairs-board__card--matched & {
     opacity: 0.8;
   }
@@ -623,6 +671,10 @@ function cardAriaLabel(index: number, text: string, hasImage: boolean): string {
     @include tablet {
       font-size: var(--text-3xl);
     }
+
+    @include phone-landscape {
+      font-size: var(--text-s);
+    }
   }
 
   .flip-pairs-board__grid--cols-3 & {
@@ -630,6 +682,10 @@ function cardAriaLabel(index: number, text: string, hasImage: boolean): string {
 
     @include tablet {
       font-size: var(--text-2xl);
+    }
+
+    @include phone-landscape {
+      font-size: var(--text-s);
     }
   }
 
@@ -641,6 +697,10 @@ function cardAriaLabel(index: number, text: string, hasImage: boolean): string {
 
     @include tablet {
       font-size: var(--text-m);
+    }
+
+    @include phone-landscape {
+      font-size: var(--text-xs);
     }
   }
 }

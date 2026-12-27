@@ -85,7 +85,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from '#imports'
 import { EntranceCard, PlayTimer, PlayTimerPortal, usePlayerSound } from '@/features/play-session'
-import { focusInPlace } from '@/shared'
+import { focusInPlace, isDialogOpen } from '@/shared'
 import { usePlayStore } from '../store'
 
 const { t } = useI18n()
@@ -147,7 +147,7 @@ const TYPING_SELECTOR = 'input, textarea, select, [contenteditable]'
 
 function onKeydown(event: KeyboardEvent): void {
   if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
-  if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
+  if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || isDialogOpen()) return
   if (event.target instanceof Element && event.target.closest(TYPING_SELECTOR)) return
   if (event.key === 'ArrowLeft') store.prev()
   else store.forward()
@@ -236,6 +236,7 @@ $backdrop-blur: 18px;
 }
 
 .play-question__arrow {
+  position: relative;
   display: grid;
   place-items: center;
   width: 32px;
@@ -252,6 +253,8 @@ $backdrop-blur: 18px;
   line-height: 1;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+
+  @include play-arrow-tap-area;
 
   &:focus-visible {
     outline: 3px solid var(--g-focus);

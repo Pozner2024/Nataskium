@@ -92,7 +92,6 @@ const phase = ref<Phase>('idle')
 let resizeObserver: ResizeObserver | null = null
 let context: { revert: () => void } | null = null
 let finishPlay: (() => void) | null = null
-let timeline: { progress: (value: number) => unknown } | null = null
 
 const layout = computed(() => (size.value ? introLayout(size.value.width, size.value.height) : null))
 const showLogo = computed(() => state === 'assembled' || phase.value === 'playing')
@@ -135,7 +134,6 @@ function sceneElements(): SceneElements | null {
 function finish() {
   context?.revert()
   context = null
-  timeline = null
   phase.value = 'clean'
   finishPlay?.()
   finishPlay = null
@@ -159,7 +157,6 @@ async function play(): Promise<void> {
     context = gsap.context(() => {
       const tl = buildIntroTimeline(gsap, elements, sceneLayout, (name) => sound?.play(name))
       tl.eventCallback('onComplete', finish)
-      timeline = tl
       tl.play()
     }, root.value ?? undefined)
   } catch {
@@ -168,11 +165,9 @@ async function play(): Promise<void> {
   return done
 }
 
-// «Пропустить»: сразу чистая сцена
+// «Пропустить»: сразу чистая сцена. Таймлайн не перематывается: перемотка вызвала бы разом все оставшиеся звуки
 function skip() {
-  if (phase.value !== 'playing') return
-  if (timeline) timeline.progress(1)
-  else finish()
+  if (phase.value === 'playing') finish()
 }
 
 function measure() {
@@ -183,7 +178,7 @@ function measure() {
   const changed = next?.width !== size.value?.width || next?.height !== size.value?.height
   size.value = next
   // Раскладка интро считается один раз на старте: смена размера посреди интро (полный экран, поворот) — как пропуск
-  if (changed && phase.value === 'playing' && timeline) skip()
+  if (changed && phase.value === 'playing' && context) skip()
 }
 
 onMounted(() => {
@@ -202,7 +197,6 @@ onBeforeUnmount(() => {
   resizeObserver?.disconnect()
   context?.revert()
   context = null
-  timeline = null
   finishPlay?.()
   finishPlay = null
 })

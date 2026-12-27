@@ -555,7 +555,7 @@ describe('usePlayStore: таймер', () => {
     expect(store.timer).toEqual({ mode: 'none' })
   })
 
-  it('секундомер: elapsedSeconds фиксируется при получении результата', async () => {
+  it('секундомер: elapsedSeconds фиксируется при отправке и не включает ожидание сервера', async () => {
     get.mockResolvedValue(timedQuiz(false, { mode: 'stopwatch' }))
     finish.mockImplementation(async () => {
       vi.setSystemTime(START + 222 * MS)
@@ -564,10 +564,11 @@ describe('usePlayStore: таймер', () => {
     await store.start(SOURCE, NO_SHUFFLE)
     await answer(0, 1)
     expect(store.elapsedSeconds).toBeNull()
+    vi.setSystemTime(START + 100 * MS)
     await answer(0)
-    expect(store.elapsedSeconds).toBe(222)
+    expect(store.elapsedSeconds).toBe(100)
     vi.setSystemTime(START + 900 * MS)
-    expect(store.elapsedSeconds).toBe(222)
+    expect(store.elapsedSeconds).toBe(100)
   })
 
   it('режим none: startedAt есть, но таймерных состояний нет', async () => {

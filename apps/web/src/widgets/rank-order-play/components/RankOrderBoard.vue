@@ -1,5 +1,6 @@
 <template>
   <div class="rank-order-board">
+    <p class="rank-order-board__sr-only" aria-live="polite">{{ moveMessage }}</p>
     <PlayTimerPortal v-if="store.timer.mode !== 'none'">
       <PlayTimer :mode="store.timer.mode" />
     </PlayTimerPortal>
@@ -17,7 +18,7 @@
         <span>{{ store.startLabel }}</span>
       </p>
 
-      <ol ref="listRef" class="rank-order-board__list" :aria-label="t('rankOrderPlay.listLabel')">
+      <ol ref="listRef" class="rank-order-board__list" tabindex="-1" :aria-label="t('rankOrderPlay.listLabel')">
         <li
           v-for="(item, index) in store.items"
           :key="item.text"
@@ -67,7 +68,7 @@
               type="button"
               :disabled="index === 0 || isLocked"
               :aria-label="t('rankOrderPlay.moveUp', { text: item.text })"
-              @click="store.moveItem(index, index - 1)"
+              @click="moveByArrow(index, index - 1, $event)"
             >
               ↑
             </button>
@@ -76,7 +77,7 @@
               type="button"
               :disabled="index === store.items.length - 1 || isLocked"
               :aria-label="t('rankOrderPlay.moveDown', { text: item.text })"
-              @click="store.moveItem(index, index + 1)"
+              @click="moveByArrow(index, index + 1, $event)"
             >
               ↓
             </button>
@@ -119,7 +120,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, useTemplateRef } from 'vue'
 import { useI18n } from '#imports'
-import { EntranceCard, PlayTimer, PlayTimerPortal } from '@/features/play-session'
+import { EntranceCard, keepArrowFocus, PlayTimer, PlayTimerPortal } from '@/features/play-session'
+import { focusInPlace } from '@/shared'
 import { useRankOrderPlayStore } from '../store'
 
 const { t } = useI18n()
@@ -131,6 +133,16 @@ const landed = ref(false)
 function onLanded(played: boolean): void {
   landed.value = true
   if (played) store.restartClock()
+  focusInPlace(listRef.value)
+}
+
+const moveMessage = ref('')
+
+function moveByArrow(from: number, to: number, event: Event): void {
+  const text = store.items[from]?.text ?? ''
+  store.moveItem(from, to)
+  moveMessage.value = t('rankOrderPlay.movedTo', { text, place: to + 1, total: store.items.length })
+  void keepArrowFocus(event)
 }
 
 const dragIndex = ref<number | null>(null)
@@ -263,6 +275,15 @@ onBeforeUnmount(cleanupDragListeners)
   }
 }
 
+.rank-order-board__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .rank-order-board__prompt {
   margin: 0;
   font-size: var(--text-m);
@@ -292,6 +313,8 @@ onBeforeUnmount(cleanupDragListeners)
   font-size: var(--text-s);
   font-weight: 700;
   line-height: 1.3;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .rank-order-board__endpoint-dot {
@@ -302,7 +325,7 @@ onBeforeUnmount(cleanupDragListeners)
   padding: 0 5px;
   border-radius: var(--radius-pill);
   background: var(--g-accent);
-  color: var(--color-white);
+  color: var(--g-on-accent);
   font-family: var(--font-display);
   font-size: var(--text-xs);
   font-weight: 700;

@@ -55,8 +55,9 @@
               :placeholder="t('teacher.comboEditor.titlePlaceholder')"
               :disabled="isSaving"
               :aria-invalid="titleError !== undefined"
+              :aria-describedby="titleError ? 'combo-title-error' : undefined"
             >
-            <p v-if="titleError" class="combo-editor__field-error" role="alert">{{ titleError }}</p>
+            <p v-if="titleError" id="combo-title-error" class="combo-editor__field-error" role="alert">{{ titleError }}</p>
           </div>
 
           <div class="combo-editor__meta-field">
@@ -68,7 +69,7 @@
               plain
               @change="store.activity.group = $event"
             />
-            <p v-if="groupError" class="combo-editor__field-error" role="alert">{{ groupError }}</p>
+            <p v-if="groupError" id="quiz-group-error" class="combo-editor__field-error" role="alert">{{ groupError }}</p>
           </div>
         </template>
 
@@ -201,6 +202,7 @@ const props = defineProps<{
 const { t } = useI18n()
 const localePath = useLocalePath()
 const store = useComboEditorStore()
+const form = useTemplateRef<HTMLFormElement>('form')
 const savedNotice = useTemplateRef<HTMLElement>('savedNotice')
 const settings = useTemplateRef<{ validate: () => boolean }>('settings')
 
@@ -287,17 +289,31 @@ async function start(): Promise<void> {
   await store.load(props.comboId)
 }
 
+async function focusFirstError(): Promise<void> {
+  await nextTick()
+  const invalid = form.value?.querySelectorAll<HTMLElement>('[aria-invalid="true"]') ?? []
+  for (const element of invalid) {
+    if (element.closest('[data-ai-inline]') !== null) continue
+    element.focus()
+    return
+  }
+}
+
 async function save(): Promise<boolean> {
   if (isUploading.value) return false
   const isSettingsValid = settings.value?.validate() ?? true
   const isContentValid = store.validate()
   if (!isContentValid || !isSettingsValid) {
     store.saveStatus = 'invalid'
+    await focusFirstError()
     return false
   }
   const isNew = store.id === null
   const isSaved = await store.save()
-  if (!isSaved) return false
+  if (!isSaved) {
+    if (store.saveStatus === 'invalid') await focusFirstError()
+    return false
+  }
   if (isNew && store.id !== null) {
     isHandingOver = true
     store.handoverId = store.id

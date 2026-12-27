@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
   makeFinishGroupSort,
-  makeGetPlayActivity,
   toPlayGroupSortResponse,
   type PlayGroupSortSource,
   type PlayShuffle,
@@ -9,6 +8,7 @@ import {
 } from '../src/features/play'
 import { AppError } from '../src/shared/errors'
 import { secureShuffle } from '../src/shared/utils'
+import { makeGetPlayActivity } from './fakes/playActivity'
 
 const TOKEN = 'g'.repeat(22)
 const UPDATED_AT = new Date('2026-12-04T10:00:00.000Z')

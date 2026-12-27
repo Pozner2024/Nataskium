@@ -125,7 +125,7 @@
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch, type ComponentPublicInstance } from 'vue'
 import { useI18n } from '#imports'
 import { EntranceCard, PLAYER_SCROLL_KEY, PlayTimer, PlayTimerPortal, usePlayerSound } from '@/features/play-session'
-import { focusInPlace } from '@/shared'
+import { focusInPlace, isDialogOpen } from '@/shared'
 import { useMatchingPlayStore } from '../store'
 import type { DropTarget, PlaceOutcome } from '../types'
 import { useMatchingDrag, type DragSource } from '../useMatchingDrag'
@@ -304,7 +304,7 @@ async function dropTerm(source: DragSource, target: DropTarget | null): Promise<
 }
 
 function onKeydown(event: KeyboardEvent): void {
-  if (event.key !== 'Escape' || store.picked === null || drag.dragged.value !== null) return
+  if (event.key !== 'Escape' || store.picked === null || drag.dragged.value !== null || isDialogOpen()) return
   store.cancelPick()
   void announce(t('matchingPlay.announce.cancelled'))
 }
@@ -352,6 +352,8 @@ onBeforeUnmount(() => {
 
 // Высота нижней полосы «Проверить» и поля над колонкой слов: колонка не уходит под полосу
 $footer-height: 88px;
+$footer-height-landscape: 70px;
+$words-top-landscape: 8px;
 $words-top: 16px;
 // На большом экране доска не растягивается на всё окно, а стоит по центру
 $board-max-width: 1600px;
@@ -385,7 +387,7 @@ $board-max-width: 1600px;
 
 // Короткое задание стоит по центру свободного места над нижней полосой; длинное листается сверху
 .matching-board__card {
-  @include tablet {
+  @include tablet-or-phone-landscape {
     margin-top: auto;
   }
 }
@@ -396,7 +398,7 @@ $board-max-width: 1600px;
   margin: 20px 0 0;
   transition: opacity 0.3s ease;
 
-  @include tablet {
+  @include tablet-or-phone-landscape {
     margin-bottom: auto;
   }
 
@@ -428,7 +430,7 @@ $board-max-width: 1600px;
   font-weight: 700;
   line-height: 1.25;
 
-  @include tablet {
+  @include tablet-or-phone-landscape {
     margin-top: 10px;
   }
 }
@@ -439,7 +441,7 @@ $board-max-width: 1600px;
   font-weight: 500;
   line-height: 1.4;
 
-  @include tablet {
+  @include tablet-or-phone-landscape {
     margin-top: 4px;
     font-size: var(--text-m);
   }
@@ -447,7 +449,7 @@ $board-max-width: 1600px;
 
 // Слова на телефоне сверху, на широком экране — слева
 .matching-board__hint--tray {
-  @include tablet {
+  @include tablet-or-phone-landscape {
     display: none;
   }
 }
@@ -455,7 +457,7 @@ $board-max-width: 1600px;
 .matching-board__hint--column {
   display: none;
 
-  @include tablet {
+  @include tablet-or-phone-landscape {
     display: block;
   }
 }
@@ -467,7 +469,7 @@ $board-max-width: 1600px;
   font-size: var(--text-s);
   line-height: 1.4;
 
-  @include tablet {
+  @include tablet-or-phone-landscape {
     display: none;
   }
 }
@@ -482,7 +484,7 @@ $board-max-width: 1600px;
 }
 
 .matching-board__layout {
-  @include tablet {
+  @include tablet-or-phone-landscape {
     --words-width: 150px;
 
     display: grid;
@@ -514,7 +516,7 @@ $board-max-width: 1600px;
   background: var(--g-sticky);
   box-shadow: 0 10px 24px rgb(0 0 0 / 0.3);
 
-  @include tablet {
+  @include tablet-or-phone-landscape {
     top: $words-top;
     max-height: calc(var(--player-slot-height, 100vh) - #{$words-top * 2} - #{$footer-height});
     max-height: calc(var(--player-slot-height, 100dvh) - #{$words-top * 2} - #{$footer-height});
@@ -529,6 +531,12 @@ $board-max-width: 1600px;
     box-shadow: inset 0 0 0 1px var(--g-divider);
     scrollbar-width: thin;
   }
+
+  @include phone-landscape {
+    top: $words-top-landscape;
+    max-height: calc(var(--player-slot-height, 100vh) - #{$words-top-landscape * 2} - #{$footer-height-landscape});
+    max-height: calc(var(--player-slot-height, 100dvh) - #{$words-top-landscape * 2} - #{$footer-height-landscape});
+  }
 }
 
 .matching-board__tray--over {
@@ -537,7 +545,7 @@ $board-max-width: 1600px;
     linear-gradient(var(--g-accent-soft), var(--g-accent-soft)),
     var(--g-sticky);
 
-  @include tablet {
+  @include tablet-or-phone-landscape {
     border-bottom: 0;
     box-shadow: inset 0 0 0 3px var(--g-accent);
   }
@@ -550,7 +558,7 @@ $board-max-width: 1600px;
   gap: 6px 10px;
   padding: 0 var(--gutter);
 
-  @include tablet {
+  @include tablet-or-phone-landscape {
     padding: 0 4px;
 
     &:has(.matching-board__tray-title--return, .matching-board__done) {
@@ -593,7 +601,7 @@ $board-max-width: 1600px;
   font-weight: 600;
   line-height: 1.3;
 
-  @include tablet {
+  @include tablet-or-phone-landscape {
     display: none;
   }
 }
@@ -627,7 +635,7 @@ $board-max-width: 1600px;
   }
 
   .matching-board__tray & {
-    @include tablet {
+    @include tablet-or-phone-landscape {
       font-size: var(--text-m);
     }
   }
@@ -641,7 +649,7 @@ $board-max-width: 1600px;
   font-size: var(--text-m);
   text-align: center;
 
-  @include tablet {
+  @include tablet-or-phone-landscape {
     width: 100%;
     margin: 0 0 10px;
     padding: 8px 10px;
@@ -660,7 +668,7 @@ $board-max-width: 1600px;
   scroll-padding-inline: var(--gutter);
   scrollbar-width: none;
 
-  @include tablet {
+  @include tablet-or-phone-landscape {
     flex-direction: column;
     gap: 12px;
     margin: 0;
@@ -674,7 +682,7 @@ $board-max-width: 1600px;
   flex: none;
   max-width: 280px;
 
-  @include tablet {
+  @include tablet-or-phone-landscape {
     max-width: none;
 
     :deep(.term-chip) {
@@ -689,6 +697,13 @@ $board-max-width: 1600px;
       font-size: var(--text-l);
     }
   }
+
+  // Слова стоят колонкой слева от клеток: свайп вверх-вниз листает её, вбок — берёт слово
+  @include phone-landscape {
+    :deep(.term-chip) {
+      touch-action: pan-y;
+    }
+  }
 }
 
 .matching-board__check {
@@ -700,7 +715,7 @@ $board-max-width: 1600px;
   min-height: 48px;
   margin: 10px var(--gutter) 0;
 
-  @include tablet {
+  @include tablet-or-phone-landscape {
     display: none;
   }
 }
@@ -717,7 +732,7 @@ $board-max-width: 1600px;
 .matching-board__footer {
   display: none;
 
-  @include tablet {
+  @include tablet-or-phone-landscape {
     position: sticky;
     // Липнет к самому низу слота, а не над запасом под кнопки проигрывателя
     bottom: calc(-1 * var(--player-controls-clearance, 0px));
@@ -731,6 +746,10 @@ $board-max-width: 1600px;
     background: var(--g-sticky);
     box-shadow: 0 -8px 20px rgb(0 0 0 / 0.25);
     transition: opacity 0.3s ease;
+  }
+
+  @include phone-landscape {
+    padding-block: 6px;
   }
 
   &--waiting {

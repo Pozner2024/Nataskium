@@ -764,7 +764,7 @@ async function onGenerate(): Promise<void> {
 
 .ai-inline-generator__error {
   margin: 0;
-  color: var(--color-orange-dark);
+  color: var(--color-text);
   font-size: var(--text-s);
   font-weight: 600;
   line-height: 1.35;

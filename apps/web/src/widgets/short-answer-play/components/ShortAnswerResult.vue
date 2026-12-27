@@ -132,7 +132,8 @@ onMounted(() => focusInPlace(heading.value))
 }
 
 .short-answer-result__again {
-  @include play-secondary;
+  @include play-action;
+
   margin-top: 20px;
 }
 
@@ -203,6 +204,7 @@ onMounted(() => focusInPlace(heading.value))
   margin: 0;
   font-size: var(--text-s);
   line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 
 .short-answer-result__row-right {

@@ -268,11 +268,17 @@ describe('ComboPlay (компонентный проход всех 4 блоко
     expect(wrapper.find('.combo-play__progress').text()).toBe('4 / 4')
 
     // 4. anagram: тап по буквам в банке -> слоты заполняются -> отправка
-    const bankTiles = wrapper.findAll('.combo-block-view__anagram-bank .combo-block-view__tile')
+    const bankTiles = wrapper.findAll<HTMLButtonElement>('.combo-block-view__anagram-bank .combo-block-view__tile')
     expect(bankTiles).toHaveLength(3)
+    const focused = vi.spyOn(HTMLElement.prototype, 'focus')
     await bankTiles[0]!.trigger('click')
+    await flushPromises()
+    expect(focused.mock.contexts.at(-1)).toBe(bankTiles[1]!.element)
     await bankTiles[2]!.trigger('click')
     await bankTiles[1]!.trigger('click')
+    await flushPromises()
+    expect(focused.mock.contexts.at(-1)).toBe(wrapper.find('.combo-block-view__submit').element)
+    focused.mockRestore()
     await wrapper.find('.combo-block-view__submit').trigger('click')
     await vi.advanceTimersByTimeAsync(COMBO_ADVANCE_MS)
     await flushPromises()
@@ -292,6 +298,94 @@ describe('ComboPlay (компонентный проход всех 4 блоко
     await wrapper.find('.combo-result__again').trigger('click')
     await flushPromises()
     expect(wrapper.find('.combo-play__progress').text()).toBe('1 / 4')
+  })
+
+  function imageQuiz(showAnswers: boolean): PlayComboResponse {
+    return makeCombo({
+      showAnswers,
+      blocks: [
+        {
+          kind: 'quiz',
+          text: 'Где кошка?',
+          imageUrl: null,
+          options: [
+            { text: '', imageUrl: 'https://img.test/1.webp' },
+            { text: '', imageUrl: 'https://img.test/2.webp' },
+            { text: '', imageUrl: 'https://img.test/3.webp' },
+          ],
+          selectCount: 1,
+        },
+        { kind: 'truefalse', statement: 'Земля круглая' },
+        { kind: 'shortanswer', text: 'Столица Франции', imageUrl: null },
+      ],
+    })
+  }
+
+  async function mountCombo(initial: PlayComboResponse) {
+    const wrapper = await mountSuspended(ComboPlay, { props: { source: SOURCE, initial } })
+    mounted.push(wrapper)
+    await flushPromises()
+    return wrapper
+  }
+
+  it('называет варианты-картинки, отмечает выбор и показывает вердикт значком и объявлением', async () => {
+    vi.mocked(comboPlayApi.check)
+      .mockResolvedValueOnce({ kind: 'quiz', correct: [1] })
+      .mockResolvedValueOnce({ kind: 'truefalse', correct: true })
+      .mockResolvedValueOnce({ kind: 'shortanswer', correct: false, correctAnswer: 'Париж' })
+    const wrapper = await mountCombo(imageQuiz(true))
+    const live = wrapper.find('[aria-live="polite"].combo-play__sr-only')
+    const options = wrapper.findAll('.combo-block-view__option')
+
+    expect(live.text()).toBe('')
+    expect(options.map((option) => option.attributes('aria-label'))).toEqual(['Картинка 1', 'Картинка 2', 'Картинка 3'])
+    expect(options.map((option) => option.attributes('aria-pressed'))).toEqual(['false', 'false', 'false'])
+
+    await options[0]!.trigger('click')
+    await flushPromises()
+
+    expect(options[0]!.attributes('aria-pressed')).toBe('true')
+    expect(options.map((option) => option.attributes('aria-label'))).toEqual([
+      'Картинка 1, неверно',
+      'Картинка 2, правильный вариант, не отмечен',
+      'Картинка 3',
+    ])
+    expect(options.map((option) => option.find('.combo-block-view__mark').exists())).toEqual([true, true, false])
+    expect(live.text()).toBe('Неверно')
+
+    await vi.advanceTimersByTimeAsync(COMBO_FEEDBACK_WRONG_MS)
+    await flushPromises()
+    expect(live.text()).toBe('')
+
+    await wrapper.find('.combo-block-view__tf-button--yes').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('.combo-block-view__tf-button--yes').attributes('aria-pressed')).toBe('true')
+    expect(wrapper.find('.combo-block-view__tf-button--yes .combo-block-view__mark').text()).toBe('✓')
+    expect(wrapper.find('.combo-block-view__tf-button--no .combo-block-view__mark').exists()).toBe(false)
+    expect(live.text()).toBe('Верно')
+
+    await vi.advanceTimersByTimeAsync(COMBO_FEEDBACK_CORRECT_MS)
+    await flushPromises()
+    const input = wrapper.find('.combo-block-view__input')
+    expect(input.attributes('aria-label')).toBeTruthy()
+    await input.setValue('Лион')
+    await wrapper.find('.combo-block-view__sa-form').trigger('submit')
+    await flushPromises()
+    expect(live.text()).toContain('Неверно')
+    expect(live.text()).toContain('Париж')
+  })
+
+  it('при скрытых ответах не раскрывает верность ни значком, ни объявлением', async () => {
+    const wrapper = await mountCombo(imageQuiz(false))
+    const options = wrapper.findAll('.combo-block-view__option')
+
+    await options[0]!.trigger('click')
+    await flushPromises()
+
+    expect(options[0]!.attributes('aria-pressed')).toBe('true')
+    expect(options[0]!.attributes('aria-label')).toBe('Картинка 1')
+    expect(wrapper.find('.combo-block-view__mark').exists()).toBe(false)
+    expect(wrapper.find('[aria-live="polite"].combo-play__sr-only').text()).toBe('')
   })
 
   it('проходит блоки missingletters (choices) и rankorder с проверкой и разбором в результате', async () => {

@@ -102,3 +102,8 @@ export function issueText(key: string, error: FieldError, t: Translate): string 
   const max = /at most (\d+) characters/.exec(error.message)?.[1]
   return t(match.key, { ...match.params, ...(max ? { max: Number(max) } : {}) })
 }
+
+// Одно поле — один адрес ошибки: по нему поле и текст ошибки связываются через aria-describedby
+export function comboErrorId(key: string): string {
+  return `combo-error-${key.replaceAll('.', '-')}`
+}
