@@ -1,0 +1,9 @@
+# Вселенная
+
+- `globe.webp` — сферическая проекция [NASA Earth Observatory, The Blue Marble (2002)](https://science.nasa.gov/earth/earth-observatory/the-blue-marble-true-color-global-imagery-at-1km-resolution/), карта `land_ocean_ice_cloud_2048.jpg`. Источник данных — NASA GSFC, MODIS. Для сцены рассчитаны освещение, терминатор и атмосферное рассеяние.
+- `spiral.webp` и `poster.webp` — оригинальная процедурная визуализация спиральных рукавов, звёзд и пылевых полос. Масштабы объектов и расстояния художественно сжаты.
+- `intro.mp3` — оригинальное инструментальное сопровождение, созданное для Nataskium с помощью OpenAI Sound. Стерео, 9,6 секунды. В начале и конце применено плавное изменение громкости.
+- `world.jpg` — исходная карта NASA для WebGL. `mist.webp` и `galaxy.webp` — процедурные текстуры из локального прототипа Hyperframes `universe-3d`.
+- `portrait.webp`, `square.webp`, `landscape.webp` — последний кадр того же прототипа (8,85 с) в трёх пропорциях. Во время задания работает только CSS-мерцание звёзд.
+
+- `cover-stars.webp` — статичный кадр звёздного поля из собственного шейдера `space.glsl`, без галактики; используется на обложке.

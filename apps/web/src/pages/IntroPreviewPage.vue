@@ -4,13 +4,15 @@
   </div>
   <IntroPlayer
     v-else
+    v-slot="{ playSound }"
     :key="runKey"
     :src="videoSrc"
     :intro-theme="themeKey"
+    :skippable="isInteractivePreview"
     :total-stops="isStereometry ? STEREOMETRY_PREVIEW_STOPS : 1"
     :style="{ '--header-height': '0px' }"
     :type-label="intro.typeLabel"
-    :title="isStereometry ? 'Геометрия куба' : 'Математика цивилизаций'"
+    :title="previewTitle"
     :hint="intro.hint"
     start-label="Начать"
     skip-label="Пропустить заставку"
@@ -19,8 +21,45 @@
     scroll-down-label="Прокрутить вниз"
     unmute-label="Включить звук"
     mute-label="Выключить звук"
+    :rules="isInteractivePreview ? QUIZ_RULES : []"
+    :rules-label="isInteractivePreview ? 'Как играть' : ''"
+    :rules-close-label="isInteractivePreview ? 'Понятно' : ''"
   >
     <StereometryPreview v-if="isStereometry" @restart="runKey++" />
+    <main
+      v-else-if="isInteractivePreview"
+      class="intro-preview-page intro-preview-page--universe"
+      :class="{ 'intro-preview-page--matrix': isMatrix || isCube }"
+    >
+      <EntranceCard items=".intro-preview-page__universe-question, .intro-preview-page__universe-option">
+        <section class="intro-preview-page__universe-card" aria-labelledby="universe-question">
+          <p id="universe-question" class="intro-preview-page__universe-question">
+            {{ previewQuiz.question }}
+          </p>
+          <div class="intro-preview-page__universe-options" role="group" aria-label="Варианты ответа">
+            <button
+              v-for="(option, index) in previewQuiz.options"
+              :key="option"
+              type="button"
+              class="intro-preview-page__universe-option"
+              :class="{
+                'intro-preview-page__universe-option--correct': selectedUniverseAnswer !== null && index === previewQuiz.correct,
+                'intro-preview-page__universe-option--wrong': selectedUniverseAnswer === index && index !== previewQuiz.correct,
+              }"
+              :aria-pressed="selectedUniverseAnswer === index"
+              :disabled="selectedUniverseAnswer !== null"
+              @click="chooseUniverseAnswer(index, playSound)"
+            >
+              {{ option }}
+            </button>
+          </div>
+          <p v-if="selectedUniverseAnswer !== null" class="intro-preview-page__universe-feedback" role="status">
+            {{ selectedUniverseAnswer === previewQuiz.correct ? 'Верно!' : 'Пока неверно.' }} Правильный ответ: {{ previewQuiz.options[previewQuiz.correct] }}.
+          </p>
+        </section>
+      </EntranceCard>
+      <button type="button" class="intro-preview-page__restart" @click="restartUniversePreview">Ещё раз</button>
+    </main>
     <main v-else class="intro-preview-page">
       <div class="intro-preview-page__banner">
         <h1 class="intro-preview-page__title">Математика цивилизаций</h1>
@@ -42,15 +81,32 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, useTemplateRef } from 'vue'
 import { useRoute, useSeoMeta } from '#imports'
+import { EntranceCard } from '@/features/play-session'
 import { IntroPlayer } from '@/widgets/intro-player'
 import { StereometryPreview, STEREOMETRY_PREVIEW_STOPS } from '@/widgets/stereometry-preview'
-import { IntroTheme } from '@/entities/intro-theme'
+import { IntroTheme, type GameSoundName } from '@/entities/intro-theme'
 
 useSeoMeta({ robots: 'noindex, nofollow' })
 
 const CARDS = ['VII', '19', 'XIII', '2', 'XX', '9']
 const BADGES = ['blue', 'green', 'orange', 'graphite']
 const LETTERS = ['А', 'Б', 'В', 'Г', 'Д', 'Е']
+const QUIZ_RULES = ['Выберите один вариант ответа. После выбора появится обратная связь.']
+const UNIVERSE_QUIZ = {
+  question: 'Какая планета самая большая в Солнечной системе?',
+  options: ['Земля', 'Юпитер', 'Марс', 'Венера'],
+  correct: 1,
+}
+const CUBE_QUIZ = {
+  question: 'Чему равен объём куба с ребром 3 см?',
+  options: ['9 см³', '18 см³', '27 см³', '36 см³'],
+  correct: 2,
+}
+const MATRIX_QUIZ = {
+  question: 'Как записать число 10 в двоичной системе счисления?',
+  options: ['1001', '1010', '1100', '1110'],
+  correct: 1,
+}
 
 const INTROS = {
   quiz: { typeLabel: 'Викторина', hint: 'Выберите правильный ответ' },
@@ -71,10 +127,34 @@ function isAllowedSrc(value: string): boolean {
 // Только сцена: ?frame=logo — кадр с собранным лого, ?frame=intro — интро сразу после загрузки (повтор — перезагрузить)
 const themeKey = computed(() => (typeof route.query.theme === 'string' ? route.query.theme : null))
 const isStereometry = computed(() => themeKey.value === 'stereometry')
+const isCube = computed(() => themeKey.value === 'cube')
+const isMatrix = computed(() => themeKey.value === 'matrix')
+const isInteractivePreview = computed(() => themeKey.value === 'universe' || isMatrix.value || isCube.value)
+const previewQuiz = computed(() => isCube.value ? CUBE_QUIZ : isMatrix.value ? MATRIX_QUIZ : UNIVERSE_QUIZ)
+const previewTitle = computed(() => {
+  if (isStereometry.value) return 'Геометрия куба'
+  if (isCube.value) return 'Объём куба'
+  if (isMatrix.value) return 'Двоичная система счисления'
+  if (themeKey.value === 'universe') return 'Солнечная система'
+  return 'Математика цивилизаций'
+})
 const intro = computed(() => (!isStereometry.value && route.query.type === 'match' ? INTROS.match : INTROS.quiz))
 const themeFrame = computed(() => route.query.frame === 'logo' || route.query.frame === 'intro')
 const themeState = computed(() => (route.query.frame === 'logo' ? 'assembled' : 'clean'))
 const themePreview = useTemplateRef<InstanceType<typeof IntroTheme>>('themePreview')
+const selectedUniverseAnswer = ref<number | null>(null)
+
+function chooseUniverseAnswer(index: number, playSound: (name: GameSoundName) => void): void {
+  if (selectedUniverseAnswer.value !== null) return
+  if (isMatrix.value) playSound('select')
+  selectedUniverseAnswer.value = index
+  if (isMatrix.value) playSound(index === previewQuiz.value.correct ? 'correct' : 'wrong')
+}
+
+function restartUniversePreview(): void {
+  selectedUniverseAnswer.value = null
+  runKey.value++
+}
 
 onMounted(() => {
   if (route.query.frame === 'intro') themePreview.value?.play()
@@ -196,6 +276,89 @@ const videoSrc = computed(() => {
       outline: 4px solid var(--color-white);
       outline-offset: 3px;
     }
+  }
+}
+
+.intro-preview-page--universe {
+  justify-content: center;
+  gap: 20px;
+  padding: 16px 12px 88px;
+}
+
+.intro-preview-page__universe-card {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 20px;
+  border: 2px solid var(--color-blue-light);
+  border-radius: var(--radius-l);
+  background: var(--color-night);
+  color: var(--color-white);
+  box-shadow: 0 8px 26px rgb(0 0 0 / 0.28);
+}
+
+.intro-preview-page__universe-question {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-l);
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.intro-preview-page__universe-options {
+  display: grid;
+  gap: 10px;
+}
+
+.intro-preview-page__universe-option {
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid rgb(var(--rgb-white) / 0.35);
+  border-radius: var(--radius-m);
+  background: rgb(var(--rgb-white) / 0.1);
+  color: var(--color-white);
+  font-family: var(--font-body);
+  font-size: var(--text-m);
+  text-align: left;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 3px solid var(--color-white);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+
+  &--correct {
+    border-color: var(--color-green-light);
+    background: rgb(var(--rgb-green) / 0.28);
+  }
+
+  &--wrong {
+    border-color: var(--color-orange);
+    background: rgb(var(--rgb-orange) / 0.22);
+  }
+}
+
+.intro-preview-page__universe-feedback {
+  margin: 0;
+  color: var(--color-white);
+  font-family: var(--font-body);
+  font-size: var(--text-m);
+  font-weight: 600;
+}
+
+.intro-preview-page--matrix {
+  .intro-preview-page__universe-card {
+    border-color: transparent;
+    background: var(--g-card-scrim);
+  }
+
+  .intro-preview-page__restart {
+    border-color: var(--g-line);
+    background: var(--g-card-scrim);
   }
 }
 </style>

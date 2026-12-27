@@ -410,6 +410,9 @@ const messages: Messages = {
         probabilityLight: 'Wahrscheinlichkeitstheorie: Hell',
         probabilityDark: 'Wahrscheinlichkeitstheorie: Dunkel',
         stereometry: 'Raumgeometrie',
+        cube: 'Zahlencode',
+        matrix: 'Matrix',
+        universe: 'Universum',
       },
     },
     rules: {

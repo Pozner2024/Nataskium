@@ -411,6 +411,9 @@ const messages: Messages = {
         probabilityLight: 'Théorie des probabilités : claire',
         probabilityDark: 'Théorie des probabilités : sombre',
         stereometry: 'Géométrie dans l’espace',
+        cube: 'Code numérique',
+        matrix: 'Matrice',
+        universe: 'Univers',
       },
     },
     rules: {

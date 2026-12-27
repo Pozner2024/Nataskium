@@ -9,6 +9,11 @@
       'intro-player--stereometry-result': introTheme === 'stereometry' && finished,
       'intro-player--probability': probability,
       'intro-player--probability-start': probability && phase === 'start',
+      'intro-player--cube': introTheme === 'cube',
+      'intro-player--matrix': introTheme === 'matrix',
+      'intro-player--universe': introTheme === 'universe',
+      'intro-player--universe-result': introTheme === 'universe' && finished,
+      'intro-player--matrix-result': introTheme === 'matrix' && finished,
       'intro-player--done': phase === 'done',
       'intro-player--timer': timerCount > 0,
     }"
@@ -71,7 +76,7 @@
 
     <div v-if="phase === 'start'" class="intro-player__start">
       <div class="intro-player__console" :class="{ 'intro-player__console--scrim': hasStartScrim }">
-        <span v-if="!probability && introTheme !== 'stereometry'" class="intro-player__dots" aria-hidden="true">
+        <span v-if="!introTheme || isNataskiumTheme(introTheme)" class="intro-player__dots" aria-hidden="true">
           <i class="intro-player__dot intro-player__dot--green" />
           <i class="intro-player__dot intro-player__dot--orange" />
           <i class="intro-player__dot intro-player__dot--blue" />
@@ -111,7 +116,7 @@
           tabindex="0"
           @scroll="measureSlot"
         >
-          <slot />
+          <slot :play-sound="playGameSound" />
         </div>
         <!-- Телефон: сплошная полоса сверху под таймером и кнопками, игра листается под ней -->
         <div class="intro-player__bar" />
@@ -202,7 +207,7 @@ import StereometryCoverFigures from './StereometryCoverFigures.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue'
 import { AppDialog } from '@/shared'
 import { PLAYER_ENTRANCE_KEY, PLAYER_PAUSE_KEY, PLAYER_RESULT_KEY, PLAYER_SCROLL_KEY, PLAYER_SCROLL_RELEASE_KEY, PLAYER_SOUND_KEY, PLAYER_TIMER_SLOT_KEY } from '@/features/play-session'
-import { IntroTheme, IntroThemeAmbience, createIntroEntrance, createIntroSound, createQuestionSwap, findTheme, isNataskiumTheme, isProbabilityTheme, stereometryPosterPortraitUrl, stereometryPosterUrl, type IntroSound, type QuestionSwap } from '@/entities/intro-theme'
+import { IntroTheme, IntroThemeAmbience, createIntroEntrance, createIntroSound, createQuestionSwap, findTheme, isNataskiumTheme, isProbabilityTheme, stereometryPosterPortraitUrl, stereometryPosterUrl, type GameSoundName, type IntroSound, type QuestionSwap } from '@/entities/intro-theme'
 
 const props = withDefaults(
   defineProps<{
@@ -396,7 +401,10 @@ watch(
 watch(finished, (done) => {
   if (done) entranceSettled.value = true
 })
-provide(PLAYER_SOUND_KEY, (name) => themeSound.value?.play(name))
+function playGameSound(name: GameSoundName): void {
+  themeSound.value?.play(name)
+}
+provide(PLAYER_SOUND_KEY, playGameSound)
 
 provide(PLAYER_SCROLL_KEY, scrollRef)
 provide(PLAYER_SCROLL_RELEASE_KEY, scrollReleased)
@@ -963,6 +971,164 @@ $controls-bottom-wide: 18px;
 
   .intro-player__scrim {
     background: radial-gradient(ellipse at center, var(--probability-center) 36%, var(--probability-edge) 100%);
+  }
+}
+
+.intro-player--universe {
+  --g-scrim-top: rgb(4 9 23 / 0.06);
+  --g-scrim-bottom: rgb(4 9 23 / 0.18);
+  --g-card-scrim: rgb(7 14 32 / 0.88);
+
+  .intro-player__console {
+    border: 1px solid rgb(160 195 240 / 0.42);
+    background: rgb(7 14 26 / 0.72);
+    box-shadow: 0 16px 48px rgb(0 0 0 / 0.24);
+  }
+
+  .intro-player__type {
+    margin-top: 0;
+    background: rgb(145 187 239 / 0.14);
+    color: #d3ecff;
+  }
+
+  .intro-player__start-button {
+    background: #d3ecff;
+    color: #101d32;
+    font-family: var(--font-body);
+    text-transform: none;
+
+    &:hover,
+    &:active {
+      background: #aaccf0;
+    }
+  }
+}
+
+.intro-player--cube {
+  --g-accent: #ffc65c;
+  --g-action: #ffc65c;
+  --g-action-text: #131927;
+  --g-action-ring: rgb(255 198 92 / 0.34);
+  --g-accent-soft: rgb(255 198 92 / 0.14);
+  --g-line: rgb(216 184 125 / 0.78);
+  --g-card-scrim: rgb(13 17 28 / 0.94);
+  --g-sticky: var(--g-card-scrim);
+  --g-surface: rgb(32 42 59 / 0.96);
+  --g-surface-hover: rgb(53 67 84 / 0.96);
+  --g-scrim-top: rgb(2 6 16 / 0.08);
+  --g-scrim-bottom: rgb(2 6 16 / 0.18);
+
+  .intro-player-fade-enter-active {
+    transition: none;
+  }
+
+  .intro-player__console {
+    border-color: var(--g-line);
+    background: var(--g-card-scrim);
+  }
+
+  .intro-player__type {
+    background: var(--g-accent-soft);
+    color: var(--g-accent);
+  }
+
+  .intro-player__start-button {
+    background: var(--g-action);
+    color: var(--g-action-text);
+    text-transform: none;
+
+    &:hover,
+    &:active {
+      background: #ffe8c8;
+    }
+  }
+}
+
+.intro-player--matrix {
+  --g-accent: #8ef3c7;
+  --g-accent-soft: rgb(70 207 151 / 0.14);
+  --g-line: rgb(142 243 199 / 0.36);
+  --g-card-scrim: rgb(2 19 15 / 0.88);
+  --g-sticky: var(--g-card-scrim);
+  --g-scrim-top: rgb(1 10 8 / 0.10);
+  --g-scrim-bottom: rgb(1 10 8 / 0.32);
+  --g-surface: rgb(19 64 49 / 0.64);
+  --g-surface-hover: rgb(27 96 73 / 0.83);
+
+  .intro-player-fade-enter-active {
+    transition: none;
+  }
+
+  :deep(.entrance-card) {
+    outline: 1px solid var(--g-line);
+    outline-offset: 6px;
+    border-radius: var(--radius-l);
+  }
+
+  .intro-player__console {
+    border: 1px solid rgb(142 243 199 / 0.42);
+    background: rgb(2 19 15 / 0.86);
+    box-shadow: 0 16px 48px rgb(0 0 0 / 0.26);
+  }
+
+  .intro-player__type {
+    margin-top: 0;
+    background: rgb(70 207 151 / 0.16);
+    color: #c3ffe5;
+  }
+
+  .intro-player__start-button {
+    background: #c3ffe5;
+    color: #04291f;
+    font-family: var(--font-body);
+    text-transform: none;
+
+    &:hover,
+    &:active {
+      background: #9eeee0;
+    }
+  }
+}
+
+// Результат наследует палитру выбранной темы, включая кнопку повторного прохождения.
+.intro-player--universe-result {
+  --g-accent: #d3ecff;
+  --g-accent-soft: rgb(145 187 239 / 0.18);
+  --g-action: #d3ecff;
+  --g-action-text: #101d32;
+  --g-action-ring: rgb(145 187 239 / 0.38);
+  --g-line: rgb(160 195 240 / 0.48);
+  --g-surface: rgb(7 14 32 / 0.76);
+
+  .intro-player__scrim {
+    background: radial-gradient(ellipse at center, rgb(4 9 23 / 0.66), rgb(4 9 23 / 0.14) 78%);
+  }
+}
+
+.intro-player--matrix-result {
+  --g-accent: #9ff8cb;
+  --g-accent-soft: rgb(70 207 151 / 0.18);
+  --g-action: #c3ffe5;
+  --g-action-text: #04291f;
+  --g-action-ring: rgb(142 243 199 / 0.36);
+  --g-line: rgb(142 243 199 / 0.48);
+  --g-surface: rgb(5 29 23 / 0.88);
+  --g-ok: #95edb9;
+  --g-ok-soft: rgb(70 207 151 / 0.22);
+
+  .intro-player__scrim {
+    background: radial-gradient(ellipse at center, rgb(1 10 8 / 0.90) 27%, rgb(1 10 8 / 0.46) 100%);
+  }
+}
+
+.intro-player--universe-result,
+.intro-player--matrix-result {
+  :deep([class$='__grade']) {
+    padding: 8px 20px;
+    border-radius: var(--radius-m);
+    background: var(--g-accent-soft);
+    box-shadow: inset 0 0 0 1px var(--g-line);
+    color: var(--g-text);
   }
 }
 

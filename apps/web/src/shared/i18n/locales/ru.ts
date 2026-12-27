@@ -405,6 +405,9 @@ export default {
         probabilityLight: 'Теория вероятностей: светлая',
         probabilityDark: 'Теория вероятностей: тёмная',
         stereometry: 'Стереометрия',
+        cube: 'Числовой код',
+        matrix: 'Матрица',
+        universe: 'Вселенная',
       },
     },
     rules: {
