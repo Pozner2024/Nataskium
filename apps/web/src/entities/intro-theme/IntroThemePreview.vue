@@ -96,7 +96,7 @@ $preview-tile-size: 120px;
   --preview-surface: rgb(214 178 122 / 0.14);
   --preview-text: rgb(244 234 216 / 0.88);
 
-  background: #1b1917 url('./sands-of-time/poster.webp') center / cover no-repeat;
+  background: #1b1917 url('./sands-of-time/preview.webp') center / cover no-repeat;
 
   .intro-theme-preview__card {
     border-color: rgb(214 178 122 / 0.6);

@@ -1,16 +1,16 @@
 // Режиссура: что в кадре в каждый момент интро. Часов здесь нет — время приходит снаружи
-import { bakeEras, type Baked, type Layout } from './bake'
+import type { Baked, Layout } from './bake'
 import { cameraAt, HALF_FOV_TAN, monumentsZ } from './camera'
 import { createStage, type Frame } from './stage'
-import { DIVE, ERAS, morphAt, PARTING, smooth, sweepOf } from './timing'
+import { DIVE, ERAS, morphAt, PARTING, REFINE_UNTIL, smooth, sweepOf } from './timing'
 
-export { DURATION, HANDOFF_SECONDS } from './timing'
+export { DURATION, HANDOFF_SECONDS, REFINE_UNTIL } from './timing'
 export type { Baked } from './bake'
 
 const MOBILE_WIDTH = 600
 const LOW_CORE_COUNT = 4
 const WEAK_CORE_COUNT = 2
-const GRAINS = { desktop: 320_000, mobile: 160_000, weak: 45_000 }
+const GRAINS = { desktop: 320_000, mobile: 120_000, weak: 45_000 }
 const PIXELS = { desktop: 1_500_000, mobile: 900_000, weak: 420_000 }
 const MAX_PIXEL_RATIO = 2
 // Меньше — и песок становится крупным, сооружения теряют форму
@@ -31,14 +31,10 @@ export function deviceTier(width: number): Tier {
   return pickTier(width, navigator.hardwareConcurrency || LOW_CORE_COUNT, (navigator as Navigator & { deviceMemory?: number }).deviceMemory)
 }
 
-function pause(): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve))
-}
-
-// Воркера нет или он не запустился — null, тогда песок считается в основном потоке
+// Воркера нет или он не запустился — null: в основном потоке расчёт заморозил бы страницу, поэтому задание начинается без интро
 function bakeInWorker(layout: Layout, signal: AbortSignal): Promise<Baked | null> {
   return new Promise((resolve) => {
-    if (typeof Worker === 'undefined') return resolve(null)
+    if (signal.aborted || typeof Worker === 'undefined') return resolve(null)
     let worker: Worker
     try {
       worker = new Worker(new URL('./bake.worker.ts', import.meta.url), { type: 'module' })
@@ -61,23 +57,14 @@ function bakeInWorker(layout: Layout, signal: AbortSignal): Promise<Baked | null
   })
 }
 
-// Быстрый черновик, пока открыт стартовый экран: с ним интро готово почти сразу. signal — уход со страницы или пропуск
-export async function prepareGrains(aspect: number, signal: AbortSignal): Promise<Baked | null> {
-  const layout = { count: GRAINS.weak, aspect }
-  const ready = await bakeInWorker(layout, signal)
-  if (ready) return ready
-  const work = bakeEras(layout)
-  while (!signal.aborted) {
-    const step = work.next()
-    if (step.done) return step.value
-    await pause()
-  }
-  return null
+// Черновик считается, пока открыт стартовый экран. signal — уход со страницы, пропуск или поворот экрана
+export function prepareGrains(aspect: number, signal: AbortSignal): Promise<Baked | null> {
+  return bakeInWorker({ count: GRAINS.weak, aspect }, signal)
 }
 
-// Мелкий песок считается дольше и только в воркере; не успел до старта — заменит черновик по ходу интро
+// Мелкий песок считается дольше; не успел до старта — заменит черновик по ходу интро
 export async function refineGrains(tier: Tier, aspect: number, signal: AbortSignal): Promise<Baked | null> {
-  if (tier === 'weak' || signal.aborted) return null
+  if (tier === 'weak') return null
   return bakeInWorker({ count: GRAINS[tier], aspect }, signal)
 }
 
@@ -131,7 +118,7 @@ export function createRenderer(canvas: HTMLCanvasElement, draft: Baked, tier: Ti
 
   // Пока песок лежит, форма у черновика и мелкого песка одна — подмена незаметна
   function sharpen(seconds: number) {
-    if (!finer || share < 1 || seconds >= PARTING.from) return
+    if (!finer || share < 1 || seconds > REFINE_UNTIL) return
     const { progress } = morphAt(seconds)
     if (progress > 0 && progress < 1) return
     baked = finer
@@ -147,7 +134,8 @@ export function createRenderer(canvas: HTMLCanvasElement, draft: Baked, tier: Ti
     draw(seconds: number) {
       if (isStale) fit()
       sharpen(seconds)
-      stage.render(frameAt(seconds, baked, canvas.width / canvas.height), share)
+      // Кадр всегда по габаритам черновика: у мелкого песка они чуть другие, и камера бы дёрнулась
+      stage.render(frameAt(seconds, draft, canvas.width / canvas.height), share)
     },
     // Устройство не успевает: меньше песчинок и пикселей, темп и длительность прежние
     reduceQuality() {

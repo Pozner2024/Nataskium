@@ -37,3 +37,6 @@ export function morphAt(seconds: number): { index: number; progress: number } {
 export function sweepOf(index: number): number {
   return [0, 1, -1, 1, 1][index]!
 }
+
+// Последний раз песок стоит перед волной: позже подменять черновик мелким песком негде
+export const REFINE_UNTIL = MORPHS[MORPHS.length - 1]!.from

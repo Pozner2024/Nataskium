@@ -46,6 +46,7 @@ for (const theme of THEMES) {
     test.setTimeout(90_000)
     const errors = await openGame(page, theme)
     await page.locator('.intro-player__start-button').click()
+    if (theme === 'sands-of-time') await expect(page.locator('.sands-of-time-scene__cover--away')).toBeAttached({ timeout: TIMEOUT })
     await expectPlayable(page, theme)
     expect(errors).toEqual([])
   })

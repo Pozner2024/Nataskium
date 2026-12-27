@@ -148,14 +148,14 @@ uniform vec3 right;
 uniform vec3 up;
 uniform vec3 ahead;
 uniform vec4 stage;     // z середины сцены, сила тени, полуширина и полуглубина предмета
-uniform vec2 screen;    // соотношение сторон, пик освещения пола
+uniform float wide;     // соотношение сторон
 out vec4 result;
 float noise(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float soft(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
   return mix(mix(noise(i), noise(i + vec2(1, 0)), f.x), mix(noise(i + vec2(0, 1)), noise(i + 1.), f.x), f.y); }
 void main(){
   vec3 ray = normalize(ahead + right * at.x + up * at.y);
-  vec2 q = at * vec2(min(screen.x, 1.6), 1.);
+  vec2 q = at * vec2(min(wide, 1.6), 1.);
   // Тёплое пятно света на задней стене зала
   vec3 wall = mix(vec3(.0062, .0060, .0062), vec3(.034, .0235, .0160), exp(-dot(q - vec2(.1, .22), q - vec2(.1, .22)) * .95));
   vec3 c = wall;
@@ -166,7 +166,7 @@ void main(){
     float pool = exp(-dot(d, d) * .045);
     float grain = mix(noise(floor(p.xz * 90.)), .5, smoothstep(4., 16., far));
     float dunes = soft(p.xz * vec2(.9, 2.6) + soft(p.xz * .7) * 2.) * .5 + soft(p.xz * vec2(2.4, 7.)) * .18;
-    vec3 ground = vec3(.125, .082, .046) * (.55 + .62 * dunes) * (.8 + .4 * grain) * pool * screen.y;
+    vec3 ground = vec3(.125, .082, .046) * (.55 + .62 * dunes) * (.8 + .4 * grain) * pool;
     // Тень уходит вправо и вглубь, как у запечённого света
     vec2 s = (d - vec2(stage.z * .62, -stage.w * .55)) / vec2(stage.z * 1.12 + .25, stage.w * .95 + .35);
     vec2 t = d / vec2(stage.z + .22, stage.w + .22);

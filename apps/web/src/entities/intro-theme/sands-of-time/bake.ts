@@ -284,7 +284,7 @@ function looks(aspect: number): Record<Era, Look> {
   const portrait = aspect < PORTRAIT_ASPECT
   return {
     hourglass: { yaw: 0, cull: false, surfaces: hourglassSand(), stream: 0.08 },
-    pyramid: { yaw: portrait ? 0.72 : 0.6, cull: true, surfaces: portrait ? pyramid().slice(0, 27 * 8) : pyramid() },
+    pyramid: { yaw: portrait ? 0.72 : 0.6, cull: true, surfaces: pyramid(!portrait) },
     temple: { yaw: portrait ? -0.5 : -0.62, cull: true, surfaces: temple() },
     castle: { yaw: portrait ? 0.42 : 0.5, cull: true, surfaces: castle() },
     locomotive: { yaw: portrait ? 0.95 : 0.6, cull: true, surfaces: locomotive(!portrait) },
@@ -292,8 +292,8 @@ function looks(aspect: number): Record<Era, Look> {
   }
 }
 
-// По шагу на эпоху: между шагами браузер успевает ответить на нажатия, главный поток не занят надолго
-export function* bakeEras({ count, aspect }: Layout): Generator<void, Baked> {
+// Занимает секунды, поэтому работает только в воркере (bake.worker.ts)
+export function bakeEras({ count, aspect }: Layout): Baked {
   const random = createRandom(SEED)
   const dust = Math.round(count * DUST_SHARE)
   const solid = count - dust
@@ -332,14 +332,12 @@ export function* bakeEras({ count, aspect }: Layout): Generator<void, Baked> {
       }
     }
     clouds.push({ cloud: full, order, ranks: new Float32Array(count) })
-    yield
   }
 
   const grains = {} as Record<Era, Grains>
   for (const [i, era] of ERAS.entries()) {
     const { cloud, order, ranks } = clouds[i]!
     grains[era] = pack(cloud, order, ranks, mix, count)
-    yield
   }
   const seeds = new Uint8Array(count * 4)
   for (let i = 0; i < seeds.length; i++) seeds[i] = Math.floor(random() * 256)

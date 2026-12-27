@@ -202,7 +202,7 @@ export function createStage(canvas: HTMLCanvasElement, initial: Baked, antialias
     context.uniform3f(room.at.up!, u[0] * HALF_FOV_TAN, u[1] * HALF_FOV_TAN, u[2] * HALF_FOV_TAN)
     context.uniform3f(room.at.ahead!, ...f)
     context.uniform4f(room.at.stage!, between(frame.fromZ, frame.toZ), frame.shadow, between(from.halfWidth, to.halfWidth), between(from.halfDepth, to.halfDepth))
-    context.uniform2f(room.at.screen!, aspect, 1)
+    context.uniform1f(room.at.wide!, aspect)
     context.drawArrays(context.TRIANGLES, 0, 3)
 
     context.enable(context.DEPTH_TEST)

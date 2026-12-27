@@ -8,10 +8,7 @@ const ASPECTS = { телефон: 375 / 667, планшет: 4 / 3, дескто
 const MONUMENTS: Era[] = ['pyramid', 'temple', 'castle', 'locomotive']
 
 function bake(aspect: number): Baked {
-  const work = bakeEras({ count: COUNT, aspect })
-  let step = work.next()
-  while (!step.done) step = work.next()
-  return step.value
+  return bakeEras({ count: COUNT, aspect })
 }
 
 function places(baked: Baked, era: Era): [number, number, number][] {

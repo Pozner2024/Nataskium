@@ -22,7 +22,10 @@ const ended = ref(false)
 const LOAD_MS = 4500
 const FULL_FPS = 60
 const WEAK_FPS = 30
-const SLOW_SHARE = 0.75
+// Ниже — устройство не успевает. Ровные 30 кадров телефон даёт и сам, в режиме энергосбережения
+const SLOW_FPS = { desktop: 45, mobile: 24, weak: 22 }
+// Один медленный отрезок бывает и у быстрых устройств: сборка шейдеров, подмена песка
+const SLOW_SAMPLES = 2
 const SAMPLE_MS = 500
 const BACKDROP_FADE_SECONDS = 0.2
 const END_TOLERANCE_MS = 100
@@ -40,11 +43,18 @@ let resizePause = 0
 let settle: (() => void) | undefined
 let dispose: (() => void) | undefined
 let observer: ResizeObserver | undefined
+let isSupported = true
 let frame = 0
 let timeout = 0
 
 function isReducedMotion() {
   return matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
+function hasWebGL2() {
+  const context = document.createElement('canvas').getContext('webgl2')
+  context?.getExtension('WEBGL_lose_context')?.loseContext()
+  return !!context
 }
 
 async function prepare(aspect: number, signal: AbortSignal): Promise<Prepared | null> {
@@ -105,7 +115,8 @@ async function refine(renderer: { refine: (baked: Baked) => void }, fine: Prepar
 }
 
 function run({ module, baked, tier, fine }: Prepared, element: HTMLCanvasElement) {
-  const { createRenderer, DURATION, HANDOFF_SECONDS } = module
+  const { createRenderer, DURATION, HANDOFF_SECONDS, REFINE_UNTIL } = module
+  const { signal } = preparation
   const renderer = createRenderer(element, baked, tier)
   if (!renderer) return finish()
   dispose = renderer.dispose
@@ -123,6 +134,7 @@ function run({ module, baked, tier, fine }: Prepared, element: HTMLCanvasElement
   let last = started - interval
   let sampleStart = started
   let sampleFrames = 0
+  let slowSamples = 0
   element.dataset.sandsEnd = String(started + DURATION * 1000)
   clearTimeout(timeout)
   timeout = window.setTimeout(finish, DURATION * 1000 + END_TOLERANCE_MS)
@@ -131,6 +143,7 @@ function run({ module, baked, tier, fine }: Prepared, element: HTMLCanvasElement
     if (ended.value) return
     const seconds = Math.max(0, now - started) / 1000
     if (seconds >= DURATION) return finish()
+    if (seconds > REFINE_UNTIL && !signal.aborted) preparation.abort()
     if (seconds >= HANDOFF_SECONDS) handoff()
     if (seconds >= DURATION - BACKDROP_FADE_SECONDS) element.style.opacity = String((DURATION - seconds) / BACKDROP_FADE_SECONDS)
     if (now - last >= interval - 1) {
@@ -143,7 +156,13 @@ function run({ module, baked, tier, fine }: Prepared, element: HTMLCanvasElement
       }
     }
     if (now - sampleStart >= SAMPLE_MS) {
-      if ((sampleFrames * 1000) / (now - sampleStart) < targetFps * SLOW_SHARE) renderer!.reduceQuality()
+      slowSamples = (sampleFrames * 1000) / (now - sampleStart) < SLOW_FPS[tier] ? slowSamples + 1 : 0
+      if (slowSamples >= SLOW_SAMPLES) {
+        slowSamples = 0
+        renderer!.reduceQuality()
+        // Мелкий песок такому устройству уже не нужен, а его расчёт отнимает время у кадров
+        preparation.abort()
+      }
       sampleStart = now
       sampleFrames = 0
     }
@@ -166,7 +185,7 @@ async function begin() {
 
 function play() {
   if (ended.value || starting.value) return
-  if (document.hidden || isReducedMotion()) return finish()
+  if (document.hidden || isReducedMotion() || !isSupported) return finish()
   return new Promise<void>((resolve) => {
     settle = resolve
     starting.value = true
@@ -185,6 +204,8 @@ watch(() => active, (ready) => {
 onMounted(() => {
   document.addEventListener('visibilitychange', skipIfHidden)
   if (ended.value || isReducedMotion()) return
+  isSupported = hasWebGL2()
+  if (!isSupported) return
   void ensurePrepared()
   if (typeof ResizeObserver === 'undefined' || !root.value) return
   waiting = new ResizeObserver(() => {

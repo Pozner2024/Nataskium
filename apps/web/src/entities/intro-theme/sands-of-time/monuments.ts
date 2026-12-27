@@ -26,9 +26,11 @@ function pyramidBody(half: number, courses: number): Surface[] {
   }).flat()
 }
 
-export function pyramid(): Surface[] {
+export function pyramid(withSmall: boolean): Surface[] {
+  const main = pyramidBody(1.75, 27)
+  if (!withSmall) return main
   return [
-    ...pyramidBody(1.75, 27),
+    ...main,
     ...placed(pyramidBody(0.62, 11), { x: 2.45, z: -1.5 }),
     ...placed(pyramidBody(0.42, 8), { x: 2.75, z: 0.35 }),
   ]

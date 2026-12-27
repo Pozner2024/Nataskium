@@ -3,16 +3,17 @@ import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { IntroSound } from '../types'
 import SandsOfTimeScene from './SandsOfTimeScene.vue'
+import { DURATION, HANDOFF_SECONDS, REFINE_UNTIL } from './timing'
 
 const { createRenderer, draw, dispose, prepareGrains, refineGrains, refine } = vi.hoisted(() => {
   const draw = vi.fn()
   const dispose = vi.fn()
   return { draw, dispose, createRenderer: vi.fn(), prepareGrains: vi.fn(), refineGrains: vi.fn(), refine: vi.fn() }
 })
-vi.mock('./renderer', () => ({ DURATION: 7.8, HANDOFF_SECONDS: 7.05, deviceTier: () => 'mobile', createRenderer, prepareGrains, refineGrains }))
+vi.mock('./renderer', () => ({ DURATION, HANDOFF_SECONDS, REFINE_UNTIL, deviceTier: () => 'mobile', createRenderer, prepareGrains, refineGrains }))
 
 const LONGER_THAN_LOADING_MS = 5000
-const LONGER_THAN_INTRO_MS = 8000
+const LONGER_THAN_INTRO_MS = DURATION * 1000 + 500
 
 function createSound() {
   return { unlock: vi.fn(), play: vi.fn(), playIntro: vi.fn(), setMuted: vi.fn(), stop: vi.fn(), dispose: vi.fn() } satisfies IntroSound
@@ -20,6 +21,10 @@ function createSound() {
 
 function reduceMotion(matches: boolean) {
   vi.spyOn(window, 'matchMedia').mockReturnValue({ matches, addEventListener: vi.fn(), removeEventListener: vi.fn() } as unknown as MediaQueryList)
+}
+
+function supportWebGL2(isSupported: boolean) {
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue((isSupported ? { getExtension: () => null } : null) as never)
 }
 
 async function mountScene(sound = createSound(), active = false) {
@@ -30,6 +35,7 @@ async function mountScene(sound = createSound(), active = false) {
 describe('SandsOfTimeScene', () => {
   beforeEach(() => {
     reduceMotion(false)
+    supportWebGL2(true)
     prepareGrains.mockResolvedValue({})
     refineGrains.mockResolvedValue(null)
     createRenderer.mockReturnValue({ draw, dispose, resize: vi.fn(), reduceQuality: vi.fn(), refine })
@@ -80,7 +86,27 @@ describe('SandsOfTimeScene', () => {
     expect(wrapper.emitted('clean')).toHaveLength(1)
   })
 
-  it('без WebGL задание начинается сразу', async () => {
+  it('без WebGL2 песок не считается, задание начинается сразу', async () => {
+    supportWebGL2(false)
+    prepareGrains.mockReturnValue(new Promise(() => {}))
+    const { wrapper, sound, scene } = await mountScene()
+    await scene.play()
+    expect(prepareGrains).not.toHaveBeenCalled()
+    expect(sound.playIntro).not.toHaveBeenCalled()
+    expect(wrapper.emitted('clean')).toHaveLength(1)
+  })
+
+  it('видеокарта отобрала контекст — задание начинается', async () => {
+    const { wrapper, sound, scene } = await mountScene()
+    const played = scene.play()
+    await vi.waitFor(() => expect(sound.playIntro).toHaveBeenCalledOnce())
+    await wrapper.find('canvas').trigger('webglcontextlost')
+    await played
+    expect(dispose).toHaveBeenCalledOnce()
+    expect(wrapper.emitted('clean')).toHaveLength(1)
+  })
+
+  it('сцена не создалась — задание начинается сразу', async () => {
     createRenderer.mockReturnValue(null)
     const { wrapper, sound, scene } = await mountScene()
     await scene.play()
