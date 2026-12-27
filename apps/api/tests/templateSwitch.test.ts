@@ -292,7 +292,7 @@ describe('библиотека: смена шаблона, когда учите
     const resolver = libraryResolver({})
 
     const guest = await resolver.resolveForGet(SHARE_TOKEN)
-    expect(guest?.compatibleTemplates).toEqual(['shortanswer', 'anagram', 'crossword', 'wordsearch'])
+    expect(guest?.compatibleTemplates).toEqual(['shortanswer', 'anagram', 'wordsearch'])
     for (const template of REVEALING) {
       expect(await resolver.resolveForGet(SHARE_TOKEN, { template })).toBeNull()
     }
@@ -394,6 +394,27 @@ describe('библиотека: смена шаблона, когда учите
       expect(await resolver.resolveForGet(SHARE_TOKEN, { template: 'anagram' })).toBeNull()
       const teacher = await resolver.resolveForGet(SHARE_TOKEN, { requesterTeacherId: OTHER_ID, template: 'anagram' })
       expect(teacher?.entry.type).toBe('anagram')
+    }
+  })
+
+  it('кроссворд закрыт гостю из любого задания: проверка по одному слову подтвердила бы скрытый ответ', async () => {
+    const items = PAIRS.map(({ term, definition }) => ({ word: term, hint: definition, imageId: null }))
+    const gapped = items.map((item) => ({ ...item, gaps: [{ start: 1, end: 2, distractors: [] }] }))
+    const sources: Partial<RawActivityRow>[] = [
+      {},
+      { type: 'matching', questions: PAIRS },
+      { type: 'anagram', questions: PAIRS.map(({ term, definition }) => ({ word: term, hint: definition })) },
+      { type: 'shortanswer', questions: SHORT_ANSWERS },
+      { type: 'missingletters', questions: { format: 'words', answerMode: 'keyboard', items: gapped } },
+      { type: 'combo', questions: SHORT_ANSWERS.map((item) => ({ kind: 'shortanswer', question: item })) },
+    ]
+    for (const source of sources) {
+      const resolver = libraryResolver(source)
+      expect((await resolver.resolveForGet(SHARE_TOKEN))?.compatibleTemplates).not.toContain('crossword')
+      expect(await resolver.resolveForGet(SHARE_TOKEN, { template: 'crossword' })).toBeNull()
+      expect(await resolver.sources.crossword.findByShareToken(SHARE_TOKEN, { template: 'crossword' })).toBeNull()
+      const teacher = await resolver.resolveForGet(SHARE_TOKEN, { requesterTeacherId: OTHER_ID, template: 'crossword' })
+      expect(teacher?.entry.type).toBe('crossword')
     }
   })
 
