@@ -9,7 +9,8 @@
       'intro-player--stereometry-result': introTheme === 'stereometry' && finished,
       'intro-player--mechanics': introTheme === 'mechanics',
       'intro-player--probability': probability,
-      'intro-player--probability-start': probability && phase === 'start',
+      'intro-player--probability-start': (probability || introTheme === 'nature-of-light') && phase === 'start',
+      'intro-player--nature-of-light': introTheme === 'nature-of-light',
       'intro-player--done': phase === 'done',
       'intro-player--timer': timerCount > 0,
     }"
@@ -276,7 +277,11 @@ const coverBackdropStyle = computed(() => (
       }
     : undefined
 ))
-const isLight = computed(() => (props.introTheme ? findTheme(props.introTheme).tone === 'light' : props.theme === 'light'))
+const isLight = computed(() => {
+  // «Природа света» светлеет только к концу интро: до этого кнопки и карточка в тёмной палитре
+  if (props.introTheme === 'nature-of-light') return phase.value === 'done'
+  return props.introTheme ? findTheme(props.introTheme).tone === 'light' : props.theme === 'light'
+})
 // Без темы кадр за карточкой и «Пропустить» заранее не известен (ролик), поэтому подложка для контраста есть всегда
 const hasStartScrim = computed(() => (props.introTheme ? findTheme(props.introTheme).startScrim : true))
 const titleWordUnits = computed(() => Math.max(
@@ -373,7 +378,7 @@ provide(PLAYER_ENTRANCE_KEY, {
     if (questionSwap?.key !== props.introTheme || questionSwap.reduced !== reduced) {
       questionSwap?.swap?.cancel()
       const stage = rootRef.value
-      const camera = stage && (props.introTheme === 'stereometry' || props.introTheme === 'mechanics')
+      const camera = stage && ['stereometry', 'mechanics', 'nature-of-light'].includes(props.introTheme ?? '')
         ? { stage, advance: (index?: number) => themeSceneRef.value?.advance(index) }
         : undefined
       questionSwap = {
@@ -1088,6 +1093,68 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
 @keyframes mechanics-scrim {
   from {
     opacity: 0;
+  }
+}
+
+// До конца интро — тёмная палитра, дальше светлая: фон в игре уже залит светом, скрим не нужен
+.intro-player--nature-of-light {
+  --g-card-scrim: rgb(18 20 23 / 0.82);
+  --g-accent: var(--color-white);
+  --entrance-bleed: 0px;
+  --entrance-padding: 14px 14px 22px;
+  --entrance-radius: var(--radius-l);
+  --probability-card-border: rgb(var(--rgb-white) / 0.16);
+  --probability-card-shadow: 0 18px 44px rgb(0 0 0 / 0.48);
+  --probability-badge-border: rgb(var(--rgb-white) / 0.26);
+  --probability-badge-bg: rgb(var(--rgb-white) / 0.06);
+
+  background: #0b0c0e;
+
+  @include tablet {
+    --entrance-padding: 20px 24px 28px;
+    --entrance-radius: var(--radius-xl);
+  }
+
+  .intro-player__scrim {
+    background: none;
+  }
+
+  .intro-player__dots {
+    display: none;
+  }
+
+  &.intro-player--light {
+    --g-text: #17191d;
+    --g-muted: #4a4e57;
+    --g-surface: var(--color-white);
+    --g-surface-hover: #f1f2f4;
+    --g-line: #a9adb5;
+    --g-divider: rgb(23 25 29 / 0.14);
+    --g-accent: #17191d;
+    --g-on-accent: var(--color-white);
+    --g-accent-soft: rgb(23 25 29 / 0.1);
+    --g-accent-ring: rgb(23 25 29 / 0.24);
+    --g-focus: #17191d;
+    --g-timer-track: rgb(23 25 29 / 0.12);
+    --g-timer-fill: #17191d;
+    --g-timer-fill-rgb: 23 25 29;
+    --g-timer-text: #17191d;
+    --g-timer-tick: #17191d;
+    --g-card-scrim: #f8f9fa;
+    --g-sticky: var(--g-card-scrim);
+    --entrance-bg: var(--g-card-scrim);
+    --entrance-shadow: 0 1px 0 var(--color-white) inset, 0 18px 44px rgb(23 25 29 / 0.12);
+
+    background: #e1e2e3;
+  }
+
+  // Итог и разбор ответов — на такой же карточке, что и вопрос: на радуге серый текст и цвета «верно / неверно» не читаются.
+  // У «Открой пары» разбора нет, а итог уже на своей карточке
+  .intro-player__content > :deep(* > [class*='-result']:not([class*='__'], .flip-pairs-result)) {
+    padding: var(--entrance-padding);
+    border-radius: var(--entrance-radius);
+    background: var(--entrance-bg);
+    box-shadow: var(--entrance-shadow);
   }
 }
 

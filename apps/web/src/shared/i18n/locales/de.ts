@@ -411,6 +411,7 @@ const messages: Messages = {
         probabilityDark: 'Wahrscheinlichkeitstheorie: Dunkel',
         stereometry: 'Raumgeometrie',
         mechanics: 'Mechanik',
+        natureOfLight: 'Natur des Lichts',
       },
     },
     rules: {

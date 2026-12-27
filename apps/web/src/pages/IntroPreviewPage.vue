@@ -22,6 +22,7 @@
   >
     <StereometryPreview v-if="isStereometry" @restart="runKey++" />
     <MechanicsPreview v-else-if="themeKey === 'mechanics'" @restart="runKey++" />
+    <NatureOfLightPreview v-else-if="themeKey === 'nature-of-light'" @restart="runKey++" />
     <main v-else class="intro-preview-page">
       <div class="intro-preview-page__banner">
         <h1 class="intro-preview-page__title">Математика цивилизаций</h1>
@@ -45,12 +46,13 @@ import { computed, onMounted, ref, useTemplateRef } from 'vue'
 import { useRoute, useSeoMeta } from '#imports'
 import { IntroPlayer } from '@/widgets/intro-player'
 import { MechanicsPreview } from '@/widgets/mechanics-preview'
+import { NatureOfLightPreview } from '@/widgets/nature-of-light-preview'
 import { StereometryPreview, STEREOMETRY_PREVIEW_STOPS } from '@/widgets/stereometry-preview'
 import { IntroTheme } from '@/entities/intro-theme'
 
 useSeoMeta({ robots: 'noindex, nofollow' })
 
-const TITLES: Record<string, string> = { stereometry: 'Геометрия куба', mechanics: 'Законы механики' }
+const TITLES: Record<string, string> = { stereometry: 'Геометрия куба', mechanics: 'Законы механики', 'nature-of-light': 'Свет и его законы' }
 const CARDS = ['VII', '19', 'XIII', '2', 'XX', '9']
 const BADGES = ['blue', 'green', 'orange', 'graphite']
 const LETTERS = ['А', 'Б', 'В', 'Г', 'Д', 'Е']

@@ -151,6 +151,14 @@ for (const viewport of LANDSCAPE_PHONES) {
       expect(await coveredButtons(page)).toEqual([])
     })
 
+    test('тема «Природа света»: кнопки игры не перекрыты', async ({ page }) => {
+      await openGame(page, { type: 'quiz', quiz: { ...GAMES.quiz.quiz, introTheme: 'nature-of-light' } }, viewport)
+      await expect(page.locator('.intro-player__start-button')).toBeInViewport({ ratio: 1 })
+      await page.locator('.intro-player__start-button').click()
+      await expect(page.locator('.play-question__option').first()).toBeVisible()
+      expect(await coveredButtons(page)).toEqual([])
+    })
+
     for (const title of [COMMON.title, 'Столицы европейских государств и их достопримечательности']) {
       test(`стартовый экран «${title}»: «Начать» видна без прокрутки`, async ({ page }) => {
         await openGame(page, { type: 'quiz', quiz: { ...GAMES.quiz.quiz, title } }, viewport)
@@ -159,7 +167,7 @@ for (const viewport of LANDSCAPE_PHONES) {
     }
 
     // 48 символов: длиннее обычного заголовка, но ещё не «длинный» (от 51)
-    for (const introTheme of ['nataskium-night', 'stereometry', 'probability-light', 'mechanics']) {
+    for (const introTheme of ['nataskium-night', 'stereometry', 'probability-light', 'mechanics', 'nature-of-light']) {
       test(`стартовый экран «${introTheme}», заголовок в несколько строк: «Начать» видна без прокрутки`, async ({ page }) => {
         const title = 'Столицы европейских государств и крупные города.'
         await openGame(page, { type: 'quiz', quiz: { ...GAMES.quiz.quiz, title, introTheme } }, viewport)

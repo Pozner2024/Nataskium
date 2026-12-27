@@ -19,6 +19,14 @@
     @clean="emit('clean')"
   />
   <MechanicsScene v-else-if="theme.key === 'mechanics'" ref="mechanics" :state="state" :sound="sound" :active="active" @clean="emit('clean')" />
+  <NatureOfLightScene
+    v-else-if="theme.key === 'nature-of-light'"
+    ref="natureOfLight"
+    :state="state"
+    :sound="sound"
+    :active="active"
+    @clean="emit('clean')"
+  />
   <NataskiumScene v-else-if="isNataskiumTheme(theme.key)" ref="scene" :tone="theme.tone" :state="state" :sound="sound" @clean="emit('clean')" />
 </template>
 
@@ -28,6 +36,7 @@ import { findTheme, isNataskiumTheme, isProbabilityTheme } from './catalog'
 import type { IntroSound } from './types'
 import MechanicsScene from './mechanics/MechanicsScene.vue'
 import NataskiumScene from './nataskium/NataskiumScene.vue'
+import NatureOfLightScene from './nature-of-light/NatureOfLightScene.vue'
 import ProbabilityScene from './probability/ProbabilityScene.vue'
 import StereometryScene from './stereometry/StereometryScene.vue'
 
@@ -46,8 +55,9 @@ const scene = useTemplateRef<InstanceType<typeof NataskiumScene>>('scene')
 const probability = useTemplateRef<InstanceType<typeof ProbabilityScene>>('probability')
 const stereometry = useTemplateRef<InstanceType<typeof StereometryScene>>('stereometry')
 const mechanics = useTemplateRef<InstanceType<typeof MechanicsScene>>('mechanics')
+const natureOfLight = useTemplateRef<InstanceType<typeof NatureOfLightScene>>('natureOfLight')
 const theme = computed(() => findTheme(themeKey))
-const current = computed(() => stereometry.value ?? mechanics.value ?? probability.value ?? scene.value)
+const current = computed(() => stereometry.value ?? mechanics.value ?? natureOfLight.value ?? probability.value ?? scene.value)
 
 // Резолвится, когда интро дошло до чистой сцены (или пропущено)
 async function play(): Promise<void> {
@@ -61,6 +71,7 @@ function skip() {
 function advance(index?: number) {
   stereometry.value?.advance(index)
   mechanics.value?.advance()
+  natureOfLight.value?.advance()
 }
 
 function interact() {
