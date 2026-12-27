@@ -30,6 +30,8 @@ import answerWrongUrl from './nataskium/sounds/wrong.mp3?no-inline'
 import { createNatureOfLightSwap } from './nature-of-light/entrance'
 import cubeIntroUrl from './cube/intro.mp3?no-inline'
 import { createCubeEntrance } from './cube/entrance'
+import sandsIntroUrl from './sands-of-time/intro.mp3?no-inline'
+import { createSandsOfTimeEntrance } from './sands-of-time/entrance'
 import matrixIntroUrl from './matrix/flight-pulses.mp3?no-inline'
 import matrixAssemblyUrl from './matrix/assembly.mp3?no-inline'
 import matrixSelectUrl from './matrix/select.mp3?no-inline'
@@ -82,6 +84,11 @@ const NATURE_OF_LIGHT_CUES = {
   correct: { url: answerDotUrl, volume: 0.6 },
   wrong: { url: answerWrongUrl, volume: 0.5 },
 }
+const SANDS_OF_TIME_CUES = {
+  select: { url: answerSelectUrl, volume: 0.35 },
+  correct: { url: answerDotUrl, volume: 0.5 },
+  wrong: { url: answerWrongUrl, volume: 0.4 },
+}
 const NATURE_OF_LIGHT_CARD_MS = 450
 
 // Вылет первого вопроса для темы. stage — корень проигрывателя: в нём рисуется сигнал над скримом.
@@ -97,6 +104,7 @@ export function createIntroEntrance(
   if (theme.kind !== 'code') return null
   if (reducedMotion || theme.key === 'universe') return createFadeEntrance()
   if (theme.key === 'cube') return createCubeEntrance(stage)
+  if (theme.key === 'sands-of-time') return createSandsOfTimeEntrance(stage)
   if (theme.key === 'matrix') return createMatrixEntrance(sound)
   if (theme.key === 'mechanics') return createMechanicsEntrance(sound)
   if (theme.key === 'stereometry') return createStereometryEntrance(stage, sound)
@@ -115,7 +123,7 @@ export function createQuestionSwap(
 ): QuestionSwap {
   if (!themeKey || reducedMotion) return createSlideSwap(reducedMotion)
   const theme = findTheme(themeKey)
-  if (theme.key === 'universe' || theme.key === 'matrix' || theme.key === 'cube') return createSlideSwap(true)
+  if (theme.key === 'universe' || theme.key === 'matrix' || theme.key === 'cube' || theme.key === 'sands-of-time') return createSlideSwap(true)
   if (theme.key === 'stereometry') {
     return scene ? createStereometrySwap(scene.stage, sound, scene.advance) : createSlideSwap(false)
   }
@@ -129,6 +137,7 @@ export function createIntroSound(themeKey: string | null | undefined): IntroSoun
   if (findTheme(themeKey).kind !== 'code') return null
   if (themeKey === 'mechanics') return createThemeSound(MECHANICS_CUES)
   if (themeKey === 'nature-of-light') return createThemeSound(NATURE_OF_LIGHT_CUES)
+  if (themeKey === 'sands-of-time') return createThemeSound(SANDS_OF_TIME_CUES, sandsIntroUrl)
   if (themeKey === 'cube') return createNataskiumSound(cubeIntroUrl)
   if (themeKey === 'matrix') return createThemeSound({
     frame: { url: matrixAssemblyUrl, volume: 0.8 },

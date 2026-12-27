@@ -410,6 +410,7 @@ export default {
         cube: 'Числовой код',
         matrix: 'Матрица',
         universe: 'Вселенная',
+        sandsOfTime: 'Пески времени',
       },
     },
     rules: {

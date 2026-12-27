@@ -31,7 +31,7 @@
     <main
       v-else-if="isInteractivePreview"
       class="intro-preview-page intro-preview-page--universe"
-      :class="{ 'intro-preview-page--matrix': isMatrix || isCube }"
+      :class="{ 'intro-preview-page--matrix': isMatrix || isCube || isSands }"
     >
       <EntranceCard items=".intro-preview-page__universe-question, .intro-preview-page__universe-option">
         <section class="intro-preview-page__universe-card" aria-labelledby="universe-question">
@@ -107,6 +107,11 @@ const CUBE_QUIZ = {
   options: ['9 см³', '18 см³', '27 см³', '36 см³'],
   correct: 2,
 }
+const SANDS_QUIZ = {
+  question: 'Какое из этих сооружений построили раньше остальных?',
+  options: ['Парфенон', 'Пирамида Хеопса', 'Колизей', 'Лондонский Тауэр'],
+  correct: 1,
+}
 const MATRIX_QUIZ = {
   question: 'Как записать число 10 в двоичной системе счисления?',
   options: ['1001', '1010', '1100', '1110'],
@@ -134,9 +139,11 @@ const themeKey = computed(() => (typeof route.query.theme === 'string' ? route.q
 const isStereometry = computed(() => themeKey.value === 'stereometry')
 const isCube = computed(() => themeKey.value === 'cube')
 const isMatrix = computed(() => themeKey.value === 'matrix')
-const isInteractivePreview = computed(() => themeKey.value === 'universe' || isMatrix.value || isCube.value)
-const previewQuiz = computed(() => isCube.value ? CUBE_QUIZ : isMatrix.value ? MATRIX_QUIZ : UNIVERSE_QUIZ)
+const isSands = computed(() => themeKey.value === 'sands-of-time')
+const isInteractivePreview = computed(() => themeKey.value === 'universe' || isSands.value || isMatrix.value || isCube.value)
+const previewQuiz = computed(() => isSands.value ? SANDS_QUIZ : isCube.value ? CUBE_QUIZ : isMatrix.value ? MATRIX_QUIZ : UNIVERSE_QUIZ)
 const previewTitle = computed(() => {
+  if (isSands.value) return 'Чудеса архитектуры'
   if (isCube.value) return 'Объём куба'
   if (isMatrix.value) return 'Двоичная система счисления'
   if (themeKey.value === 'universe') return 'Солнечная система'

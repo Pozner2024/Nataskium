@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 const TOKEN = 'AAAAAAAAAAAAAAAAAAAAAA'
 const TIMEOUT = 45_000
-const THEMES = ['cube', 'matrix', 'universe'] as const
+const THEMES = ['cube', 'matrix', 'universe', 'sands-of-time'] as const
 const LIMIT = 60
 
 async function openGame(page: Page, theme: typeof THEMES[number]) {

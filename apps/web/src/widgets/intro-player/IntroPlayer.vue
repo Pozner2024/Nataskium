@@ -12,6 +12,7 @@
       'intro-player--probability-start': (probability || introTheme === 'nature-of-light') && phase === 'start',
       'intro-player--nature-of-light': introTheme === 'nature-of-light',
       'intro-player--cube': introTheme === 'cube',
+      'intro-player--sands-of-time': introTheme === 'sands-of-time',
       'intro-player--matrix': introTheme === 'matrix',
       'intro-player--universe': introTheme === 'universe',
       'intro-player--universe-result': introTheme === 'universe' && finished,
@@ -1078,6 +1079,56 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
     &:hover,
     &:active {
       background: #ffe8c8;
+    }
+  }
+}
+
+.intro-player--sands-of-time {
+  --g-text: #f6eedf;
+  --g-muted: rgb(246 238 223 / 0.8);
+  --g-accent: #e6c48c;
+  --g-on-accent: #231b13;
+  --g-accent-soft: rgb(230 196 140 / 0.16);
+  --g-accent-ring: rgb(230 196 140 / 0.36);
+  --g-action: #e6c48c;
+  --g-action-text: #231b13;
+  --g-action-ring: rgb(230 196 140 / 0.34);
+  --g-line: rgb(214 178 122 / 0.58);
+  --g-divider: rgb(214 178 122 / 0.24);
+  --g-card-scrim: rgb(30 26 23 / 0.93);
+  --g-sticky: #1e1a17;
+  --g-surface: rgb(58 49 40 / 0.94);
+  --g-surface-hover: rgb(80 67 53 / 0.94);
+  --g-scrim-top: rgb(20 18 16 / 0.12);
+  --g-scrim-bottom: rgb(20 18 16 / 0.34);
+  --g-more: rgb(20 18 16 / 0.75);
+
+  background: #1b1917;
+
+  .intro-player-fade-enter-active {
+    transition: none;
+  }
+
+  .intro-player__console {
+    border: 1px solid var(--g-line);
+    background: var(--g-card-scrim);
+    box-shadow: 0 20px 52px rgb(0 0 0 / 0.36);
+  }
+
+  .intro-player__type {
+    margin-top: 0;
+    background: var(--g-accent-soft);
+    color: var(--g-accent);
+  }
+
+  .intro-player__start-button {
+    background: var(--g-action);
+    color: var(--g-action-text);
+    text-transform: none;
+
+    &:hover,
+    &:active {
+      background: #f3dcb2;
     }
   }
 }

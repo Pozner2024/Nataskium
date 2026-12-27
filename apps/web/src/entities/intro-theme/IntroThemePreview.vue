@@ -12,6 +12,7 @@
         'intro-theme-preview--mechanics': themeKey === 'mechanics',
         'intro-theme-preview--nature-of-light': themeKey === 'nature-of-light',
         'intro-theme-preview--cube': themeKey === 'cube',
+        'intro-theme-preview--sands-of-time': themeKey === 'sands-of-time',
         'intro-theme-preview--matrix': themeKey === 'matrix',
         'intro-theme-preview--universe': themeKey === 'universe',
         'intro-theme-preview--compact': compact,
@@ -87,6 +88,33 @@ $preview-tile-size: 120px;
   .intro-theme-preview__card {
     border-color: #ffc65c;
     background: rgb(13 17 28 / 0.92);
+  }
+}
+
+.intro-theme-preview--sands-of-time {
+  --preview-line: rgb(214 178 122 / 0.6);
+  --preview-surface: rgb(214 178 122 / 0.14);
+  --preview-text: rgb(244 234 216 / 0.88);
+
+  background: #1b1917 url('./sands-of-time/poster.webp') center / cover no-repeat;
+
+  .intro-theme-preview__card {
+    border-color: rgb(214 178 122 / 0.6);
+    background: rgb(27 24 21 / 0.86);
+  }
+
+  // Карточка сдвинута: слева видны часы, снизу — сооружения из песка
+  &:not(.intro-theme-preview--compact) {
+    place-items: start end;
+    background-position: 44% 0;
+    background-size: auto 112%;
+
+    .intro-theme-preview__card {
+      width: 62%;
+      height: 46%;
+      margin: 6% 6% 0 0;
+      padding: 5% 6%;
+    }
   }
 }
 

@@ -415,6 +415,7 @@ const messages: Messages = {
         cube: 'Number Code',
         matrix: 'Matrix',
         universe: 'Universe',
+        sandsOfTime: 'Sands of Time',
       },
     },
     rules: {
