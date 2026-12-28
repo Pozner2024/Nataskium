@@ -23,6 +23,7 @@ import { nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from
 import type { IntroSound } from '../types'
 import filmUrl from './intro.mp4?no-inline'
 import smallFilmUrl from './intro-small.mp4?no-inline'
+import portraitFilmUrl from './intro-portrait.mp4?no-inline'
 
 const LOAD_TIMEOUT_MS = 2500
 const PLAYBACK_TIMEOUT_MS = 8500
@@ -53,6 +54,11 @@ function finish() {
   emit('clean')
 }
 
+function filmFor({ clientWidth, clientHeight }: HTMLElement) {
+  if (clientHeight >= clientWidth) return portraitFilmUrl
+  return clientWidth <= SMALL_FRAME_WIDTH ? smallFilmUrl : filmUrl
+}
+
 function onPlaying() {
   if (played || ended.value) return
   played = true
@@ -66,7 +72,7 @@ async function begin() {
   const element = film.value
   if (!element || ended.value || document.hidden) return finish()
   element.muted = true
-  element.src = element.clientWidth <= SMALL_FRAME_WIDTH ? smallFilmUrl : filmUrl
+  element.src = filmFor(element)
   try {
     await element.play()
   } catch {
@@ -106,10 +112,26 @@ defineExpose({ play, skip: finish })
   inset: 0;
   overflow: hidden;
   pointer-events: none;
-  background: #000 url('./start.webp') center / contain no-repeat;
+  background: #000;
+  container-type: size;
 
-  &--finished {
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: url('./start.webp') center / contain no-repeat;
+
+    @container (orientation: portrait) {
+      background-image: url('./start-portrait.webp');
+    }
+  }
+
+  &--finished::before {
     background-image: url('./letters.webp');
+
+    @container (orientation: portrait) {
+      background-image: url('./letters-portrait.webp');
+    }
   }
 
   &__film {
