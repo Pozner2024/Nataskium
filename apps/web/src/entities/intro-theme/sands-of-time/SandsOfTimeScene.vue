@@ -10,6 +10,7 @@
 import { nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import type { IntroSound } from '../types'
 import type { Baked } from './renderer'
+import { PARTING, smooth } from './timing'
 
 const { sound, active } = defineProps<{ sound: IntroSound | null; active: boolean }>()
 const emit = defineEmits<{ clean: [] }>()
@@ -27,7 +28,6 @@ const SLOW_FPS = { desktop: 45, mobile: 24, weak: 22 }
 // Один медленный отрезок бывает и у быстрых устройств: сборка шейдеров, подмена песка
 const SLOW_SAMPLES = 2
 const SAMPLE_MS = 500
-const BACKDROP_FADE_SECONDS = 0.2
 const END_TOLERANCE_MS = 100
 // Поворот телефона или полный экран до старта; адресная строка браузера меняет пропорции слабее
 const ASPECT_TOLERANCE = 0.2
@@ -145,7 +145,7 @@ function run({ module, baked, tier, fine }: Prepared, element: HTMLCanvasElement
     if (seconds >= DURATION) return finish()
     if (seconds > REFINE_UNTIL && !signal.aborted) preparation.abort()
     if (seconds >= HANDOFF_SECONDS) handoff()
-    if (seconds >= DURATION - BACKDROP_FADE_SECONDS) element.style.opacity = String((DURATION - seconds) / BACKDROP_FADE_SECONDS)
+    if (seconds >= PARTING.from) element.style.opacity = String(1 - smooth(PARTING.from, DURATION, seconds))
     if (now - last >= interval - 1) {
       last = now - Math.max(0, (now - last) % interval)
       try {
@@ -253,9 +253,10 @@ defineExpose({ play, skip: finish })
     }
   }
 
-  // Последний кадр интро: песок лежит по краям, WebGL во время задания не работает
   &__game-backdrop {
-    background: #1b1917 url('./game-bg.webp') center / cover no-repeat;
+    top: var(--sands-bar, 0px);
+    height: auto;
+    background: #031329 url('./game-bg.webp') center / 100% 100% no-repeat;
 
     @container (max-aspect-ratio: 1) {
       background-image: url('./game-bg-portrait.webp');

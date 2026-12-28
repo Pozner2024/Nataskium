@@ -1149,6 +1149,7 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
 }
 
 .intro-player--sands-of-time {
+  --sands-bar: #{$bar-height};
   --g-text: #f6eedf;
   --g-muted: rgb(246 238 223 / 0.8);
   --g-accent: #e6c48c;
@@ -1162,13 +1163,69 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
   --g-divider: rgb(214 178 122 / 0.24);
   --g-card-scrim: rgb(30 26 23 / 0.93);
   --g-sticky: #1e1a17;
-  --g-surface: rgb(58 49 40 / 0.94);
-  --g-surface-hover: rgb(80 67 53 / 0.94);
+  --g-surface: rgb(5 17 33 / 0.94);
+  --g-surface-hover: rgb(26 43 63 / 0.96);
   --g-scrim-top: rgb(20 18 16 / 0.12);
   --g-scrim-bottom: rgb(20 18 16 / 0.34);
   --g-more: rgb(20 18 16 / 0.75);
 
   background: #1b1917;
+
+  @include tablet {
+    --sands-bar: 0px;
+  }
+
+  @include phone-landscape {
+    --sands-bar: 0px;
+  }
+
+  .intro-player__content:has(.play-question) {
+    display: flex;
+    flex-direction: column;
+
+    @include tablet {
+      padding-bottom: $game-corner-gap;
+    }
+  }
+
+  :deep(.quiz-play:has(.play-question)) {
+    flex: none;
+    width: 70%;
+    min-height: auto;
+    margin: auto;
+    padding: 16px 0;
+    text-align: center;
+    text-shadow: 0 1px 5px #031329;
+
+    @include tablet {
+      width: 68%;
+    }
+  }
+
+  :deep(.play-question__text) {
+    margin-top: 0;
+    font-size: var(--text-xl);
+    text-wrap: balance;
+
+    @include tablet {
+      font-size: var(--text-2xl);
+    }
+
+    @include desktop {
+      font-size: var(--text-4xl);
+    }
+  }
+
+  :deep(.play-question__option:not(.play-question__option--image)) {
+    min-height: 68px;
+    padding: 8px;
+    font-size: var(--text-m);
+
+    @include desktop {
+      min-height: 80px;
+      font-size: var(--text-xl);
+    }
+  }
 
   .intro-player-fade-enter-active {
     transition: none;
