@@ -280,15 +280,11 @@ watch(() => [store.current, store.phase, store.busy, store.advancing, store.stat
 }
 
 .true-false-play__screen {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-
   // Короткое утверждение стоит по центру окна, длинное листается (margin не обрезает его сверху)
-  @include tablet {
-    flex: none;
-    margin-block: auto;
-  }
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  margin-block: auto;
 }
 
 .true-false-play__counter {

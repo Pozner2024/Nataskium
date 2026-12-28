@@ -319,6 +319,11 @@ function cellAriaLabel(cell: GridCell): string {
   display: flex;
   align-items: center;
   justify-content: space-between;
+
+  // На телефоне сетка остаётся сверху: снизу её закрыла бы клавиатура
+  @include tablet {
+    margin-top: auto;
+  }
 }
 
 .crossword-board__progress {
@@ -575,6 +580,11 @@ function cellAriaLabel(cell: GridCell): string {
 .crossword-board__footer {
   display: flex;
   justify-content: center;
+
+  @include tablet {
+    margin-bottom: auto;
+  }
+
   padding-top: 4px;
   transition: opacity 0.3s ease;
 

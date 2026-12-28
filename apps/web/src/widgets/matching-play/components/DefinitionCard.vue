@@ -130,7 +130,7 @@ $tray-clearance: 200px;
   }
 
   @include desktop {
-    grid-template-columns: 280px minmax(0, 1fr);
+    grid-template-columns: clamp(150px, 42%, 280px) minmax(0, 1fr);
     gap: 0 20px;
   }
 }
