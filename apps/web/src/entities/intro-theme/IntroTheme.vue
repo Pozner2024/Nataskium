@@ -15,7 +15,8 @@
     :active="active"
     @clean="emit('clean')"
   />
-  <SandsOfTimeScene
+  <component
+    :is="sandsVariant === 'code' ? GrainsScene : SandsOfTimeScene"
     v-else-if="theme.key === 'sands-of-time'"
     ref="sandsOfTime"
     :sound="sound"
@@ -74,7 +75,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, useTemplateRef } from 'vue'
+import { computed, inject, useTemplateRef } from 'vue'
 import { findTheme, isNataskiumTheme, isProbabilityTheme } from './catalog'
 import type { IntroSound } from './types'
 import MechanicsScene from './mechanics/MechanicsScene.vue'
@@ -86,6 +87,8 @@ import BeyondThePageScene from './beyond-the-page/BeyondThePageScene.vue'
 import CubeScene from './cube/CubeScene.vue'
 import CrystallizationScene from './crystallization/CrystallizationScene.vue'
 import SandsOfTimeScene from './sands-of-time/SandsOfTimeScene.vue'
+import GrainsScene from './sands-of-time/grains/GrainsScene.vue'
+import { SANDS_VARIANT } from './sands-of-time/variant'
 import MatrixScene from './matrix/MatrixScene.vue'
 import UniverseScene from './universe/UniverseScene.vue'
 
@@ -99,6 +102,7 @@ const { themeKey = null, state = 'clean', sound = null, active = false, finished
 }>()
 
 const emit = defineEmits<{ clean: [] }>()
+const sandsVariant = inject(SANDS_VARIANT, 'film')
 
 const scene = useTemplateRef<InstanceType<typeof NataskiumScene>>('scene')
 const probability = useTemplateRef<InstanceType<typeof ProbabilityScene>>('probability')

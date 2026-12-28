@@ -1,0 +1,38 @@
+import { describe, expect, it } from 'vitest'
+import { DURATION, HANDOFF_SECONDS } from '../timing'
+import { HOURGLASS_UNTIL, momentAt, RISE_FROM, ROUTE_STARTS } from './score'
+import { coverLens, LANDSCAPE, PORTRAIT } from './stage'
+
+describe('«Пески времени» кодом: монтаж', () => {
+  it('начинается с часов, песок проступает поверх них', () => {
+    expect(momentAt(0)).toMatchObject({ clock: 1, mix: 0 })
+    expect(momentAt((RISE_FROM + HOURGLASS_UNTIL) / 2).mix).toBeCloseTo(0.5)
+    expect(momentAt(HOURGLASS_UNTIL)).toMatchObject({ clock: null, mix: 1 })
+  })
+
+  it('камера и номер маршрута только растут', () => {
+    let [route, dolly] = [0, 0]
+    for (let seconds = 0; seconds <= DURATION; seconds += 1 / 60) {
+      const moment = momentAt(seconds)
+      expect(moment.route).toBeGreaterThanOrEqual(route)
+      expect(moment.dolly).toBeGreaterThanOrEqual(dolly)
+      ;[route, dolly] = [moment.route, moment.dolly]
+    }
+    expect(route).toBe(ROUTE_STARTS.length - 1)
+    expect(dolly).toBe(1)
+  })
+
+  it('к концу интро песка в кадре нет, остаётся фон игры', () => {
+    expect(momentAt(HANDOFF_SECONDS - 0.5).isEmpty).toBe(false)
+    expect(momentAt(DURATION).isEmpty).toBe(true)
+  })
+})
+
+describe('«Пески времени» кодом: кадр', () => {
+  it.each([[LANDSCAPE, 2.2], [LANDSCAPE, 1.2], [PORTRAIT, 0.45], [PORTRAIT, 0.75]])('обрезка как у background-size: cover', ({ frame }, aspect) => {
+    const lens = coverLens(frame, aspect)
+    expect(lens.halfWidth / lens.halfHeight).toBeCloseTo(aspect)
+    expect(lens.halfWidth).toBeLessThanOrEqual(frame.halfWidth)
+    expect(lens.halfHeight).toBeLessThanOrEqual(frame.halfHeight)
+  })
+})

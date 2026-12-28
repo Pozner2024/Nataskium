@@ -81,14 +81,14 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, useTemplateRef } from 'vue'
+import { computed, onMounted, provide, ref, useTemplateRef } from 'vue'
 import { useRoute, useSeoMeta } from '#imports'
 import { EntranceCard } from '@/features/play-session'
 import { IntroPlayer } from '@/widgets/intro-player'
 import { MechanicsPreview } from '@/widgets/mechanics-preview'
 import { NatureOfLightPreview } from '@/widgets/nature-of-light-preview'
 import { StereometryPreview, STEREOMETRY_PREVIEW_STOPS } from '@/widgets/stereometry-preview'
-import { IntroTheme, type GameSoundName } from '@/entities/intro-theme'
+import { IntroTheme, SANDS_VARIANT, type GameSoundName } from '@/entities/intro-theme'
 
 useSeoMeta({ robots: 'noindex, nofollow' })
 
@@ -135,6 +135,8 @@ const INTROS = {
 
 const route = useRoute()
 const runKey = ref(0)
+// ?variant=code — «Пески времени» кодом вместо ролика
+provide(SANDS_VARIANT, route.query.variant === 'code' ? 'code' : 'film')
 
 // Только локальные пути из безопасных символов: схемы, хосты и выход из папки отбрасываются
 const SAFE_SRC = /^\/intro\/[\w.-]+(\/[\w.-]+)*$/

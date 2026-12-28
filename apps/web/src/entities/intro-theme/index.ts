@@ -6,4 +6,5 @@ export { default as stereometryPosterPortraitUrl } from './stereometry/poster-po
 export { findTheme, isNataskiumTheme, isProbabilityTheme } from './catalog'
 export { findCoverPalette, type CoverPalette } from './coverPalette'
 export { createIntroEntrance, createIntroSound, createQuestionSwap } from './entrance'
+export { SANDS_VARIANT } from './sands-of-time/variant'
 export type * from './types'
