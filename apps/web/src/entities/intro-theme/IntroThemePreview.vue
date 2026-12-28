@@ -11,6 +11,7 @@
         'intro-theme-preview--stereometry': themeKey === 'stereometry',
         'intro-theme-preview--mechanics': themeKey === 'mechanics',
         'intro-theme-preview--nature-of-light': themeKey === 'nature-of-light',
+        'intro-theme-preview--beyond-the-page': themeKey === 'beyond-the-page',
         'intro-theme-preview--cube': themeKey === 'cube',
         'intro-theme-preview--sands-of-time': themeKey === 'sands-of-time',
         'intro-theme-preview--crystallization': themeKey === 'crystallization',
@@ -80,6 +81,19 @@ $preview-tile-size: 120px;
     --preview-accent: var(--color-blue-dark);
 
     box-shadow: inset 0 0 0 1px rgb(var(--rgb-blue) / 0.2);
+  }
+}
+
+.intro-theme-preview--beyond-the-page {
+  background: #000 url('./beyond-the-page/cover.webp') center / contain no-repeat;
+
+  .intro-theme-preview__card {
+    border-color: #ead2ab;
+    background: rgb(12 22 37 / 0.94);
+  }
+
+  &:has(.intro-theme-preview__question) .intro-theme-preview__card {
+    display: none;
   }
 }
 

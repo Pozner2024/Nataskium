@@ -417,6 +417,7 @@ const messages: Messages = {
         universe: 'Universum',
         sandsOfTime: 'Sand der Zeit',
         crystallization: 'Kristallisation',
+        beyondThePage: 'Jenseits der Buchseite',
       },
     },
     rules: {

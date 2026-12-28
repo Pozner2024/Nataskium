@@ -16,6 +16,7 @@ const INTRO_THEMES: Record<IntroThemeKey, Omit<IntroThemeEntry, 'key'>> = {
   'sands-of-time': { kind: 'code', tone: 'dark', nameKey: 'play.intro.themes.sandsOfTime', startScrim: false },
   crystallization: { kind: 'code', tone: 'dark', nameKey: 'play.intro.themes.crystallization', startScrim: false },
   universe: { kind: 'code', tone: 'dark', nameKey: 'play.intro.themes.universe', startScrim: false },
+  'beyond-the-page': { kind: 'code', tone: 'dark', nameKey: 'play.intro.themes.beyondThePage', startScrim: false },
 }
 
 // Неизвестный или пустой ключ (тема не выбрана, тему убрали из каталога) — тема по умолчанию

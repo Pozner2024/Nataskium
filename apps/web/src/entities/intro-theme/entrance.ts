@@ -28,6 +28,7 @@ import answerDotUrl from './nataskium/sounds/dot.mp3?no-inline'
 import answerSelectUrl from './nataskium/sounds/select.mp3?no-inline'
 import answerWrongUrl from './nataskium/sounds/wrong.mp3?no-inline'
 import { createNatureOfLightSwap } from './nature-of-light/entrance'
+import beyondThePageIntroUrl from './beyond-the-page/sounds/intro.mp3?no-inline'
 import cubeIntroUrl from './cube/intro.mp3?no-inline'
 import { createCubeEntrance } from './cube/entrance'
 import sandsIntroUrl from './sands-of-time/intro.mp3?no-inline'
@@ -109,7 +110,7 @@ export function createIntroEntrance(
 ): IntroEntrance | null {
   const theme = findTheme(themeKey)
   if (theme.kind !== 'code') return null
-  if (reducedMotion || theme.key === 'universe') return createFadeEntrance()
+  if (reducedMotion || theme.key === 'universe' || theme.key === 'beyond-the-page') return createFadeEntrance()
   if (theme.key === 'cube') return createCubeEntrance(stage)
   if (theme.key === 'sands-of-time') return createSandsOfTimeEntrance(stage)
   if (theme.key === 'crystallization') return createCrystallizationEntrance(stage)
@@ -131,7 +132,7 @@ export function createQuestionSwap(
 ): QuestionSwap {
   if (!themeKey || reducedMotion) return createSlideSwap(reducedMotion)
   const theme = findTheme(themeKey)
-  if (theme.key === 'universe' || theme.key === 'matrix' || theme.key === 'cube' || theme.key === 'sands-of-time' || theme.key === 'crystallization') return createSlideSwap(true)
+  if (theme.key === 'universe' || theme.key === 'matrix' || theme.key === 'cube' || theme.key === 'sands-of-time' || theme.key === 'crystallization' || theme.key === 'beyond-the-page') return createSlideSwap(true)
   if (theme.key === 'stereometry') {
     return scene ? createStereometrySwap(scene.stage, sound, scene.advance) : createSlideSwap(false)
   }
@@ -147,6 +148,11 @@ export function createIntroSound(themeKey: string | null | undefined): IntroSoun
   if (themeKey === 'nature-of-light') return createThemeSound(NATURE_OF_LIGHT_CUES)
   if (themeKey === 'sands-of-time') return createThemeSound(SANDS_OF_TIME_CUES, sandsIntroUrl)
   if (themeKey === 'crystallization') return createThemeSound(CRYSTALLIZATION_CUES, crystalIntroUrl)
+  if (themeKey === 'beyond-the-page') return createThemeSound({
+    select: { url: answerSelectUrl, volume: 0.4 },
+    correct: { url: answerDotUrl, volume: 0.6 },
+    wrong: { url: answerWrongUrl, volume: 0.5 },
+  }, beyondThePageIntroUrl)
   if (themeKey === 'cube') return createNataskiumSound(cubeIntroUrl)
   if (themeKey === 'matrix') return createThemeSound({
     frame: { url: matrixAssemblyUrl, volume: 0.8 },

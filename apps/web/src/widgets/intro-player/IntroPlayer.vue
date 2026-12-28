@@ -11,6 +11,7 @@
       'intro-player--probability': probability,
       'intro-player--probability-start': (probability || introTheme === 'nature-of-light') && phase === 'start',
       'intro-player--nature-of-light': introTheme === 'nature-of-light',
+      'intro-player--beyond-the-page': introTheme === 'beyond-the-page',
       'intro-player--cube': introTheme === 'cube',
       'intro-player--sands-of-time': introTheme === 'sands-of-time',
       'intro-player--crystallization': introTheme === 'crystallization',
@@ -1041,6 +1042,69 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
     &:active {
       background: #aaccf0;
     }
+  }
+}
+
+.intro-player--beyond-the-page {
+  --g-accent: #ead2ab;
+  --g-accent-soft: rgb(234 210 171 / 0.14);
+  --g-accent-ring: rgb(234 210 171 / 0.5);
+  --g-action: #f5e8d1;
+  --g-action-text: #0c1625;
+  --g-line: rgb(234 210 171 / 0.54);
+  --g-card-scrim: rgb(12 22 37 / 0.94);
+  --g-sticky: var(--g-card-scrim);
+  --g-scrim-top: transparent;
+  --g-scrim-bottom: transparent;
+
+  background: #0c1625;
+
+  .intro-player-fade-enter-active {
+    transition: none;
+  }
+
+  .intro-player__console {
+    flex: none;
+    align-items: center;
+    width: min(100%, 16rem);
+    margin: auto auto 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .intro-player__title,
+  .intro-player__hint,
+  .intro-player__type {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .intro-player__start-button {
+    min-height: 56px;
+    border-radius: var(--radius-pill);
+    background: var(--g-action);
+    color: var(--g-action-text);
+    font-family: var(--font-body);
+    text-transform: none;
+    box-shadow: 0 6px 24px rgb(0 0 0 / 0.32);
+
+    &:hover,
+    &:active {
+      background: #fff7ea;
+    }
+  }
+
+  .intro-player__rules-link,
+  .intro-player__control,
+  .intro-player__skip {
+    background: var(--g-card-scrim);
+    border-radius: var(--radius-pill);
   }
 }
 

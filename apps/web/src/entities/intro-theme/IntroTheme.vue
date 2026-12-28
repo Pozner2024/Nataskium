@@ -22,6 +22,13 @@
     :active="active"
     @clean="emit('clean')"
   />
+  <BeyondThePageScene
+    v-else-if="theme.key === 'beyond-the-page'"
+    ref="book"
+    :sound="sound"
+    :active="active"
+    @clean="emit('clean')"
+  />
   <CubeScene
     v-else-if="theme.key === 'cube'"
     ref="cube"
@@ -75,6 +82,7 @@ import NataskiumScene from './nataskium/NataskiumScene.vue'
 import NatureOfLightScene from './nature-of-light/NatureOfLightScene.vue'
 import ProbabilityScene from './probability/ProbabilityScene.vue'
 import StereometryScene from './stereometry/StereometryScene.vue'
+import BeyondThePageScene from './beyond-the-page/BeyondThePageScene.vue'
 import CubeScene from './cube/CubeScene.vue'
 import CrystallizationScene from './crystallization/CrystallizationScene.vue'
 import SandsOfTimeScene from './sands-of-time/SandsOfTimeScene.vue'
@@ -103,7 +111,8 @@ const matrix = useTemplateRef<InstanceType<typeof MatrixScene>>('matrix')
 const cube = useTemplateRef<InstanceType<typeof CubeScene>>('cube')
 const sandsOfTime = useTemplateRef<InstanceType<typeof SandsOfTimeScene>>('sandsOfTime')
 const crystallization = useTemplateRef<InstanceType<typeof CrystallizationScene>>('crystallization')
-const current = computed(() => crystallization.value ?? sandsOfTime.value ?? cube.value ?? matrix.value ?? universe.value ?? stereometry.value ?? mechanics.value ?? natureOfLight.value ?? probability.value ?? scene.value)
+const book = useTemplateRef<InstanceType<typeof BeyondThePageScene>>('book')
+const current = computed(() => book.value ?? crystallization.value ?? sandsOfTime.value ?? cube.value ?? matrix.value ?? universe.value ?? stereometry.value ?? mechanics.value ?? natureOfLight.value ?? probability.value ?? scene.value)
 
 // Резолвится, когда интро дошло до чистой сцены (или пропущено)
 async function play(): Promise<void> {
