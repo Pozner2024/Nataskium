@@ -2,6 +2,8 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import BeyondThePageScene from './BeyondThePageScene.vue'
 
+const HEAD_UPDATE_MS = 50
+
 afterEach(() => vi.restoreAllMocks())
 
 describe('«За пределами страницы»: ролик по форме сцены', () => {
@@ -20,6 +22,21 @@ describe('«За пределами страницы»: ролик по форм
     const wrapper = await mountSuspended(BeyondThePageScene, { props: { sound: null, active: false } })
     void wrapper.vm.play()
     await vi.waitFor(() => expect(wrapper.get('video').element.src).toContain(`/${film}.mp4`))
+    wrapper.unmount()
+  })
+
+  it.each([
+    ['обычный режим', false, ['intro-portrait']],
+    ['уменьшенное движение', true, []],
+  ])('заранее скачивается только нужный ролик: %s', async (_name, reduced, films) => {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(360)
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(712)
+    vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: reduced } as MediaQueryList)
+    const prefetched = () => [...document.head.querySelectorAll<HTMLLinkElement>('link[rel="prefetch"][as="video"]')]
+      .map(({ href }) => /([\w-]+)\.mp4/.exec(href)?.[1])
+    const wrapper = await mountSuspended(BeyondThePageScene, { props: { sound: null, active: false } })
+    await new Promise(resolve => setTimeout(resolve, HEAD_UPDATE_MS))
+    expect(prefetched()).toEqual(films)
     wrapper.unmount()
   })
 })

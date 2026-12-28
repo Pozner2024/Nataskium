@@ -1,5 +1,6 @@
 <template>
   <div
+    ref="root"
     class="beyond-the-page-scene"
     :class="{ 'beyond-the-page-scene--finished': ended }"
     aria-hidden="true"
@@ -31,7 +32,9 @@ const SMALL_FRAME_WIDTH = 640
 
 const { sound, active } = defineProps<{ sound: IntroSound | null; active: boolean }>()
 const emit = defineEmits<{ clean: [] }>()
+const root = useTemplateRef<HTMLElement>('root')
 const film = useTemplateRef<HTMLVideoElement>('film')
+const upcomingFilm = ref<string>()
 const starting = ref(false)
 const ended = ref(false)
 let played = false
@@ -98,7 +101,11 @@ function skipIfHidden() {
 watch(() => active, (ready) => {
   if (ready && !starting.value) finish()
 }, { immediate: true })
-onMounted(() => document.addEventListener('visibilitychange', skipIfHidden))
+useHead(() => ({ link: upcomingFilm.value ? [{ rel: 'prefetch', as: 'video', href: upcomingFilm.value }] : [] }))
+onMounted(() => {
+  document.addEventListener('visibilitychange', skipIfHidden)
+  if (root.value && !ended.value && !matchMedia('(prefers-reduced-motion: reduce)').matches) upcomingFilm.value = filmFor(root.value)
+})
 onBeforeUnmount(() => {
   document.removeEventListener('visibilitychange', skipIfHidden)
   finish()

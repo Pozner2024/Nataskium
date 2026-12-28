@@ -54,10 +54,10 @@ export default defineNuxtConfig({
     ],
   },
   hooks: {
-    // Картинки и звуки страница загружает сама, когда они нужны: заранее пришли бы файлы всех тем и подвала
+    // Картинки, звуки и ролики страница загружает сама, когда они нужны: заранее пришли бы файлы всех тем и подвала
     'build:manifest': (manifest) => {
       for (const resource of Object.values(manifest)) {
-        if (resource.resourceType === 'image' || resource.resourceType === 'audio') resource.prefetch = false
+        if (resource.resourceType === 'image' || resource.resourceType === 'audio' || resource.resourceType === 'video') resource.prefetch = false
       }
     },
   },
