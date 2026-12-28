@@ -496,7 +496,8 @@ $board-max-width: 1600px;
   }
 
   @include desktop {
-    --words-width: 280px;
+    // Доля, а не 280px: в невысоком окне проигрыватель узкий, и определениям не хватило бы места
+    --words-width: clamp(170px, 30%, 280px);
 
     gap: 0 24px;
   }

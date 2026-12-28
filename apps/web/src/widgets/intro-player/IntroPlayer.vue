@@ -9,7 +9,7 @@
       'intro-player--stereometry-result': introTheme === 'stereometry' && finished,
       'intro-player--mechanics': introTheme === 'mechanics',
       'intro-player--probability': probability,
-      'intro-player--probability-start': (probability || introTheme === 'nature-of-light') && phase === 'start',
+      'intro-player--probability-start': probability && phase === 'start',
       'intro-player--nature-of-light': introTheme === 'nature-of-light',
       'intro-player--beyond-the-page': introTheme === 'beyond-the-page',
       'intro-player--cube': introTheme === 'cube',
@@ -81,32 +81,17 @@
     </div>
 
     <div v-if="phase === 'start'" class="intro-player__start">
-      <div class="intro-player__console" :class="{ 'intro-player__console--scrim': hasStartScrim }">
-        <span v-if="!introTheme || isNataskiumTheme(introTheme)" class="intro-player__dots" aria-hidden="true">
-          <i class="intro-player__dot intro-player__dot--green" />
-          <i class="intro-player__dot intro-player__dot--orange" />
-          <i class="intro-player__dot intro-player__dot--blue" />
-        </span>
-        <p class="intro-player__type">{{ typeLabel }}</p>
-        <h1
-          class="intro-player__title"
-          :class="{ 'intro-player__title--long': title.length > LONG_TITLE_LENGTH }"
-          :style="{ '--title-word-units': titleWordUnits }"
-        >{{ title }}</h1>
-        <p class="intro-player__hint">{{ hint }}</p>
-        <button type="button" class="intro-player__start-button" @click="start">
-          <svg v-if="!probability && introTheme !== 'stereometry'" class="intro-player__start-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-            <polygon points="6 3 20 12 6 21 6 3" />
-          </svg>
-          {{ startLabel }}
-          <svg v-if="probability || introTheme === 'stereometry'" class="intro-player__start-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-            <path d="M4 12h16m-6-6 6 6-6 6" />
-          </svg>
-        </button>
-        <button v-if="rules.length > 0" type="button" class="intro-player__rules-link" @click="rulesOpen = true">
-          {{ rulesLabel }}
-        </button>
-      </div>
+      <CoverCard
+        :intro-theme="introTheme"
+        :type-label="typeLabel"
+        :title="title"
+        :hint="hint"
+        :start-label="startLabel"
+        :rules-label="rulesLabel"
+        :has-rules="rules.length > 0"
+        @start="start"
+        @rules="rulesOpen = true"
+      />
     </div>
 
     <!-- Таймер игры: на телефоне в левом верхнем углу, на широком экране — в колонке слева. Отдельной полосы нет -->
@@ -212,6 +197,7 @@
 </template>
 
 <script setup lang="ts">
+import CoverCard from './CoverCard.vue'
 import StereometryCoverFigures from './StereometryCoverFigures.vue'
 import SandGust from './SandGust.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue'
@@ -270,8 +256,6 @@ const isMuted = defineModel<boolean>('muted', { default: false })
 
 type Phase = 'start' | 'playing' | 'done'
 
-const LONG_TITLE_LENGTH = 50
-const TITLE_GLYPH_WIDTH_FACTOR = 1.05
 // Запас, после которого считается, что слот долистан до конца
 const SCROLL_END_TOLERANCE_PX = 1
 
@@ -295,11 +279,8 @@ const isLight = computed(() => {
   if (props.introTheme === 'nature-of-light') return phase.value === 'done'
   return props.introTheme ? findTheme(props.introTheme).tone === 'light' : props.theme === 'light'
 })
-// Без темы кадр за карточкой и «Пропустить» заранее не известен (ролик), поэтому подложка для контраста есть всегда
+// Без темы кадр за «Пропустить» и кнопками заранее не известен (ролик), поэтому подложка для контраста есть всегда
 const hasStartScrim = computed(() => (props.introTheme ? findTheme(props.introTheme).startScrim : true))
-const titleWordUnits = computed(() => Math.max(
-  1, ...props.title.split(/\s+/u).map(word => Array.from(word).length * TITLE_GLYPH_WIDTH_FACTOR),
-))
 const rootRef = ref<HTMLElement | null>(null)
 const sandGust = ref<InstanceType<typeof SandGust> | null>(null)
 const scrollRef = ref<HTMLElement | null>(null)
@@ -982,10 +963,6 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
   --g-timer-tick: #141518;
   --g-card-scrim: rgb(16 17 20 / 0.86);
   --g-more: rgb(16 17 20 / 0.75);
-  --probability-card-border: rgb(var(--rgb-white) / 0.16);
-  --probability-card-shadow: 0 18px 44px rgb(0 0 0 / 0.48), inset 0 1px 0 rgb(var(--rgb-white) / 0.08);
-  --probability-badge-border: rgb(var(--rgb-white) / 0.26);
-  --probability-badge-bg: rgb(var(--rgb-white) / 0.06);
 
   &.intro-player--light {
     --probability-center: rgb(255 255 255 / 0.95);
@@ -1013,10 +990,6 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
     --g-timer-tick: #141518;
     --g-card-scrim: rgb(255 255 255 / 0.88);
     --g-more: rgb(var(--rgb-white) / 0.8);
-    --probability-card-border: rgb(var(--rgb-text) / 0.14);
-    --probability-card-shadow: 0 16px 40px rgb(var(--rgb-night) / 0.1), inset 0 1px 0 rgb(var(--rgb-white) / 0.8);
-    --probability-badge-border: rgb(var(--rgb-text) / 0.24);
-    --probability-badge-bg: rgb(var(--rgb-text) / 0.04);
   }
 
   .intro-player__scrim {
@@ -1028,30 +1001,6 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
   --g-scrim-top: rgb(4 9 23 / 0.06);
   --g-scrim-bottom: rgb(4 9 23 / 0.18);
   --g-card-scrim: rgb(7 14 32 / 0.88);
-
-  .intro-player__console {
-    border: 1px solid rgb(160 195 240 / 0.42);
-    background: rgb(7 14 26 / 0.72);
-    box-shadow: 0 16px 48px rgb(0 0 0 / 0.24);
-  }
-
-  .intro-player__type {
-    margin-top: 0;
-    background: rgb(145 187 239 / 0.14);
-    color: #d3ecff;
-  }
-
-  .intro-player__start-button {
-    background: #d3ecff;
-    color: #101d32;
-    font-family: var(--font-body);
-    text-transform: none;
-
-    &:hover,
-    &:active {
-      background: #aaccf0;
-    }
-  }
 }
 
 .intro-player--beyond-the-page {
@@ -1072,44 +1021,6 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
     transition: none;
   }
 
-  .intro-player__console {
-    flex: none;
-    align-items: center;
-    width: min(100%, 16rem);
-    margin: auto auto 0;
-    padding: 0;
-    border: 0;
-  }
-
-  .intro-player__title,
-  .intro-player__hint,
-  .intro-player__type {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    min-height: 0;
-    margin: 0;
-    padding: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-
-  .intro-player__start-button {
-    min-height: 56px;
-    border-radius: var(--radius-pill);
-    background: var(--g-action);
-    color: var(--g-action-text);
-    font-family: var(--font-body);
-    text-transform: none;
-    box-shadow: 0 6px 24px rgb(0 0 0 / 0.32);
-
-    &:hover,
-    &:active {
-      background: #fff7ea;
-    }
-  }
-
-  .intro-player__rules-link,
   .intro-player__control,
   .intro-player__skip {
     background: var(--g-card-scrim);
@@ -1133,27 +1044,6 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
 
   .intro-player-fade-enter-active {
     transition: none;
-  }
-
-  .intro-player__console {
-    border-color: var(--g-line);
-    background: var(--g-card-scrim);
-  }
-
-  .intro-player__type {
-    background: var(--g-accent-soft);
-    color: var(--g-accent);
-  }
-
-  .intro-player__start-button {
-    background: var(--g-action);
-    color: var(--g-action-text);
-    text-transform: none;
-
-    &:hover,
-    &:active {
-      background: #ffe8c8;
-    }
   }
 }
 
@@ -1239,29 +1129,6 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
   .intro-player-fade-enter-active {
     transition: none;
   }
-
-  .intro-player__console {
-    border: 1px solid var(--g-line);
-    background: var(--g-card-scrim);
-    box-shadow: 0 20px 52px rgb(0 0 0 / 0.36);
-  }
-
-  .intro-player__type {
-    margin-top: 0;
-    background: var(--g-accent-soft);
-    color: var(--g-accent);
-  }
-
-  .intro-player__start-button {
-    background: var(--g-action);
-    color: var(--g-action-text);
-    text-transform: none;
-
-    &:hover,
-    &:active {
-      background: #f3dcb2;
-    }
-  }
 }
 
 .intro-player--crystallization {
@@ -1289,29 +1156,6 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
   .intro-player-fade-enter-active {
     transition: none;
   }
-
-  .intro-player__console {
-    border: 1px solid var(--g-line);
-    background: var(--g-card-scrim);
-    box-shadow: 0 20px 52px rgb(0 0 0 / 0.36);
-  }
-
-  .intro-player__type {
-    margin-top: 0;
-    background: var(--g-accent-soft);
-    color: var(--g-accent);
-  }
-
-  .intro-player__start-button {
-    background: var(--g-action);
-    color: var(--g-action-text);
-    text-transform: none;
-
-    &:hover,
-    &:active {
-      background: #dbe9ff;
-    }
-  }
 }
 
 .intro-player--matrix {
@@ -1333,30 +1177,6 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
     outline: 1px solid var(--g-line);
     outline-offset: 6px;
     border-radius: var(--radius-l);
-  }
-
-  .intro-player__console {
-    border: 1px solid rgb(142 243 199 / 0.42);
-    background: rgb(2 19 15 / 0.86);
-    box-shadow: 0 16px 48px rgb(0 0 0 / 0.26);
-  }
-
-  .intro-player__type {
-    margin-top: 0;
-    background: rgb(70 207 151 / 0.16);
-    color: #c3ffe5;
-  }
-
-  .intro-player__start-button {
-    background: #c3ffe5;
-    color: #04291f;
-    font-family: var(--font-body);
-    text-transform: none;
-
-    &:hover,
-    &:active {
-      background: #9eeee0;
-    }
   }
 }
 
@@ -1436,44 +1256,6 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
     }
   }
 
-  .intro-player__dots {
-    display: none;
-  }
-
-  .intro-player__console {
-    border: 1px solid rgb(var(--rgb-white) / 0.16);
-    box-shadow: 0 24px 60px rgb(0 0 0 / 0.5);
-  }
-
-  .intro-player__type {
-    min-height: 34px;
-    margin-top: 0;
-    border: 1px solid rgb(var(--rgb-white) / 0.26);
-    background: transparent;
-    color: var(--g-muted);
-    font-size: var(--text-s);
-    letter-spacing: 0.02em;
-    text-transform: none;
-  }
-
-  .intro-player__start-button {
-    border-radius: var(--radius-m);
-    background: #f4f3f1;
-    color: #17181b;
-    font-family: var(--font-body);
-    text-transform: none;
-
-    @media (hover: hover) {
-      &:hover {
-        background: var(--color-white);
-      }
-    }
-
-    &:active {
-      background: #dddbd7;
-    }
-  }
-
   // Таймер стоит там же, где горит лампа: без подложки белые цифры на ней не видны (контраст около 1:1)
   .intro-player__timer :deep(.play-timer__dial) {
     @include tablet-or-phone-landscape {
@@ -1503,10 +1285,6 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
   --entrance-bleed: 0px;
   --entrance-padding: 14px 14px 22px;
   --entrance-radius: var(--radius-l);
-  --probability-card-border: rgb(var(--rgb-white) / 0.16);
-  --probability-card-shadow: 0 18px 44px rgb(0 0 0 / 0.48);
-  --probability-badge-border: rgb(var(--rgb-white) / 0.26);
-  --probability-badge-bg: rgb(var(--rgb-white) / 0.06);
 
   background: #0b0c0e;
 
@@ -1517,10 +1295,6 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
 
   .intro-player__scrim {
     background: none;
-  }
-
-  .intro-player__dots {
-    display: none;
   }
 
   &.intro-player--light {
@@ -1564,23 +1338,7 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
   pointer-events: none;
 }
 
-.intro-player__start-arrow {
-  width: 22px;
-  height: 22px;
-  flex: none;
-  fill: none;
-  stroke: currentcolor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
 .intro-player--probability-start {
-  --probability-btn-bg: var(--color-white);
-  --probability-btn-text: #141518;
-  --probability-btn-hover: rgb(0 0 0 / 0.08);
-  --probability-btn-active: rgb(0 0 0 / 0.14);
-
   .intro-player__cover-backdrop {
     // Верхняя полоса приглушает кубики за прозрачной кнопкой «Пропустить» (контраст ≥ 8:1)
     background:
@@ -1589,69 +1347,10 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
   }
 
   &.intro-player--light {
-    --probability-btn-bg: #141518;
-    --probability-btn-text: var(--color-white);
-    --probability-btn-hover: rgb(var(--rgb-white) / 0.12);
-    --probability-btn-active: rgb(var(--rgb-white) / 0.2);
-
     .intro-player__cover-backdrop {
       background:
         linear-gradient(180deg, rgb(244 243 242 / 0.78) 0%, rgb(244 243 242 / 0.22) 26%, transparent 50%),
         radial-gradient(ellipse at center, rgb(244 243 242 / 0.45) 32%, rgb(244 243 242 / 0.1) 100%);
-    }
-  }
-
-  .intro-player__console {
-    border: 1px solid var(--probability-card-border);
-    box-shadow: var(--probability-card-shadow);
-    backdrop-filter: blur(12px);
-  }
-
-  .intro-player__type {
-    min-height: 34px;
-    margin-top: 0;
-    border: 1px solid var(--probability-badge-border);
-    background: var(--probability-badge-bg);
-    color: var(--g-muted);
-    font-size: var(--text-s);
-    letter-spacing: 0.02em;
-    text-transform: none;
-  }
-
-  .intro-player__start-button {
-    min-height: 64px;
-    border-radius: var(--radius-m);
-    background: var(--probability-btn-bg);
-    color: var(--probability-btn-text);
-    font-family: var(--font-body);
-    font-size: var(--text-xl);
-    text-transform: none;
-
-    @include tablet {
-      min-height: 60px;
-    }
-
-    @media (hover: hover) {
-      &:hover {
-        background: var(--probability-btn-bg);
-        box-shadow: inset 0 0 0 100vmax var(--probability-btn-hover);
-      }
-    }
-
-    &:active {
-      background: var(--probability-btn-bg);
-      box-shadow: inset 0 0 0 100vmax var(--probability-btn-active);
-      transform: scale(0.99);
-    }
-
-    @include phone-landscape {
-      min-height: 52px;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .intro-player__start-button:active {
-      transform: none;
     }
   }
 }
@@ -1682,62 +1381,6 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
           linear-gradient(180deg, rgb(255 250 243 / 0.38) 0%, transparent 30%),
           var(--stereometry-poster-portrait) center / cover no-repeat;
       }
-    }
-  }
-
-  .intro-player__console {
-    border: 0;
-    background: rgb(255 250 243 / 0.94);
-    box-shadow: var(--entrance-shadow);
-    backdrop-filter: blur(8px);
-  }
-
-  .intro-player__type {
-    min-height: 34px;
-    margin-top: 0;
-    background: #d8ebff;
-    box-shadow: inset 0 0 0 1.5px rgb(114 146 204 / 0.4);
-    color: var(--g-text);
-    font-size: var(--text-s);
-    letter-spacing: 0.02em;
-    text-transform: none;
-  }
-
-  .intro-player__start-button {
-    min-height: 64px;
-    border: 0;
-    border-radius: var(--radius-m);
-    background: #bfe6cf;
-    color: var(--g-text);
-    font-family: var(--font-body);
-    font-size: var(--text-xl);
-    text-transform: none;
-
-    @include tablet {
-      min-height: 60px;
-    }
-
-    @media (hover: hover) {
-      &:hover {
-        background: #bfe6cf;
-        box-shadow: inset 0 0 0 100vmax rgb(0 0 0 / 0.06);
-      }
-    }
-
-    &:active {
-      background: #bfe6cf;
-      box-shadow: inset 0 0 0 100vmax rgb(0 0 0 / 0.12);
-      transform: scale(0.99);
-    }
-
-    @include phone-landscape {
-      min-height: 52px;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .intro-player__start-button:active {
-      transform: none;
     }
   }
 }
@@ -1835,178 +1478,6 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
   }
 }
 
-// Тот же вид, что у карточки задания после вылета (EntranceCard): синяя рамка, скругление, точки окна
-.intro-player__console {
-  container-type: inline-size;
-  position: relative;
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  align-items: flex-start;
-  margin: auto 0;
-  padding: 16px 16px 20px;
-  border: 3px solid var(--color-blue);
-  border-radius: var(--radius-l);
-
-  @include tablet {
-    max-width: 560px;
-    margin: auto;
-    padding: 20px 24px 24px;
-    border-radius: var(--radius-xl);
-  }
-
-  // Справа от карточки — «Пропустить» и кнопка полного экрана
-  @include phone-landscape {
-    max-width: min(460px, calc(100% - 250px));
-    margin-left: 0;
-    padding: 10px 20px;
-  }
-
-  &--scrim {
-    background: var(--g-card-scrim);
-  }
-}
-
-.intro-player__dots {
-  display: flex;
-  gap: 8px;
-
-  @include phone-landscape {
-    display: none;
-  }
-}
-
-.intro-player__dot {
-  display: block;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-
-  &--green {
-    background: var(--color-green);
-  }
-
-  &--orange {
-    background: var(--color-orange);
-  }
-
-  &--blue {
-    background: var(--color-blue);
-  }
-}
-
-.intro-player__type {
-  display: inline-flex;
-  align-items: center;
-  min-height: 36px;
-  margin: 16px 0 0;
-  padding: 0 14px;
-  border-radius: var(--radius-pill);
-  background: var(--color-orange);
-  color: var(--color-text);
-  font-family: var(--font-body);
-  font-size: var(--text-m);
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-
-  @include phone-landscape {
-    margin-top: 0;
-  }
-}
-
-.intro-player__title {
-  --title-target-size: 26px;
-
-  margin: 14px 0 0;
-  max-width: 100%;
-  color: var(--g-text);
-  font-family: var(--font-display);
-  font-size: max(18px, min(var(--title-target-size), calc(100cqi / var(--title-word-units))));
-  hyphens: manual;
-  font-weight: 700;
-  line-height: 1.22;
-  overflow-wrap: anywhere;
-
-  &--long {
-    --title-target-size: 20px;
-  }
-
-  @include tablet {
-    margin-top: 12px;
-    --title-target-size: 22px;
-  }
-
-  @include phone-landscape {
-    --title-target-size: 20px;
-  }
-}
-
-.intro-player__hint {
-  margin: 10px 0 24px;
-  color: var(--g-muted);
-  font-family: var(--font-body);
-  font-size: var(--text-l);
-  line-height: 1.4;
-
-  @include tablet {
-    margin-bottom: 20px;
-  }
-
-  @include phone-landscape {
-    margin-bottom: 10px;
-  }
-}
-
-.intro-player__start-button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 76px;
-  padding: 0 16px;
-  border: 0;
-  border-radius: var(--radius-l);
-  background: var(--color-green-light);
-  color: var(--color-text);
-  font-family: var(--font-display);
-  font-size: var(--text-xl);
-  font-weight: 700;
-  text-transform: uppercase;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition:
-    transform 0.15s ease,
-    box-shadow 0.15s ease,
-    background-color 0.15s ease;
-
-  @media (hover: hover) {
-    &:hover {
-      background: var(--color-green);
-    }
-  }
-
-  &:active {
-    background: var(--color-green);
-    transform: scale(0.98);
-  }
-
-  &:focus-visible {
-    outline: 4px solid var(--g-focus);
-    outline-offset: 3px;
-  }
-
-  @include tablet {
-    min-height: 64px;
-  }
-
-  @include phone-landscape {
-    min-height: 52px;
-  }
-}
-
-.intro-player__start-icon,
 .intro-player__skip-icon,
 .intro-player__icon {
   display: block;
@@ -2016,12 +1487,6 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-
-.intro-player__start-icon {
-  width: 30px;
-  height: 30px;
-  fill: currentcolor;
 }
 
 .intro-player__skip-icon {
@@ -2205,7 +1670,9 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
   --player-pad-end: 8px;
   --player-controls-clearance: #{$slot-bottom-phone};
 
+  display: flex;
   flex: 1;
+  flex-direction: column;
   min-height: 0;
   padding: $bar-height var(--player-pad-end) var(--player-controls-clearance) var(--player-pad-start);
   overflow-y: auto;
@@ -2229,6 +1696,18 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
     --player-controls-room: #{$controls-edge + $controls-width-wide + $controls-gap};
 
     padding-top: $game-corner-gap;
+
+    // Снизу оставлено место под кнопки в углу: такое же сверху, чтобы задание стояло по центру окна.
+    // Высокому заданию отступ уступает место
+    &::before {
+      content: '';
+      flex: 0 1 ($controls-clearance - $game-corner-gap);
+    }
+
+    // Нижняя полоса «Проверить» сама занимает место под кнопками
+    &:has(:deep(.matching-board__footer), :deep(.fill-blanks-board__footer))::before {
+      content: none;
+    }
   }
 
   @include phone-landscape {
@@ -2238,7 +1717,17 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
     --player-controls-room: var(--player-pad-end);
 
     padding-top: $game-corner-gap;
+
+    &::before {
+      content: none;
+    }
   }
+}
+
+// Два класса — чтобы перекрыть min-height: 100% и flex у самих игр
+.intro-player .intro-player__content > :slotted(*) {
+  flex: 1 0 auto;
+  min-height: 0;
 }
 
 .intro-player__content--released {
@@ -2299,46 +1788,8 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
   .intro-player-fade-enter-active,
   .intro-player__scrim,
   .intro-player__skip,
-  .intro-player__control,
-  .intro-player__start-button {
+  .intro-player__control {
     transition: none;
-  }
-
-  .intro-player__start-button:active {
-    transform: none;
-  }
-}
-
-// «Как играть» на стартовом экране — тихая ссылка под «Начать»
-.intro-player__rules-link {
-  align-self: center;
-  min-height: 44px;
-  margin-top: 4px;
-  padding: 8px 16px;
-  border: 0;
-  background: none;
-  color: var(--g-text);
-  font: inherit;
-  font-size: var(--text-m);
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  cursor: pointer;
-
-  @media (hover: hover) {
-    &:hover {
-      opacity: 0.78;
-    }
-  }
-
-  &:active {
-    opacity: 0.65;
-  }
-
-  &:focus-visible {
-    outline: 3px solid var(--g-focus);
-    outline-offset: 2px;
-    border-radius: var(--radius-s);
   }
 }
 

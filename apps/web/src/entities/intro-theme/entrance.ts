@@ -24,17 +24,20 @@ import lightMergeUrl from './nature-of-light/sounds/merge.mp3?no-inline'
 import lightBloomUrl from './nature-of-light/sounds/bloom.mp3?no-inline'
 import lightForwardUrl from './nature-of-light/sounds/swap-forward.mp3?no-inline'
 import lightBackUrl from './nature-of-light/sounds/swap-back.mp3?no-inline'
+import lightSelectUrl from './nature-of-light/sounds/select.mp3?no-inline'
 import answerDotUrl from './nataskium/sounds/dot.mp3?no-inline'
-import answerSelectUrl from './nataskium/sounds/select.mp3?no-inline'
 import answerWrongUrl from './nataskium/sounds/wrong.mp3?no-inline'
 import { createNatureOfLightSwap } from './nature-of-light/entrance'
 import beyondThePageIntroUrl from './beyond-the-page/sounds/intro.mp3?no-inline'
+import beyondThePageSelectUrl from './beyond-the-page/sounds/select.mp3?no-inline'
 import cubeIntroUrl from './cube/intro.mp3?no-inline'
+import cubeSelectUrl from './cube/select.mp3?no-inline'
 import { createCubeEntrance } from './cube/entrance'
 import sandsIntroUrl from './sands-of-time/intro.mp3?no-inline'
-import sandRustleUrl from './sands-of-time/rustle.mp3?no-inline'
+import sandRustleUrl from './sands-of-time/select-rustle.mp3?no-inline'
 import { createSandsOfTimeEntrance } from './sands-of-time/entrance'
 import crystalIntroUrl from './crystallization/intro.mp3?no-inline'
+import crystalSelectUrl from './crystallization/select.mp3?no-inline'
 import { createCrystallizationEntrance } from './crystallization/entrance'
 import matrixIntroUrl from './matrix/flight-pulses.mp3?no-inline'
 import matrixAssemblyUrl from './matrix/assembly.mp3?no-inline'
@@ -43,6 +46,7 @@ import matrixCorrectUrl from './matrix/correct.mp3?no-inline'
 import matrixWrongUrl from './matrix/wrong.mp3?no-inline'
 import { createMatrixEntrance } from './matrix/entrance'
 import universeIntroUrl from './universe/intro.mp3?no-inline'
+import universeSelectUrl from './universe/select.mp3?no-inline'
 import { createStereometryEntrance, createStereometrySwap } from './stereometry/entrance'
 import { findTheme, isProbabilityTheme } from './catalog'
 import { createFadeEntrance } from './entrances/fadeEntrance'
@@ -51,9 +55,11 @@ import { createSlideSwap } from './entrances/slideSwap'
 import type { IntroEntrance, IntroSound, QuestionSwap } from './types'
 import { createNataskiumEntrance } from './nataskium/entrance'
 import { createNataskiumSound, createThemeSound } from './nataskium/sound'
+import type { SynthesisSource } from './synthesis/createSynthesis'
 import { createNataskiumSwap } from './nataskium/swap'
 
-const PROBABILITY_ANSWER_CUES = {
+const PROBABILITY_CUES = {
+  probabilityLanding: { url: probabilityLandingUrl, volume: 0.23 },
   select: { url: probabilitySelectUrl, volume: 0.55 },
   correct: { url: probabilityCorrectUrl, volume: 0.7 },
   wrong: { url: probabilityWrongUrl, volume: 0.7 },
@@ -74,6 +80,20 @@ const MECHANICS_CUES = {
   wrong: { url: mechanicsWrongUrl, volume: 0.45 },
 }
 
+const MECHANICS_SYNTHESIS: SynthesisSource = {
+  createWorker: () => new Worker(new URL('./mechanics/sounds/sounds.worker.ts', import.meta.url), { type: 'module' }),
+  urls: {
+    roll: mechanicsRollUrl,
+    lever: mechanicsLeverUrl,
+    strike: mechanicsStrikeUrl,
+    switch: mechanicsSwitchUrl,
+    card: mechanicsCardUrl,
+    select: mechanicsSelectUrl,
+    correct: mechanicsCorrectUrl,
+    wrong: mechanicsWrongUrl,
+  },
+}
+
 // Громкость заложена в самих файлах: разница между ними подобрана на слух в прототипе
 const NATURE_OF_LIGHT_CUES = {
   lightBeam: { url: lightBeamUrl, volume: 1 },
@@ -84,9 +104,23 @@ const NATURE_OF_LIGHT_CUES = {
   lightBloom: { url: lightBloomUrl, volume: 1 },
   lightForward: { url: lightForwardUrl, volume: 1 },
   lightBack: { url: lightBackUrl, volume: 1 },
-  select: { url: answerSelectUrl, volume: 0.4 },
+  select: { url: lightSelectUrl, volume: 0.4 },
   correct: { url: answerDotUrl, volume: 0.6 },
   wrong: { url: answerWrongUrl, volume: 0.5 },
+}
+const NATURE_OF_LIGHT_SYNTHESIS: SynthesisSource = {
+  createWorker: () => new Worker(new URL('./nature-of-light/sounds/sounds.worker.ts', import.meta.url), { type: 'module' }),
+  urls: {
+    beam: lightBeamUrl,
+    mirror: lightMirrorUrl,
+    prism: lightPrismUrl,
+    spectrum: lightSpectrumUrl,
+    merge: lightMergeUrl,
+    bloom: lightBloomUrl,
+    select: lightSelectUrl,
+    'swap-forward': lightForwardUrl,
+    'swap-back': lightBackUrl,
+  },
 }
 const SANDS_OF_TIME_CUES = {
   select: { url: sandRustleUrl, volume: 0.45 },
@@ -94,9 +128,13 @@ const SANDS_OF_TIME_CUES = {
   wrong: { url: answerWrongUrl, volume: 0.4 },
 }
 const CRYSTALLIZATION_CUES = {
-  select: { url: answerSelectUrl, volume: 0.35 },
+  select: { url: crystalSelectUrl, volume: 0.35 },
   correct: { url: answerDotUrl, volume: 0.5 },
   wrong: { url: answerWrongUrl, volume: 0.4 },
+}
+const CRYSTALLIZATION_SYNTHESIS: SynthesisSource = {
+  createWorker: () => new Worker(new URL('./crystallization/sounds.worker.ts', import.meta.url), { type: 'module' }),
+  urls: { select: crystalSelectUrl, intro: crystalIntroUrl },
 }
 const NATURE_OF_LIGHT_CARD_MS = 450
 
@@ -145,23 +183,31 @@ export function createQuestionSwap(
 // Звуки темы кодом; у тем без своих звуков — null
 export function createIntroSound(themeKey: string | null | undefined): IntroSound | null {
   if (findTheme(themeKey).kind !== 'code') return null
-  if (themeKey === 'mechanics') return createThemeSound(MECHANICS_CUES)
-  if (themeKey === 'nature-of-light') return createThemeSound(NATURE_OF_LIGHT_CUES)
+  if (themeKey === 'mechanics') return createThemeSound(MECHANICS_CUES, undefined, MECHANICS_SYNTHESIS)
+  if (themeKey === 'nature-of-light') return createThemeSound(NATURE_OF_LIGHT_CUES, undefined, NATURE_OF_LIGHT_SYNTHESIS)
   if (themeKey === 'sands-of-time') return createThemeSound(SANDS_OF_TIME_CUES, sandsIntroUrl)
-  if (themeKey === 'crystallization') return createThemeSound(CRYSTALLIZATION_CUES, crystalIntroUrl)
+  if (themeKey === 'crystallization') return createThemeSound(CRYSTALLIZATION_CUES, crystalIntroUrl, CRYSTALLIZATION_SYNTHESIS)
   if (themeKey === 'beyond-the-page') return createThemeSound({
-    select: { url: answerSelectUrl, volume: 0.4 },
+    select: { url: beyondThePageSelectUrl, volume: 0.4 },
     correct: { url: answerDotUrl, volume: 0.6 },
     wrong: { url: answerWrongUrl, volume: 0.5 },
   }, beyondThePageIntroUrl)
-  if (themeKey === 'cube') return createNataskiumSound(cubeIntroUrl)
+  if (themeKey === 'cube') return createThemeSound({
+    select: { url: cubeSelectUrl, volume: 0.4 },
+    correct: { url: answerDotUrl, volume: 0.6 },
+    wrong: { url: answerWrongUrl, volume: 0.5 },
+  }, cubeIntroUrl)
   if (themeKey === 'matrix') return createThemeSound({
     frame: { url: matrixAssemblyUrl, volume: 0.8 },
     select: { url: matrixSelectUrl, volume: 0.85 },
     correct: { url: matrixCorrectUrl, volume: 0.85 },
     wrong: { url: matrixWrongUrl, volume: 0.85 },
   }, matrixIntroUrl)
-  if (themeKey === 'universe') return createNataskiumSound(universeIntroUrl)
+  if (themeKey === 'universe') return createThemeSound({
+    select: { url: universeSelectUrl, volume: 0.4 },
+    correct: { url: answerDotUrl, volume: 0.6 },
+    wrong: { url: answerWrongUrl, volume: 0.5 },
+  }, universeIntroUrl)
   if (themeKey === 'stereometry') {
     return createThemeSound({
       select: { url: tapUrl, volume: 1 },
@@ -170,6 +216,6 @@ export function createIntroSound(themeKey: string | null | undefined): IntroSoun
     }, cityIntroUrl)
   }
   return isProbabilityTheme(themeKey)
-    ? createNataskiumSound(probabilityIntroUrl, probabilityLandingUrl, PROBABILITY_ANSWER_CUES)
+    ? createThemeSound(PROBABILITY_CUES, probabilityIntroUrl)
     : createNataskiumSound()
 }

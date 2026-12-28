@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 const PAGES = ['/', '/faq', '/games/quiz', '/play/abcdefghijklmnopqrstuv']
-const MEDIA_FILE = /\.(webp|png|jpe?g|svg|gif|mp3|ogg|wav|m4a)(\?|$)/
+const MEDIA_FILE = /\.(webp|png|jpe?g|svg|gif|mp3|ogg|wav|m4a|mp4|webm)(\?|$)/
 const MIN_CACHE_SECONDS = 86_400
 
 function prefetched(html: string): string[] {
@@ -9,7 +9,7 @@ function prefetched(html: string): string[] {
 }
 
 for (const path of PAGES) {
-  test(`${path}: браузер не скачивает заранее картинки и звуки`, async ({ request }) => {
+  test(`${path}: браузер не скачивает заранее картинки, звуки и ролики`, async ({ request }) => {
     const links = prefetched(await (await request.get(path)).text())
 
     expect(links.filter((href) => MEDIA_FILE.test(href))).toEqual([])

@@ -274,6 +274,7 @@ function cardAriaLabel(index: number, text: string, hasImage: boolean): string {
   display: flex;
   flex: 1;
   flex-direction: column;
+  justify-content: safe center;
   gap: 8px;
   min-height: 0;
 }
@@ -304,8 +305,8 @@ function cardAriaLabel(index: number, text: string, hasImage: boolean): string {
   @include tablet {
     grid-template-columns: repeat(var(--cols-desktop), minmax(0, 1fr));
     gap: 10px;
-    max-width: min(100%, calc((100vh - var(--header-height) - 220px) * var(--cols-desktop) / var(--rows-desktop)));
-    max-width: min(100%, calc((100dvh - var(--header-height) - 220px) * var(--cols-desktop) / var(--rows-desktop)));
+    // 280px — рамка карточки и одинаковые отступы сверху и снизу; ниже 300px слова на карточках не читаются
+    max-width: min(100%, calc(max(300px, var(--player-slot-height, 100dvh) - 280px) * var(--cols-desktop) / var(--rows-desktop)));
   }
 
   // Карточек в ряду — сколько помещается, лишние ряды листаются: в высоту экрана слова не влезли бы

@@ -115,10 +115,14 @@
   max-width: 560px;
   padding: 24px 16px 20px;
   border: 1px solid rgb(var(--rgb-text) / 0.08);
-  border-radius: var(--radius-l);
+  border-radius: var(--radius-xl);
   background: rgb(var(--rgb-white) / 0.78);
   box-shadow: 0 6px 20px rgb(var(--rgb-text) / 0.05);
   animation: play-skeleton-pulse 1.4s ease-in-out infinite alternate;
+
+  @include desktop {
+    max-width: 760px;
+  }
 
   @include phone-landscape {
     gap: 8px;
@@ -145,7 +149,7 @@
   &--button {
     height: 72px;
     margin-top: 10px;
-    border-radius: var(--radius-l);
+    border-radius: var(--radius-m);
     background: rgb(var(--rgb-text) / 0.11);
 
     @include phone-landscape {
