@@ -4,6 +4,52 @@
       {{ t('missingLettersPlay.textProgress', { filled: filledCount, total: totalGaps }) }}
     </p>
 
+    <div
+      v-if="answerMode === 'choices' && canAnswer && activeChoices.length > 0"
+      ref="dock"
+      class="text-play-stage__dock"
+      role="group"
+      :aria-label="t('missingLettersPlay.choicesAria', { n: activeGap + 1 })"
+    >
+      <div class="text-play-stage__dock-head">
+        <button
+          type="button"
+          class="text-play-stage__nav"
+          :disabled="activeGap <= 0"
+          :aria-label="t('missingLettersPlay.prevGap')"
+          @click="activeGap -= 1"
+        >
+          ‹
+        </button>
+        <span class="text-play-stage__dock-label">
+          {{ t('missingLettersPlay.activeGapLabel', { current: activeGap + 1, total: totalGaps }) }}
+        </span>
+        <button
+          type="button"
+          class="text-play-stage__nav"
+          :disabled="activeGap >= totalGaps - 1"
+          :aria-label="t('missingLettersPlay.nextGap')"
+          @click="activeGap += 1"
+        >
+          ›
+        </button>
+      </div>
+
+      <div class="text-play-stage__choices">
+        <button
+          v-for="option in activeChoices"
+          :key="option"
+          type="button"
+          class="text-play-stage__choice"
+          :class="{ 'text-play-stage__choice--selected': answers[activeGap] === option }"
+          :aria-pressed="answers[activeGap] === option"
+          @click="chooseOption(option)"
+        >
+          {{ option }}
+        </button>
+      </div>
+    </div>
+
     <div class="text-play-stage__passage">
       <p v-for="(line, lineIndex) in parsedLines" :key="lineIndex" class="text-play-stage__line">
         <template v-for="(token, tokenIndex) in line" :key="tokenIndex">
@@ -53,51 +99,6 @@
       </p>
     </div>
 
-    <div
-      v-if="answerMode === 'choices' && canAnswer && activeChoices.length > 0"
-      class="text-play-stage__dock"
-      role="group"
-      :aria-label="t('missingLettersPlay.choicesAria', { n: activeGap + 1 })"
-    >
-      <div class="text-play-stage__dock-head">
-        <button
-          type="button"
-          class="text-play-stage__nav"
-          :disabled="activeGap <= 0"
-          :aria-label="t('missingLettersPlay.prevGap')"
-          @click="activeGap -= 1"
-        >
-          ‹
-        </button>
-        <span class="text-play-stage__dock-label">
-          {{ t('missingLettersPlay.activeGapLabel', { current: activeGap + 1, total: totalGaps }) }}
-        </span>
-        <button
-          type="button"
-          class="text-play-stage__nav"
-          :disabled="activeGap >= totalGaps - 1"
-          :aria-label="t('missingLettersPlay.nextGap')"
-          @click="activeGap += 1"
-        >
-          ›
-        </button>
-      </div>
-
-      <div class="text-play-stage__choices">
-        <button
-          v-for="option in activeChoices"
-          :key="option"
-          type="button"
-          class="text-play-stage__choice"
-          :class="{ 'text-play-stage__choice--selected': answers[activeGap] === option }"
-          :aria-pressed="answers[activeGap] === option"
-          @click="chooseOption(option)"
-        >
-          {{ option }}
-        </button>
-      </div>
-    </div>
-
     <div class="text-play-stage__actions">
       <button
         type="submit"
@@ -115,8 +116,9 @@ import {
   MISSING_LETTERS_STUDENT_INPUT_MAX_LENGTH,
   type MissingLettersAnswerMode,
 } from '@nataskium/shared/schemas'
-import { computed, ref, useTemplateRef, type ComponentPublicInstance } from 'vue'
+import { computed, inject, ref, useTemplateRef, watch, type ComponentPublicInstance } from 'vue'
 import { useI18n } from '#imports'
+import { PLAYER_SCROLL_KEY } from '@/features/play-session'
 import { focusInPlace } from '@/shared'
 
 type WordPart = { kind: 'text'; text: string } | { kind: 'gap'; gapIndex: number }
@@ -139,7 +141,11 @@ const emit = defineEmits<{
   submit: []
 }>()
 
+const DOCK_GAP_PX = 8
+
 const { t } = useI18n()
+const scrollContainer = inject(PLAYER_SCROLL_KEY, null)
+const dock = useTemplateRef<HTMLElement>('dock')
 const activeGap = ref(0)
 const slotButtons = useTemplateRef<HTMLButtonElement[]>('slots')
 const inputRefs = ref<(HTMLInputElement | null)[]>([])
@@ -227,6 +233,17 @@ function chooseOption(option: string): void {
     activeGap.value = firstEmpty
   }
 }
+
+// Активный пропуск не прячется за краем экрана и под закреплёнными вариантами: их высота зависит от числа рядов.
+// flush: 'post' — чтобы измерить уже обновлённые варианты
+watch(activeGap, (index) => {
+  const slot = slotButtons.value?.[index]
+  if (!slot || !dock.value) return
+  const scroller = scrollContainer?.value
+  const stickyTop = scroller ? parseFloat(getComputedStyle(scroller).paddingTop) || 0 : 0
+  slot.style.scrollMarginTop = `${stickyTop + dock.value.offsetHeight + DOCK_GAP_PX}px`
+  slot.scrollIntoView?.({ block: 'nearest' })
+}, { flush: 'post' })
 
 function onSubmit(): void {
   if (!isAllFilled.value || !props.canAnswer || props.busy) return
@@ -378,6 +395,7 @@ defineExpose({ focus })
   line-height: 1;
   vertical-align: baseline;
   cursor: pointer;
+  scroll-margin-bottom: 48px;
 
   @include tablet {
     min-width: 40px;
@@ -410,17 +428,26 @@ defineExpose({ focus })
     border-color: var(--g-accent);
     background: var(--g-accent);
     color: var(--g-on-accent);
-  }
-}
+  }}
 
 .text-play-stage__dock {
+  position: sticky;
+  top: var(--play-sticky-top, var(--header-height));
+  z-index: var(--z-fill-blanks-tray);
   display: flex;
   flex-direction: column;
   gap: 10px;
   padding: 14px 16px;
+  border: 1px solid var(--g-line);
   border-radius: var(--radius-l);
-  background: var(--g-surface);
-  box-shadow: inset 0 0 0 1px var(--g-line);
+  background: var(--g-sticky);
+  box-shadow: 0 10px 24px rgb(0 0 0 / 0.3);
+
+  @include phone-landscape {
+    flex-flow: row wrap;
+    justify-content: center;
+    padding: 8px 12px;
+  }
 }
 
 .text-play-stage__dock-head {
