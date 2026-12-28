@@ -165,6 +165,7 @@ describe('ActivitySettings: визуальный стиль', () => {
       'Матрица',
       'Числовой код',
       'Пески времени',
+      'Кристаллизация',
     ])
     const previews = styles.map((style) => style.get('.intro-theme-preview'))
     expect(previews[0]!.classes()).toContain('intro-theme-preview--dark')
@@ -174,7 +175,7 @@ describe('ActivitySettings: визуальный стиль', () => {
     expect(previews[4]!.classes()).toContain('intro-theme-preview--light')
     expect(previews[5]!.classes()).toContain('intro-theme-preview--dark')
     expect(previews[6]!.classes()).toContain('intro-theme-preview--light')
-    for (const [index, key] of ['universe', 'matrix', 'cube', 'sands-of-time'].entries()) {
+    for (const [index, key] of ['universe', 'matrix', 'cube', 'sands-of-time', 'crystallization'].entries()) {
       expect(previews[index + 7]!.classes()).toContain('intro-theme-preview--dark')
       expect(previews[index + 7]!.classes()).toContain(`intro-theme-preview--${key}`)
     }
@@ -184,7 +185,7 @@ describe('ActivitySettings: визуальный стиль', () => {
   it('текущий стиль отмечен; выбор другого эмитит patch только с introTheme', async () => {
     const wrapper = await mountSettings()
     const radios = wrapper.findAll<HTMLInputElement>('input[name="quiz-style"]')
-    expect(radios.map((radio) => radio.element.checked)).toEqual([true, false, false, false, false, false, false, false, false, false, false])
+    expect(radios.map((radio) => radio.element.checked)).toEqual([true, false, false, false, false, false, false, false, false, false, false, false])
 
     await radios[1]!.setValue(true)
 

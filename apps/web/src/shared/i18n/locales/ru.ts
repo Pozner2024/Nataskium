@@ -411,6 +411,7 @@ export default {
         matrix: 'Матрица',
         universe: 'Вселенная',
         sandsOfTime: 'Пески времени',
+        crystallization: 'Кристаллизация',
       },
     },
     rules: {

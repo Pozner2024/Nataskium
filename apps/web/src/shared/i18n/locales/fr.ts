@@ -417,6 +417,7 @@ const messages: Messages = {
         matrix: 'Matrice',
         universe: 'Univers',
         sandsOfTime: 'Sables du temps',
+        crystallization: 'Cristallisation',
       },
     },
     rules: {

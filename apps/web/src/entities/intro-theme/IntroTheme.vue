@@ -8,6 +8,13 @@
     :sound="sound"
     @clean="emit('clean')"
   />
+  <CrystallizationScene
+    v-else-if="theme.key === 'crystallization'"
+    ref="crystallization"
+    :sound="sound"
+    :active="active"
+    @clean="emit('clean')"
+  />
   <SandsOfTimeScene
     v-else-if="theme.key === 'sands-of-time'"
     ref="sandsOfTime"
@@ -69,6 +76,7 @@ import NatureOfLightScene from './nature-of-light/NatureOfLightScene.vue'
 import ProbabilityScene from './probability/ProbabilityScene.vue'
 import StereometryScene from './stereometry/StereometryScene.vue'
 import CubeScene from './cube/CubeScene.vue'
+import CrystallizationScene from './crystallization/CrystallizationScene.vue'
 import SandsOfTimeScene from './sands-of-time/SandsOfTimeScene.vue'
 import MatrixScene from './matrix/MatrixScene.vue'
 import UniverseScene from './universe/UniverseScene.vue'
@@ -94,7 +102,8 @@ const universe = useTemplateRef<InstanceType<typeof UniverseScene>>('universe')
 const matrix = useTemplateRef<InstanceType<typeof MatrixScene>>('matrix')
 const cube = useTemplateRef<InstanceType<typeof CubeScene>>('cube')
 const sandsOfTime = useTemplateRef<InstanceType<typeof SandsOfTimeScene>>('sandsOfTime')
-const current = computed(() => sandsOfTime.value ?? cube.value ?? matrix.value ?? universe.value ?? stereometry.value ?? mechanics.value ?? natureOfLight.value ?? probability.value ?? scene.value)
+const crystallization = useTemplateRef<InstanceType<typeof CrystallizationScene>>('crystallization')
+const current = computed(() => crystallization.value ?? sandsOfTime.value ?? cube.value ?? matrix.value ?? universe.value ?? stereometry.value ?? mechanics.value ?? natureOfLight.value ?? probability.value ?? scene.value)
 
 // Резолвится, когда интро дошло до чистой сцены (или пропущено)
 async function play(): Promise<void> {

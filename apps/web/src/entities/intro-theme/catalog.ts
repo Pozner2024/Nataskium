@@ -14,6 +14,7 @@ const INTRO_THEMES: Record<IntroThemeKey, Omit<IntroThemeEntry, 'key'>> = {
   cube: { kind: 'code', tone: 'dark', nameKey: 'play.intro.themes.cube', startScrim: false },
   matrix: { kind: 'code', tone: 'dark', nameKey: 'play.intro.themes.matrix', startScrim: false },
   'sands-of-time': { kind: 'code', tone: 'dark', nameKey: 'play.intro.themes.sandsOfTime', startScrim: false },
+  crystallization: { kind: 'code', tone: 'dark', nameKey: 'play.intro.themes.crystallization', startScrim: false },
   universe: { kind: 'code', tone: 'dark', nameKey: 'play.intro.themes.universe', startScrim: false },
 }
 

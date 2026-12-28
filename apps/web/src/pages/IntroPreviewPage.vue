@@ -31,7 +31,7 @@
     <main
       v-else-if="isInteractivePreview"
       class="intro-preview-page intro-preview-page--universe"
-      :class="{ 'intro-preview-page--matrix': isMatrix || isCube || isSands }"
+      :class="{ 'intro-preview-page--matrix': isMatrix || isCube || isSands || isCrystals }"
     >
       <EntranceCard items=".intro-preview-page__universe-question, .intro-preview-page__universe-option">
         <section class="intro-preview-page__universe-card" aria-labelledby="universe-question">
@@ -112,6 +112,11 @@ const SANDS_QUIZ = {
   options: ['Парфенон', 'Пирамида Хеопса', 'Колизей', 'Лондонский Тауэр'],
   correct: 1,
 }
+const CRYSTALS_QUIZ = {
+  question: 'Какую форму имеют кристаллы алюмокалиевых квасцов?',
+  options: ['Куб', 'Призма', 'Октаэдр', 'Тетраэдр'],
+  correct: 2,
+}
 const MATRIX_QUIZ = {
   question: 'Как записать число 10 в двоичной системе счисления?',
   options: ['1001', '1010', '1100', '1110'],
@@ -140,9 +145,11 @@ const isStereometry = computed(() => themeKey.value === 'stereometry')
 const isCube = computed(() => themeKey.value === 'cube')
 const isMatrix = computed(() => themeKey.value === 'matrix')
 const isSands = computed(() => themeKey.value === 'sands-of-time')
-const isInteractivePreview = computed(() => themeKey.value === 'universe' || isSands.value || isMatrix.value || isCube.value)
-const previewQuiz = computed(() => isSands.value ? SANDS_QUIZ : isCube.value ? CUBE_QUIZ : isMatrix.value ? MATRIX_QUIZ : UNIVERSE_QUIZ)
+const isCrystals = computed(() => themeKey.value === 'crystallization')
+const isInteractivePreview = computed(() => themeKey.value === 'universe' || isCrystals.value || isSands.value || isMatrix.value || isCube.value)
+const previewQuiz = computed(() => isCrystals.value ? CRYSTALS_QUIZ : isSands.value ? SANDS_QUIZ : isCube.value ? CUBE_QUIZ : isMatrix.value ? MATRIX_QUIZ : UNIVERSE_QUIZ)
 const previewTitle = computed(() => {
+  if (isCrystals.value) return 'Рост кристаллов'
   if (isSands.value) return 'Чудеса архитектуры'
   if (isCube.value) return 'Объём куба'
   if (isMatrix.value) return 'Двоичная система счисления'

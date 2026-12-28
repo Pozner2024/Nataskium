@@ -13,6 +13,7 @@
         'intro-theme-preview--nature-of-light': themeKey === 'nature-of-light',
         'intro-theme-preview--cube': themeKey === 'cube',
         'intro-theme-preview--sands-of-time': themeKey === 'sands-of-time',
+        'intro-theme-preview--crystallization': themeKey === 'crystallization',
         'intro-theme-preview--matrix': themeKey === 'matrix',
         'intro-theme-preview--universe': themeKey === 'universe',
         'intro-theme-preview--compact': compact,
@@ -113,6 +114,31 @@ $preview-tile-size: 120px;
       width: 62%;
       height: 46%;
       margin: 6% 6% 0 0;
+      padding: 5% 6%;
+    }
+  }
+}
+
+.intro-theme-preview--crystallization {
+  --preview-line: rgb(186 208 240 / 0.55);
+  --preview-surface: rgb(186 208 240 / 0.13);
+  --preview-text: rgb(232 240 252 / 0.9);
+
+  background: #0b0f1a url('./crystallization/preview.webp') center / cover no-repeat;
+
+  .intro-theme-preview__card {
+    border-color: rgb(186 208 240 / 0.5);
+    background: rgb(12 18 32 / 0.84);
+  }
+
+  // Карточка сдвинута: слева виден крупный кристалл
+  &:not(.intro-theme-preview--compact) {
+    place-items: end;
+
+    .intro-theme-preview__card {
+      width: 56%;
+      height: 48%;
+      margin: 0 5% 5% 0;
       padding: 5% 6%;
     }
   }
