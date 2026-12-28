@@ -412,6 +412,7 @@ export default {
         universe: 'Вселенная',
         sandsOfTime: 'Пески времени',
         crystallization: 'Кристаллизация',
+        beyondThePage: 'За пределами страницы',
       },
     },
     rules: {

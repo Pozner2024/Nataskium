@@ -42,7 +42,8 @@ export async function isSchemaReady(prisma: PrismaClient): Promise<boolean> {
                  AND pg_get_constraintdef(oid) LIKE '%''matrix''%'
                  AND pg_get_constraintdef(oid) LIKE '%''cube''%'
                  AND pg_get_constraintdef(oid) LIKE '%''sands-of-time''%'
-                 AND pg_get_constraintdef(oid) LIKE '%''crystallization''%')
+                 AND pg_get_constraintdef(oid) LIKE '%''crystallization''%'
+                 AND pg_get_constraintdef(oid) LIKE '%''beyond-the-page''%')
              OR (conname = 'quizzes_rankorder_questions_check'
                  AND pg_get_constraintdef(oid) NOT LIKE '%grading_scale%')
            ))

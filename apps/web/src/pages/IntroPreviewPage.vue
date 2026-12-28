@@ -31,7 +31,7 @@
     <main
       v-else-if="isInteractivePreview"
       class="intro-preview-page intro-preview-page--universe"
-      :class="{ 'intro-preview-page--matrix': isMatrix || isCube || isSands || isCrystals }"
+      :class="{ 'intro-preview-page--matrix': isMatrix || isCube || isSands || isCrystals || isBeyondThePage }"
     >
       <EntranceCard items=".intro-preview-page__universe-question, .intro-preview-page__universe-option">
         <section class="intro-preview-page__universe-card" aria-labelledby="universe-question">
@@ -117,6 +117,11 @@ const CRYSTALS_QUIZ = {
   options: ['Куб', 'Призма', 'Октаэдр', 'Тетраэдр'],
   correct: 2,
 }
+const BEYOND_THE_PAGE_QUIZ = {
+  question: 'Which word means “a strong desire to learn”?',
+  options: ['Patience', 'Curiosity', 'Kindness', 'Courage'],
+  correct: 1,
+}
 const MATRIX_QUIZ = {
   question: 'Как записать число 10 в двоичной системе счисления?',
   options: ['1001', '1010', '1100', '1110'],
@@ -143,12 +148,20 @@ function isAllowedSrc(value: string): boolean {
 const themeKey = computed(() => (typeof route.query.theme === 'string' ? route.query.theme : null))
 const isStereometry = computed(() => themeKey.value === 'stereometry')
 const isCube = computed(() => themeKey.value === 'cube')
+const isBeyondThePage = computed(() => themeKey.value === 'beyond-the-page')
 const isMatrix = computed(() => themeKey.value === 'matrix')
 const isSands = computed(() => themeKey.value === 'sands-of-time')
 const isCrystals = computed(() => themeKey.value === 'crystallization')
-const isInteractivePreview = computed(() => themeKey.value === 'universe' || isCrystals.value || isSands.value || isMatrix.value || isCube.value)
-const previewQuiz = computed(() => isCrystals.value ? CRYSTALS_QUIZ : isSands.value ? SANDS_QUIZ : isCube.value ? CUBE_QUIZ : isMatrix.value ? MATRIX_QUIZ : UNIVERSE_QUIZ)
+const isInteractivePreview = computed(() => themeKey.value === 'universe' || isCrystals.value || isSands.value || isMatrix.value || isCube.value || isBeyondThePage.value)
+const previewQuiz = computed(() => {
+  if (isBeyondThePage.value) return BEYOND_THE_PAGE_QUIZ
+  if (isCrystals.value) return CRYSTALS_QUIZ
+  if (isSands.value) return SANDS_QUIZ
+  if (isCube.value) return CUBE_QUIZ
+  return isMatrix.value ? MATRIX_QUIZ : UNIVERSE_QUIZ
+})
 const previewTitle = computed(() => {
+  if (isBeyondThePage.value) return 'Английские слова'
   if (isCrystals.value) return 'Рост кристаллов'
   if (isSands.value) return 'Чудеса архитектуры'
   if (isCube.value) return 'Объём куба'
@@ -164,9 +177,9 @@ const selectedUniverseAnswer = ref<number | null>(null)
 
 function chooseUniverseAnswer(index: number, playSound: (name: GameSoundName) => void): void {
   if (selectedUniverseAnswer.value !== null) return
-  if (isMatrix.value) playSound('select')
+  if (isMatrix.value || isBeyondThePage.value) playSound('select')
   selectedUniverseAnswer.value = index
-  if (isMatrix.value) playSound(index === previewQuiz.value.correct ? 'correct' : 'wrong')
+  if (isMatrix.value || isBeyondThePage.value) playSound(index === previewQuiz.value.correct ? 'correct' : 'wrong')
 }
 
 function restartUniversePreview(): void {
