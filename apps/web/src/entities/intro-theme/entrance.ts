@@ -34,7 +34,7 @@ import cubeIntroUrl from './cube/intro.mp3?no-inline'
 import cubeSelectUrl from './cube/select.mp3?no-inline'
 import { createCubeEntrance } from './cube/entrance'
 import sandsIntroUrl from './sands-of-time/intro.mp3?no-inline'
-import sandsSelectUrl from './sands-of-time/select.mp3?no-inline'
+import sandRustleUrl from './sands-of-time/select-rustle.mp3?no-inline'
 import { createSandsOfTimeEntrance } from './sands-of-time/entrance'
 import crystalIntroUrl from './crystallization/intro.mp3?no-inline'
 import crystalSelectUrl from './crystallization/select.mp3?no-inline'
@@ -123,7 +123,7 @@ const NATURE_OF_LIGHT_SYNTHESIS: SynthesisSource = {
   },
 }
 const SANDS_OF_TIME_CUES = {
-  select: { url: sandsSelectUrl, volume: 0.35 },
+  select: { url: sandRustleUrl, volume: 0.45 },
   correct: { url: answerDotUrl, volume: 0.5 },
   wrong: { url: answerWrongUrl, volume: 0.4 },
 }
