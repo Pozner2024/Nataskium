@@ -60,4 +60,16 @@ describe('createIntroEntrance: выбор вылета по теме', () => {
     expect(urls.some(url => url.includes('nataskium/sounds/select'))).toBe(false)
     vi.unstubAllGlobals()
   })
+
+  it.each([
+    ['cube', 4],
+    ['universe', 4],
+    ['probability-dark', 5],
+  ])('%s: загружаются только звуки, которые звучат в этой теме', (key, count) => {
+    const load = vi.fn((_url: string) => Promise.resolve(new Response(new ArrayBuffer(0))))
+    vi.stubGlobal('fetch', load)
+    createIntroSound(key)!.preload?.()
+    expect(load).toHaveBeenCalledTimes(count)
+    vi.unstubAllGlobals()
+  })
 })

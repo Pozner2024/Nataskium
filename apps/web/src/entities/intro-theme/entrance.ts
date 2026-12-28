@@ -57,7 +57,8 @@ import { createNataskiumEntrance } from './nataskium/entrance'
 import { createNataskiumSound, createThemeSound } from './nataskium/sound'
 import { createNataskiumSwap } from './nataskium/swap'
 
-const PROBABILITY_ANSWER_CUES = {
+const PROBABILITY_CUES = {
+  probabilityLanding: { url: probabilityLandingUrl, volume: 0.23 },
   select: { url: probabilitySelectUrl, volume: 0.55 },
   correct: { url: probabilityCorrectUrl, volume: 0.7 },
   wrong: { url: probabilityWrongUrl, volume: 0.7 },
@@ -158,14 +159,22 @@ export function createIntroSound(themeKey: string | null | undefined): IntroSoun
     correct: { url: answerDotUrl, volume: 0.6 },
     wrong: { url: answerWrongUrl, volume: 0.5 },
   }, beyondThePageIntroUrl)
-  if (themeKey === 'cube') return createNataskiumSound(cubeIntroUrl, undefined, { select: { url: cubeSelectUrl, volume: 0.4 } })
+  if (themeKey === 'cube') return createThemeSound({
+    select: { url: cubeSelectUrl, volume: 0.4 },
+    correct: { url: answerDotUrl, volume: 0.6 },
+    wrong: { url: answerWrongUrl, volume: 0.5 },
+  }, cubeIntroUrl)
   if (themeKey === 'matrix') return createThemeSound({
     frame: { url: matrixAssemblyUrl, volume: 0.8 },
     select: { url: matrixSelectUrl, volume: 0.85 },
     correct: { url: matrixCorrectUrl, volume: 0.85 },
     wrong: { url: matrixWrongUrl, volume: 0.85 },
   }, matrixIntroUrl)
-  if (themeKey === 'universe') return createNataskiumSound(universeIntroUrl, undefined, { select: { url: universeSelectUrl, volume: 0.4 } })
+  if (themeKey === 'universe') return createThemeSound({
+    select: { url: universeSelectUrl, volume: 0.4 },
+    correct: { url: answerDotUrl, volume: 0.6 },
+    wrong: { url: answerWrongUrl, volume: 0.5 },
+  }, universeIntroUrl)
   if (themeKey === 'stereometry') {
     return createThemeSound({
       select: { url: tapUrl, volume: 1 },
@@ -174,6 +183,6 @@ export function createIntroSound(themeKey: string | null | undefined): IntroSoun
     }, cityIntroUrl)
   }
   return isProbabilityTheme(themeKey)
-    ? createNataskiumSound(probabilityIntroUrl, probabilityLandingUrl, PROBABILITY_ANSWER_CUES)
+    ? createThemeSound(PROBABILITY_CUES, probabilityIntroUrl)
     : createNataskiumSound()
 }

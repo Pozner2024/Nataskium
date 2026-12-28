@@ -8,14 +8,12 @@ import selectUrl from './sounds/select.mp3?no-inline'
 import signalUrl from './sounds/signal.mp3?no-inline'
 import swapUrl from './sounds/swap.mp3?no-inline'
 import wrongUrl from './sounds/wrong.mp3?no-inline'
-import type { GameSoundName, IntroSound, IntroSoundName } from '../types'
+import type { IntroSound, IntroSoundName } from '../types'
 
 type SoundCue = { url: string; volume: number }
-type AnswerCues = Partial<Record<GameSoundName, SoundCue>>
 
 // ?no-inline: файлы всегда отдельными адресами, не data:-URI (fetch подчиняется connect-src в CSP)
 // Громкость каждого звука подобрана в прототипе hyperframes-lab (набор A, источники — sounds/SOURCES.md)
-const PROBABILITY_LANDING_VOLUME = 0.23
 const SOUNDS: Partial<Record<IntroSoundName, SoundCue>> = {
   head: { url: headUrl, volume: 0.7 },
   antenna: { url: antennaUrl, volume: 0.45 },
@@ -44,10 +42,8 @@ function decodeAudio(audio: AudioContext, data: ArrayBuffer): Promise<AudioBuffe
 
 // Звуки темы через Web Audio: точный момент старта и общий выключатель.
 // unlock вызывается в обработчике нажатия «Начать»: браузеры разрешают звук только после жеста пользователя
-export function createNataskiumSound(introUrl?: string, landingUrl?: string, answerCues?: AnswerCues): IntroSound {
-  const cues = { ...SOUNDS, ...answerCues }
-  if (landingUrl) cues.probabilityLanding = { url: landingUrl, volume: PROBABILITY_LANDING_VOLUME }
-  return createThemeSound(cues, introUrl)
+export function createNataskiumSound(): IntroSound {
+  return createThemeSound(SOUNDS)
 }
 
 export function createThemeSound(cues: Partial<Record<IntroSoundName, SoundCue>>, introUrl?: string): IntroSound {
