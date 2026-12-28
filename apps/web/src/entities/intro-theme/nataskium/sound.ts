@@ -11,7 +11,7 @@ import wrongUrl from './sounds/wrong.mp3?no-inline'
 import type { GameSoundName, IntroSound, IntroSoundName } from '../types'
 
 type SoundCue = { url: string; volume: number }
-type AnswerCues = Record<GameSoundName, SoundCue>
+type AnswerCues = Partial<Record<GameSoundName, SoundCue>>
 
 // ?no-inline: файлы всегда отдельными адресами, не data:-URI (fetch подчиняется connect-src в CSP)
 // Громкость каждого звука подобрана в прототипе hyperframes-lab (набор A, источники — sounds/SOURCES.md)

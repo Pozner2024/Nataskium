@@ -7,4 +7,5 @@
 - **`poster.webp`, `poster-portrait.webp`:** рендер Blender, `blender/covers.sh` (на вертикальном закрашен блик у правого нижнего кристалла); `preview.webp` — вырезка вокруг крупного кристалла для выбора стиля.
 - **`game-bg.webp`, `game-bg-portrait.webp`:** последний кадр интро 1600×900 и 900×1600. После правки `FINAL_FRAGMENT` или `gameWindow` их нужно снять заново.
 - **`intro.mp3`:** синтез, `npx tsx scripts/crystallization-sounds.ts intro.wav`, затем `lame -m j -b 128 intro.wav intro.mp3`. Моменты берутся из `timing.ts` и `crystals.ts`: после их правки звук собрать заново.
-- Звуки ответов общие с темой Nataskium (`nataskium/sounds/SOURCES.md`).
+- `select.mp3` — выбор ответа: тонкий звон. Синтез, `npx tsx scripts/theme-click-sounds.ts <папка>`, затем `crystallization.wav` переводится в MP3 через ffmpeg (`-codec:a libmp3lame -b:a 96k`).
+- Звуки «верно» и «неверно» общие с темой Nataskium (`nataskium/sounds/SOURCES.md`).

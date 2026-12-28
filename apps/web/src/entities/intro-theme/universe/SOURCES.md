@@ -7,3 +7,5 @@
 - `portrait.webp`, `square.webp`, `landscape.webp` — последний кадр того же прототипа (8,85 с) в трёх пропорциях. Во время задания работает только CSS-мерцание звёзд.
 
 - `cover-stars.webp` — статичный кадр звёздного поля из собственного шейдера `space.glsl`, без галактики; используется на обложке.
+
+- `select.mp3` — выбор ответа: мягкий подъём тона с эхом. Синтез, `npx tsx scripts/theme-click-sounds.ts <папка>`, затем `universe.wav` переводится в MP3 через ffmpeg (`-codec:a libmp3lame -b:a 96k`).
