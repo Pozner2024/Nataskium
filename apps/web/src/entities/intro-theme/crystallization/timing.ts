@@ -1,4 +1,4 @@
-// Хронология интро в секундах: по ней идут камера, рост и звук (scripts/crystallization-sounds.ts)
+// Хронология интро в секундах: по ней идут камера, рост и звук (sounds.ts)
 export const DURATION = 8
 // С этого момента сквозь грань проступает задание
 export const HANDOFF_SECONDS = 7.35

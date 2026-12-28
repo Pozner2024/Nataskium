@@ -55,6 +55,7 @@ import { createSlideSwap } from './entrances/slideSwap'
 import type { IntroEntrance, IntroSound, QuestionSwap } from './types'
 import { createNataskiumEntrance } from './nataskium/entrance'
 import { createNataskiumSound, createThemeSound } from './nataskium/sound'
+import type { SynthesisSource } from './synthesis/createSynthesis'
 import { createNataskiumSwap } from './nataskium/swap'
 
 const PROBABILITY_CUES = {
@@ -79,6 +80,20 @@ const MECHANICS_CUES = {
   wrong: { url: mechanicsWrongUrl, volume: 0.45 },
 }
 
+const MECHANICS_SYNTHESIS: SynthesisSource = {
+  createWorker: () => new Worker(new URL('./mechanics/sounds/sounds.worker.ts', import.meta.url), { type: 'module' }),
+  urls: {
+    roll: mechanicsRollUrl,
+    lever: mechanicsLeverUrl,
+    strike: mechanicsStrikeUrl,
+    switch: mechanicsSwitchUrl,
+    card: mechanicsCardUrl,
+    select: mechanicsSelectUrl,
+    correct: mechanicsCorrectUrl,
+    wrong: mechanicsWrongUrl,
+  },
+}
+
 // Громкость заложена в самих файлах: разница между ними подобрана на слух в прототипе
 const NATURE_OF_LIGHT_CUES = {
   lightBeam: { url: lightBeamUrl, volume: 1 },
@@ -93,6 +108,20 @@ const NATURE_OF_LIGHT_CUES = {
   correct: { url: answerDotUrl, volume: 0.6 },
   wrong: { url: answerWrongUrl, volume: 0.5 },
 }
+const NATURE_OF_LIGHT_SYNTHESIS: SynthesisSource = {
+  createWorker: () => new Worker(new URL('./nature-of-light/sounds/sounds.worker.ts', import.meta.url), { type: 'module' }),
+  urls: {
+    beam: lightBeamUrl,
+    mirror: lightMirrorUrl,
+    prism: lightPrismUrl,
+    spectrum: lightSpectrumUrl,
+    merge: lightMergeUrl,
+    bloom: lightBloomUrl,
+    select: lightSelectUrl,
+    'swap-forward': lightForwardUrl,
+    'swap-back': lightBackUrl,
+  },
+}
 const SANDS_OF_TIME_CUES = {
   select: { url: sandsSelectUrl, volume: 0.35 },
   correct: { url: answerDotUrl, volume: 0.5 },
@@ -102,6 +131,10 @@ const CRYSTALLIZATION_CUES = {
   select: { url: crystalSelectUrl, volume: 0.35 },
   correct: { url: answerDotUrl, volume: 0.5 },
   wrong: { url: answerWrongUrl, volume: 0.4 },
+}
+const CRYSTALLIZATION_SYNTHESIS: SynthesisSource = {
+  createWorker: () => new Worker(new URL('./crystallization/sounds.worker.ts', import.meta.url), { type: 'module' }),
+  urls: { select: crystalSelectUrl, intro: crystalIntroUrl },
 }
 const NATURE_OF_LIGHT_CARD_MS = 450
 
@@ -150,10 +183,10 @@ export function createQuestionSwap(
 // Звуки темы кодом; у тем без своих звуков — null
 export function createIntroSound(themeKey: string | null | undefined): IntroSound | null {
   if (findTheme(themeKey).kind !== 'code') return null
-  if (themeKey === 'mechanics') return createThemeSound(MECHANICS_CUES)
-  if (themeKey === 'nature-of-light') return createThemeSound(NATURE_OF_LIGHT_CUES)
+  if (themeKey === 'mechanics') return createThemeSound(MECHANICS_CUES, undefined, MECHANICS_SYNTHESIS)
+  if (themeKey === 'nature-of-light') return createThemeSound(NATURE_OF_LIGHT_CUES, undefined, NATURE_OF_LIGHT_SYNTHESIS)
   if (themeKey === 'sands-of-time') return createThemeSound(SANDS_OF_TIME_CUES, sandsIntroUrl)
-  if (themeKey === 'crystallization') return createThemeSound(CRYSTALLIZATION_CUES, crystalIntroUrl)
+  if (themeKey === 'crystallization') return createThemeSound(CRYSTALLIZATION_CUES, crystalIntroUrl, CRYSTALLIZATION_SYNTHESIS)
   if (themeKey === 'beyond-the-page') return createThemeSound({
     select: { url: beyondThePageSelectUrl, volume: 0.4 },
     correct: { url: answerDotUrl, volume: 0.6 },

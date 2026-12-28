@@ -1,11 +1,11 @@
 # Звуки «Механики»
 
-Все файлы синтезированы скриптом `scripts/mechanics-sounds.ts` специально для Nataskium. Чужих записей и сэмплов нет, лицензия — как у проекта.
+Все звуки синтезированы кодом `synthesis.ts` специально для Nataskium. Чужих записей и сэмплов нет, лицензия — как у проекта. Сайт считает эти звуки сам, в воркере на стартовом экране (`synthesis/createSynthesis.ts`); MP3 — запас: он скачивается, если расчёт не удался или не закончился к нажатию «Начать». После правки синтеза MP3 нужно пересобрать.
 
 Пересборка: сначала WAV во временную папку, затем MP3 (ffmpeg есть в локальном образе `hyperframes-lab`):
 
 ```sh
-node scripts/mechanics-sounds.ts /tmp/mechanics-sounds
+npx tsx scripts/mechanics-sounds.ts /tmp/mechanics-sounds
 docker run --rm --network none -v /tmp/mechanics-sounds:/work --entrypoint sh hyperframes-lab -c \
   'cd /work; for f in *.wav; do ffmpeg -y -loglevel error -i $f -codec:a libmp3lame -q:a 2 -map_metadata -1 -id3v2_version 0 ${f%.wav}.mp3; done'
 ```
