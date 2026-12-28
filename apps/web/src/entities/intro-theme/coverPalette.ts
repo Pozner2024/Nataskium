@@ -1,0 +1,74 @@
+import { findTheme } from './catalog'
+import type { IntroThemeKey } from './types'
+
+// Цвета карточки обложки (ADR 0033): каркас у всех тем общий, тема меняет только их.
+// tint — цвет стартового экрана под карточкой, приглушённый под текст; каналы «r g b» для rgb(var(--cover-tint) / alpha)
+export type CoverPalette = {
+  tint: string
+  line: string
+  text: string
+  muted: string
+  badge: string
+  badgeText: string
+  button: string
+  buttonText: string
+}
+
+const COVER_PALETTES: Record<IntroThemeKey, CoverPalette> = {
+  stereometry: {
+    tint: '243 239 239', line: '#a79cc0', text: '#242744', muted: '#33365a',
+    badge: '#ffd3a6', badgeText: '#242744', button: '#bfe6cf', buttonText: '#242744',
+  },
+  cube: {
+    tint: '6 8 18', line: '#d8b87d', text: '#ffffff', muted: '#f1f3f8',
+    badge: '#c9d3e6', badgeText: '#131927', button: '#ffc65c', buttonText: '#131927',
+  },
+  'nataskium-night': {
+    tint: '23 27 58', line: '#4573f4', text: '#ffffff', muted: '#f1f3fb',
+    badge: '#e98d34', badgeText: '#1a2140', button: '#7cc858', buttonText: '#1a2140',
+  },
+  'nataskium-day': {
+    tint: '250 251 254', line: '#4573f4', text: '#1a2140', muted: '#2b3154',
+    badge: '#e98d34', badgeText: '#1a2140', button: '#7cc858', buttonText: '#1a2140',
+  },
+  'probability-light': {
+    tint: '248 248 248', line: '#8d9099', text: '#141518', muted: '#2c2f3a',
+    badge: '#d3d5dc', badgeText: '#141518', button: '#141518', buttonText: '#ffffff',
+  },
+  'probability-dark': {
+    tint: '30 32 34', line: '#85878c', text: '#f5f6f8', muted: '#f0f1f3',
+    badge: '#4a4d55', badgeText: '#ffffff', button: '#ffffff', buttonText: '#141518',
+  },
+  mechanics: {
+    tint: '17 23 36', line: '#a08a6e', text: '#f4f3f1', muted: '#f4f0ea',
+    badge: '#c3c8d0', badgeText: '#17181b', button: '#ffd6a3', buttonText: '#17181b',
+  },
+  'nature-of-light': {
+    tint: '13 14 17', line: '#85878c', text: '#ffffff', muted: '#f1f1f4',
+    badge: '#cdb8ff', badgeText: '#17142a', button: '#ffffff', buttonText: '#141518',
+  },
+  matrix: {
+    tint: '8 34 25', line: '#5aa585', text: '#ffffff', muted: '#eafaf3',
+    badge: '#1f7454', badgeText: '#ffffff', button: '#c3ffe5', buttonText: '#04291f',
+  },
+  'sands-of-time': {
+    tint: '34 28 20', line: '#a88c62', text: '#f6eedf', muted: '#f8f1e4',
+    badge: '#9c4c2a', badgeText: '#ffffff', button: '#e6c48c', buttonText: '#231b13',
+  },
+  crystallization: {
+    tint: '22 28 34', line: '#7f95b8', text: '#eaf1fc', muted: '#eef4fd',
+    badge: '#2f5fa8', badgeText: '#ffffff', button: '#b9d3f7', buttonText: '#0f1a2e',
+  },
+  universe: {
+    tint: '9 16 30', line: '#7f9cc4', text: '#ffffff', muted: '#f0f4fb',
+    badge: '#ffdcae', badgeText: '#101d32', button: '#d3ecff', buttonText: '#101d32',
+  },
+  'beyond-the-page': {
+    tint: '34 23 18', line: '#b39f80', text: '#ffffff', muted: '#f6f1ea',
+    badge: '#8e2f2a', badgeText: '#ffffff', button: '#f5e8d1', buttonText: '#0c1625',
+  },
+}
+
+export function findCoverPalette(key: unknown): CoverPalette {
+  return COVER_PALETTES[findTheme(key).key]
+}
