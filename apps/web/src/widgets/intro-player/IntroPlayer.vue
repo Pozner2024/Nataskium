@@ -1604,7 +1604,9 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
   --player-pad-end: 8px;
   --player-controls-clearance: #{$slot-bottom-phone};
 
+  display: flex;
   flex: 1;
+  flex-direction: column;
   min-height: 0;
   padding: $bar-height var(--player-pad-end) var(--player-controls-clearance) var(--player-pad-start);
   overflow-y: auto;
@@ -1628,6 +1630,18 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
     --player-controls-room: #{$controls-edge + $controls-width-wide + $controls-gap};
 
     padding-top: $game-corner-gap;
+
+    // Снизу оставлено место под кнопки в углу: такое же сверху, чтобы задание стояло по центру окна.
+    // Высокому заданию отступ уступает место
+    &::before {
+      content: '';
+      flex: 0 1 ($controls-clearance - $game-corner-gap);
+    }
+
+    // Нижняя полоса «Проверить» сама занимает место под кнопками
+    &:has(:deep(.matching-board__footer), :deep(.fill-blanks-board__footer))::before {
+      content: none;
+    }
   }
 
   @include phone-landscape {
@@ -1637,7 +1651,17 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
     --player-controls-room: var(--player-pad-end);
 
     padding-top: $game-corner-gap;
+
+    &::before {
+      content: none;
+    }
   }
+}
+
+// Два класса — чтобы перекрыть min-height: 100% и flex у самих игр
+.intro-player .intro-player__content > :slotted(*) {
+  flex: 1 0 auto;
+  min-height: 0;
 }
 
 .intro-player__content--released {

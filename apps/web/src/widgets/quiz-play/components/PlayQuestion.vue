@@ -209,15 +209,11 @@ $question-image-max-height: 34vh;
 $backdrop-blur: 18px;
 
 .play-question {
+  // Короткий вопрос стоит по центру окна, длинный листается (margin не обрезает его сверху)
   display: flex;
-  flex: 1;
+  flex: none;
   flex-direction: column;
-
-  // На широком экране короткий вопрос стоит по центру окна, длинный листается (margin не обрезает его сверху)
-  @include tablet {
-    flex: none;
-    margin-block: auto;
-  }
+  margin-block: auto;
 }
 
 .play-question__counter {
