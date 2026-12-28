@@ -31,7 +31,7 @@
     <main
       v-else-if="isInteractivePreview"
       class="intro-preview-page intro-preview-page--universe"
-      :class="{ 'intro-preview-page--matrix': isMatrix || isCube || isSands || isCrystals || isBeyondThePage }"
+      :class="{ 'intro-preview-page--matrix': isMatrix || isCube || isCrystals || isBeyondThePage, 'intro-preview-page--sands': isSands }"
     >
       <EntranceCard items=".intro-preview-page__universe-question, .intro-preview-page__universe-option">
         <section class="intro-preview-page__universe-card" aria-labelledby="universe-question">
@@ -177,7 +177,7 @@ const selectedUniverseAnswer = ref<number | null>(null)
 
 function chooseUniverseAnswer(index: number, playSound: (name: GameSoundName) => void): void {
   if (selectedUniverseAnswer.value !== null) return
-  if (isMatrix.value || isBeyondThePage.value) playSound('select')
+  if (isMatrix.value || isBeyondThePage.value || isSands.value) playSound('select')
   selectedUniverseAnswer.value = index
   if (isMatrix.value || isBeyondThePage.value) playSound(index === previewQuiz.value.correct ? 'correct' : 'wrong')
 }
@@ -198,6 +198,8 @@ const videoSrc = computed(() => {
 </script>
 
 <style scoped lang="scss">
+@use '@/assets/styles/breakpoints.module' as *;
+
 .intro-preview-page__theme {
   position: relative;
   height: 100dvh;
@@ -379,6 +381,59 @@ const videoSrc = computed(() => {
   font-family: var(--font-body);
   font-size: var(--text-m);
   font-weight: 600;
+}
+
+.intro-preview-page--sands {
+  width: 70%;
+  min-height: 100%;
+  margin: auto;
+  padding: 16px 0;
+  text-align: center;
+
+  @include tablet {
+    width: 56%;
+  }
+
+  .intro-preview-page__universe-card {
+    padding: 0;
+    border: none;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .intro-preview-page__universe-question {
+    text-wrap: balance;
+    text-shadow: 0 1px 5px #031329;
+
+    @include desktop {
+      font-size: var(--text-4xl);
+    }
+  }
+
+  .intro-preview-page__universe-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .intro-preview-page__universe-option {
+    min-height: 64px;
+    padding: 8px;
+    overflow-wrap: anywhere;
+    text-align: center;
+
+    @include desktop {
+      font-size: var(--text-xl);
+    }
+  }
+
+  .intro-preview-page__universe-option:not(:disabled),
+  .intro-preview-page__restart {
+    border: 1px solid var(--g-line);
+    background: var(--g-surface);
+
+    &:hover {
+      background: var(--g-surface-hover);
+    }
+  }
 }
 
 .intro-preview-page--matrix {

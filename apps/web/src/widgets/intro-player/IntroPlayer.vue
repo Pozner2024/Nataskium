@@ -48,6 +48,7 @@
       @error="onVideoError"
       @volumechange="syncMuted"
     />
+    <SandGust v-if="introTheme === 'sands-of-time' && phase === 'done'" ref="sandGust" />
     <div
       v-if="phase === 'done'"
       class="intro-player__scrim"
@@ -121,6 +122,7 @@
           role="region"
           :aria-label="title"
           tabindex="0"
+          @click.capture="onAnswerClick"
           @scroll="measureSlot"
         >
           <slot :play-sound="playGameSound" />
@@ -211,6 +213,7 @@
 
 <script setup lang="ts">
 import StereometryCoverFigures from './StereometryCoverFigures.vue'
+import SandGust from './SandGust.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue'
 import { AppDialog } from '@/shared'
 import { PLAYER_ENTRANCE_KEY, PLAYER_PAUSE_KEY, PLAYER_RESULT_KEY, PLAYER_SCROLL_KEY, PLAYER_SCROLL_RELEASE_KEY, PLAYER_SOUND_KEY, PLAYER_TIMER_SLOT_KEY } from '@/features/play-session'
@@ -298,6 +301,7 @@ const titleWordUnits = computed(() => Math.max(
   1, ...props.title.split(/\s+/u).map(word => Array.from(word).length * TITLE_GLYPH_WIDTH_FACTOR),
 ))
 const rootRef = ref<HTMLElement | null>(null)
+const sandGust = ref<InstanceType<typeof SandGust> | null>(null)
 const scrollRef = ref<HTMLElement | null>(null)
 const timerRef = ref<HTMLElement | null>(null)
 const phase = ref<Phase>(props.intro ? 'start' : 'done')
@@ -441,6 +445,11 @@ function finish() {
 function onVideoError() {
   isVideoUnavailable.value = true
   if (phase.value === 'playing') finish()
+}
+
+function onAnswerClick(event: MouseEvent) {
+  if (!sandGust.value || !(event.target instanceof Element)) return
+  if (event.target.closest('button[aria-pressed]:enabled') && !isReducedMotion()) sandGust.value.play()
 }
 
 function isReducedMotion(): boolean {
@@ -1165,8 +1174,8 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
   --g-sticky: #1e1a17;
   --g-surface: rgb(5 17 33 / 0.94);
   --g-surface-hover: rgb(26 43 63 / 0.96);
-  --g-scrim-top: rgb(20 18 16 / 0.12);
-  --g-scrim-bottom: rgb(20 18 16 / 0.34);
+  --g-scrim-top: transparent;
+  --g-scrim-bottom: transparent;
   --g-more: rgb(20 18 16 / 0.75);
 
   background: #1b1917;

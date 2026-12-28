@@ -1,7 +1,14 @@
 <template>
   <div ref="root" class="sands-of-time-scene" aria-hidden="true">
-    <div v-if="starting || ended" class="sands-of-time-scene__game-backdrop" />
-    <canvas v-if="starting && !ended" ref="canvas" class="sands-of-time-scene__canvas" @webglcontextlost="finish()" />
+    <div v-if="starting || ended" class="sands-of-time-scene__game-backdrop">
+      <img src="./dunes.webp" alt="">
+    </div>
+    <template v-if="starting && !ended">
+      <div v-if="useFilm" ref="screen" class="sands-of-time-scene__canvas">
+        <video ref="film" muted playsinline preload="none" @ended="finish" @error="finish" />
+      </div>
+      <canvas v-else ref="canvas" class="sands-of-time-scene__canvas" @webglcontextlost="finish()" />
+    </template>
     <div v-if="!ended" class="sands-of-time-scene__cover" :class="{ 'sands-of-time-scene__cover--away': playing }" />
   </div>
 </template>
@@ -10,12 +17,16 @@
 import { nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import type { IntroSound } from '../types'
 import type { Baked } from './renderer'
-import { PARTING, smooth } from './timing'
+import { DURATION, HANDOFF_SECONDS, PARTING, smooth } from './timing'
+import filmUrl from './intro.mp4?no-inline'
 
 const { sound, active } = defineProps<{ sound: IntroSound | null; active: boolean }>()
 const emit = defineEmits<{ clean: [] }>()
 const root = useTemplateRef<HTMLElement>('root')
 const canvas = useTemplateRef<HTMLCanvasElement>('canvas')
+const screen = useTemplateRef<HTMLElement>('screen')
+const film = useTemplateRef<HTMLVideoElement>('film')
+const useFilm = ref(false)
 const starting = ref(false)
 const playing = ref(false)
 const ended = ref(false)
@@ -102,6 +113,11 @@ function finish() {
   observer?.disconnect()
   observer = undefined
   if (canvas.value) delete canvas.value.dataset.sandsEnd
+  if (film.value) {
+    film.value.pause()
+    film.value.removeAttribute('src')
+    film.value.load()
+  }
   dispose?.()
   dispose = undefined
   if (playing.value) sound?.stop()
@@ -114,8 +130,42 @@ async function refine(renderer: { refine: (baked: Baked) => void }, fine: Prepar
   if (baked && !ended.value) renderer.refine(baked)
 }
 
+function reveal(element: HTMLElement, seconds: number) {
+  if (seconds >= HANDOFF_SECONDS) handoff()
+  if (seconds >= PARTING.from) element.style.opacity = String(1 - smooth(PARTING.from, DURATION, seconds))
+}
+
+async function playFilm() {
+  await nextTick()
+  const video = film.value
+  const layer = screen.value
+  if (!video || !layer || ended.value || document.hidden) return finish()
+  video.muted = true
+  video.src = filmUrl
+  try {
+    await video.play()
+  } catch {
+    return finish()
+  }
+  if (ended.value) return
+  playing.value = true
+  sound?.playIntro?.()
+  clearTimeout(timeout)
+  timeout = window.setTimeout(finish, DURATION * 1000 + END_TOLERANCE_MS)
+  const tick = () => {
+    if (ended.value) return
+    const seconds = video.currentTime
+    if (seconds >= PARTING.from) {
+      layer.dataset.sandsEnd = String(performance.now() + (DURATION - seconds) * 1000)
+      reveal(layer, seconds)
+    }
+    frame = requestAnimationFrame(tick)
+  }
+  tick()
+}
+
 function run({ module, baked, tier, fine }: Prepared, element: HTMLCanvasElement) {
-  const { createRenderer, DURATION, HANDOFF_SECONDS, REFINE_UNTIL } = module
+  const { createRenderer, REFINE_UNTIL } = module
   const { signal } = preparation
   const renderer = createRenderer(element, baked, tier)
   if (!renderer) return finish()
@@ -144,8 +194,7 @@ function run({ module, baked, tier, fine }: Prepared, element: HTMLCanvasElement
     const seconds = Math.max(0, now - started) / 1000
     if (seconds >= DURATION) return finish()
     if (seconds > REFINE_UNTIL && !signal.aborted) preparation.abort()
-    if (seconds >= HANDOFF_SECONDS) handoff()
-    if (seconds >= PARTING.from) element.style.opacity = String(1 - smooth(PARTING.from, DURATION, seconds))
+    reveal(element, seconds)
     if (now - last >= interval - 1) {
       last = now - Math.max(0, (now - last) % interval)
       try {
@@ -190,7 +239,8 @@ function play() {
     settle = resolve
     starting.value = true
     timeout = window.setTimeout(finish, LOAD_MS)
-    void begin()
+    if (useFilm.value) void playFilm()
+    else void begin()
   })
 }
 
@@ -204,6 +254,8 @@ watch(() => active, (ready) => {
 onMounted(() => {
   document.addEventListener('visibilitychange', skipIfHidden)
   if (ended.value || isReducedMotion()) return
+  useFilm.value = !!document.createElement('video').canPlayType('video/mp4; codecs="avc1.64001F"')
+  if (useFilm.value) return
   isSupported = hasWebGL2()
   if (!isSupported) return
   void ensurePrepared()
@@ -240,6 +292,26 @@ defineExpose({ play, skip: finish })
     height: 100%;
   }
 
+  &__canvas:has(video),
+  &__game-backdrop {
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    place-items: center;
+    background: linear-gradient(#031329 30%, #9a643d 70%, #271b19);
+  }
+
+  video,
+  &__game-backdrop img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+
+    @container (max-aspect-ratio: 1) {
+      height: 100cqw;
+      mask-image: linear-gradient(transparent, #000 9% 91%, transparent);
+    }
+  }
+
   &__cover {
     background: #1b1917 url('./poster.webp') center / cover no-repeat;
     transition: opacity 0.35s ease;
@@ -253,14 +325,15 @@ defineExpose({ play, skip: finish })
     }
   }
 
-  &__game-backdrop {
-    top: var(--sands-bar, 0px);
-    height: auto;
-    background: #031329 url('./game-bg.webp') center / 100% 100% no-repeat;
+  &__game-backdrop img {
+    order: -1;
+  }
 
-    @container (max-aspect-ratio: 1) {
-      background-image: url('./game-bg-portrait.webp');
-    }
+  &__game-backdrop::before {
+    position: absolute;
+    inset: var(--sands-bar, 0px) 0 0;
+    background: radial-gradient(ellipse 42% 38% at 50% 43%, rgb(3 19 41 / 0.58) 30%, transparent);
+    content: '';
   }
 }
 </style>

@@ -14,7 +14,7 @@ export function createSandsOfTimeEntrance(stage: HTMLElement): IntroEntrance {
       fallback.cancel()
     },
     async run(targets) {
-      const end = Number(stage.querySelector<HTMLCanvasElement>('.sands-of-time-scene__canvas')?.dataset.sandsEnd || 0)
+      const end = Number(stage.querySelector<HTMLElement>('.sands-of-time-scene__canvas')?.dataset.sandsEnd || 0)
       const remaining = Math.min(MAX_REVEAL_MS, end - performance.now())
       const { card, onReady } = targets
       if (remaining <= 0 || !card.animate) return fallback.run(targets)

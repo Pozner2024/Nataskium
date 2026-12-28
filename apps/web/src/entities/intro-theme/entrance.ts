@@ -32,6 +32,7 @@ import beyondThePageIntroUrl from './beyond-the-page/sounds/intro.mp3?no-inline'
 import cubeIntroUrl from './cube/intro.mp3?no-inline'
 import { createCubeEntrance } from './cube/entrance'
 import sandsIntroUrl from './sands-of-time/intro.mp3?no-inline'
+import sandRustleUrl from './sands-of-time/rustle.mp3?no-inline'
 import { createSandsOfTimeEntrance } from './sands-of-time/entrance'
 import crystalIntroUrl from './crystallization/intro.mp3?no-inline'
 import { createCrystallizationEntrance } from './crystallization/entrance'
@@ -88,7 +89,7 @@ const NATURE_OF_LIGHT_CUES = {
   wrong: { url: answerWrongUrl, volume: 0.5 },
 }
 const SANDS_OF_TIME_CUES = {
-  select: { url: answerSelectUrl, volume: 0.35 },
+  select: { url: sandRustleUrl, volume: 0.45 },
   correct: { url: answerDotUrl, volume: 0.5 },
   wrong: { url: answerWrongUrl, volume: 0.4 },
 }
