@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nataskium · Бабочка</title>
+<style>
+body{margin:0;background:#f9eedb;overflow:hidden}
+main,section,canvas{position:absolute;inset:0;width:100%;height:100%}
+button{position:fixed;bottom:18px;right:18px;border:1px solid #fff6;color:white;background:#21190999;padding:9px 16px;border-radius:30px;font:14px system-ui;cursor:pointer}
+</style>
+<script src="gsap.min.js"></script>
+<main data-composition-id="butterfly" data-width="1280" data-height="720" data-start="0" data-duration="12.15" data-fps="60">
+  <canvas id="classroom" class="clip" data-start="0" data-duration="12.15" data-track-index="1" width="1280" height="720" aria-label="Полёт · от парты до сада"></canvas>
+  <canvas id="pencil" class="clip" data-start="0" data-duration="3.1" data-track-index="2" width="1280" height="720" aria-label="Последний штрих"></canvas>
+  <audio id="butterfly-sfx" class="clip" src="sound-preview.mp3" data-start="0" data-duration="12.15" data-track-index="3" data-volume="0.78"></audio>
+</main>
+<button hidden>Пропустить</button>
+<button id="sound-preview-toggle" hidden style="right:auto;left:18px">▶ Со звуком</button>
+<script src="models.js"></script>
+<script src="motion.js"></script>
+<script src="sound.js"></script>
+<script src="specimen.js"></script>
+<script src="ink.js"></script>
+<script src="botany.js"></script>
+<script src="desks.js"></script>
+<script src="library.js"></script>
+<script src="geometry.js"></script>
+<script src="lens.js"></script>
+<script src="flight.js"></script>
+<script>
+const canvas=document.getElementById('pencil'),ctx=canvas.getContext('2d')
+const scene=document.getElementById('classroom')
+function artwork(src){
+  const image=new Image()
+  if(location.protocol!=='file:')image.crossOrigin='anonymous'
+  image.src=src
+  return image
+}
+const room=artwork('garden.png'),materials=artwork('materials.png'),specimen=artwork('wings.png')
+const bindings=artwork('books.png')
+const ambient=artwork('ambient.png')
+let renderFlight
+const {sin,cos,PI,abs,min,max,pow}=Math
+const TAU=2*PI, duration=motion.duration
+const clamp=x=>max(0,min(1,x))
+const smooth=x=>clamp(x)**2*(3-2*clamp(x))
+const mix=(a,b,t)=>a+(b-a)*t
+let seed=72
+function random(){seed=(1664525*seed+1013904223)>>>0;return seed/4294967296}
+function surface(w,h){
+ const c=document.createElement('canvas')
+ c.width=w;c.height=h
+ return c.getContext('2d')
+}
+function gradient(g,...colors){
+ colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v))
+ return g
+}
+function line(c,path,color,width=1){
+ c.strokeStyle=color;c.lineWidth=width;c.stroke(path)
+}
+const illustration=createDrawing()
+const pencil=surface(1300,280)
+pencil.translate(10,140)
+const wood=new Path2D('M0 0 L362 -108 H1300 V108 H362 Z')
+pencil.clip(wood)
+pencil.fillStyle=gradient(pencil.createLinearGradient(0,-108,0,108),'#a36331','#f7d596','#d59954','#955221','#462519')
+pencil.fill(wood)
+for(let i=0;i<3600;i++){
+ pencil.fillStyle=random()<.5?'#48271220':'#ffeba21f'
+ pencil.fillRect(random()*400,random()*220-110,random()*75,random()*2)
+}
+pencil.fillStyle=gradient(pencil.createLinearGradient(0,-41,0,41),'#16151a','#777274','#201d20','#100d10','#373033')
+pencil.fill(new Path2D('M0 0 L121 -40 Q109 -27 130 -17 Q114 -3 130 8 Q113 23 126 41 Z'))
+pencil.fillStyle=gradient(pencil.createLinearGradient(0,-110,0,110),'#192633','#507088','#243748','#0f1926','#111722')
+pencil.fill(new Path2D('M362 -108 Q307 -65 357 -31 Q290 0 357 44 Q310 77 362 108 H1300 V-108 Z'))
+const penShade=surface(1300,280)
+penShade.translate(10,140)
+penShade.fillStyle=gradient(penShade.createLinearGradient(0,0,660,0),'#34252a','#39293385','#39304200')
+penShade.fill(wood)
+
+function framingAt(t){
+  const width=canvas.width,height=canvas.height
+  const wide=min(width/740,height/490)
+  const closer=motion.ramp(t,0,motion.closure)*(1-motion.ramp(t,motion.closure,2.44))
+  const scale=wide*(1+.13*closer)
+  const centerX=-15*closer
+  const centerY=-18*closer
+  return {scale,offsetX:-scale*centerX,offsetY:-scale*centerY}
+}
+
+function drawPencil(t){
+  const [px,py]=illustration.nib(t)
+  const lift=motion.ramp(t,motion.closure,motion.pencilExit)
+  const rise=.34*(1-motion.ramp(t,.0,motion.contact))+5*lift
+  ctx.translate(px,py)
+  ctx.save()
+  ctx.rotate(1.07);ctx.scale(.8,.32)
+  ctx.globalAlpha=.35/(1+rise*4)
+  ctx.filter='blur(3px)'
+  ctx.drawImage(penShade.canvas,-10,-140)
+  ctx.restore()
+  ctx.translate(rise*38,-rise*50)
+  ctx.rotate(-.63+.046*sin(t*2.7))
+  ctx.scale(.44,.44)
+  ctx.globalAlpha=1-lift
+  ctx.drawImage(pencil.canvas,-10,-140)
+}
+let lastTime=-1, lastWidth=0, lastHeight=0
+function frame(playbackTime){
+  const t=motion.sourceTime(playbackTime)
+  if(!renderFlight)return
+  const {width,height}=canvas
+  const resized=lastWidth!==width||lastHeight!==height
+  if(!resized&&abs(t-lastTime)<.0005)return
+  const framing=t<motion.flight?framingAt(t):null
+  const amount=clamp((t-motion.unfold)/(motion.flight-motion.unfold))
+  const radius=382*(.74*amount+.26*motion.ramp(amount,0,1))
+  if(t<motion.unfold){
+    const base=framingAt(3)
+    if(resized||lastTime>=motion.unfold)renderFlight(0,width,height,base,0)
+    const {scale,offsetX,offsetY}=framing
+    scene.style.transform='translate('+100*offsetX/width+'%,'+100*offsetY/height+'%) scale('+scale/base.scale+')'
+  }else{
+    if(lastTime<motion.unfold)scene.style.transform=''
+    renderFlight(t,width,height,framing,radius,playbackTime)
+  }
+  if(resized||t<motion.flight||lastTime<motion.flight)ctx.clearRect(0,0,width,height)
+  lastTime=t;lastWidth=width;lastHeight=height
+  if(!framing)return
+  const {scale,offsetX,offsetY}=framing
+  ctx.save()
+  ctx.setTransform(scale,0,0,scale,width*.5+offsetX,height*.5+offsetY)
+  if(radius<358)illustration.draw(t,radius)
+  if(t<motion.pencilExit)drawPencil(t)
+  ctx.restore()
+}
+
+const clock={t:0}
+const timeline=gsap.timeline({paused:true}).to(clock,{t:duration,duration,ease:'none',onUpdate:()=>frame(clock.t)})
+window.__timelines={butterfly:timeline}
+async function init(){
+  await Promise.all([room,specimen,materials,bindings,ambient].map(image=>image.decode()))
+  renderFlight=createFlight(scene,specimen,room,materials,bindings,ambient,entomologyPage())
+  // Compile the flying-scene paths before playback rather than at the first visible pass.
+  renderFlight(6.08,canvas.width,canvas.height,null,382,4.90)
+  frame(clock.t)
+  if(location.protocol!=='file:'&&!location.search.includes('watch'))return
+  const button=document.querySelector('button')
+  button.hidden=false
+  function resize(){
+    const s=min(devicePixelRatio,1600/max(innerWidth,innerHeight))
+    canvas.width=innerWidth*s;canvas.height=innerHeight*s;frame(clock.t)
+  }
+  window.onresize=resize;resize()
+  const soundToggle=document.getElementById('sound-preview-toggle')
+  const sound=createButterflyPlayback(duration,false)
+  let soundEnabled=false
+  soundToggle.hidden=false
+  function startPreview(){
+    button.textContent='Пропустить'
+    timeline.restart()
+  }
+  timeline.eventCallback('onComplete',()=>{sound.stop();button.textContent='Повторить'})
+  soundToggle.onclick=async()=>{
+    if(soundEnabled){sound.stop();soundEnabled=false;soundToggle.textContent='▶ Со звуком';return}
+    soundEnabled=await sound.play(0)
+    if(soundEnabled){soundToggle.textContent='🔇 Выключить звук';startPreview()}
+  }
+  button.onclick=async()=>{
+    if(clock.t>=duration){
+      if(soundEnabled)await sound.play(0)
+      startPreview()
+    }else{sound.stop();timeline.progress(1).pause()}
+  }
+  window.addEventListener('pagehide',()=>sound.stop(),{once:true})
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)timeline.progress(1)
+  else timeline.play()
+}
+const ready=init()
+window.__hf=window.__hf||{}
+window.__hf.buildReady=window.__hf.buildReady||{}
+window.__hf.buildReady.butterfly=ready
+window.addEventListener('hf-seek',e=>{
+  if(renderFlight){frame(e.detail.time);return}
+  e.detail.waitUntil?.(ready)
+  clock.t=e.detail.time
+})
+</script></html>
