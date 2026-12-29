@@ -1,0 +1,19 @@
+import { readFile, writeFile } from 'node:fs/promises'
+const source = name => new URL(name, import.meta.url)
+let html = await readFile(source('index.html'), 'utf8')
+for (const [tag, src] of html.matchAll(/<script src="([\w.-]+)"><\/script>/g)) {
+  const script = await readFile(source(src), 'utf8')
+  if (/<\/script/i.test(script)) throw Error(src)
+  html = html.replace(tag, () => '<script>\n' + script + '\n</script>')
+}
+for (const name of ['onest-latin.woff2', 'onest-cyrillic.woff2']) {
+  const font = await readFile(source(name))
+  html = html.replace(name, () => 'data:font/woff2;base64,' + font.toString('base64'))
+}
+const license = await readFile(source('Onest-OFL.txt'), 'utf8')
+html = html.replace('</style>', () => '/*' + license + '*/\n</style>')
+const room = await readFile(source('room.webp'))
+html = html.replace("'room.webp'", () => "'data:image/webp;base64," + room.toString('base64') + "'")
+if (html.includes('<script src=') || !html.includes('data:image/webp;base64,')) throw Error('Missing resources')
+await writeFile(source('../sunny-desk.html'), html)
+console.log(Buffer.byteLength(html), 'bytes')
