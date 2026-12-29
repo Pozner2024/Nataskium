@@ -17,6 +17,8 @@ button{position:fixed;bottom:18px;right:18px;border:1px solid #fff6;color:white;
 <script src="models.js"></script>
 <script src="motion.js"></script>
 <script src="sound.js"></script>
+<script src="wing-layer.js"></script>
+<script src="activity.js"></script>
 <script src="specimen.js"></script>
 <script src="ink.js"></script>
 <script src="botany.js"></script>
@@ -38,6 +40,11 @@ function artwork(src){
 const room=artwork('garden.png'),materials=artwork('materials.png'),specimen=artwork('wings.png')
 const bindings=artwork('books.png')
 const ambient=artwork('ambient.png')
+const textbook=artwork('textbook.png')
+const query=new URLSearchParams(location.search)
+const gameDemo=query.get('activity')==='1'||(location.protocol==='file:'&&query.get('activity')!=='0')
+const bookMask=gameDemo?artwork('book-sprite-mask.png'):null
+const sprites=gameDemo?artwork('butterfly-sprites.webp'):null
 let renderFlight
 const {sin,cos,PI,abs,min,max,pow}=Math
 const TAU=2*PI, duration=motion.duration
@@ -139,8 +146,8 @@ const clock={t:0}
 const timeline=gsap.timeline({paused:true}).to(clock,{t:duration,duration,ease:'none',onUpdate:()=>frame(clock.t)})
 window.__timelines={'butterfly-return':timeline}
 async function init(){
-  await Promise.all([room,specimen,materials,bindings,ambient].map(image=>image.decode()))
-  renderFlight=createFlight(scene,specimen,room,materials,bindings,ambient,entomologyPage())
+  await Promise.all([room,specimen,materials,bindings,ambient,textbook,...(gameDemo?[bookMask,sprites]:[])].map(image=>image.decode()))
+  renderFlight=createFlight(scene,specimen,room,materials,bindings,ambient,textbook,bookMask)
   // Compile the flying-scene paths before playback rather than at the first visible pass.
   renderFlight(6.08,canvas.width,canvas.height,null,382,4.90)
   frame(clock.t)
@@ -148,9 +155,11 @@ async function init(){
   const button=document.querySelector('button')
   button.hidden=false
   function resize(){
+    if(window.__butterflyActivity)return
     const s=min(devicePixelRatio,1600/max(innerWidth,innerHeight))
     canvas.width=innerWidth*s;canvas.height=innerHeight*s;frame(clock.t)
   }
+  if(gameDemo){for(const c of [canvas,scene])Object.assign(c.style,{position:'fixed',inset:'0',width:'100vw',height:'100dvh'})}
   window.onresize=resize;resize()
   const soundToggle=document.getElementById('sound-preview-toggle')
   const sound=createButterflyPlayback(duration,true)
@@ -160,7 +169,7 @@ async function init(){
     button.textContent='Пропустить'
     timeline.restart()
   }
-  timeline.eventCallback('onComplete',()=>{sound.stop();button.textContent='Повторить'})
+  timeline.eventCallback('onComplete',()=>{sound.stop();button.textContent='Повторить';if(gameDemo)openButterflyActivity(sprites)})
   soundToggle.onclick=async()=>{
     if(soundEnabled){sound.stop();soundEnabled=false;soundToggle.textContent='▶ Со звуком';return}
     soundEnabled=await sound.play(0)
@@ -173,7 +182,8 @@ async function init(){
     }else{sound.stop();timeline.progress(1).pause()}
   }
   window.addEventListener('pagehide',()=>sound.stop(),{once:true})
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches)timeline.progress(1)
+  if(gameDemo&&query.get('skip')==='1')timeline.progress(1).pause()
+  else if(matchMedia('(prefers-reduced-motion: reduce)').matches)timeline.progress(1)
   else timeline.play()
 }
 const ready=init()
