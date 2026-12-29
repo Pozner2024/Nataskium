@@ -9,6 +9,19 @@ const NARROW_WIDTHS = [320, 375]
 const VIEWPORT_HEIGHT = 800
 const WHITE = 'rgb(255, 255, 255)'
 const BLUE_LIGHT = 'rgb(147, 176, 249)'
+const CITY_IMAGE = /\/(city|sky|water|clouds-left|trees-left)\.[^/]*webp/
+// Наблюдатель за подвалом срабатывает через кадр-другой после вёрстки
+const OBSERVER_SETTLE_MS = 700
+const PLAY_QUIZ = {
+  type: 'quiz',
+  quiz: {
+    title: 'Столицы', showAnswers: true, timer: { mode: 'none' }, version: 'v1', introTheme: 'mechanics',
+    questions: [{
+      text: 'Столица Франции?', imageUrl: null, selectCount: 1,
+      options: ['Париж', 'Рим'].map(text => ({ text, imageUrl: null })),
+    }],
+  },
+}
 
 async function waitForHydration(page: Page) {
   await page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
@@ -29,12 +42,39 @@ test.describe('AppFooter', () => {
   test('картинки города не грузятся, пока подвал далеко, и появляются при прокрутке', async ({ page }) => {
     const cityImages: string[] = []
     page.on('request', request => {
-      if (/\/(city|sky|water|clouds-left|trees-left)\.[^/]*webp/.test(request.url())) cityImages.push(request.url())
+      if (CITY_IMAGE.test(request.url())) cityImages.push(request.url())
     })
 
     await page.goto('/')
     await waitForHydration(page)
     await page.waitForLoadState('networkidle')
+    expect(cityImages).toEqual([])
+
+    await page.locator('.app-footer').scrollIntoViewIfNeeded()
+    await expect(page.locator('.footer-city__layer--city')).toBeVisible()
+    await expect.poll(() => cityImages.length).toBeGreaterThan(0)
+  })
+
+  test('страница задания не грузит город, пока ждёт задание и до прокрутки', async ({ page }) => {
+    const cityImages: string[] = []
+    page.on('request', request => {
+      if (CITY_IMAGE.test(request.url())) cityImages.push(request.url())
+    })
+    let answer = () => {}
+    const answered = new Promise<void>(resolve => { answer = resolve })
+    await page.route('**/api/play/**', async (route) => {
+      await answered
+      await route.fulfill({ json: PLAY_QUIZ })
+    })
+
+    await page.goto('/play/AAAAAAAAAAAAAAAAAAAAAA')
+    await expect(page.locator('.play-skeleton__player--inline')).toBeVisible()
+    await page.waitForTimeout(OBSERVER_SETTLE_MS)
+    expect(cityImages).toEqual([])
+
+    answer()
+    await expect(page.locator('.intro-player__console')).toBeVisible()
+    await page.waitForTimeout(OBSERVER_SETTLE_MS)
     expect(cityImages).toEqual([])
 
     await page.locator('.app-footer').scrollIntoViewIfNeeded()
