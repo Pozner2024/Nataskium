@@ -2,7 +2,7 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { IntroSound } from '../../types'
-import { DURATION } from '../timing'
+import { DURATION } from './timing'
 import GrainsScene from './GrainsScene.vue'
 
 const { createStage, prepareRoutes, setRoute, render, dispose } = vi.hoisted(() => ({

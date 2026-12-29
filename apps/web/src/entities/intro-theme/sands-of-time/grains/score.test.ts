@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DURATION, HANDOFF_SECONDS } from '../timing'
+import { DURATION, HANDOFF_SECONDS, MORPHS, PARTING } from './timing'
 import { HOURGLASS_UNTIL, momentAt, RISE_FROM, ROUTE_STARTS } from './score'
 import { coverLens, LANDSCAPE, PORTRAIT } from './stage'
 
@@ -25,6 +25,14 @@ describe('«Пески времени» кодом: монтаж', () => {
   it('к концу интро песка в кадре нет, остаётся фон игры', () => {
     expect(momentAt(HANDOFF_SECONDS - 0.5).isEmpty).toBe(false)
     expect(momentAt(DURATION).isEmpty).toBe(true)
+  })
+})
+
+describe('«Пески времени» кодом: хронология', () => {
+  it('фигуры не накладываются, карточка появляется после последней', () => {
+    MORPHS.slice(1).forEach((morph, i) => expect(morph.from).toBeGreaterThan(MORPHS[i]!.until))
+    expect(HANDOFF_SECONDS).toBeGreaterThanOrEqual(MORPHS.at(-1)!.until)
+    expect(PARTING.until).toBeLessThanOrEqual(DURATION)
   })
 })
 

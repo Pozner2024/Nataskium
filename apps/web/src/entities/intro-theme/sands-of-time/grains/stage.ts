@@ -56,7 +56,10 @@ export function createStage(canvas: HTMLCanvasElement, plates: Plates, framing: 
   if (!context) return null
   const gl = context
   // Без сложения дробных яркостей облако песка не собрать
-  if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) return null
+  if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) {
+    gl.getExtension('WEBGL_lose_context')?.loseContext()
+    return null
+  }
   const garbage: (() => void)[] = []
   let isDisposed = false
 

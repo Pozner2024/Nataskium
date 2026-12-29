@@ -2,18 +2,21 @@
 export const HOURGLASS_UNTIL = 1.1
 export const RISE_FROM = 0.9
 const FALL_FROM = 2
-const FINALE_FROM = 4.8
+const FINALE_FROM = 5.5
 const FINALE_FRAME = 145
+// Волна идёт в прежнем темпе, превращения построек — медленнее: их нужно успеть рассмотреть
+const WAVE_SECONDS = 7.25
 const LAST_FRAME = 266
 const CLOCK_FPS = 30
-const FALL_FPS = 360 / 7
-const FINALE_FPS = 46
+const WAVE_FPS = 46
 const DOLLY_FRAMES = 143
 
 // Кадр, с которого песок одной постройки уходит в следующую
 export const ROUTE_STARTS = [8, 78, 148] as const
 const ROUTE_FROM = [1, 75, FINALE_FRAME] as const
 export const WAVE_FROM = 212
+const FALL_FPS = (FINALE_FRAME - 1) / (FINALE_FROM - FALL_FROM)
+const FINALE_FPS = (WAVE_FROM - FINALE_FRAME) / (WAVE_SECONDS - FINALE_FROM)
 
 export type Moment = {
   // Кадр часов; null — часов в кадре уже нет
@@ -38,6 +41,6 @@ export function momentAt(seconds: number): Moment {
     const frame = 1 + (seconds - FALL_FROM) * FALL_FPS
     return { clock, mix, rise: null, route: frame >= ROUTE_FROM[1] ? 1 : 0, frame, dolly: Math.min(1, (frame - 1) / DOLLY_FRAMES), isEmpty: false }
   }
-  const frame = FINALE_FRAME + (seconds - FINALE_FROM) * FINALE_FPS
+  const frame = seconds < WAVE_SECONDS ? FINALE_FRAME + (seconds - FINALE_FROM) * FINALE_FPS : WAVE_FROM + (seconds - WAVE_SECONDS) * WAVE_FPS
   return { clock, mix, rise: null, route: 2, frame, dolly: 1, isEmpty: frame >= LAST_FRAME }
 }

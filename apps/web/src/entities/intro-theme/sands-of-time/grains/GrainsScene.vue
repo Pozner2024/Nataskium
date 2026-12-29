@@ -9,7 +9,7 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import type { IntroSound } from '../../types'
-import { DURATION, HANDOFF_SECONDS, PARTING, smooth } from '../timing'
+import { DURATION, HANDOFF_SECONDS, PARTING, smooth } from './timing'
 import type { Tier } from './prepare'
 import type { Framing, Plates } from './stage'
 import clockTall from './clock-tall.webp'

@@ -15,7 +15,7 @@ const TEXTURE_HEIGHT = 80
 const GRAINS_PER_TEXTURE = 3800
 const SAND_COLORS = ['#744123', '#ba7136', '#d99956', '#eaba81']
 
-// Координаты гребней на исходном кадре dunes.webp и высота подъёма песка.
+// Координаты гребней на снимке end-wide.webp (sands-of-time/grains) и высота подъёма песка
 const RIDGES = [
   [75, 365, 212, 352, 41],
   [302, 429, 472, 457, 32],
@@ -118,8 +118,13 @@ defineExpose({ play })
     object-fit: cover;
 
     @container (max-aspect-ratio: 1) {
-      height: 100cqw;
-      mask-image: linear-gradient(transparent, #000 9% 91%, transparent);
+      // Те же гребни на вертикальном снимке end-tall.webp (900 × 1950): он ближе в 0,5625 / 0,385 раза и ниже на 0,12 / 0,77 ширины
+      --tall-width: max(100cqw, 100cqh * 900 / 1950);
+
+      width: calc(var(--tall-width) * 1.461);
+      height: auto;
+      aspect-ratio: 16 / 9;
+      transform: translateY(calc(var(--tall-width) * 0.156));
     }
   }
 

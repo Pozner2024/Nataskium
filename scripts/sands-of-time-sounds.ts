@@ -1,7 +1,7 @@
 // Звук интро «Пески времени»: синтез без чужих записей. Запуск: npx tsx scripts/sands-of-time-sounds.ts <файл.wav>
 // Моменты берутся из timing.ts; как получить MP3 — sands-of-time/SOURCES.md
 import { writeFileSync } from 'node:fs'
-import { DURATION, HANDOFF_SECONDS, MORPHS, PARTING, smooth } from '../apps/web/src/entities/intro-theme/sands-of-time/timing'
+import { DURATION, HANDOFF_SECONDS, MORPHS, PARTING, smooth } from '../apps/web/src/entities/intro-theme/sands-of-time/grains/timing'
 
 const OUTPUT = process.argv[2]
 if (!OUTPUT) throw new Error('Укажите файл WAV')

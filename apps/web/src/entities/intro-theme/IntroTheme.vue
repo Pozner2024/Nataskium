@@ -15,8 +15,7 @@
     :active="active"
     @clean="emit('clean')"
   />
-  <component
-    :is="sandsVariant === 'code' ? GrainsScene : SandsOfTimeScene"
+  <GrainsScene
     v-else-if="theme.key === 'sands-of-time'"
     ref="sandsOfTime"
     :sound="sound"
@@ -75,7 +74,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, inject, useTemplateRef } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { findTheme, isNataskiumTheme, isProbabilityTheme } from './catalog'
 import type { IntroSound } from './types'
 import MechanicsScene from './mechanics/MechanicsScene.vue'
@@ -86,9 +85,7 @@ import StereometryScene from './stereometry/StereometryScene.vue'
 import BeyondThePageScene from './beyond-the-page/BeyondThePageScene.vue'
 import CubeScene from './cube/CubeScene.vue'
 import CrystallizationScene from './crystallization/CrystallizationScene.vue'
-import SandsOfTimeScene from './sands-of-time/SandsOfTimeScene.vue'
 import GrainsScene from './sands-of-time/grains/GrainsScene.vue'
-import { SANDS_VARIANT } from './sands-of-time/variant'
 import MatrixScene from './matrix/MatrixScene.vue'
 import UniverseScene from './universe/UniverseScene.vue'
 
@@ -102,7 +99,6 @@ const { themeKey = null, state = 'clean', sound = null, active = false, finished
 }>()
 
 const emit = defineEmits<{ clean: [] }>()
-const sandsVariant = inject(SANDS_VARIANT, 'film')
 
 const scene = useTemplateRef<InstanceType<typeof NataskiumScene>>('scene')
 const probability = useTemplateRef<InstanceType<typeof ProbabilityScene>>('probability')
@@ -113,7 +109,7 @@ const theme = computed(() => findTheme(themeKey))
 const universe = useTemplateRef<InstanceType<typeof UniverseScene>>('universe')
 const matrix = useTemplateRef<InstanceType<typeof MatrixScene>>('matrix')
 const cube = useTemplateRef<InstanceType<typeof CubeScene>>('cube')
-const sandsOfTime = useTemplateRef<InstanceType<typeof SandsOfTimeScene>>('sandsOfTime')
+const sandsOfTime = useTemplateRef<InstanceType<typeof GrainsScene>>('sandsOfTime')
 const crystallization = useTemplateRef<InstanceType<typeof CrystallizationScene>>('crystallization')
 const book = useTemplateRef<InstanceType<typeof BeyondThePageScene>>('book')
 const current = computed(() => book.value ?? crystallization.value ?? sandsOfTime.value ?? cube.value ?? matrix.value ?? universe.value ?? stereometry.value ?? mechanics.value ?? natureOfLight.value ?? probability.value ?? scene.value)
