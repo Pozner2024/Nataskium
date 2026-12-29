@@ -1,3 +1,14 @@
+// Frame the outer columns on square and tablet screens during the final approach.
+// The activity projects the illustrations with the same camera as the book.
+function activityCamera(t, width, height, playbackTime) {
+  const pose = motion.pose(t, width, height, playbackTime)
+  if (width < height) return pose
+  const settle = motion.ramp(t, motion.sourceDuration - 2.15, motion.sourceDuration - .22)
+  pose.lens += (Math.min(pose.lens, 1.21 * width / height) - pose.lens) * settle
+  pose.eye[0] += (motion.spread.x - pose.eye[0]) * settle
+  return pose
+}
+
 function createFlight(view, wings, garden, atlas, bindings, ambient, bookplate, bookMask=null) {
   const probe = document.createElement('canvas').getContext('webgl2')
   const info = probe?.getExtension('WEBGL_debug_renderer_info')
@@ -658,7 +669,8 @@ function createFlight(view, wings, garden, atlas, bindings, ambient, bookplate, 
   const maxPixels = software ? 640 * 360 : 1280 * 720
 
   return function render(t, width, height, framing, reveal, playbackTime = t, animationMask = 0) {
-    const ratio = Math.min(1, Math.sqrt(maxPixels / (width * height)))
+    const limit = bookMask && playbackTime >= motion.duration ? 1440 * 900 : maxPixels
+    const ratio = Math.min(1, Math.sqrt(limit / (width * height)))
     const w = Math.round(width * ratio),
       h = Math.round(height * ratio)
     if (view.width !== w || view.height !== h) {
@@ -683,7 +695,7 @@ function createFlight(view, wings, garden, atlas, bindings, ambient, bookplate, 
       bank,
       scale = 1,
       print = 0
-    } = motion.pose(t, width, height, playbackTime)
+    } = (bookMask ? activityCamera : motion.pose)(t, width, height, playbackTime)
     if (framing) {
       const {
         scale,
