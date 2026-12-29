@@ -31,7 +31,7 @@
     <main
       v-else-if="isInteractivePreview"
       class="intro-preview-page intro-preview-page--universe"
-      :class="{ 'intro-preview-page--matrix': isMatrix || isCube || isCrystals || isBeyondThePage, 'intro-preview-page--sands': isSands }"
+      :class="{ 'intro-preview-page--matrix': isMatrix || isCube || isCrystals || isBeyondThePage, 'intro-preview-page--sands': isSands, 'intro-preview-page--butterfly': isButterfly }"
     >
       <EntranceCard items=".intro-preview-page__universe-question, .intro-preview-page__universe-option">
         <section class="intro-preview-page__universe-card" aria-labelledby="universe-question">
@@ -122,6 +122,11 @@ const BEYOND_THE_PAGE_QUIZ = {
   options: ['Patience', 'Curiosity', 'Kindness', 'Courage'],
   correct: 1,
 }
+const BUTTERFLY_QUIZ = {
+  question: 'К какому отряду относятся бабочки?',
+  options: ['Жесткокрылые', 'Чешуекрылые', 'Перепончатокрылые', 'Двукрылые'],
+  correct: 1,
+}
 const MATRIX_QUIZ = {
   question: 'Как записать число 10 в двоичной системе счисления?',
   options: ['1001', '1010', '1100', '1110'],
@@ -149,12 +154,14 @@ const themeKey = computed(() => (typeof route.query.theme === 'string' ? route.q
 const isStereometry = computed(() => themeKey.value === 'stereometry')
 const isCube = computed(() => themeKey.value === 'cube')
 const isBeyondThePage = computed(() => themeKey.value === 'beyond-the-page')
+const isButterfly = computed(() => themeKey.value === 'butterfly')
 const isMatrix = computed(() => themeKey.value === 'matrix')
 const isSands = computed(() => themeKey.value === 'sands-of-time')
 const isCrystals = computed(() => themeKey.value === 'crystallization')
-const isInteractivePreview = computed(() => themeKey.value === 'universe' || isCrystals.value || isSands.value || isMatrix.value || isCube.value || isBeyondThePage.value)
+const isInteractivePreview = computed(() => themeKey.value === 'universe' || isCrystals.value || isSands.value || isMatrix.value || isCube.value || isBeyondThePage.value || isButterfly.value)
 const previewQuiz = computed(() => {
   if (isBeyondThePage.value) return BEYOND_THE_PAGE_QUIZ
+  if (isButterfly.value) return BUTTERFLY_QUIZ
   if (isCrystals.value) return CRYSTALS_QUIZ
   if (isSands.value) return SANDS_QUIZ
   if (isCube.value) return CUBE_QUIZ
@@ -162,6 +169,7 @@ const previewQuiz = computed(() => {
 })
 const previewTitle = computed(() => {
   if (isBeyondThePage.value) return 'Английские слова'
+  if (isButterfly.value) return 'Бабочки'
   if (isCrystals.value) return 'Рост кристаллов'
   if (isSands.value) return 'Чудеса архитектуры'
   if (isCube.value) return 'Объём куба'
@@ -177,9 +185,9 @@ const selectedUniverseAnswer = ref<number | null>(null)
 
 function chooseUniverseAnswer(index: number, playSound: (name: GameSoundName) => void): void {
   if (selectedUniverseAnswer.value !== null) return
-  if (isMatrix.value || isBeyondThePage.value || isSands.value) playSound('select')
+  if (isMatrix.value || isBeyondThePage.value || isSands.value || isButterfly.value) playSound('select')
   selectedUniverseAnswer.value = index
-  if (isMatrix.value || isBeyondThePage.value) playSound(index === previewQuiz.value.correct ? 'correct' : 'wrong')
+  if (isMatrix.value || isBeyondThePage.value || isButterfly.value) playSound(index === previewQuiz.value.correct ? 'correct' : 'wrong')
 }
 
 function restartUniversePreview(): void {
@@ -433,6 +441,53 @@ const videoSrc = computed(() => {
     &:hover {
       background: var(--g-surface-hover);
     }
+  }
+}
+
+.intro-preview-page--butterfly {
+  // На телефоне карточка внизу: над ней виден верхний ряд бабочек
+  justify-content: flex-end;
+  padding-bottom: 24px;
+
+  @include tablet-or-phone-landscape {
+    justify-content: center;
+    width: 56%;
+    margin-inline: auto;
+  }
+
+  .intro-preview-page__universe-card {
+    padding: 14px 4px 0;
+    border: none;
+    background: transparent;
+    color: var(--g-text);
+    box-shadow: none;
+  }
+
+  .intro-preview-page__universe-option {
+    border-color: var(--g-line);
+    background: var(--g-surface);
+    color: var(--g-text);
+    overflow-wrap: anywhere;
+
+    &--correct {
+      border-color: var(--g-ok);
+      background: var(--g-ok-soft);
+    }
+
+    &--wrong {
+      border-color: var(--g-bad);
+      background: var(--g-bad-soft);
+    }
+  }
+
+  .intro-preview-page__universe-feedback {
+    color: var(--g-text);
+  }
+
+  .intro-preview-page__restart {
+    border: 1px solid var(--g-line);
+    background: var(--g-surface);
+    color: var(--g-text);
   }
 }
 

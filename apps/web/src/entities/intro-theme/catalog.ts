@@ -17,6 +17,8 @@ const INTRO_THEMES: Record<IntroThemeKey, Omit<IntroThemeEntry, 'key'>> = {
   crystallization: { kind: 'code', tone: 'dark', nameKey: 'play.intro.themes.crystallization', startScrim: false },
   universe: { kind: 'code', tone: 'dark', nameKey: 'play.intro.themes.universe', startScrim: false },
   'beyond-the-page': { kind: 'code', tone: 'dark', nameKey: 'play.intro.themes.beyondThePage', startScrim: false },
+  // Кадры полёта пёстрые: и светлая бумага, и тёмные крыши
+  butterfly: { kind: 'code', tone: 'light', nameKey: 'play.intro.themes.butterfly', startScrim: true },
 }
 
 // Неизвестный или пустой ключ (тема не выбрана, тему убрали из каталога) — тема по умолчанию

@@ -1,0 +1,49 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { loadArt } from './art'
+
+describe('«Бабочка»: загрузка картинок', () => {
+  const images: FakeImage[] = []
+  let decode: () => Promise<void>
+
+  class FakeImage {
+    src = ''
+    removeAttribute = vi.fn()
+    decode = () => decode()
+
+    constructor() {
+      images.push(this)
+    }
+  }
+
+  beforeEach(() => {
+    images.length = 0
+    decode = async () => {}
+    vi.stubGlobal('Image', FakeImage)
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('загружает восемь картинок нужного размера', async () => {
+    const art = await loadArt('small', new AbortController().signal)
+    expect(Object.keys(art).sort()).toEqual(['ambient', 'books', 'garden', 'mask', 'materials', 'sprites', 'textbook', 'wings'])
+    // Маска — карта номеров, она одна на оба размера
+    const { mask, ...pictures } = art
+    expect(mask.src).toContain('mask.webp')
+    for (const [name, image] of Object.entries(pictures)) expect(image.src).toContain(`${name}-small`)
+  })
+
+  it('отмена обрывает загрузку всех картинок', async () => {
+    const rejections: (() => void)[] = []
+    decode = () => new Promise((_, reject) => rejections.push(() => reject(new Error('прервано'))))
+    const abort = new AbortController()
+    const result = loadArt('full', abort.signal)
+    abort.abort()
+    rejections.forEach((reject) => reject())
+    await expect(result).rejects.toBe(abort.signal.reason)
+    images.forEach((image) => expect(image.removeAttribute).toHaveBeenCalledWith('src'))
+  })
+
+  it('уже отменённая загрузка не начинается', async () => {
+    await expect(loadArt('full', AbortSignal.abort())).rejects.toThrow()
+    expect(images).toHaveLength(0)
+  })
+})

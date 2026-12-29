@@ -12,6 +12,7 @@
         'intro-theme-preview--mechanics': themeKey === 'mechanics',
         'intro-theme-preview--nature-of-light': themeKey === 'nature-of-light',
         'intro-theme-preview--beyond-the-page': themeKey === 'beyond-the-page',
+        'intro-theme-preview--butterfly': themeKey === 'butterfly',
         'intro-theme-preview--cube': themeKey === 'cube',
         'intro-theme-preview--sands-of-time': themeKey === 'sands-of-time',
         'intro-theme-preview--crystallization': themeKey === 'crystallization',
@@ -94,6 +95,28 @@ $preview-tile-size: 120px;
 
   &:has(.intro-theme-preview__question) .intro-theme-preview__card {
     display: none;
+  }
+}
+
+.intro-theme-preview--butterfly {
+  --preview-line: #8f7f66;
+  --preview-surface: #fffdf6;
+  --preview-text: #243e30;
+  --preview-muted: #5c5a49;
+  --preview-accent: #8a4b1f;
+
+  background: #d9a76c url('./butterfly/preview.webp') center / cover no-repeat;
+
+  .intro-theme-preview__card {
+    border: 1px solid rgb(143 127 102 / 0.6);
+    background: rgb(255 251 242 / 0.95);
+  }
+
+  // Карточка уже: по краям видны бабочки
+  &:not(.intro-theme-preview--compact) .intro-theme-preview__card {
+    width: 50%;
+    height: 54%;
+    padding: 5% 6%;
   }
 }
 

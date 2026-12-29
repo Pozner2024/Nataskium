@@ -413,6 +413,7 @@ export default {
         sandsOfTime: 'Пески времени',
         crystallization: 'Кристаллизация',
         beyondThePage: 'За пределами страницы',
+        butterfly: 'Бабочка',
       },
     },
     rules: {

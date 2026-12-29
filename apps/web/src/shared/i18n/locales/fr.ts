@@ -419,6 +419,7 @@ const messages: Messages = {
         sandsOfTime: 'Sables du temps',
         crystallization: 'Cristallisation',
         beyondThePage: 'Au-delà de la page',
+        butterfly: 'Papillon',
       },
     },
     rules: {

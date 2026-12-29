@@ -12,6 +12,7 @@
       'intro-player--probability-start': probability && phase === 'start',
       'intro-player--nature-of-light': introTheme === 'nature-of-light',
       'intro-player--beyond-the-page': introTheme === 'beyond-the-page',
+      'intro-player--butterfly': introTheme === 'butterfly',
       'intro-player--cube': introTheme === 'cube',
       'intro-player--sands-of-time': introTheme === 'sands-of-time',
       'intro-player--crystallization': introTheme === 'crystallization',
@@ -200,6 +201,7 @@
 import CoverCard from './CoverCard.vue'
 import StereometryCoverFigures from './StereometryCoverFigures.vue'
 import SandGust from './SandGust.vue'
+import { useButterflyAnswer } from './useButterflyAnswer'
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue'
 import { AppDialog } from '@/shared'
 import { PLAYER_ENTRANCE_KEY, PLAYER_PAUSE_KEY, PLAYER_RESULT_KEY, PLAYER_SCROLL_KEY, PLAYER_SCROLL_RELEASE_KEY, PLAYER_SOUND_KEY, PLAYER_TIMER_SLOT_KEY } from '@/features/play-session'
@@ -400,8 +402,13 @@ watch(
 watch(finished, (done) => {
   if (done) entranceSettled.value = true
 })
+const butterflyAnswer = useButterflyAnswer(() => {
+  if (props.introTheme === 'butterfly' && !isReducedMotion()) themeSceneRef.value?.answer()
+})
+
 function playGameSound(name: GameSoundName): void {
   themeSound.value?.play(name)
+  butterflyAnswer.onSound(name)
 }
 provide(PLAYER_SOUND_KEY, playGameSound)
 
@@ -429,7 +436,9 @@ function onVideoError() {
 }
 
 function onAnswerClick(event: MouseEvent) {
-  if (!sandGust.value || !(event.target instanceof Element)) return
+  if (!(event.target instanceof Element)) return
+  butterflyAnswer.onClick(event.target)
+  if (!sandGust.value) return
   if (event.target.closest('button[aria-pressed]:enabled') && !isReducedMotion()) sandGust.value.play()
 }
 
@@ -1025,6 +1034,163 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
   .intro-player__skip {
     background: var(--g-card-scrim);
     border-radius: var(--radius-pill);
+  }
+}
+
+.intro-player--butterfly {
+  --g-text: #243e30;
+  --g-muted: #5c5a49;
+  --g-surface: #fffdf6;
+  --g-surface-hover: #f5ead6;
+  --g-chip: #fffdf6;
+  --g-line: #8f7f66;
+  --g-divider: rgb(143 127 102 / 0.34);
+  --g-accent: #8a4b1f;
+  --g-accent-soft: #f4e2c8;
+  --g-accent-ring: rgb(138 75 31 / 0.3);
+  --g-focus: #243e30;
+  --g-timer-track: rgb(138 75 31 / 0.14);
+  --g-timer-fill: #8a4b1f;
+  --g-timer-fill-rgb: 138 75 31;
+  --g-timer-text: #243e30;
+  --g-timer-tick: #8a4b1f;
+  --g-card-scrim: rgb(255 251 242 / 0.95);
+  --g-sticky: #fffbf2;
+  --g-more: rgb(255 251 242 / 0.8);
+  --g-scrim-top: transparent;
+  --g-scrim-bottom: transparent;
+  --entrance-bleed: 0px;
+  --entrance-bg: var(--g-card-scrim);
+  --entrance-padding: 14px 14px 18px;
+  --entrance-radius: var(--radius-l);
+  --entrance-shadow: 0 0 0 1px rgb(143 127 102 / 0.5), 0 12px 45px rgb(67 51 32 / 0.16);
+
+  background: #d9a76c;
+
+  @include tablet {
+    --entrance-padding: 20px 24px 26px;
+  }
+
+  // Карточка вопроса внизу: над ней на странице виден верхний ряд бабочек. Длинный вопрос листается
+  :deep(.quiz-play .play-question) {
+    margin-block: auto 0;
+
+    @include tablet-or-phone-landscape {
+      margin-block: auto;
+    }
+  }
+
+  // Карточка уже окна: по краям разворота видны бабочки. Доля считается от всего окна, поля слота возвращаются
+  :deep(.quiz-play:has(.play-question)) {
+    padding: 8px 4px;
+
+    @include phone-landscape {
+      width: calc((100% + 2 * var(--player-pad-start)) * 0.56);
+    }
+
+    @include tablet {
+      width: calc((100% + 2 * var(--player-pad-start)) * 0.56);
+      padding: 16px 0 24px;
+    }
+
+    @include desktop {
+      width: calc((100% + 2 * var(--player-pad-start)) * 0.5);
+      max-width: 860px;
+    }
+  }
+
+  :deep(.play-question__text) {
+    margin-top: 4px;
+    font-size: var(--text-xl);
+
+    @include tablet {
+      font-size: var(--text-2xl);
+    }
+
+    @include desktop {
+      font-size: var(--text-4xl);
+    }
+  }
+
+  :deep(.play-question__options) {
+    @include tablet {
+      gap: 12px;
+    }
+  }
+
+  :deep(.play-question__option:not(.play-question__option--image)) {
+    min-height: 60px;
+    padding: 8px 4px;
+    font-size: var(--text-m);
+
+    @include tablet-or-phone-landscape {
+      padding: 8px 10px;
+    }
+
+    @include desktop {
+      min-height: 72px;
+      font-size: var(--text-xl);
+    }
+  }
+
+  // Итог, разбор и сообщения — на такой же карточке: на рисунках книги текст не читается.
+  // У «Открой пары» итог уже на своей карточке
+  .intro-player__content > :deep(* > [class*='-result']:not([class*='__'], .flip-pairs-result)),
+  .intro-player__content > :deep(* > :is([class$='__status'], [class$='__loading'], .puzzle-play__problem, .puzzle-play__result)) {
+    padding: 22px 18px;
+    border-radius: var(--entrance-radius);
+    background: var(--entrance-bg);
+    box-shadow: var(--entrance-shadow);
+  }
+
+  // Подписи над карточкой стоят прямо на рисунке книги
+  :deep(:is(.crossword-board__progress, .anagram-board__progress, .anagram-board__top .play-timer)) {
+    padding: 4px 10px;
+    border-radius: var(--radius-pill);
+    background: var(--g-surface);
+    color: var(--g-text);
+  }
+
+  // Сначала бабочки взлетают, потом появляется итог. Без холста взлёта нет — ждать нечего
+  &:has(:deep(.butterfly-scene__canvas)) .intro-player__content > :deep(* > :is([class*='-result']:not([class*='__']), .puzzle-play__result)) {
+    animation: butterfly-result 1.16s cubic-bezier(0.22, 0.61, 0.36, 1) 1.41s backwards;
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
+  }
+
+  // С клавиатуры фокус сразу на итоге, прятать его нельзя. Анимацию не отключаем: после ухода фокуса она началась бы заново
+  &:has(:deep(:focus-visible)) .intro-player__content > :deep(* > :is([class*='-result']:not([class*='__']), .puzzle-play__result)) {
+    opacity: 1 !important;
+    transform: none !important;
+    pointer-events: auto !important;
+  }
+
+  // Таймер стоит на рисунке книги: без подложки цифры теряются
+  .intro-player__timer :deep(.play-timer__dial) {
+    @include tablet-or-phone-landscape {
+      border-radius: var(--radius-pill);
+      background: var(--g-card-scrim);
+      box-shadow: 0 0 0 8px var(--g-card-scrim);
+    }
+  }
+
+  .intro-player__control {
+    background-color: var(--g-card-scrim);
+  }
+
+  .intro-player-fade-enter-active {
+    transition: none;
+  }
+}
+
+// Подъём не больше нижнего поля слота: иначе прокрутка появилась бы на время анимации
+@keyframes butterfly-result {
+  from {
+    opacity: 0;
+    transform: translateY(32px);
+    pointer-events: none;
   }
 }
 

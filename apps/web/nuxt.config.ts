@@ -58,7 +58,8 @@ export default defineNuxtConfig({
     'build:manifest': (manifest) => {
       for (const resource of Object.values(manifest)) {
         if (resource.resourceType === 'image' || resource.resourceType === 'audio' || resource.resourceType === 'video') resource.prefetch = false
-        if (resource.file.includes('.worker-')) resource.prefetch = resource.preload = false
+        // .bin — модели сцены «Бабочка»
+        if (resource.file.includes('.worker-') || resource.file.endsWith('.bin')) resource.prefetch = resource.preload = false
       }
     },
   },

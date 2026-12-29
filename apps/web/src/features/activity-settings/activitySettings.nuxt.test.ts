@@ -167,6 +167,7 @@ describe('ActivitySettings: визуальный стиль', () => {
       'Пески времени',
       'Кристаллизация',
       'За пределами страницы',
+      'Бабочка',
     ])
     const previews = styles.map((style) => style.get('.intro-theme-preview'))
     expect(previews[0]!.classes()).toContain('intro-theme-preview--dark')
@@ -180,13 +181,15 @@ describe('ActivitySettings: визуальный стиль', () => {
       expect(previews[index + 7]!.classes()).toContain('intro-theme-preview--dark')
       expect(previews[index + 7]!.classes()).toContain(`intro-theme-preview--${key}`)
     }
+    expect(previews[13]!.classes()).toContain('intro-theme-preview--light')
+    expect(previews[13]!.classes()).toContain('intro-theme-preview--butterfly')
     for (const preview of previews) expect(preview.attributes('aria-hidden')).toBe('true')
   })
 
   it('текущий стиль отмечен; выбор другого эмитит patch только с introTheme', async () => {
     const wrapper = await mountSettings()
     const radios = wrapper.findAll<HTMLInputElement>('input[name="quiz-style"]')
-    expect(radios.map((radio) => radio.element.checked)).toEqual([true, false, false, false, false, false, false, false, false, false, false, false, false])
+    expect(radios.map((radio) => radio.element.checked)).toEqual([true, false, false, false, false, false, false, false, false, false, false, false, false, false])
 
     await radios[1]!.setValue(true)
 

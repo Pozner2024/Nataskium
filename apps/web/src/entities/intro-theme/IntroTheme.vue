@@ -29,6 +29,14 @@
     :active="active"
     @clean="emit('clean')"
   />
+  <ButterflyScene
+    v-else-if="theme.key === 'butterfly'"
+    ref="butterfly"
+    :sound="sound"
+    :active="active"
+    :finished="finished"
+    @clean="emit('clean')"
+  />
   <CubeScene
     v-else-if="theme.key === 'cube'"
     ref="cube"
@@ -83,6 +91,7 @@ import NatureOfLightScene from './nature-of-light/NatureOfLightScene.vue'
 import ProbabilityScene from './probability/ProbabilityScene.vue'
 import StereometryScene from './stereometry/StereometryScene.vue'
 import BeyondThePageScene from './beyond-the-page/BeyondThePageScene.vue'
+import ButterflyScene from './butterfly/ButterflyScene.vue'
 import CubeScene from './cube/CubeScene.vue'
 import CrystallizationScene from './crystallization/CrystallizationScene.vue'
 import GrainsScene from './sands-of-time/grains/GrainsScene.vue'
@@ -112,7 +121,8 @@ const cube = useTemplateRef<InstanceType<typeof CubeScene>>('cube')
 const sandsOfTime = useTemplateRef<InstanceType<typeof GrainsScene>>('sandsOfTime')
 const crystallization = useTemplateRef<InstanceType<typeof CrystallizationScene>>('crystallization')
 const book = useTemplateRef<InstanceType<typeof BeyondThePageScene>>('book')
-const current = computed(() => book.value ?? crystallization.value ?? sandsOfTime.value ?? cube.value ?? matrix.value ?? universe.value ?? stereometry.value ?? mechanics.value ?? natureOfLight.value ?? probability.value ?? scene.value)
+const butterfly = useTemplateRef<InstanceType<typeof ButterflyScene>>('butterfly')
+const current = computed(() => butterfly.value ?? book.value ?? crystallization.value ?? sandsOfTime.value ?? cube.value ?? matrix.value ?? universe.value ?? stereometry.value ?? mechanics.value ?? natureOfLight.value ?? probability.value ?? scene.value)
 
 // Резолвится, когда интро дошло до чистой сцены (или пропущено)
 async function play(): Promise<void> {
@@ -133,5 +143,9 @@ function interact() {
   stereometry.value?.interact()
 }
 
-defineExpose({ play, skip, advance, interact })
+function answer() {
+  butterfly.value?.answer()
+}
+
+defineExpose({ play, skip, advance, interact, answer })
 </script>

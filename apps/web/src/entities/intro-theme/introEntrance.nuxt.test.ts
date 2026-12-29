@@ -51,6 +51,7 @@ describe('createIntroEntrance: выбор вылета по теме', () => {
     ['crystallization', 'crystallization/select'],
     ['universe', 'universe/select'],
     ['beyond-the-page', 'beyond-the-page/sounds/select'],
+    ['butterfly', 'beyond-the-page/sounds/select'],
   ])('%s: у выбора ответа свой звук, а не общий', (key, path) => {
     const load = vi.fn((_url: string) => Promise.resolve(new Response(new ArrayBuffer(0))))
     vi.stubGlobal('fetch', load)

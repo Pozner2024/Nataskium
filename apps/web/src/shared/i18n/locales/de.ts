@@ -418,6 +418,7 @@ const messages: Messages = {
         sandsOfTime: 'Sand der Zeit',
         crystallization: 'Kristallisation',
         beyondThePage: 'Jenseits der Buchseite',
+        butterfly: 'Schmetterling',
       },
     },
     rules: {

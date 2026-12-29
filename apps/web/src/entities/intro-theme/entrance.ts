@@ -30,6 +30,7 @@ import answerWrongUrl from './nataskium/sounds/wrong.mp3?no-inline'
 import { createNatureOfLightSwap } from './nature-of-light/entrance'
 import beyondThePageIntroUrl from './beyond-the-page/sounds/intro.mp3?no-inline'
 import beyondThePageSelectUrl from './beyond-the-page/sounds/select.mp3?no-inline'
+import butterflyIntroUrl from './butterfly/intro.mp3?no-inline'
 import cubeIntroUrl from './cube/intro.mp3?no-inline'
 import cubeSelectUrl from './cube/select.mp3?no-inline'
 import { createCubeEntrance } from './cube/entrance'
@@ -51,6 +52,7 @@ import { createStereometryEntrance, createStereometrySwap } from './stereometry/
 import { findTheme, isProbabilityTheme } from './catalog'
 import { createFadeEntrance } from './entrances/fadeEntrance'
 import { createProbabilityEntrance } from './probability/entrance'
+import { createTimedEntrance } from './entrances/timedEntrance'
 import { createSlideSwap } from './entrances/slideSwap'
 import type { IntroEntrance, IntroSound, QuestionSwap } from './types'
 import { createNataskiumEntrance } from './nataskium/entrance'
@@ -152,6 +154,7 @@ export function createIntroEntrance(
   if (reducedMotion || theme.key === 'universe' || theme.key === 'beyond-the-page') return createFadeEntrance()
   if (theme.key === 'cube') return createCubeEntrance(stage)
   if (theme.key === 'sands-of-time') return createSandsOfTimeEntrance(stage)
+  if (theme.key === 'butterfly') return createTimedEntrance(() => Number(stage.querySelector<HTMLElement>('.butterfly-scene__canvas')?.dataset.butterflyEnd || 0))
   if (theme.key === 'crystallization') return createCrystallizationEntrance(stage)
   if (theme.key === 'matrix') return createMatrixEntrance(sound)
   if (theme.key === 'mechanics') return createMechanicsEntrance(sound)
@@ -171,7 +174,7 @@ export function createQuestionSwap(
 ): QuestionSwap {
   if (!themeKey || reducedMotion) return createSlideSwap(reducedMotion)
   const theme = findTheme(themeKey)
-  if (theme.key === 'universe' || theme.key === 'matrix' || theme.key === 'cube' || theme.key === 'sands-of-time' || theme.key === 'crystallization' || theme.key === 'beyond-the-page') return createSlideSwap(true)
+  if (theme.key === 'universe' || theme.key === 'matrix' || theme.key === 'cube' || theme.key === 'sands-of-time' || theme.key === 'crystallization' || theme.key === 'beyond-the-page' || theme.key === 'butterfly') return createSlideSwap(true)
   if (theme.key === 'stereometry') {
     return scene ? createStereometrySwap(scene.stage, sound, scene.advance) : createSlideSwap(false)
   }
@@ -192,6 +195,12 @@ export function createIntroSound(themeKey: string | null | undefined): IntroSoun
     correct: { url: answerDotUrl, volume: 0.6 },
     wrong: { url: answerWrongUrl, volume: 0.5 },
   }, beyondThePageIntroUrl)
+  // Выбор ответа — тот же шелест страницы: обе темы о бумажной книге
+  if (themeKey === 'butterfly') return createThemeSound({
+    select: { url: beyondThePageSelectUrl, volume: 0.3 },
+    correct: { url: answerDotUrl, volume: 0.6 },
+    wrong: { url: answerWrongUrl, volume: 0.5 },
+  }, butterflyIntroUrl)
   if (themeKey === 'cube') return createThemeSound({
     select: { url: cubeSelectUrl, volume: 0.4 },
     correct: { url: answerDotUrl, volume: 0.6 },
