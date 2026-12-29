@@ -1,5 +1,5 @@
 // Очередь полёта: какая песчинка прежней постройки куда ляжет в следующей
-import type { Shot } from './light'
+import type { Shot } from './film'
 
 export const GRAIN_STRIDE = 28
 // Координаты упакованы в 16 бит, случайные отклонения — в 8

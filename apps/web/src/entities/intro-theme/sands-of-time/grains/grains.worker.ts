@@ -1,15 +1,12 @@
 import { cameraAt } from './camera'
-import { photograph, type LightQuality, type Shot } from './light'
+import { develop, type FilmSize, type Photo, type Shot } from './film'
 import { planRoute } from './route'
 import { buildMonument, type Monument } from './shapes'
-import { nearDunes } from './terrain'
+import { GROUND, nearDunes } from './terrain'
 
 export type Task =
-  | { kind: 'shot'; monument: Monument; quality: LightQuality }
+  | { kind: 'shot'; monument: Monument; size: FilmSize; photo: Photo }
   | { kind: 'route'; from: Shot; to: Shot; count: number; seed: number }
-
-const GROUND_COLUMNS = 220
-const GROUND_ROWS = 200
 
 self.onmessage = ({ data }: MessageEvent<Task>) => {
   if (data.kind === 'route') {
@@ -17,6 +14,6 @@ self.onmessage = ({ data }: MessageEvent<Task>) => {
     self.postMessage(route, { transfer: [route] })
     return
   }
-  const shot = photograph(buildMonument(data.monument), nearDunes(GROUND_COLUMNS, GROUND_ROWS), cameraAt(0), data.quality)
+  const shot = develop(buildMonument(data.monument), nearDunes(GROUND.columns, GROUND.rows), cameraAt(0), data.size, data.photo)
   self.postMessage(shot, { transfer: [shot.positions.buffer, shot.colors.buffer] })
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Shot } from './light'
+import type { Shot } from './film'
 import { GRAIN_STRIDE, planRoute, POSITION_RANGE, TIME_RANGE } from './route'
 
 function shot(count: number, offset: number): Shot {

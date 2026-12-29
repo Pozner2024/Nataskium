@@ -1,5 +1,6 @@
-// Свет сцены: низкое солнце, вечернее небо и отсвет песка. Считается один раз, пока открыт стартовый экран
-import { HALF_WIDTH, type View } from './camera'
+// Свет сцены: низкое солнце, вечернее небо и отсвет песка. Считается заранее: scripts/sands-of-time-light.ts сохраняет снимки light-*.webp
+import type { View } from './camera'
+import { capture, type FilmSize, type Shot } from './film'
 import { createNoise } from './noise'
 import { createDepthMap, rasterize, type DepthMap } from './raster'
 import type { Solid } from './shapes'
@@ -30,8 +31,6 @@ const BIAS = 0.06
 const GOLDEN = Math.PI * (3 - Math.sqrt(5))
 
 type Lamp = { direction: Rgb; right: Rgb; up: Rgb; map: DepthMap }
-
-export type Shot = { count: number; positions: Float32Array; colors: Uint8Array }
 
 function normalize([x, y, z]: Rgb): Rgb {
   const length = Math.hypot(x, y, z)
@@ -107,50 +106,24 @@ function sandstone(tone: number): Rgb {
   return [a[0] + (b[0] - a[0]) * part, a[1] + (b[1] - a[1]) * part, a[2] + (b[2] - a[2]) * part]
 }
 
-export type LightQuality = { width: number; height: number; sun: number; sky: number; sunMap: number; skyMap: number }
+export type LightQuality = FilmSize & { sun: number; sky: number; sunMap: number; skyMap: number }
 
 // Видимые камере точки постройки и их цвет на экране
 export function photograph(solid: Solid, ground: Grid, view: View, quality: LightQuality): Shot {
-  const { width, height } = quality
-  const film = createDepthMap(width, height)
-  const focal = width / (2 * HALF_WIDTH)
-  const { eye, right, up, back } = view
-  const project = (points: Float32Array) => {
-    const screen = new Float32Array(points.length)
-    for (let i = 0; i < points.length; i += 3) {
-      const [x, y, z] = [points[i]! - eye[0], points[i + 1]! - eye[1], points[i + 2]! - eye[2]]
-      const distance = -(x * back[0] + y * back[1] + z * back[2])
-      const inverse = distance > 0.3 ? 1 / distance : NaN
-      screen[i] = width / 2 + (x * right[0] + y * right[1] + z * right[2]) * inverse * focal
-      screen[i + 1] = height / 2 + (x * up[0] + y * up[1] + z * up[2]) * inverse * focal
-      screen[i + 2] = inverse
-    }
-    return screen
-  }
-  rasterize(film, project(solid.corners), null)
-  rasterize(film, project(ground.points), ground.indices, -ground.indices.length)
-
+  const { eye } = view
+  const { count, positions, triangles } = capture(solid, ground, view, quality)
   const suns = sunDirections(quality.sun).map((d) => castShadow(d, quality.sunMap, solid, ground))
   const skies = allDirections(quality.sky).map((d) => castShadow(d, quality.skyMap, solid, ground))
   const noise = createNoise()
 
-  let count = 0
-  for (const triangle of film.triangle) if (triangle >= 0) count++
-  const positions = new Float32Array(count * 3)
   const colors = new Uint8Array(count * 3)
   const { corners, dark } = solid
   const share = 4 / skies.length
-  let index = 0
   // Без массивов и деструктуризации внутри: цикл проходит сотни тысяч точек
-  for (let k = 0; k < film.triangle.length; k++) {
-    const triangle = film.triangle[k]!
-    if (triangle < 0) continue
-    const distance = 1 / film.depth[k]!
-    const u = (((k % width) + 0.5 - width / 2) / focal) * distance
-    const v = ((Math.floor(k / width) + 0.5 - height / 2) / focal) * distance
-    const x = eye[0] + right[0] * u + up[0] * v - back[0] * distance
-    const y = eye[1] + right[1] * u + up[1] * v - back[1] * distance
-    const z = eye[2] + right[2] * u + up[2] * v - back[2] * distance
+  for (let index = 0; index < count; index++) {
+    const triangle = triangles[index]!
+    const at = index * 3
+    const x = positions[at]!, y = positions[at + 1]!, z = positions[at + 2]!
 
     const c = triangle * 9
     const ax = corners[c + 3]! - corners[c]!, ay = corners[c + 4]! - corners[c + 1]!, az = corners[c + 5]! - corners[c + 2]!
@@ -192,12 +165,7 @@ export function photograph(solid: Solid, ground: Grid, view: View, quality: Ligh
       green += facing * glow[1]
       blue += facing * glow[2]
     }
-    const at = index * 3
-    positions[at] = x
-    positions[at + 1] = y
-    positions[at + 2] = z
     toDisplay(albedo[0] * red, albedo[1] * green, albedo[2] * blue, colors, at)
-    index++
   }
   return { count, positions, colors }
 }

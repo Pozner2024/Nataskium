@@ -37,6 +37,9 @@ function grid(columns: number, rows: number, at: (u: number, v: number) => reado
   return { points, indices }
 }
 
+// Сетка ближних дюн, за которыми прячется основание построек
+export const GROUND = { columns: 220, rows: 200 }
+
 export function nearDunes(columns: number, rows: number): Grid {
   return grid(columns, rows, (u, v) => {
     const [x, y] = [u * GRID.width + GRID.left, v * GRID.depth + GRID.near]

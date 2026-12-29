@@ -4,7 +4,7 @@ import { diveCamera, HOURGLASS_STRIDE, hourglassBody, hourglassGlass, type Mesh 
 import { GRAIN_STRIDE } from './route'
 import { momentAt, ROUTE_STARTS } from './score'
 import * as shaders from './shaders'
-import { farDunes, nearDunes, type Grid } from './terrain'
+import { farDunes, GROUND, nearDunes, type Grid } from './terrain'
 
 // Кадр: половины ширины и высоты на единице расстояния, сдвиги взгляда
 export type Lens = { halfWidth: number; halfHeight: number; rise: number; side: number }
@@ -216,7 +216,7 @@ export function createStage(canvas: HTMLCanvasElement, plates: Plates, framing: 
       grain: createProgram(shaders.GRAIN_VERTEX, shaders.GRAIN_FRAGMENT),
       blur: createProgram(shaders.SCREEN_VERTEX, shaders.BLUR_FRAGMENT),
       compose: createProgram(shaders.SCREEN_VERTEX, shaders.COMPOSE_FRAGMENT),
-      near: uploadGrid(nearDunes(220, 200)),
+      near: uploadGrid(nearDunes(GROUND.columns, GROUND.rows)),
       far: uploadGrid(farDunes(220, 130)),
       body: uploadMesh(hourglassBody()),
       glass: uploadMesh(hourglassGlass()),

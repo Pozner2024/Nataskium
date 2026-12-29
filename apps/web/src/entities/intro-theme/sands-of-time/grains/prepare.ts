@@ -1,10 +1,11 @@
 // Расчёт песка в воркерах, пока открыт стартовый экран
 import type { Task } from './grains.worker'
-import type { LightQuality, Shot } from './light'
-import { MONUMENTS } from './shapes'
+import type { FilmSize, Shot } from './film'
+import { loadPhoto } from './photo'
+import { MONUMENTS, type Monument } from './shapes'
 
 export type Tier = 'desktop' | 'mobile' | 'weak'
-type Quality = { grains: number; light: LightQuality; pixels: number; sandWidth: number }
+type Quality = { grains: number; film: FilmSize; pixels: number; sandWidth: number }
 
 const MOBILE_WIDTH = 600
 const LOW_CORES = 4
@@ -13,9 +14,9 @@ const WEAK_MEMORY = 2
 const MAX_WORKERS = 4
 
 export const QUALITY: Record<Tier, Quality> = {
-  desktop: { grains: 360_000, light: { width: 1152, height: 648, sun: 6, sky: 32, sunMap: 1024, skyMap: 256 }, pixels: 2_100_000, sandWidth: 1200 },
-  mobile: { grains: 150_000, light: { width: 896, height: 504, sun: 5, sky: 24, sunMap: 768, skyMap: 192 }, pixels: 1_000_000, sandWidth: 640 },
-  weak: { grains: 80_000, light: { width: 640, height: 360, sun: 4, sky: 20, sunMap: 512, skyMap: 128 }, pixels: 560_000, sandWidth: 520 },
+  desktop: { grains: 360_000, film: { width: 1152, height: 648 }, pixels: 2_100_000, sandWidth: 1200 },
+  mobile: { grains: 150_000, film: { width: 896, height: 504 }, pixels: 1_000_000, sandWidth: 640 },
+  weak: { grains: 80_000, film: { width: 640, height: 360 }, pixels: 560_000, sandWidth: 520 },
 }
 
 export function pickTier(width: number, cores: number, memory = 8): Tier {
@@ -62,7 +63,7 @@ function createPool(size: number, signal: AbortSignal) {
     }
   }
 
-  function run<T>(task: Task): Promise<T> {
+  function run<T>(task: Task, transfer: Transferable[] = []): Promise<T> {
     return new Promise<T>((resolve, reject) => {
       if (failure) return reject(failure)
       waiting.add(reject)
@@ -78,7 +79,7 @@ function createPool(size: number, signal: AbortSignal) {
           event.preventDefault()
           close(new Error('Воркер песка не запустился'))
         }
-        worker.postMessage(task)
+        worker.postMessage(task, transfer)
       }
       // Маршрут важнее снимка следующей постройки: с первым начинается интро
       if (task.kind === 'route') queue.unshift(start)
@@ -91,11 +92,18 @@ function createPool(size: number, signal: AbortSignal) {
 
 // Маршруты отдаются по мере готовности: первый нужен к началу интро, остальные — по ходу
 export function prepareRoutes(tier: Tier, signal: AbortSignal): Promise<ArrayBuffer>[] {
-  const { grains, light } = QUALITY[tier]
+  const { grains, film } = QUALITY[tier]
   const cores = navigator.hardwareConcurrency || LOW_CORES
   if (signal.aborted) return [Promise.reject(new Error('Расчёт песка отменён'))]
   const pool = createPool(Math.min(MAX_WORKERS, Math.max(1, cores - 1)), signal)
-  const shots = MONUMENTS.map((monument) => pool.run<Shot>({ kind: 'shot', monument, quality: light }))
+  const photos = MONUMENTS.map(loadPhoto)
+  photos.forEach((photo) => photo.catch(() => {}))
+  const expose = async (monument: Monument, index: number) => {
+    // По порядку показа, а не загрузки: интро ждёт только первую пару построек
+    const photo = (await Promise.all(photos.slice(0, index + 1)))[index]!
+    return pool.run<Shot>({ kind: 'shot', monument, size: film, photo }, [photo.data.buffer])
+  }
+  const shots = MONUMENTS.map(expose)
   const routes = shots.slice(1).map(async (next, index) => {
     const [from, to] = await Promise.all([shots[index]!, next])
     return pool.run<ArrayBuffer>({ kind: 'route', from, to, count: grains, seed: index + 5 })
