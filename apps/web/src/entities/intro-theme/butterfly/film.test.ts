@@ -4,16 +4,17 @@ import { createFilm } from './film'
 import { motion } from './motion'
 import type { Room } from './room'
 
-const { flight, createFlight } = vi.hoisted(() => {
+const { flight, createFlight, disposePencil } = vi.hoisted(() => {
   const flight = { render: vi.fn(), land: vi.fn(), dispose: vi.fn() }
-  return { flight, createFlight: vi.fn(() => flight) }
+  return { flight, createFlight: vi.fn(() => flight), disposePencil: vi.fn() }
 })
 vi.mock('./flight', () => ({ createFlight, FULL_REVEAL: 382 }))
 vi.mock('./device', async (importOriginal) => ({ ...await importOriginal<typeof import('./device')>(), isLightDevice: () => false }))
 vi.mock('./ink', () => ({ createIllustration: () => ({ draw: vi.fn(), nib: () => [0, 0] }) }))
-vi.mock('./pencil', () => ({ createPencil: () => ({ fit: vi.fn(), draw: vi.fn(), dispose: vi.fn() }) }))
+vi.mock('./pencil', () => ({ createPencil: () => ({ fit: vi.fn(), draw: vi.fn(), dispose: disposePencil }) }))
 
 const SHADERS_MS = 3000
+const PROBE_FRAMES = 3
 const loseContext = vi.fn()
 let now = 0
 
@@ -23,9 +24,12 @@ function createCanvas(context: object) {
   return canvas as unknown as HTMLCanvasElement
 }
 
-// Видеокарта рисует кадр, пока его не попросят прочитать; в первых двух она ещё собирает шейдеры
-function film(frameMs: number, renderer = 'Apple GPU') {
-  const readPixels = vi.fn(() => { now += readPixels.mock.calls.length <= 2 ? SHADERS_MS : frameMs })
+// Видеокарта рисует кадр, пока его не попросят прочитать; в первых двух она ещё собирает шейдеры, после пробы идёт репетиция
+function film(frameMs: number, renderer = 'Apple GPU', rehearsalMs: number[] = []) {
+  const readPixels = vi.fn(() => {
+    const frame = readPixels.mock.calls.length
+    now += frame < PROBE_FRAMES ? SHADERS_MS : rehearsalMs[frame - PROBE_FRAMES - 1] ?? frameMs
+  })
   const getExtension = (name: string) => name === 'WEBGL_lose_context' ? { loseContext } : null
   return createFilm(createCanvas({ readPixels, getExtension, getParameter: () => renderer }), createCanvas({ save: vi.fn(), restore: vi.fn(), setTransform: vi.fn(), clearRect: vi.fn() }), {} as Room, {} as Art)
 }
@@ -58,6 +62,26 @@ describe('проба видеокарты', () => {
     expect(film(400)).toBeNull()
     expect(flight.render).toHaveBeenCalledTimes(3)
     expect(flight.dispose).toHaveBeenCalledOnce()
+  })
+
+  it('репетиция уложилась в предел, хотя шейдеры ещё собирались: показ будет', () => {
+    expect(film(8, 'Apple GPU', [1500, 1000, 400])).not.toBeNull()
+    expect(flight.dispose).not.toHaveBeenCalled()
+  })
+
+  it('репетиция дольше предела: дальше не рисуем, сцены нет, всё освобождено', () => {
+    expect(film(8, 'Apple GPU', [1600, 1500])).toBeNull()
+    expect(flight.render).toHaveBeenCalledTimes(PROBE_FRAMES + 2)
+    expect(flight.dispose).toHaveBeenCalledOnce()
+    expect(disposePencil).toHaveBeenCalledOnce()
+  })
+
+  it('ошибка в репетиции: уходит наружу, всё освобождено', () => {
+    for (let i = 0; i < PROBE_FRAMES; i++) flight.render.mockImplementationOnce(() => {})
+    flight.render.mockImplementationOnce(() => { throw new Error('нет памяти') })
+    expect(() => film(8)).toThrow('нет памяти')
+    expect(flight.dispose).toHaveBeenCalledOnce()
+    expect(disposePencil).toHaveBeenCalledOnce()
   })
 
   it.each([

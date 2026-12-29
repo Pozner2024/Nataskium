@@ -38,6 +38,8 @@ const CLASSROOM = { time: 6.08, playbackTime: 4.9 }
 const TAKEOFF = { time: 3.6, playbackTime: 2.9 }
 // Репетиция настоящих кадров: лист с краской, тень крыльев, открывшийся класс, размытие, стекло
 const REHEARSAL = [2.02, 2.75, 3.65, 4.6, 6.3]
+// Предел с запасом: на первом показе сюда входит сборка шейдеров, на iPhone 12 одна заняла 326 мс
+const LONGEST_REHEARSAL_MS = 3000
 // Маленький кадр рисуется дольше — видеокарты нет или она не потянет полёт
 const SLOWEST_PROBE_MS = 100
 
@@ -57,16 +59,18 @@ export function createFilm(scene: HTMLCanvasElement, pencil: HTMLCanvasElement, 
     return null
   }
   const flight = createFlight(gl, room, art, isLightDevice())
+  let film: Film | undefined
   try {
     if (warmUp(gl, flight) > SLOWEST_PROBE_MS) {
       flight.dispose()
       return null
     }
-    const film = buildFilm(gl, ctx, flight)
-    rehearse(film)
-    return film
+    film = buildFilm(gl, ctx, flight)
+    if (rehearse(film)) return film
+    film.dispose()
+    return null
   } catch (error) {
-    flight.dispose()
+    (film ?? flight).dispose()
     throw error
   }
 }
@@ -87,11 +91,16 @@ function warmUp(gl: WebGL2RenderingContext, flight: Flight): number {
   return performance.now() - started
 }
 
-// Те же размеры и состояния, что в показе: всё, что видеокарта готовит при первой встрече, она готовит под обложкой
-function rehearse({ gl, view, resize, draw }: Film) {
+// Те же размеры и состояния, что в показе: всё, что видеокарта готовит при первой встрече, она готовит под обложкой.
+// false — не уложилась в предел
+function rehearse({ gl, view, resize, draw }: Film): boolean {
+  const started = performance.now()
   resize(view.clientWidth, view.clientHeight, 1)
-  REHEARSAL.forEach(draw)
-  waitForGraphics(gl)
+  return REHEARSAL.every((seconds) => {
+    draw(seconds)
+    waitForGraphics(gl)
+    return performance.now() - started <= LONGEST_REHEARSAL_MS
+  })
 }
 
 // Чтение точки ждёт, пока видеокарта закончит кадр
