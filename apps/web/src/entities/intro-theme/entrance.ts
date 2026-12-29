@@ -31,6 +31,7 @@ import { createNatureOfLightSwap } from './nature-of-light/entrance'
 import beyondThePageIntroUrl from './beyond-the-page/sounds/intro.mp3?no-inline'
 import beyondThePageSelectUrl from './beyond-the-page/sounds/select.mp3?no-inline'
 import butterflyIntroUrl from './butterfly/intro.mp3?no-inline'
+import butterflyLaunchUrl from './butterfly/launch.mp3?no-inline'
 import cubeIntroUrl from './cube/intro.mp3?no-inline'
 import cubeSelectUrl from './cube/select.mp3?no-inline'
 import { createCubeEntrance } from './cube/entrance'
@@ -200,6 +201,7 @@ export function createIntroSound(themeKey: string | null | undefined): IntroSoun
     select: { url: beyondThePageSelectUrl, volume: 0.3 },
     correct: { url: answerDotUrl, volume: 0.6 },
     wrong: { url: answerWrongUrl, volume: 0.5 },
+    butterflyLaunch: { url: butterflyLaunchUrl, volume: 1 },
   }, butterflyIntroUrl)
   if (themeKey === 'cube') return createThemeSound({
     select: { url: cubeSelectUrl, volume: 0.4 },

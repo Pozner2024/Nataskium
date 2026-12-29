@@ -118,6 +118,7 @@ export function createWingLayer(film: Film, sprites: HTMLImageElement, all: numb
   const textures = Object.values(UNIT).map(prepareTexture)
   let width = 1
   let height = 1
+  let page = { width: 1, height: 1 }
   let crops: [number, number, number, number][] = []
 
   function prepareTexture(unit: number): WebGLTexture {
@@ -152,7 +153,8 @@ export function createWingLayer(film: Film, sprites: HTMLImageElement, all: numb
     height = newHeight
     capture(UNIT.bare, all)
     capture(UNIT.printed, 0)
-    const [sx, sy] = [view.width / width, view.height / height]
+    page = { width: view.width, height: view.height }
+    const [sx, sy] = [page.width / width, page.height / height]
     crops = figures.map((it) => [
       Math.floor((it.x - it.width / 2) * sx),
       Math.floor((height - it.y - it.inkHeight / 2) * sy),
@@ -190,7 +192,15 @@ export function createWingLayer(film: Film, sprites: HTMLImageElement, all: numb
     gl.drawArrays(gl.TRIANGLES, 0, WING_VERTICES)
   }
 
+  // Снимки сделаны до полёта, а он рисует на холсте другого размера
+  function fitView() {
+    if (view.width !== page.width) view.width = page.width
+    if (view.height !== page.height) view.height = page.height
+    gl.viewport(0, 0, page.width, page.height)
+  }
+
   function draw(mask: number, poses: WingPose[]) {
+    fitView()
     gl.bindVertexArray(vao)
     gl.useProgram(program)
     gl.disable(gl.DEPTH_TEST)

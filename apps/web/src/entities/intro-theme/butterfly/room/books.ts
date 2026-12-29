@@ -11,18 +11,19 @@ const COVERS = [0x28394d, 0x65744a, 0x984f35, 0x72889a]
 const GRID_SLOT = 6
 const BOTANICAL_SLOT = 13
 
-export function createBooks({ vertex, triangle, quad, box }: Mesh, models: Models) {
+export function createBooks({ addVertex, addTriangle, triangle, quad, box }: Mesh, models: Models) {
   const book: Book = (x, y, z, index, yaw, thickness = 0.031, scale = 1) => {
     const base = COVERS[index]!
     const color = tint(base)
     const point = (a: number, b: number, c: number): Vector => [x + scale * (a * cos(yaw) - c * sin(yaw)), y + b, z + scale * (c * cos(yaw) + a * sin(yaw))]
     for (const isTop of [false, true]) {
       const level = isTop ? thickness - 0.002 : 0.002
-      for (const [a, b, c] of z < 0.4 && x < 0 ? models.cover : models.coverFar) {
+      const corners = (z < 0.4 && x < 0 ? models.cover : models.coverFar).map(([a, b, c]) => {
         const u = ((index % 3) + 0.5 + a / 0.225) / 3
         const v = (Math.floor(index / 3) + 0.5 - b / 0.289) / 2
-        vertex(point(a, level + c * 0.8, b), color, u, v, isTop ? MATERIAL.cover : MATERIAL.cloth)
-      }
+        return addVertex(point(a, level + c * 0.8, b), color, u, v, isTop ? MATERIAL.cover : MATERIAL.cloth)
+      })
+      for (let i = 0; i < corners.length; i += 3) addTriangle(corners[i]!, corners[i + 1]!, corners[i + 2]!)
     }
     const h = (thickness - 0.008) / 3
     for (let i = 0; i < 3; i++) {

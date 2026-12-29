@@ -14,9 +14,10 @@ export type Film = {
   // Размеры CSS; scale 0–1 снижает качество. Холсты меняются при следующей отрисовке, иначе мелькнёт пустой кадр
   resize: (width: number, height: number, scale: number, hasBlur?: boolean) => void
   draw: (playbackSeconds: number) => void
-  // Последний кадр без бабочек из маски, всегда в полном качестве. Первый вызов завершает полёт:
-  // память, нужная только ему, освобождается, и draw дальше показывает страницу
+  // Последний кадр без бабочек из маски, всегда в полном качестве. До показа его можно снять заранее
   drawPage: (mask: number) => void
+  // Полёт окончен: память, нужная только ему, освобождается, и draw дальше показывает страницу
+  land: () => void
   dispose: () => void
 }
 
@@ -30,8 +31,13 @@ const DRAWING_HEIGHT = 490
 // Краска закрыла рисунок целиком
 const COVERED_RADIUS = 358
 const SAME_MOMENT = 0.0005
-// Кадр над классом: в нём работают все части шейдеров
-const WARMUP = { time: 6.08, playbackTime: 4.9, width: 320, height: 180 }
+const WARMUP_SIZE = { width: 320, height: 180 }
+// Полёт над классом с размытием
+const CLASSROOM = { time: 6.08, playbackTime: 4.9 }
+// Взлёт со страницы: тень крыльев, размытия ещё нет
+const TAKEOFF = { time: 3.6, playbackTime: 2.9 }
+// Репетиция настоящих кадров: лист с краской, тень крыльев, открывшийся класс, размытие, стекло
+const REHEARSAL = [2.02, 2.75, 3.65, 4.6, 6.3]
 // Маленький кадр рисуется дольше — видеокарты нет или она не потянет полёт
 const SLOWEST_PROBE_MS = 100
 
@@ -56,26 +62,41 @@ export function createFilm(scene: HTMLCanvasElement, pencil: HTMLCanvasElement, 
       flight.dispose()
       return null
     }
-    return buildFilm(gl, ctx, flight)
+    const film = buildFilm(gl, ctx, flight)
+    rehearse(film)
+    return film
   } catch (error) {
     flight.dispose()
     throw error
   }
 }
 
-// Сколько рисуется маленький кадр. Первый не считается: видеокарта ещё собирает шейдеры, и пусть это случится до показа
+// Сколько рисуется маленький кадр. Первые два не считаются: видеокарта собирает шейдеры отдельно для каждого
+// способа смешивания и холста, и без прогрева делала бы это посреди показа
 function warmUp(gl: WebGL2RenderingContext, flight: Flight): number {
-  gl.canvas.width = WARMUP.width
-  gl.canvas.height = WARMUP.height
-  const drawFrame = () => {
-    flight.render({ ...WARMUP, reveal: FULL_REVEAL })
-    // Чтение точки ждёт, пока видеокарта закончит кадр
-    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
+  gl.canvas.width = WARMUP_SIZE.width
+  gl.canvas.height = WARMUP_SIZE.height
+  const drawFrame = (moment: typeof CLASSROOM, isWarmUp: boolean) => {
+    flight.render({ ...WARMUP_SIZE, ...moment, reveal: FULL_REVEAL, isWarmUp })
+    waitForGraphics(gl)
   }
-  drawFrame()
+  drawFrame(TAKEOFF, true)
+  drawFrame(CLASSROOM, true)
   const started = performance.now()
-  drawFrame()
+  drawFrame(CLASSROOM, false)
   return performance.now() - started
+}
+
+// Те же размеры и состояния, что в показе: всё, что видеокарта готовит при первой встрече, она готовит под обложкой
+function rehearse({ gl, view, resize, draw }: Film) {
+  resize(view.clientWidth, view.clientHeight, 1)
+  REHEARSAL.forEach(draw)
+  waitForGraphics(gl)
+}
+
+// Чтение точки ждёт, пока видеокарта закончит кадр
+function waitForGraphics(gl: WebGL2RenderingContext) {
+  gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
 }
 
 function buildFilm(gl: WebGL2RenderingContext, ctx: CanvasRenderingContext2D, flight: Flight): Film {
@@ -158,11 +179,14 @@ function buildFilm(gl: WebGL2RenderingContext, ctx: CanvasRenderingContext2D, fl
 
   function drawPage(mask: number) {
     if (isDisposed) return
-    if (!isLanded) land()
+    scene.style.transform = ''
     drawScene(motion.sourceTime(motion.duration), motion.duration, FULL_REVEAL, null, mask)
+    // На холсте другая картинка: следующий draw рисует свой кадр заново
+    isStale = true
   }
 
   function land() {
+    if (isLanded || isDisposed) return
     isLanded = true
     scene.style.transform = ''
     releasePencil()
@@ -181,5 +205,5 @@ function buildFilm(gl: WebGL2RenderingContext, ctx: CanvasRenderingContext2D, fl
     flight.dispose()
   }
 
-  return { gl, view: scene, resize, draw, drawPage, dispose }
+  return { gl, view: scene, resize, draw, drawPage, land, dispose }
 }

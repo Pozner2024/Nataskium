@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { prepareRoom } from './index'
 
 describe('«Бабочка»: расчёт класса в воркере', () => {
-  const room = { vertices: new Float32Array(9), groups: [] }
+  const room = { vertices: new Float32Array(9), indices: new Uint32Array(3), groups: [] }
   const workers: FakeWorker[] = []
   let reply: 'room' | 'error' | 'silence'
 

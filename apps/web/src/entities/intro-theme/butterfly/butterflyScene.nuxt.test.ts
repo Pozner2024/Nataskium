@@ -11,7 +11,7 @@ const { createFilm, film, prepareRoom, loadArt, createReactions, reactions } = v
   prepareRoom: vi.fn(),
   loadArt: vi.fn(),
   createReactions: vi.fn(),
-  reactions: { answer: vi.fn(), finish: vi.fn(), reset: vi.fn(), resize: vi.fn(), dispose: vi.fn() },
+  reactions: { prepare: vi.fn(), land: vi.fn(), answer: vi.fn(), finish: vi.fn(), reset: vi.fn(), resize: vi.fn(), dispose: vi.fn() },
 }))
 vi.mock('./film', () => ({ createFilm }))
 vi.mock('./room', () => ({ prepareRoom }))
@@ -93,6 +93,24 @@ describe('ButterflyScene', () => {
     expect(sound.playIntro).not.toHaveBeenCalled()
   })
 
+  it('бабочки готовы заранее, но до конца интро не оживают', async () => {
+    const { scene, played } = await mountPlaying()
+    expect(createReactions).toHaveBeenCalledOnce()
+    expect(reactions.prepare).toHaveBeenCalledOnce()
+    expect(reactions.land).not.toHaveBeenCalled()
+    scene.skip()
+    await played
+    expect(reactions.land).toHaveBeenCalledOnce()
+  })
+
+  it('слой крыльев не создан — сцена освобождена, задание без интро', async () => {
+    createReactions.mockImplementation(() => { throw new Error('шейдер') })
+    const { wrapper, scene } = await mountScene()
+    await scene.play()
+    expect(film.dispose).toHaveBeenCalledOnce()
+    expect(wrapper.emitted('clean')).toHaveLength(1)
+  })
+
   it('доиграв, оставляет холст фоном игры', async () => {
     const { wrapper, sound, scene, hasCanvas } = await mountReady()
     vi.useFakeTimers()
@@ -100,7 +118,7 @@ describe('ButterflyScene', () => {
     await vi.waitFor(() => expect(sound.playIntro).toHaveBeenCalledOnce())
     await vi.advanceTimersByTimeAsync(LONGER_THAN_INTRO_MS)
     await played
-    expect(createReactions).toHaveBeenCalledOnce()
+    expect(reactions.land).toHaveBeenCalledOnce()
     expect(hasCanvas()).toBe(true)
     expect(film.dispose).not.toHaveBeenCalled()
     expect(wrapper.emitted('clean')).toHaveLength(1)
@@ -126,13 +144,13 @@ describe('ButterflyScene', () => {
     await played
     await flushPromises()
     expect(sound.stop).toHaveBeenCalledOnce()
-    expect(createReactions).toHaveBeenCalledOnce()
+    expect(reactions.land).toHaveBeenCalledOnce()
     expect(hasCanvas()).toBe(true)
   })
 
   it('пропуск на стартовом экране показывает готовую сцену', async () => {
     const { wrapper, sound, hasCanvas } = await mountLive()
-    expect(createReactions).toHaveBeenCalledOnce()
+    expect(reactions.land).toHaveBeenCalledOnce()
     expect(hasCanvas()).toBe(true)
     expect(sound.playIntro).not.toHaveBeenCalled()
     expect(wrapper.emitted('clean')).toHaveLength(1)
@@ -216,6 +234,8 @@ describe('ButterflyScene', () => {
     wrapper.get('.butterfly-scene__canvas').element.dispatchEvent(new Event('webglcontextlost'))
     await flushPromises()
     expect(wrapper.find('.butterfly-scene__cover').exists()).toBe(true)
+    expect(reactions.dispose).toHaveBeenCalledOnce()
+    expect(film.dispose).toHaveBeenCalledOnce()
     expect(wrapper.emitted('clean')).toBeUndefined()
     await scene.play()
     expect(sound.playIntro).not.toHaveBeenCalled()
@@ -232,7 +252,7 @@ describe('ButterflyScene', () => {
       film.draw.mockReset()
     }
     expect(sound.stop).toHaveBeenCalledOnce()
-    expect(createReactions).not.toHaveBeenCalled()
+    expect(reactions.land).not.toHaveBeenCalled()
     expect(film.dispose).toHaveBeenCalledOnce()
     expect(wrapper.emitted('clean')).toHaveLength(1)
   })
@@ -243,7 +263,7 @@ describe('ButterflyScene', () => {
     document.dispatchEvent(new Event('visibilitychange'))
     await played
     await flushPromises()
-    expect(createReactions).toHaveBeenCalledOnce()
+    expect(reactions.land).toHaveBeenCalledOnce()
     expect(hasCanvas()).toBe(true)
     expect(wrapper.emitted('clean')).toHaveLength(1)
   })
@@ -258,13 +278,47 @@ describe('ButterflyScene', () => {
     expect(reactions.reset).toHaveBeenCalledOnce()
   })
 
+  it('взлёт звучит один раз за прохождение, новое прохождение обрывает звук', async () => {
+    const { wrapper, sound } = await mountLive()
+    await wrapper.setProps({ finished: true })
+    await wrapper.setProps({ active: true })
+    expect(sound.play.mock.calls).toEqual([['butterflyLaunch']])
+    expect(sound.stop).not.toHaveBeenCalled()
+
+    await wrapper.setProps({ finished: false })
+    expect(sound.stop).toHaveBeenCalledOnce()
+    await wrapper.setProps({ finished: true })
+    expect(sound.play).toHaveBeenCalledTimes(2)
+  })
+
+  it('на снимке страницы взлёта нет — тишина', async () => {
+    supportWebGL2(false)
+    const { wrapper, sound, scene } = await mountScene()
+    await scene.play()
+    await wrapper.setProps({ finished: true })
+    await wrapper.setProps({ finished: false })
+    expect(sound.play).not.toHaveBeenCalled()
+    expect(sound.stop).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['движение отключено', () => reduceMotion(true)],
+    ['вкладка скрыта', () => vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)],
+  ])('%s — взлёт без звука', async (_, arrange) => {
+    const { wrapper, sound } = await mountLive()
+    arrange()
+    await wrapper.setProps({ finished: true })
+    expect(reactions.finish).toHaveBeenCalledOnce()
+    expect(sound.play).not.toHaveBeenCalled()
+  })
+
   it('правила, открытые во время игры, сцену не трогают', async () => {
     const { wrapper, hasCanvas } = await mountLive()
     await wrapper.setProps({ active: true })
     await wrapper.setProps({ active: false })
     await wrapper.setProps({ active: true })
     expect(hasCanvas()).toBe(true)
-    expect(createReactions).toHaveBeenCalledOnce()
+    expect(reactions.land).toHaveBeenCalledOnce()
     expect(wrapper.emitted('clean')).toHaveLength(1)
   })
 

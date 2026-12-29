@@ -1,4 +1,4 @@
-// Шейдеры прототипа без изменений в формулах. Номер материала приходит в uv.z.
+// Шейдеры прототипа: формулы те же, лишние вычисления пропускаются. Номер материала приходит в uv.z.
 // SHADE_TEXEL и SHADE_BASE — шаг выборки тени и отступ от поверхности под размер карты теней.
 // CUTOUT — проход для деталей с прозрачностью: без discard в основном проходе видеокарта раньше отсекает закрытые точки
 export const FLIGHT_VERTEX = `
@@ -326,7 +326,9 @@ export const FLIGHT_FRAGMENT = `
  vec2 win=p.zy+(p.x+3.6)*sun.zy/(-sun.x);
  float gap=abs(mod(win.x+1.25,2.5)-1.25);
  float light=(1.-smoothstep(.88,1.03,gap))*smoothstep(.83,1.,win.y)*(1.-smoothstep(3.55,3.8,win.y));
- float canopy=noise(win*3.1)*.52+noise(win*8.)*.30+noise(win*18.)*.18;
+ // Листва за окном видна только в пятнах солнца и на фасаде: в остальных точках шум не считаем
+ float canopy=0.;
+ if(light>0.||p.x<-3.8)canopy=noise(win*3.1)*.52+noise(win*8.)*.30+noise(win*18.)*.18;
  light*=.13+.87*smoothstep(.34,.59,canopy);
  vec2 anchor=vec2((p.z+.36*p.x-3.5)/16.,(p.y+.61*p.x-1.)/12.)+.5;
  float depth=p.x*.1+SHADE_BASE;

@@ -29,6 +29,7 @@
 
 **`intro.mp3`** — `sound-preview.mp3` прототипа, ослабленный в 0,78 раза: с такой громкостью он играет в прототипе, а на сайте — с полной. Длина 16,02 с, сцена — 15,95 с. Карандаш и шорох бумаги синтезированы (`sound.js`). В полёте звучат обработанные фразы Pizzicato 08, 09, 10 и 11 из набора [Kenney Music Jingles](https://kenney.nl/assets/music-jingles), CC0; текст лицензии — `studio/audio-source/Kenney-License.txt`.
 
+- **`launch.mp3`** — взлёт бабочек перед результатом, 3,05 с. Шелест крыльев синтезирован по задержкам и темпу взмахов из `reactions.ts`. Фраза ре — фа-диез — ля — ре собрана из нот Pizzicato 10 того же набора Kenney, CC0.
 - Выбор ответа — `../beyond-the-page/sounds/select.mp3`, громкость 0,3; происхождение — в `SOURCES.md` той темы.
 - «Верно» и «неверно» — общие `../nataskium/sounds/dot.mp3` и `wrong.mp3`.
 
@@ -52,4 +53,5 @@ npx tsx scripts/butterfly-art.ts .claude/design/butterfly/studio/butterfly-retur
     -y -i /in/sound-preview.mp3 -af volume=0.78 -c:a libmp3lame -b:a 64k /out/intro.mp3
   ```
 
+- Взлёт: `npx tsx scripts/butterfly-launch-sound.ts` из корня проекта, нужен Docker с образом `hyperframes-lab`. После правки задержек или темпа взлёта в `reactions.ts` поправить их и в скрипте.
 - `page-*`: открыть прототип с `?watch=1` без `activity`, выставить холсты точно по размеру кадра и вызвать `frame(motion.duration)` с камерой `activityCamera`; сглаживание включено, предел точек снят. Сжатие — WebP, качество 84.

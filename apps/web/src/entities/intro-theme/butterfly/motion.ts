@@ -178,6 +178,7 @@ export const motion = {
   pencilExit,
   unfold,
   flight,
+  playbackFlight,
   halfSpan,
   startX,
   pageY,

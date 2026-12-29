@@ -22,6 +22,8 @@ export type Shot = {
   mask?: number
   // Размытие по глубине
   hasBlur?: boolean
+  // Прогрев: рисуется весь класс, а не только видимое
+  isWarmUp?: boolean
 }
 export type Flight = {
   render: (shot: Shot) => void
@@ -30,7 +32,10 @@ export type Flight = {
   dispose: () => void
 }
 
-type Mesh = { array: WebGLVertexArrayObject; buffer: WebGLBuffer; count: number }
+// Вершины без повторов; indices перечисляют их по три на треугольник
+type Surface = { vertices: Float32Array; indices: Uint32Array }
+type Part = Group & { away: number }
+type Mesh = { array: WebGLVertexArrayObject; count: number }
 
 export const FULL_REVEAL = 382
 // Одиннадцать бабочек напечатаны на странице, двенадцатая прилетела
@@ -42,10 +47,10 @@ const VERTEX_BYTES = FLOATS_PER_VERTEX * FLOAT_BYTES
 const SHADOW = { full: { size: 2048, texel: '.00048', base: '.4979' }, light: { size: 1024, texel: '.00096', base: '.4958' } }
 // Размытие уходит до посадки
 const BLUR_END = motion.sourceDuration - 1.6
-// Для окон с такими пропорциями на странице останется всё, что видно
-const NARROWEST = 0.2
-const WIDEST = 5
-const ASPECT_STEP = 1.03
+// Запас у края листа, метры
+const SHEET_EDGE = 0.002
+const VIEW_MARGIN = -0.015
+const POSE_VECTORS = ['eye', 'right', 'up', 'forward', 'bug', 'aim', 'across', 'normal'] as const
 const CONTACT_SIZE = 256
 const CONTACT_LEVELS = 9
 const WING_ROWS = 32
@@ -55,63 +60,72 @@ const BODY_COLUMNS = 7
 const UNIT = { wing: 0, city: 1, shade: 2, materials: 3, pages: 4, occlusion: 5, wingCast: 6, camera: 7, bookplate: 8, bookMask: 9 } as const
 
 // Шов проходит в прозрачном просвете между усиком и крылом, рисунок обтягивает и крылья, и тело
-function buildInsect(): Float32Array {
+function buildInsect(): Surface {
   const vertices: number[] = []
+  const indices: number[] = []
   for (const sign of [-1, 1]) {
     for (const wing of [0, 1]) {
       const columns = wing ? WING_COLUMNS : BODY_COLUMNS
-      const vertex = (i: number, j: number) => {
-        const v = j / WING_ROWS
-        const hinge = 0.065 - 0.018 * motion.ramp(v, 0.42, 0.67)
-        const seam = hinge + Math.max(0, 0.325 - v) * 1.02
-        const u = wing ? mix(seam, 1, i / columns) : (seam * i) / columns
-        vertices.push(sign, u, v, wing, hinge, 0, 0.5 + sign * 0.5 * u, v, 5)
+      const first = vertices.length / FLOATS_PER_VERTEX
+      const at = (i: number, j: number) => first + i * (WING_ROWS + 1) + j
+      for (let i = 0; i <= columns; i++) {
+        for (let j = 0; j <= WING_ROWS; j++) {
+          const v = j / WING_ROWS
+          const hinge = 0.065 - 0.018 * motion.ramp(v, 0.42, 0.67)
+          const seam = hinge + Math.max(0, 0.325 - v) * 1.02
+          const u = wing ? mix(seam, 1, i / columns) : (seam * i) / columns
+          vertices.push(sign, u, v, wing, hinge, 0, 0.5 + sign * 0.5 * u, v, 5)
+        }
       }
       for (let i = 0; i < columns; i++) {
         for (let j = 0; j < WING_ROWS; j++) {
-          vertex(i, j)
-          vertex(i + 1, j)
-          vertex(i + 1, j + 1)
-          vertex(i, j)
-          vertex(i + 1, j + 1)
-          vertex(i, j + 1)
+          indices.push(at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j), at(i + 1, j + 1), at(i, j + 1))
         }
       }
     }
   }
-  return new Float32Array(vertices)
+  return { vertices: new Float32Array(vertices), indices: new Uint32Array(indices) }
 }
 
-// Части класса, которые попадают в кадр
-function visibleGroups(groups: Group[], { eye, forward, right, up, lens }: Pose, aspect: number): Group[] {
-  const planes: Vector[] = [forward]
-  for (const sign of [-1, 1]) {
-    planes.push(forward.map((v, i) => v + sign * right[i]! * lens / aspect) as Vector)
-    planes.push(forward.map((v, i) => v + sign * up[i]! * lens) as Vector)
+// Границы кадра: плоскость перед камерой и четыре по краям экрана
+function aimPlanes(planes: Vector[], { forward, right, up, lens }: Pose, aspect: number) {
+  for (let i = 0; i < 3; i++) {
+    planes[0]![i] = forward[i]!
+    for (const sign of [-1, 1]) {
+      planes[sign < 0 ? 1 : 3]![i] = forward[i]! + sign * right[i]! * lens / aspect
+      planes[sign < 0 ? 2 : 4]![i] = forward[i]! + sign * up[i]! * lens
+    }
   }
-  return groups.filter(({ lo, hi }) => planes.every((plane) => {
-    const distance = plane.reduce((sum, n, i) => sum + ((n > 0 ? hi : lo)[i]! - eye[i]!) * n, 0)
-    return distance >= -0.015
-  }))
 }
 
-// Части класса, видимые в последнем кадре при любом размере окна
-function pageGroups(groups: Group[]): Group[] {
-  const visible = new Set<Group>()
-  for (let aspect = NARROWEST; aspect <= WIDEST; aspect *= ASPECT_STEP) {
-    const pose = activityCamera(motion.sourceDuration, aspect, 1, motion.duration)
-    visibleGroups(groups, pose, aspect).forEach((group) => visible.add(group))
+function isInView({ lo, hi }: Group, eye: Vector, planes: Vector[]): boolean {
+  for (const plane of planes) {
+    let distance = 0
+    for (let i = 0; i < 3; i++) distance += ((plane[i]! > 0 ? hi : lo)[i]! - eye[i]!) * plane[i]!
+    if (distance < VIEW_MARGIN) return false
   }
-  return groups.filter((group) => visible.has(group))
+  return true
 }
 
-// Ближние части первыми: закрытые точки не считаются. Лист под бабочкой — раньше всех
-function nearestFirst(groups: Group[], eye: Vector): Group[] {
-  const distance = ({ lo, hi, kind }: Group) => kind === 'paper' ? -1 : eye.reduce((sum, e, i) => sum + (0.5 * (lo[i]! + hi[i]!) - e) ** 2, 0)
-  return groups
-    .map((group) => ({ group, away: distance(group) }))
-    .sort((a, b) => a.away - b.away)
-    .map(({ group }) => group)
+// Лист закрывает весь кадр: лучи через углы экрана падают внутрь него
+function fillsView({ lo, hi }: Group, { eye, forward, right, up, lens }: Pose, aspect: number): boolean {
+  return [[-1, -1], [-1, 1], [1, -1], [1, 1]].every(([x, y]) => {
+    const ray = forward.map((v, i) => v + (x! * right[i]! * aspect + y! * up[i]!) / lens) as Vector
+    if (ray[1] >= 0) return false
+    const length = (hi[1]! - eye[1]) / ray[1]
+    return length > 0 && [0, 2].every((i) => {
+      const point = eye[i]! + length * ray[i]!
+      return point > lo[i]! + SHEET_EDGE && point < hi[i]! - SHEET_EDGE
+    })
+  })
+}
+
+// Лист под бабочкой — раньше всех
+function distanceTo({ lo, hi, kind }: Group, eye: Vector): number {
+  if (kind === 'paper') return -1
+  let distance = 0
+  for (let i = 0; i < 3; i++) distance += (0.5 * (lo[i]! + hi[i]!) - eye[i]!) ** 2
+  return distance
 }
 
 function frameFromAbove(pose: Pose, height: number, { scale, offsetX, offsetY }: Framing) {
@@ -123,17 +137,17 @@ function frameFromAbove(pose: Pose, height: number, { scale, offsetX, offsetY }:
   ]
 }
 
-export function createFlight(gl: WebGL2RenderingContext, { vertices, groups }: Room, art: Art, isLight: boolean): Flight {
+export function createFlight(gl: WebGL2RenderingContext, { vertices, indices, groups }: Room, art: Art, isLight: boolean): Flight {
   const gpu = createGpu(gl)
   try {
-    return { ...buildFlight(vertices, groups, art), dispose: gpu.dispose }
+    return { ...buildFlight({ vertices, indices }, groups, art), dispose: gpu.dispose }
   } catch (error) {
     gpu.dispose()
     throw error
   }
 
   // Вершины и картинки после загрузки на видеокарту в памяти страницы не держим: внутренние функции их не используют
-  function buildFlight(vertices: Float32Array, allGroups: Group[], art: Art): Pick<Flight, 'render' | 'land'> {
+  function buildFlight(surface: Surface, groups: Group[], art: Art): Pick<Flight, 'render' | 'land'> {
     const { size: shadowSize, texel, base } = isLight ? SHADOW.light : SHADOW.full
     const define = `#define SHADE_TEXEL ${texel}\n#define SHADE_BASE ${base}`
     // Детали с прозрачностью и всё остальное: один код, разные сборки
@@ -141,6 +155,8 @@ export function createFlight(gl: WebGL2RenderingContext, { vertices, groups }: R
     const solid = gpu.program(FLIGHT_VERTEX, FLIGHT_FRAGMENT, define)
     for (const { program, at } of [cutout, solid]) {
       gl.useProgram(program)
+      gl.uniform1f(at('spanScale'), 1)
+      gl.uniform3f(at('spread'), motion.spread.x, motion.spread.leaf, motion.spread.top)
       for (const [name, unit] of Object.entries(UNIT)) gl.uniform1i(at(name), unit)
     }
     const garden = uploadPicture(UNIT.city, art.garden)
@@ -157,13 +173,38 @@ export function createFlight(gl: WebGL2RenderingContext, { vertices, groups }: R
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
 
-    let groups = allGroups
-    let roomMesh = uploadMesh(vertices)
+    const roomMesh = uploadMesh(surface)
     const insect = uploadMesh(buildInsect())
     gl.enable(gl.DEPTH_TEST)
     bakeSunShadow(solid, roomMesh, shadowSize)
     const contact = createContactShadow(cutout, insect)
     const lens = createLens(gl, gpu, UNIT.camera)
+    const parts = groups.map((group): Part => ({ ...group, away: 0 }))
+    const planes = Array.from({ length: 5 }, (): Vector => [0, 0, 0])
+    // Списки живут между кадрами: новые в каждом кадре — работа для сборщика мусора
+    const solids: Part[] = []
+    const flowers: Part[] = []
+    const glass: Part[] = []
+    const drawParts = createBatch(parts.length)
+
+    // Ближние части первыми: закрытые точки не считаются
+    function collect(pose: Pose, aspect: number, isWhole: boolean) {
+      solids.length = flowers.length = glass.length = 0
+      aimPlanes(planes, pose, aspect)
+      let sheet: Part | undefined
+      for (const part of parts) {
+        if (!isWhole && !isInView(part, pose.eye, planes)) continue
+        if (!isWhole && !sheet && part.kind === 'paper' && fillsView(part, pose, aspect)) sheet = part
+        part.away = distanceTo(part, pose.eye)
+        const list = part.kind === 'glass' ? glass : part.kind === 'flowers' ? flowers : solids
+        list.push(part)
+      }
+      if (sheet) {
+        solids.length = flowers.length = glass.length = 0
+        solids.push(sheet)
+      }
+      solids.sort((a, b) => a.away - b.away)
+    }
 
     function land() {
       lens?.release()
@@ -172,43 +213,37 @@ export function createFlight(gl: WebGL2RenderingContext, { vertices, groups }: R
       gl.activeTexture(gl.TEXTURE0 + UNIT.city)
       gl.bindTexture(gl.TEXTURE_2D, gpu.texture())
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, null)
-      const trimmed = keepGroups(roomMesh, pageGroups(groups))
-      gl.deleteVertexArray(roomMesh.array)
-      gl.deleteBuffer(roomMesh.buffer)
-      roomMesh = trimmed.mesh
-      groups = trimmed.groups
     }
 
-    function render({ time, playbackTime, width, height, reveal, framing, mask = 0, hasBlur = true }: Shot) {
+    function render({ time, playbackTime, width, height, reveal, framing, mask = 0, hasBlur = true, isWarmUp = false }: Shot) {
       const pose = activityCamera(time, width, height, playbackTime)
       if (framing) frameFromAbove(pose, height, framing)
       const { eye, forward, bug, print } = pose
-      const [columns, rows] = [gl.drawingBufferWidth, gl.drawingBufferHeight]
+      const columns = gl.drawingBufferWidth
+      const rows = gl.drawingBufferHeight
       const isBlurred = hasBlur && time < BLUR_END
       if (isBlurred) lens?.prepare(columns, rows)
       if (!hasBlur) lens?.release()
       const focus = dot(forward, bug) - dot(forward, eye)
       const aperture = lens && isBlurred ? motion.ramp(time, 4.52, 6.12) * (1 - motion.ramp(time, motion.sourceDuration - 3.1, BLUR_END)) : 0
-      const use = (pass: Program) => aim(pass, pose, { time, width, height, reveal, focus, mask })
+      const look = { time, width, height, reveal, focus, mask }
       const isShadowed = bug[1] < 1.105 && time > motion.flight - 0.47 && print < 1
-      if (isShadowed) {
-        use(cutout)
-        contact.cast()
-      }
+      aim(cutout, pose, look)
+      if (isShadowed) contact.cast()
       gl.viewport(0, 0, columns, rows)
       if (aperture > 0) lens?.begin()
       gl.clearColor(0.92, 0.93, 0.94, 1)
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
-      const visible = visibleGroups(groups, pose, width / height)
+      collect(pose, width / height, isWarmUp)
       gl.bindVertexArray(roomMesh.array)
-      use(solid)
-      gl.uniform1i(solid.at('shadowed'), isShadowed ? 1 : 0)
-      nearestFirst(visible.filter(({ kind }) => kind !== 'glass' && kind !== 'flowers'), eye).forEach(drawGroup)
-      use(cutout)
-      visible.filter(({ kind }) => kind === 'flowers').forEach(drawGroup)
+      aim(solid, pose, look)
+      solid.setInteger('shadowed', isShadowed ? 1 : 0)
+      drawParts(solids)
+      gl.useProgram(cutout.program)
+      drawParts(flowers)
       gl.enable(gl.BLEND)
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
-      visible.filter(({ kind }) => kind === 'glass').forEach(drawGroup)
+      drawParts(glass)
       if (reveal > 0 && !(mask & VISITOR_BIT)) {
         gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE_MINUS_SRC_ALPHA)
         drawMesh(insect)
@@ -241,47 +276,43 @@ export function createFlight(gl: WebGL2RenderingContext, { vertices, groups }: R
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
   }
 
-  function uploadMesh(data: Float32Array): Mesh {
-    const mesh = createMesh(data.length / FLOATS_PER_VERTEX)
-    gl.bufferData(gl.ARRAY_BUFFER, data as Float32Array<ArrayBuffer>, gl.STATIC_DRAW)
-    return mesh
-  }
-
-  // Копия нужных частей прямо на видеокарте
-  function keepGroups(source: Mesh, kept: Group[]) {
-    const mesh = createMesh(kept.reduce((sum, { start, end }) => sum + end - start, 0))
-    gl.bufferData(gl.ARRAY_BUFFER, mesh.count * VERTEX_BYTES, gl.STATIC_DRAW)
-    gl.bindBuffer(gl.COPY_READ_BUFFER, source.buffer)
-    let next = 0
-    const groups = kept.map((group) => {
-      const start = next
-      next += group.end - group.start
-      gl.copyBufferSubData(gl.COPY_READ_BUFFER, gl.ARRAY_BUFFER, group.start * VERTEX_BYTES, start * VERTEX_BYTES, (next - start) * VERTEX_BYTES)
-      return { ...group, start, end: next }
-    })
-    gl.bindBuffer(gl.COPY_READ_BUFFER, null)
-    return { mesh, groups }
-  }
-
-  function createMesh(count: number): Mesh {
+  function uploadMesh({ vertices, indices }: Surface): Mesh {
     const array = gpu.vertexArray()
-    const buffer = gpu.buffer()
     gl.bindVertexArray(array)
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
+    gl.bindBuffer(gl.ARRAY_BUFFER, gpu.buffer())
+    gl.bufferData(gl.ARRAY_BUFFER, vertices as Float32Array<ArrayBuffer>, gl.STATIC_DRAW)
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gpu.buffer())
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices as Uint32Array<ArrayBuffer>, gl.STATIC_DRAW)
     for (let i = 0; i < 3; i++) {
       gl.enableVertexAttribArray(i)
       gl.vertexAttribPointer(i, 3, gl.FLOAT, false, VERTEX_BYTES, i * 3 * FLOAT_BYTES)
     }
-    return { array, buffer, count }
+    return { array, count: indices.length }
   }
 
   function drawMesh({ array, count }: Mesh) {
     gl.bindVertexArray(array)
-    gl.drawArrays(gl.TRIANGLES, 0, count)
+    drawGroup({ start: 0, end: count })
   }
 
-  function drawGroup({ start, end }: Group) {
-    gl.drawArrays(gl.TRIANGLES, start, end - start)
+  function drawGroup({ start, end }: Pick<Group, 'start' | 'end'>) {
+    gl.drawElements(gl.TRIANGLES, end - start, gl.UNSIGNED_INT, start * Uint32Array.BYTES_PER_ELEMENT)
+  }
+
+  // Все части одним вызовом в том же порядке; без расширения — по одной
+  function createBatch(size: number) {
+    const batch = gl.getExtension('WEBGL_multi_draw')
+    const counts = new Int32Array(size)
+    const offsets = new Int32Array(size)
+    return (parts: Part[]) => {
+      if (!parts.length) return
+      if (!batch) return parts.forEach(drawGroup)
+      parts.forEach(({ start, end }, i) => {
+        counts[i] = end - start
+        offsets[i] = start * Uint32Array.BYTES_PER_ELEMENT
+      })
+      batch.multiDrawElementsWEBGL(gl.TRIANGLES, counts, 0, gl.UNSIGNED_INT, offsets, 0, parts.length)
+    }
   }
 
   function requireFrame() {
@@ -340,6 +371,8 @@ export function createFlight(gl: WebGL2RenderingContext, { vertices, groups }: R
       gl.disable(gl.DEPTH_TEST)
       gl.enable(gl.BLEND)
       gl.blendEquation(gl.MAX)
+      // MAX множители не читает, но с другими видеокарта iPhone может собрать шейдер заново посреди показа
+      gl.blendFunc(gl.ONE, gl.ONE)
       gl.uniform1i(at('casting'), 1)
       drawMesh(mesh)
       gl.uniform1i(at('casting'), 0)
@@ -356,20 +389,16 @@ export function createFlight(gl: WebGL2RenderingContext, { vertices, groups }: R
 
   type Look = { time: number; width: number; height: number; reveal: number; focus: number; mask: number }
 
-  function aim({ program, at }: Program, pose: Pose, { time, width, height, reveal, focus, mask }: Look) {
-    const { eye, right, up, forward, bug, aim: heading, across, normal, lens, beat, amplitude, air, bank } = pose
+  function aim({ program, at, setFloat, setInteger }: Program, pose: Pose, { time, width, height, reveal, focus, mask }: Look) {
     gl.useProgram(program)
-    const vectors = { eye, right, up, forward, bug, aim: heading, across, normal }
-    for (const [name, value] of Object.entries(vectors)) gl.uniform3fv(at(name), value)
+    for (const name of POSE_VECTORS) gl.uniform3fv(at(name), pose[name])
     gl.uniform1f(at('focus'), focus)
-    gl.uniform1f(at('tall'), width < height ? 1 : 0)
     gl.uniform1f(at('age'), time - motion.flight)
-    gl.uniform1f(at('reveal'), reveal)
-    gl.uniform1f(at('spanScale'), 1)
-    gl.uniform1f(at('imprint'), pose.print)
-    gl.uniform1i(at('bookAnimationMask'), mask)
-    gl.uniform3f(at('spread'), motion.spread.x, motion.spread.leaf, motion.spread.top)
-    gl.uniform4f(at('flutter'), beat, amplitude, air, bank)
-    gl.uniform2f(at('lens'), (lens * height) / width, lens)
+    gl.uniform4f(at('flutter'), pose.beat, pose.amplitude, pose.air, pose.bank)
+    gl.uniform2f(at('lens'), (pose.lens * height) / width, pose.lens)
+    setFloat('tall', width < height ? 1 : 0)
+    setFloat('reveal', reveal)
+    setFloat('imprint', pose.print)
+    setInteger('bookAnimationMask', mask)
   }
 }

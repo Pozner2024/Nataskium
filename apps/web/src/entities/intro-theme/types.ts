@@ -20,7 +20,7 @@ export type IntroEntranceTargets = {
 }
 
 // Звуки темы кодом (ADR 0015): набор коротких звуков к событиям анимации
-export type IntroSoundName = 'head' | 'antenna' | 'eye' | 'letter' | 'dot' | 'signal' | 'frame' | 'answer' | 'swap' | 'probabilityLanding' | 'paper' | 'ascent' | MechanicsSoundName | NatureOfLightSoundName | GameSoundName
+export type IntroSoundName = 'head' | 'antenna' | 'eye' | 'letter' | 'dot' | 'signal' | 'frame' | 'answer' | 'swap' | 'probabilityLanding' | 'paper' | 'ascent' | 'butterflyLaunch' | MechanicsSoundName | NatureOfLightSoundName | GameSoundName
 
 // Звуки «Механики» привязаны к касаниям механизмов; Release, StrikeSoft и Catch — ход маятника при смене вопроса
 export type MechanicsSoundName =

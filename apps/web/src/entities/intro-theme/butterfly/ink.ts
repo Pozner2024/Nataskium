@@ -176,6 +176,13 @@ function ellipse(x: number, y: number, a: number, b: number, angle: number): Pat
   return path
 }
 
+// Не пересекающиеся штрихи одного вида собраны в один путь: на телефоне важнее число штрихов, чем их длина
+function join(paths: Path2D[]): Path2D {
+  const joined = new Path2D()
+  paths.forEach((path) => joined.addPath(path))
+  return joined
+}
+
 function createHatch(wing: Curve, random: () => number): Path2D[] {
   return Array.from({ length: HATCHES }, (_, i) => {
     const [x, y] = wing.point(0.16 + (0.64 * i) / HATCHES)
@@ -274,11 +281,13 @@ export function createIllustration(random: () => number): Illustration {
   const antennaTip = curve([75, -169], [[78, -173, 84, -178, 86, -178]])
   const border = curve([30, -53], BAND)
   const veins = VEINS.map(([start, segment]) => curve(start, [segment]).path)
-  const spots = SPOTS.map(([x, y, a, b, angle]) => ({ path: ellipse(x, y, a, b, angle), width: a > 4 ? 0.98 : 0.74 }))
-  const hatch = createHatch(wing, random)
+  const spotsOf = (isLarge: boolean) => join(SPOTS.filter(([, , a]) => a > 4 === isLarge).map((spot) => ellipse(...spot)))
+  const largeSpots = spotsOf(true)
+  const smallSpots = spotsOf(false)
+  const hatch = join(createHatch(wing, random))
   const eye = ellipse(11, -78, 4.2, 5.6, 0.24)
-  const hairs = createHairs()
-  const rings = createRings()
+  const hairs = join(createHairs())
+  const rings = join(createRings())
 
   // Недостающая дуга и остриё карандаша идут по одной кривой
   function drawnShare(t: number): number {
@@ -311,16 +320,17 @@ export function createIllustration(random: () => number): Illustration {
       ctx.setLineDash([])
       stroke(border.path, 0.93, 0.8)
       for (const path of veins) stroke(path, 0.98, 0.85)
-      for (const path of hatch) stroke(path, 0.61, 0.45)
-      for (const { path, width } of spots) stroke(path, width, 0.86)
+      stroke(hatch, 0.61, 0.45)
+      stroke(largeSpots, 0.98, 0.86)
+      stroke(smallSpots, 0.74, 0.86)
       stroke(thorax.path, 1.29, 0.94)
       stroke(antenna.path, 1.16)
       stroke(antennaTip.path, 3.2)
       stroke(eye, 0.87, 0.82)
-      for (const path of hairs) stroke(path, 0.77, 0.53)
+      stroke(hairs, 0.77, 0.53)
       ctx.restore()
     }
-    for (const path of rings) stroke(path, 0.96, 0.81)
+    stroke(rings, 0.96, 0.81)
     ctx.globalAlpha = 1
     drawGlint(ctx, t)
     if (radius > 0) washAway(ctx, radius)

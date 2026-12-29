@@ -7,6 +7,10 @@ import { motion } from './motion'
 import { createWingLayer, type WingPose } from './wingLayer'
 
 export type Reactions = {
+  // До показа: снимает страницу, если размер окна изменился
+  prepare: () => void
+  // Интро закончилось: на холсте страница, бабочки оживают
+  land: () => void
   answer: () => void
   finish: () => void
   reset: () => void
@@ -122,6 +126,7 @@ export function createReactions(film: Film, sprites: HTMLImageElement, card: () 
   let lastPose: WingPose | null = null
   let idleTimer: ReturnType<typeof setTimeout> | undefined
   let frame = 0
+  let isLanded = false
   let isDisposed = false
   let deck: number[] = []
   let lastAnswer = -1
@@ -255,7 +260,7 @@ export function createReactions(film: Film, sprites: HTMLImageElement, card: () 
   }
 
   function answer() {
-    if (isDisposed || launch || reducedMotion.matches) return
+    if (!isLanded || isDisposed || launch || reducedMotion.matches) return
     const ids = edgeFigures()
     if (!ids.length) return
     cancelIdle()
@@ -266,14 +271,14 @@ export function createReactions(film: Film, sprites: HTMLImageElement, card: () 
   }
 
   function finish() {
-    if (isDisposed || launch) return
+    if (!isLanded || isDisposed || launch) return
     launch = { start: performance.now(), carry: lastPose, isStill: reducedMotion.matches }
     stop()
     resize()
   }
 
   function reset() {
-    if (isDisposed) return
+    if (!isLanded || isDisposed) return
     stop()
     launch = null
     deck = []
@@ -281,22 +286,38 @@ export function createReactions(film: Film, sprites: HTMLImageElement, card: () 
     resize()
   }
 
-  function resize() {
-    if (isDisposed || document.hidden) return
+  function prepare() {
     const [newWidth, newHeight] = [max(1, view.clientWidth), max(1, view.clientHeight)]
-    if (width !== newWidth || height !== newHeight) {
-      width = newWidth
-      height = newHeight
-      figures = projectFigures(width, height)
-      film.resize(width, height, 1)
-      layer.resize(width, height, figures)
-      deck = []
-    }
+    if (isDisposed || (width === newWidth && height === newHeight)) return
+    width = newWidth
+    height = newHeight
+    figures = projectFigures(width, height)
+    film.resize(width, height, 1)
+    layer.resize(width, height, figures)
+    deck = []
+  }
+
+  // Видеокарта собирает шейдер и принимает спрайты при первом рисовании: пусть это случится под обложкой
+  function warmUp() {
+    layer.draw(ALL_FIGURES, figures.map((figure) => ({ ...rest(figure), color: 1 })))
+  }
+
+  function land() {
+    if (isLanded || isDisposed) return
+    isLanded = true
+    film.land()
+    resize()
+  }
+
+  function resize() {
+    if (!isLanded || isDisposed || document.hidden) return
+    prepare()
     if (draw(performance.now())) wake()
     else scheduleIdle()
   }
 
   function settle() {
+    if (!isLanded) return
     if (launch && reducedMotion.matches) launch.isStill = true
     stop()
     resize()
@@ -311,8 +332,9 @@ export function createReactions(film: Film, sprites: HTMLImageElement, card: () 
     layer.dispose()
   }
 
-  resize()
+  prepare()
+  warmUp()
   reducedMotion.addEventListener('change', settle)
   document.addEventListener('visibilitychange', settle)
-  return { answer, finish, reset, resize, dispose }
+  return { prepare, land, answer, finish, reset, resize, dispose }
 }

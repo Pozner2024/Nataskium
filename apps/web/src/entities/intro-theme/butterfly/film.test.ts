@@ -1,6 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Art } from './art'
 import { createFilm } from './film'
+import { motion } from './motion'
 import type { Room } from './room'
 
 const { flight, createFlight } = vi.hoisted(() => {
@@ -9,41 +10,53 @@ const { flight, createFlight } = vi.hoisted(() => {
 })
 vi.mock('./flight', () => ({ createFlight, FULL_REVEAL: 382 }))
 vi.mock('./device', async (importOriginal) => ({ ...await importOriginal<typeof import('./device')>(), isLightDevice: () => false }))
-vi.mock('./ink', () => ({ createIllustration: vi.fn() }))
-vi.mock('./pencil', () => ({ createPencil: vi.fn() }))
+vi.mock('./ink', () => ({ createIllustration: () => ({ draw: vi.fn(), nib: () => [0, 0] }) }))
+vi.mock('./pencil', () => ({ createPencil: () => ({ fit: vi.fn(), draw: vi.fn(), dispose: vi.fn() }) }))
 
 const SHADERS_MS = 3000
 const loseContext = vi.fn()
 let now = 0
 
 function createCanvas(context: object) {
-  const canvas = { width: 0, height: 0, getContext: () => context }
+  const canvas = { width: 0, height: 0, clientWidth: 640, clientHeight: 360, style: {}, getContext: () => context }
   Object.assign(context, { canvas })
   return canvas as unknown as HTMLCanvasElement
 }
 
-// Видеокарта рисует кадр, пока его не попросят прочитать; в первом она ещё собирает шейдеры
+// Видеокарта рисует кадр, пока его не попросят прочитать; в первых двух она ещё собирает шейдеры
 function film(frameMs: number, renderer = 'Apple GPU') {
-  const readPixels = vi.fn(() => { now += readPixels.mock.calls.length === 1 ? SHADERS_MS : frameMs })
+  const readPixels = vi.fn(() => { now += readPixels.mock.calls.length <= 2 ? SHADERS_MS : frameMs })
   const getExtension = (name: string) => name === 'WEBGL_lose_context' ? { loseContext } : null
-  return createFilm(createCanvas({ readPixels, getExtension, getParameter: () => renderer }), createCanvas({}), {} as Room, {} as Art)
+  return createFilm(createCanvas({ readPixels, getExtension, getParameter: () => renderer }), createCanvas({ save: vi.fn(), restore: vi.fn(), setTransform: vi.fn(), clearRect: vi.fn() }), {} as Room, {} as Art)
 }
 
 beforeEach(() => {
   now = 0
   vi.clearAllMocks()
   vi.spyOn(performance, 'now').mockImplementation(() => now)
+  vi.stubGlobal('window', { devicePixelRatio: 1 })
 })
+afterEach(() => vi.unstubAllGlobals())
 
 describe('проба видеокарты', () => {
   it('быстрая видеокарта: долгая сборка шейдеров показу не мешает', () => {
     expect(film(8)).not.toBeNull()
-    expect(flight.render).toHaveBeenCalledTimes(2)
     expect(flight.dispose).not.toHaveBeenCalled()
   })
 
-  it('медленная видеокарта: сцены нет, память освобождена', () => {
+  it('после пробы репетирует кадры показа в полном размере, а показ начинается с первого кадра', () => {
+    const ready = film(8)!
+    const rehearsed = flight.render.mock.calls.map(([shot]) => shot).filter(({ width }) => width === 640)
+    expect(rehearsed.map(({ playbackTime }) => playbackTime)).toEqual([2.02, 2.75, 3.65, 4.6, 6.3])
+    flight.render.mockClear()
+    ready.resize(640, 360, 1)
+    ready.draw(0)
+    expect(flight.render.mock.lastCall![0]).toMatchObject({ time: 0, reveal: 0 })
+  })
+
+  it('медленная видеокарта: сцены нет, память освобождена, репетиции в полном размере не было', () => {
     expect(film(400)).toBeNull()
+    expect(flight.render).toHaveBeenCalledTimes(3)
     expect(flight.dispose).toHaveBeenCalledOnce()
   })
 
@@ -55,5 +68,36 @@ describe('проба видеокарты', () => {
     expect(film(8, renderer)).toBeNull()
     expect(createFlight).not.toHaveBeenCalled()
     expect(loseContext).toHaveBeenCalledOnce()
+  })
+})
+
+describe('страница книги', () => {
+  function readyFilm() {
+    const ready = film(8)!
+    ready.resize(640, 360, 1)
+    flight.render.mockClear()
+    return ready
+  }
+
+  it('снятая заранее, не мешает показу: полёт цел, первый кадр рисуется заново', () => {
+    const ready = readyFilm()
+    ready.draw(0)
+    ready.drawPage(4095)
+    ready.drawPage(0)
+    expect(flight.land).not.toHaveBeenCalled()
+    flight.render.mockClear()
+    ready.draw(0)
+    expect(flight.render).toHaveBeenCalledOnce()
+    expect(flight.render.mock.lastCall![0]).toMatchObject({ time: 0, reveal: 0 })
+  })
+
+  it('посадка освобождает полёт один раз и ничего не рисует, дальше видна страница', () => {
+    const ready = readyFilm()
+    ready.land()
+    ready.land()
+    expect(flight.land).toHaveBeenCalledOnce()
+    expect(flight.render).not.toHaveBeenCalled()
+    ready.draw(3)
+    expect(flight.render.mock.lastCall![0]).toMatchObject({ playbackTime: motion.duration, mask: 0 })
   })
 })

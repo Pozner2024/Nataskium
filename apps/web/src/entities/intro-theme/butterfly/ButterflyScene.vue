@@ -14,7 +14,7 @@ import type { createConductor } from './conductor'
 import { hasGraphics, isLightDevice } from './device'
 import type { Film } from './film'
 import { motion } from './motion'
-import type { createReactions, Reactions } from './reactions'
+import type { Reactions } from './reactions'
 
 const { sound, active, finished = false } = defineProps<{ sound: IntroSound | null; active: boolean; finished?: boolean }>()
 const emit = defineEmits<{ clean: [] }>()
@@ -34,17 +34,17 @@ const HANDOFF_SECONDS = motion.duration - 0.75
 type Stage = {
   film: Film
   conductor: ReturnType<typeof createConductor>
-  react: () => ReturnType<typeof createReactions>
+  reactions: Reactions
 }
 
 const preparation = new AbortController()
 let loading: Promise<Stage> | undefined
 let stage: Stage | undefined
-let reactions: Reactions | undefined
 let observer: ResizeObserver | undefined
 let settle: (() => void) | undefined
 let isStarting = false
 let isConcluded = false
+let isLaunchSounding = false
 let timeout = 0
 
 function isReducedMotion() {
@@ -69,7 +69,12 @@ async function loadStage(): Promise<Stage> {
   const film = canvas.value && pencil.value && createFilm(canvas.value, pencil.value, room, art)
   if (!film) throw new Error('Сцена бабочки не создана')
   const { sprites } = art
-  stage = { film, conductor: createConductor(film, film.view), react: () => createReactions(film, sprites, cardBox) }
+  try {
+    stage = { film, conductor: createConductor(film, film.view), reactions: createReactions(film, sprites, cardBox) }
+  } catch (error) {
+    film.dispose()
+    throw error
+  }
   return stage
 }
 
@@ -84,10 +89,10 @@ function release() {
   preparation.abort()
   clearTimeout(timeout)
   observer?.disconnect()
-  reactions?.dispose()
+  stage?.reactions.dispose()
   stage?.conductor.stop()
   stage?.film.dispose()
-  loading = stage = reactions = observer = undefined
+  loading = stage = observer = undefined
 }
 
 function handoff() {
@@ -112,10 +117,10 @@ function showSnapshot() {
   conclude()
 }
 
-function showLivePage({ conductor, react }: Stage) {
+function showLivePage({ conductor, reactions }: Stage) {
   conductor.stop()
   try {
-    reactions = react()
+    reactions.land()
   } catch {
     return showSnapshot()
   }
@@ -131,13 +136,29 @@ function finish() {
   else showSnapshot()
 }
 
+function launch() {
+  if (!stage || phase.value !== 'live') return
+  stage.reactions.finish()
+  // В скрытой вкладке и без движения взлёта не видно — звучать нечему
+  if (document.hidden || isReducedMotion()) return
+  isLaunchSounding = true
+  sound?.play('butterflyLaunch')
+}
+
+function returnToPage() {
+  if (isLaunchSounding) sound?.stop()
+  isLaunchSounding = false
+  stage?.reactions.reset()
+}
+
 function observeSize() {
   if (observer || !canvas.value || typeof ResizeObserver === 'undefined') return
-  observer = new ResizeObserver(() => (reactions ?? stage?.conductor)?.resize())
+  observer = new ResizeObserver(() => (phase.value === 'live' ? stage?.reactions : stage?.conductor)?.resize())
   observer.observe(canvas.value)
 }
 
-function run({ film, conductor }: Stage) {
+function run({ film, conductor, reactions }: Stage) {
+  reactions.prepare()
   conductor.draw(0)
   observeSize()
   phase.value = 'playing'
@@ -189,8 +210,8 @@ watch(() => active, (ready) => {
   if (ready && phase.value === 'cover' && !isStarting) finish()
 }, { immediate: true })
 watch(() => finished, (done) => {
-  if (done) reactions?.finish()
-  else reactions?.reset()
+  if (done) launch()
+  else returnToPage()
 })
 onMounted(() => {
   document.addEventListener('visibilitychange', skipIfHidden)
@@ -200,7 +221,7 @@ onBeforeUnmount(() => {
   document.removeEventListener('visibilitychange', skipIfHidden)
   showSnapshot()
 })
-defineExpose({ play, skip: finish, answer: () => reactions?.answer() })
+defineExpose({ play, skip: finish, answer: () => stage?.reactions.answer() })
 </script>
 
 <style scoped lang="scss">

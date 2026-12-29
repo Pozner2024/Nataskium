@@ -65,11 +65,11 @@ describe('createConductor', () => {
     expect(film.draw.mock.calls.length).toBeLessThanOrEqual(62)
   })
 
-  it('когда кадров мало, убирает размытие, потом снижает чёткость, но не ниже половины', () => {
+  it('когда кадров мало, убирает размытие и снижает чёткость, но не ниже половины', () => {
     const film = createFilm()
     conduct(film).run(DURATION, vi.fn(), vi.fn(), vi.fn())
     play(150, 100)
-    expect(film.resize.mock.calls.map(([, , scale, hasBlur]) => [scale, hasBlur])).toEqual([[1, true], [1, false], [0.75, false], [0.5625, false], [0.5, false]])
+    expect(film.resize.mock.calls.map(([, , scale, hasBlur]) => [scale, hasBlur])).toEqual([[1, true], [0.75, false], [0.5, false]])
   })
 
   it('меньше 8 кадров в секунду и в самом лёгком виде — сообщает, что показ не удался', () => {
@@ -92,6 +92,33 @@ describe('createConductor', () => {
     play(60, 1000 / 60)
     expect(onEnd).not.toHaveBeenCalled()
     expect(onFail).not.toHaveBeenCalled()
+    expect(film.resize).toHaveBeenCalledOnce()
+  })
+
+  it('одиночные паузы посреди плавного полёта чёткость не снижают', () => {
+    const film = createFilm()
+    conduct(film).run(DURATION, vi.fn(), vi.fn(), vi.fn())
+    play(240, 1000 / 60)
+    for (let i = 0; i < 4; i++) {
+      play(1, 400)
+      play(12, 1000 / 60)
+    }
+    expect(film.resize).toHaveBeenCalledOnce()
+  })
+
+  it('40 кадров в секунду чёткость не снижают', () => {
+    const film = createFilm()
+    conduct(film).run(DURATION, vi.fn(), vi.fn(), vi.fn())
+    play(240, 1000 / 60)
+    play(300, 1000 / 40)
+    expect(film.resize).toHaveBeenCalledOnce()
+  })
+
+  it('медленный рисунок карандашом качество полёта не снижает', () => {
+    const film = createFilm()
+    conduct(film).run(DURATION, vi.fn(), vi.fn(), vi.fn())
+    play(60, 1000 / 20)
+    play(300, 1000 / 60)
     expect(film.resize).toHaveBeenCalledOnce()
   })
 

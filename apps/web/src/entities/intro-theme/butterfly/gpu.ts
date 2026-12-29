@@ -1,5 +1,11 @@
 // Учёт всего, что занято на видеокарте: освобождается одним вызовом
-export type Program = { program: WebGLProgram; at: (name: string) => WebGLUniformLocation | null }
+export type Program = {
+  program: WebGLProgram
+  at: (name: string) => WebGLUniformLocation | null
+  // Число уходит на видеокарту, только если изменилось; программа должна быть выбрана
+  setFloat: (name: string, value: number) => void
+  setInteger: (name: string, value: number) => void
+}
 export type Gpu = ReturnType<typeof createGpu>
 
 const HEADER = '#version 300 es\n'
@@ -33,7 +39,18 @@ export function createGpu(gl: WebGL2RenderingContext) {
       if (!locations.has(name)) locations.set(name, gl.getUniformLocation(linked, name))
       return locations.get(name) ?? null
     }
-    return { program: linked, at }
+    const sent = new Map<string, number>()
+    function setFloat(name: string, value: number) {
+      if (sent.get(name) === value) return
+      sent.set(name, value)
+      gl.uniform1f(at(name), value)
+    }
+    function setInteger(name: string, value: number) {
+      if (sent.get(name) === value) return
+      sent.set(name, value)
+      gl.uniform1i(at(name), value)
+    }
+    return { program: linked, at, setFloat, setInteger }
   }
 
   return {

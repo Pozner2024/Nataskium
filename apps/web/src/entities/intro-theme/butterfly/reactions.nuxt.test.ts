@@ -4,8 +4,8 @@ import type { Film } from './film'
 import { createReactions } from './reactions'
 import type { WingPose } from './wingLayer'
 
-const { draw, dispose } = vi.hoisted(() => ({ draw: vi.fn(), dispose: vi.fn() }))
-vi.mock('./wingLayer', () => ({ createWingLayer: () => ({ resize: vi.fn(), draw, dispose }) }))
+const { draw, dispose, capture, landFilm } = vi.hoisted(() => ({ draw: vi.fn(), dispose: vi.fn(), capture: vi.fn(), landFilm: vi.fn() }))
+vi.mock('./wingLayer', () => ({ createWingLayer: () => ({ resize: capture, draw, dispose }) }))
 
 const FLAP_MS = 700
 const LONGEST_PAUSE_MS = 5400
@@ -15,16 +15,23 @@ const OUTER = [0, 2, 4, 7, 9, 11]
 const CARD = new DOMRect(400, 100, 480, 520)
 
 let hidden = false
+let viewWidth = 1280
 let isReduced = false
 let mediaListener: (() => void) | undefined
 let reactions: ReturnType<typeof createReactions> | undefined
 
-function create(card: DOMRect | null = CARD) {
+function prepare(card: DOMRect | null = CARD) {
   const view = document.createElement('canvas')
-  Object.defineProperties(view, { clientWidth: { value: 1280 }, clientHeight: { value: 720 } })
+  Object.defineProperties(view, { clientWidth: { get: () => viewWidth }, clientHeight: { value: 720 } })
   view.getBoundingClientRect = () => new DOMRect(0, 0, 1280, 720)
-  reactions = createReactions({ view, resize: vi.fn() } as unknown as Film, new Image(), () => card)
+  reactions = createReactions({ view, resize: vi.fn(), land: landFilm } as unknown as Film, new Image(), () => card)
   return reactions
+}
+
+function create(card?: DOMRect | null) {
+  const created = prepare(card)
+  created.land()
+  return created
 }
 
 const lastDraw = () => draw.mock.lastCall as [number, WingPose[]]
@@ -37,6 +44,7 @@ function flownFigure() {
 describe('createReactions', () => {
   beforeEach(() => {
     hidden = isReduced = false
+    viewWidth = 1280
     vi.useFakeTimers()
     vi.spyOn(document, 'hidden', 'get').mockImplementation(() => hidden)
     vi.spyOn(window, 'matchMedia').mockImplementation(() => ({
@@ -52,6 +60,40 @@ describe('createReactions', () => {
     vi.useRealTimers()
     vi.restoreAllMocks()
     vi.clearAllMocks()
+  })
+
+  it('под обложкой страница снята и крылья прогреты, до посадки всё неподвижно', () => {
+    const { answer, finish, resize } = prepare()
+    expect(capture).toHaveBeenCalledOnce()
+    expect(lastDraw()[1]).toHaveLength(12)
+    draw.mockClear()
+    answer()
+    finish()
+    resize()
+    hidden = true
+    document.dispatchEvent(new Event('visibilitychange'))
+    hidden = false
+    document.dispatchEvent(new Event('visibilitychange'))
+    vi.advanceTimersByTime(LONGEST_PAUSE_MS)
+    expect(draw).not.toHaveBeenCalled()
+    expect(landFilm).not.toHaveBeenCalled()
+  })
+
+  it('посадка показывает готовый снимок, страница заново не рисуется', () => {
+    const { land } = prepare()
+    capture.mockClear()
+    land()
+    expect(landFilm).toHaveBeenCalledOnce()
+    expect(capture).not.toHaveBeenCalled()
+    expect(lastDraw()).toEqual([0, []])
+  })
+
+  it('размер окна изменился до посадки — страница снимается заново', () => {
+    const { land } = prepare()
+    capture.mockClear()
+    viewWidth = 900
+    land()
+    expect(capture).toHaveBeenCalledOnce()
   })
 
   it('на ответы взлетают разные бабочки, пока не побывают в воздухе все открытые', () => {

@@ -6,23 +6,46 @@ import { type Models, packModels, unpackModels } from './models'
 
 const STRIDE = 9
 const PRECISION = 5
+// Вес зависит от места вершины: перестановка изменит сумму
+const WEIGHTS = 97
 
 describe('«Бабочка»: геометрия класса', () => {
   let models: Models
   let room: Room
+  // Вершины в порядке треугольников, как в прототипе
+  let unfolded: Float32Array
 
   beforeAll(async () => {
     const file = await readFile(new URL('./models.bin', import.meta.url))
     models = unpackModels(Uint8Array.from(file).buffer)
     room = buildRoom(models)
+    unfolded = new Float32Array(room.indices.length * STRIDE)
+    room.indices.forEach((vertex, i) => unfolded.set(room.vertices.subarray(vertex * STRIDE, (vertex + 1) * STRIDE), i * STRIDE))
   })
 
   // Числа сняты с прототипа: порядок вершин и групп совпадал с ним побитно
   it('повторяет прототип по числу вершин и порядку групп', () => {
-    expect(room.vertices).toHaveLength(429_066 * STRIDE)
+    expect(room.indices).toHaveLength(429_066)
     expect(room.groups).toHaveLength(60)
     const special = room.groups.flatMap(({ kind }, index) => (kind === 'solid' ? [] : [[index, kind]]))
     expect(special).toEqual([[18, 'paper'], [27, 'flowers'], [28, 'glass'], [58, 'paper']])
+  })
+
+  it('развёрнутые по индексам вершины те же и в том же порядке, что в прототипе', () => {
+    const expected = [-65.902235, 63.356244, 213.390549, 28.482320, 27.097260, 19.528915, 21.435101, 20.881410, 837.464439]
+    const sums = expected.map(() => 0)
+    unfolded.forEach((value, i) => {
+      sums[i % STRIDE]! += value * ((Math.floor(i / STRIDE) % WEIGHTS) + 1)
+    })
+    sums.forEach((sum, i) => expect(sum / room.indices.length).toBeCloseTo(expected[i]!, PRECISION))
+  })
+
+  it('одинаковых вершин не остаётся', () => {
+    const bits = new Uint32Array(room.vertices.buffer)
+    const unique = new Set<string>()
+    for (let i = 0; i < bits.length; i += STRIDE) unique.add(bits.subarray(i, i + STRIDE).join())
+    expect(unique.size).toBe(room.vertices.length / STRIDE)
+    expect(unique.size).toBeLessThan(room.indices.length / 2)
   })
 
   it('группы идут подряд и вмещают свои вершины', () => {
@@ -33,14 +56,14 @@ describe('«Бабочка»: геометрия класса', () => {
       previous = end
       const isInside = [0, 1, 2].every((axis) => {
         for (let i = start * STRIDE + axis; i < end * STRIDE; i += STRIDE) {
-          const value = room.vertices[i]!
+          const value = unfolded[i]!
           if (value < Math.fround(lo[axis]!) || value > Math.fround(hi[axis]!)) return false
         }
         return true
       })
       expect(isInside).toBe(true)
     }
-    expect(previous * STRIDE).toBe(room.vertices.length)
+    expect(previous * STRIDE).toBe(unfolded.length)
   })
 
   it('растения и книга остались на своих местах', () => {
