@@ -89,11 +89,10 @@ function buildReturn({
     for (let i = 0; i < 48; i++) {
       const a = i / 48,
         b = (i + 1) / 48
-      const material = s < 0 ? 24 : 26
-      const du = s < 0 ? -.32 : 1
-      const u0 = s < 0 ? .66 : 0
-      quad(page(a, 1), page(b, 1), page(b, -1), page(a, -1), paper, material, du / 48, s < 0 ? .48 : 1, u0 + a * du, s < 0 ?
-        .51 : 0)
+      // The final book uses one shared printed atlas; each page occupies half the texture.
+      const du = s < 0 ? -.5 : .5
+      const u0 = .5
+      quad(page(a, 1), page(b, 1), page(b, -1), page(a, -1), paper, 26, du / 48, 1, u0 + a * du, 0)
       for (const end of [-1, 1]) {
         quad(edge(s * a * leaf, .802, half * end), edge(s * b * leaf, .802, half * end), page(b, end), page(a, end), paper,
           12)

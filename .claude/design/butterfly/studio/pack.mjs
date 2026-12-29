@@ -27,9 +27,9 @@ for (const [folder, output] of versions) {
   }
   const soundBytes = await readFile(new URL('sound-preview.mp3', root))
   html = html.replace("fetch('sound-preview.mp3')", () => "fetch('data:audio/mpeg;base64," + soundBytes.toString('base64') + "')")
-  for (const [name, options] of Object.entries(textures)) {
+  for (const [name, options] of Object.entries(folder === 'butterfly-return' ? {...textures, 'textbook.png': {quality: 95}, 'butterfly-sprites.webp': {}, 'book-sprite-mask.png': {lossless:true}} : textures)) {
     const path = fileURLToPath(new URL(name, root))
-    const bytes = await sharp(path).webp(options).toBuffer()
+    const bytes = name.endsWith('.webp') ? await readFile(path) : await sharp(path).webp(options).toBuffer()
     const call = "artwork('" + name + "')"
     if (!html.includes(call)) throw Error('Missing reference to ' + name)
     html = html.replace(call, () => "artwork('data:image/webp;base64," + bytes.toString('base64') + "')")

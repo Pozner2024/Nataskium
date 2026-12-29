@@ -1772,7 +1772,7 @@ function createLens(gl) {
     gl.bindVertexArray(vao)
     gl.useProgram(program)
     gl.disable(gl.DEPTH_TEST)
-    const radius = strength * min(width, height) * .0042
+    const radius = strength * min(width, height) * .0032
     gl.uniform2f(aperture, radius / width, radius / height)
     gl.drawArrays(gl.TRIANGLES, 0, 3)
     gl.enable(gl.DEPTH_TEST)

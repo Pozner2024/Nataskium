@@ -9,7 +9,10 @@ const motion = (() => {
     depth: .285,
     top: .825
   }
-  const landing = [spread.x + spread.leaf * .5, spread.top + .00132, spread.z]
+  // Sixth specimen: bottom-right cell of the right-hand page, x=75%, y=81%.
+  const landingX = spread.leaf * .75
+  const landingZ = spread.depth * (.5 - .81)
+  const landing = [spread.x + landingX, spread.top + .00132, spread.z + landingZ]
   const printScale = 1
   const contact = .28
   const closure = 1.58
@@ -127,12 +130,16 @@ const motion = (() => {
     const portrait = 1 - ramp(width / height, .5, 1.26)
     const cameraScale = lerp(.48, .65, ramp(k, 15.1, 18.5))
     const distance = lerp(initial, range * cameraScale, ramp(seconds, 0, 2.35))
-      + portrait * ramp(k, 16.2, 18.5) * Math.max(0, .152 * lens * height / width - .442 * cameraScale)
+      + portrait * ramp(k, 16.2, 18.5) * Math.max(0, .137 * lens * height / width - .442 * cameraScale)
     const right = [cos(yaw), 0, -sin(yaw)]
     const forward = [sin(yaw) * cos(pitch), -sin(pitch), cos(yaw) * cos(pitch)]
     const up = [sin(yaw) * sin(pitch), cos(pitch), cos(yaw) * sin(pitch)]
     const crop = lerp(Math.min(1, width / height), 1 - portrait, ramp(k, 16.56, 18.5))
     const eye = center.map((v, j) => v - distance * forward[j] + left * crop * right[j] + high * up[j])
+    // Maintain the agreed close-up of the whole spread even though the butterfly settles off-center.
+    const bookFraming = ramp(k, 16.56, 18.5)
+    eye[0] -= (landingX - spread.leaf * .5) * bookFraming
+    eye[2] -= landingZ * bookFraming
     const before = sample(path, Math.max(0, k - .32)),
       after = sample(path, k + .32)
     const dx = after[0] - before[0],

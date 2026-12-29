@@ -1,4 +1,4 @@
-function createFlight(view, wings, garden, atlas, bindings, ambient, bookplate) {
+function createFlight(view, wings, garden, atlas, bindings, ambient, bookplate, bookMask=null) {
   const probe = document.createElement('canvas').getContext('webgl2')
   const info = probe?.getExtension('WEBGL_debug_renderer_info')
   const software = info && /swiftshader|llvmpipe|software/i.test(probe.getParameter(info.UNMASKED_RENDERER_WEBGL)) && !
@@ -55,7 +55,8 @@ function createFlight(view, wings, garden, atlas, bindings, ambient, bookplate) 
   const fragmentSource = `
  in vec3 p,color,uv;
  out vec4 pixel;
- uniform sampler2D wing,city,materials,pages,occlusion,bookplate;
+ uniform sampler2D wing,city,materials,pages,occlusion,bookplate,bookMask;
+ uniform int bookAnimationMask;
  uniform highp sampler2DShadow shade;
  uniform float age,reveal;uniform bool baking;
  uniform vec3 eye,bug,forward,normal;
@@ -295,10 +296,21 @@ function createFlight(view, wings, garden, atlas, bindings, ambient, bookplate) 
    c*=1.-.132*exp(-abs(p.y-.7)*7.)-.13*exp(-abs(p.y-3.68)*11.);
  }
  if(m==26){
-   vec3 cotton=texture(materials,vec2(.005)+uv.xy*.49).rgb;
-   c=cotton*vec3(.987,.96,.915)*(.997-.19*exp(-uv.x*33.)-.047*pow(uv.x,9.));
-   vec4 print=texture(bookplate,uv.xy);
-   c=mix(c,print.rgb*cotton,print.a*.94);
+   // Preserve the textured ivory paper from the new illustration, with a physically shaded gutter.
+   float leafU=clamp(abs(uv.x-.5)*2.,0.,1.);
+   vec3 printColor=texture(bookplate,uv.xy).rgb;
+   if(bookAnimationMask!=0){
+     vec4 silhouette=texture(bookMask,uv.xy);
+     int idx=int(round(silhouette.r*255./20.))-1;
+     if(idx>=0 && idx<11 && (bookAnimationMask & (1<<idx))!=0) {
+       vec3 blank=texture(bookplate,vec2(.80+.16*uv.x,.72+.24*uv.y)).rgb;
+       printColor=mix(printColor,blank,silhouette.a);
+     }
+   }
+   vec3 cotton=texture(materials,vec2(.005)+vec2(leafU,uv.y)*.49).rgb;
+   // Reuse the original classroom cotton-fibre surface at its full texture contrast.
+   vec3 paperGrain=clamp(cotton/vec3(.947,.898,.835),vec3(.81),vec3(1.16));
+   c=printColor*mix(vec3(1.),paperGrain,.92)*(.997-.13*exp(-leafU*33.)-.035*pow(leafU,9.));
  }
  if(m==10){
  float cloth=noise(uv.xy*440.)-.5;
@@ -443,7 +455,7 @@ function createFlight(view, wings, garden, atlas, bindings, ambient, bookplate) 
       return uniforms.get(name)
     }
     gl.useProgram(program)
-    for (const [i, name] of ['wing', 'city', 'shade', 'materials', 'pages', 'occlusion', 'wingCast', 'unused7', 'bookplate'].entries()) {
+    for (const [i, name] of ['wing', 'city', 'shade', 'materials', 'pages', 'occlusion', 'wingCast', 'unused7', 'bookplate', 'bookMask'].entries()) {
       gl.uniform1i(loc(name), i)
     }
     return {
@@ -454,16 +466,22 @@ function createFlight(view, wings, garden, atlas, bindings, ambient, bookplate) 
   const cutout = compile('#define CUTOUT')
   const solid = compile('')
   let loc = solid.loc
-  const textures = [wings, garden, null, atlas, bindings, ambient, null, null, bookplate]
+  const textures = [wings, garden, null, atlas, bindings, ambient, null, null, bookplate, bookMask]
   for (const [i, image] of textures.entries()) {
     if (!image) continue
     gl.activeTexture(gl.TEXTURE0 + i)
     gl.bindTexture(gl.TEXTURE_2D, gl.createTexture())
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image)
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, i===9 ? gl.NEAREST : gl.LINEAR_MIPMAP_LINEAR)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
-    gl.generateMipmap(gl.TEXTURE_2D)
+    if(i===9)gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST)
+    else gl.generateMipmap(gl.TEXTURE_2D)
+  }
+  if(!bookMask){
+    gl.activeTexture(gl.TEXTURE9);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture())
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4))
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST)
   }
   const {
     vertices,
@@ -639,7 +657,7 @@ function createFlight(view, wings, garden, atlas, bindings, ambient, bookplate) 
   const optics = software ? null : createLens(gl)
   const maxPixels = software ? 640 * 360 : 1280 * 720
 
-  return function render(t, width, height, framing, reveal, playbackTime = t) {
+  return function render(t, width, height, framing, reveal, playbackTime = t, animationMask = 0) {
     const ratio = Math.min(1, Math.sqrt(maxPixels / (width * height)))
     const w = Math.round(width * ratio),
       h = Math.round(height * ratio)
@@ -702,6 +720,7 @@ function createFlight(view, wings, garden, atlas, bindings, ambient, bookplate) 
       gl.uniform1f(loc('reveal'), reveal)
       gl.uniform1f(loc('spanScale'), scale)
       gl.uniform1f(loc('imprint'), print)
+      gl.uniform1i(loc('bookAnimationMask'), animationMask)
       if (motion.spread) gl.uniform3f(loc('spread'), motion.spread.x, motion.spread.leaf, motion.spread.top)
       gl.uniform4f(loc('flutter'), beat, amplitude, air, bank)
       gl.uniform2f(loc('lens'), lens * height / width, lens)
@@ -720,7 +739,7 @@ function createFlight(view, wings, garden, atlas, bindings, ambient, bookplate) 
     const plants = drawRoom(eye, forward, right, up, lens * height / width, lens)
     use(cutout)
     drawPlants(plants)
-    if (reveal > 0) {
+    if (reveal > 0 && !(animationMask & (1<<11))) {
       gl.enable(gl.BLEND)
       gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE_MINUS_SRC_ALPHA)
       draw(insectBuffer)
