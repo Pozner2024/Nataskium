@@ -1,5 +1,5 @@
 <template>
-  <div>
+  <div :class="{ 'play-page-root--loading': view.kind === 'loading' }">
     <!-- Нейтральный каркас вне IntroPlayer: пока тема задания неизвестна, не мигаем тёмно-синим фоном -->
     <section v-if="view.kind === 'loading'" class="play-skeleton__player play-skeleton__player--inline">
       <p class="play-page__message" role="status">{{ t('play.loading') }}</p>
@@ -516,6 +516,11 @@ function teacherTheme(current: PlayView): IntroThemeKey {
 
 <style scoped lang="scss">
 @use '@/assets/styles/mixins' as *;
+
+// Пока задания нет, подвал не должен подойти к экрану ближе запаса useOffscreenPause (50%): иначе зря скачается город
+.play-page-root--loading {
+  min-height: 150vh;
+}
 
 .play-page {
   display: flex;
