@@ -1,5 +1,5 @@
 // Размытие по глубине. Сцена пишет в альфу, насколько точка не в фокусе; резкий силуэт не должен расплываться на фон
-import type { Gpu } from './gpu'
+import type { Gpu } from '../stage/gpu'
 import { LENS_FRAGMENT, LENS_VERTEX } from './shaders'
 
 export type Lens = {

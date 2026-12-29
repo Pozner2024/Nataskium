@@ -1,6 +1,6 @@
 // Показ целиком: рисунок карандашом поверх сцены, затем полёт. Холсты лежат друг на друге
+import { GRAPHICS_OPTIONS, isLightDevice, isSoftware } from '../stage/device'
 import type { Art } from './art'
-import { GRAPHICS_OPTIONS, isLightDevice, isSoftware } from './device'
 import { createFlight, FULL_REVEAL, type Flight, type Framing } from './flight'
 import { createIllustration } from './ink'
 import { clamp, createRandom } from './math'

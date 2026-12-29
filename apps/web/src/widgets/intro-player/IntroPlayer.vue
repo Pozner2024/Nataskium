@@ -13,6 +13,8 @@
       'intro-player--nature-of-light': introTheme === 'nature-of-light',
       'intro-player--beyond-the-page': introTheme === 'beyond-the-page',
       'intro-player--butterfly': introTheme === 'butterfly',
+      'intro-player--sunny-desk': introTheme === 'sunny-desk',
+      'intro-player--scrollable': isScrollable,
       'intro-player--cube': introTheme === 'cube',
       'intro-player--sands-of-time': introTheme === 'sands-of-time',
       'intro-player--crystallization': introTheme === 'crystallization',
@@ -291,6 +293,7 @@ const phase = ref<Phase>(props.intro ? 'start' : 'done')
 const canFullscreen = ref(false)
 const isFullscreen = ref(false)
 const hasMore = ref(false)
+const isScrollable = ref(false)
 const timerCount = ref(0)
 // Ролик играть нельзя (нет ролика, reduced-motion или ошибка загрузки): «Начать» ведёт сразу к содержимому
 const isVideoUnavailable = ref(!props.src)
@@ -560,6 +563,7 @@ async function toggleFullscreen() {
 // Высота слота нужна игре для колонки, которая листается сама (слова сопоставления на широком экране)
 function measureSlot() {
   const element = scrollRef.value
+  isScrollable.value = element !== null && element.scrollHeight > element.clientHeight + SCROLL_END_TOLERANCE_PX
   hasMore.value = element !== null && element.scrollTop + element.clientHeight < element.scrollHeight - SCROLL_END_TOLERANCE_PX
   element?.style.setProperty('--player-slot-height', `${element.clientHeight}px`)
 }
@@ -1037,7 +1041,8 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
   }
 }
 
-.intro-player--butterfly {
+.intro-player--butterfly,
+.intro-player--sunny-desk {
   --g-text: #243e30;
   --g-muted: #5c5a49;
   --g-surface: #fffdf6;
@@ -1071,7 +1076,7 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
     --entrance-padding: 20px 24px 26px;
   }
 
-  // Карточка вопроса внизу: над ней на странице виден верхний ряд бабочек. Длинный вопрос листается
+  // Карточка вопроса внизу: над ней видны бабочки или вершина горы. Длинный вопрос листается
   :deep(.quiz-play .play-question) {
     margin-block: auto 0;
 
@@ -1080,7 +1085,7 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
     }
   }
 
-  // Карточка уже окна: по краям разворота видны бабочки. Доля считается от всего окна, поля слота возвращаются
+  // Карточка уже окна: по краям виден рисунок. Доля считается от всего окна, поля слота возвращаются
   :deep(.quiz-play:has(.play-question)) {
     padding: 8px 4px;
 
@@ -1133,7 +1138,7 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
     }
   }
 
-  // Итог, разбор и сообщения — на такой же карточке: на рисунках книги текст не читается.
+  // Итог, разбор и сообщения — на такой же карточке: на рисунке текст не читается.
   // У «Открой пары» итог уже на своей карточке
   .intro-player__content > :deep(* > [class*='-result']:not([class*='__'], .flip-pairs-result)),
   .intro-player__content > :deep(* > :is([class$='__status'], [class$='__loading'], .puzzle-play__problem, .puzzle-play__result)) {
@@ -1143,7 +1148,7 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
     box-shadow: var(--entrance-shadow);
   }
 
-  // Подписи над карточкой стоят прямо на рисунке книги
+  // Подписи над карточкой стоят прямо на рисунке
   :deep(:is(.crossword-board__progress, .anagram-board__progress, .anagram-board__top .play-timer)) {
     padding: 4px 10px;
     border-radius: var(--radius-pill);
@@ -1167,7 +1172,7 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
     pointer-events: auto !important;
   }
 
-  // Таймер стоит на рисунке книги: без подложки цифры теряются
+  // Таймер стоит на рисунке: без подложки цифры теряются
   .intro-player__timer :deep(.play-timer__dial) {
     @include tablet-or-phone-landscape {
       border-radius: var(--radius-pill);
@@ -1191,6 +1196,65 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
     opacity: 0;
     transform: translateY(32px);
     pointer-events: none;
+  }
+}
+
+.intro-player--sunny-desk {
+  --g-text: #242a40;
+  --g-muted: #3b4263;
+  --g-surface: #f0f5ff;
+  --g-surface-hover: #e4edff;
+  --g-chip: #f0f5ff;
+  --g-line: #5f77b3;
+  --g-divider: rgb(95 119 179 / 0.34);
+  --g-accent: #2549c5;
+  --g-accent-soft: #dbe6ff;
+  --g-accent-ring: rgb(37 73 197 / 0.3);
+  --g-ok: #246412;
+  --g-bad: #a22323;
+  --g-focus: #242a40;
+  --g-timer-track: rgb(37 73 197 / 0.14);
+  --g-timer-fill: #2549c5;
+  --g-timer-fill-rgb: 37 73 197;
+  --g-timer-text: #242a40;
+  --g-timer-tick: #2549c5;
+  --g-card-scrim: rgb(255 254 250 / 0.94);
+  --g-sticky: #fffefa;
+  --g-more: rgb(255 254 250 / 0.8);
+  --entrance-shadow: 0 0 0 1px #ffffff, 0 12px 32px rgb(51 37 33 / 0.17);
+
+  background: #2f6d8f;
+
+  // На планшете карточка тоже внизу: по центру она закрыла бы вершину горы
+  :deep(.quiz-play .play-question) {
+    @include tablet {
+      margin-block: auto 0;
+    }
+
+    @include desktop {
+      margin-block: auto;
+    }
+  }
+
+  // Эти кнопки стоят прямо на озере: полупрозрачная надпись на нём теряется
+  :deep(:is(.group-sort-board__check, .anagram-board__action):disabled) {
+    background: #f5cfa6;
+    color: var(--g-muted);
+    opacity: 1;
+  }
+
+  // Полоса закрыла бы вершину горы. Нужна она, только когда под ней листается задание
+  &:not(.intro-player--scrollable) {
+    .intro-player__bar {
+      border-bottom-color: transparent;
+      background: transparent;
+    }
+
+    .intro-player__timer :deep(.play-timer__dial) {
+      border-radius: var(--radius-pill);
+      background: var(--g-card-scrim);
+      box-shadow: 0 0 0 8px var(--g-card-scrim);
+    }
   }
 }
 

@@ -1,6 +1,10 @@
 // Показ интро: темп по часам, а не по числу кадров; устройство не успевает — картинка становится легче
-import type { Film } from './film'
-import { motion } from './motion'
+
+export type Scene = {
+  // Размеры CSS; scale 0–1 снижает чёткость
+  resize: (width: number, height: number, scale: number, hasBlur?: boolean) => void
+  draw: (seconds: number) => void
+}
 
 const FULL_FPS = 60
 // Ниже — рывки. Ровные 30 кадров бывают и сами, в режиме энергосбережения
@@ -17,7 +21,8 @@ function median(values: number[]): number {
   return [...values].sort((a, b) => a - b)[values.length >> 1] ?? 0
 }
 
-export function createConductor(film: Film, view: HTMLElement) {
+// До watchFrom (секунды показа) рывки чёткость не снижают: тяжёлая сцена ещё не началась
+export function createConductor(scene: Scene, view: HTMLElement, watchFrom = 0) {
   let scale = 1
   let isStale = true
   let frame = 0
@@ -26,9 +31,9 @@ export function createConductor(film: Film, view: HTMLElement) {
   function draw(seconds: number) {
     if (isStale) {
       isStale = false
-      film.resize(view.clientWidth, view.clientHeight, scale, scale === 1)
+      scene.resize(view.clientWidth, view.clientHeight, scale, scale === 1)
     }
-    film.draw(seconds)
+    scene.draw(seconds)
   }
 
   // Каждая смена размера холста — сама по себе заминка, поэтому ступеней две; размытие уходит вместе с первой
@@ -51,9 +56,8 @@ export function createConductor(film: Film, view: HTMLElement) {
     let slowSamples = 0
     let hopelessSamples = 0
 
-    // Рисунок карандашом не зависит от качества сцены: из-за него её не упрощаем
     function isSlow(fps: number, seconds: number) {
-      return fps < (seconds < motion.playbackFlight ? HOPELESS_FPS : SLOW_FPS)
+      return fps < (seconds < watchFrom ? HOPELESS_FPS : SLOW_FPS)
     }
 
     function measure(now: number) {

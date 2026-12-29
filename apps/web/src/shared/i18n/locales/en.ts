@@ -419,6 +419,7 @@ const messages: Messages = {
         crystallization: 'Crystallization',
         beyondThePage: 'Beyond the Page',
         butterfly: 'Butterfly',
+        sunnyDesk: 'Sunny Desk',
       },
     },
     rules: {

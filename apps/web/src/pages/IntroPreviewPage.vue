@@ -31,7 +31,7 @@
     <main
       v-else-if="isInteractivePreview"
       class="intro-preview-page intro-preview-page--universe"
-      :class="{ 'intro-preview-page--matrix': isMatrix || isCube || isCrystals || isBeyondThePage, 'intro-preview-page--sands': isSands, 'intro-preview-page--butterfly': isButterfly }"
+      :class="{ 'intro-preview-page--matrix': isMatrix || isCube || isCrystals || isBeyondThePage, 'intro-preview-page--sands': isSands, 'intro-preview-page--butterfly': isButterfly, 'intro-preview-page--sunny-desk': isSunnyDesk }"
     >
       <EntranceCard items=".intro-preview-page__universe-question, .intro-preview-page__universe-option">
         <section class="intro-preview-page__universe-card" aria-labelledby="universe-question">
@@ -122,6 +122,11 @@ const BEYOND_THE_PAGE_QUIZ = {
   options: ['Patience', 'Curiosity', 'Kindness', 'Courage'],
   correct: 1,
 }
+const SUNNY_DESK_QUIZ = {
+  question: 'Какое озеро самое глубокое в мире?',
+  options: ['Виктория', 'Байкал', 'Верхнее', 'Танганьика'],
+  correct: 1,
+}
 const BUTTERFLY_QUIZ = {
   question: 'К какому отряду относятся бабочки?',
   options: ['Жесткокрылые', 'Чешуекрылые', 'Перепончатокрылые', 'Двукрылые'],
@@ -155,13 +160,15 @@ const isStereometry = computed(() => themeKey.value === 'stereometry')
 const isCube = computed(() => themeKey.value === 'cube')
 const isBeyondThePage = computed(() => themeKey.value === 'beyond-the-page')
 const isButterfly = computed(() => themeKey.value === 'butterfly')
+const isSunnyDesk = computed(() => themeKey.value === 'sunny-desk')
 const isMatrix = computed(() => themeKey.value === 'matrix')
 const isSands = computed(() => themeKey.value === 'sands-of-time')
 const isCrystals = computed(() => themeKey.value === 'crystallization')
-const isInteractivePreview = computed(() => themeKey.value === 'universe' || isCrystals.value || isSands.value || isMatrix.value || isCube.value || isBeyondThePage.value || isButterfly.value)
+const isInteractivePreview = computed(() => themeKey.value === 'universe' || isCrystals.value || isSands.value || isMatrix.value || isCube.value || isBeyondThePage.value || isButterfly.value || isSunnyDesk.value)
 const previewQuiz = computed(() => {
   if (isBeyondThePage.value) return BEYOND_THE_PAGE_QUIZ
   if (isButterfly.value) return BUTTERFLY_QUIZ
+  if (isSunnyDesk.value) return SUNNY_DESK_QUIZ
   if (isCrystals.value) return CRYSTALS_QUIZ
   if (isSands.value) return SANDS_QUIZ
   if (isCube.value) return CUBE_QUIZ
@@ -170,6 +177,7 @@ const previewQuiz = computed(() => {
 const previewTitle = computed(() => {
   if (isBeyondThePage.value) return 'Английские слова'
   if (isButterfly.value) return 'Бабочки'
+  if (isSunnyDesk.value) return 'Озёра мира'
   if (isCrystals.value) return 'Рост кристаллов'
   if (isSands.value) return 'Чудеса архитектуры'
   if (isCube.value) return 'Объём куба'
@@ -185,9 +193,9 @@ const selectedUniverseAnswer = ref<number | null>(null)
 
 function chooseUniverseAnswer(index: number, playSound: (name: GameSoundName) => void): void {
   if (selectedUniverseAnswer.value !== null) return
-  if (isMatrix.value || isBeyondThePage.value || isSands.value || isButterfly.value) playSound('select')
+  if (isMatrix.value || isBeyondThePage.value || isSands.value || isButterfly.value || isSunnyDesk.value) playSound('select')
   selectedUniverseAnswer.value = index
-  if (isMatrix.value || isBeyondThePage.value || isButterfly.value) playSound(index === previewQuiz.value.correct ? 'correct' : 'wrong')
+  if (isMatrix.value || isBeyondThePage.value || isButterfly.value || isSunnyDesk.value) playSound(index === previewQuiz.value.correct ? 'correct' : 'wrong')
 }
 
 function restartUniversePreview(): void {
@@ -444,8 +452,9 @@ const videoSrc = computed(() => {
   }
 }
 
-.intro-preview-page--butterfly {
-  // На телефоне карточка внизу: над ней виден верхний ряд бабочек
+.intro-preview-page--butterfly,
+.intro-preview-page--sunny-desk {
+  // На телефоне карточка внизу: над ней видны бабочки или вершина горы
   justify-content: flex-end;
   padding-bottom: 24px;
 

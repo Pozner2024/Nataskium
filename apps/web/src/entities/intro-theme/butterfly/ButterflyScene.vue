@@ -9,9 +9,9 @@
 
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
+import type { createConductor } from '../stage/conductor'
+import { hasGraphics, isLightDevice } from '../stage/device'
 import type { IntroSound } from '../types'
-import type { createConductor } from './conductor'
-import { hasGraphics, isLightDevice } from './device'
 import type { Film } from './film'
 import { motion } from './motion'
 import type { Reactions } from './reactions'
@@ -59,7 +59,7 @@ async function loadStage(): Promise<Stage> {
   const { signal } = preparation
   const [{ createFilm }, { createConductor }, { createReactions }, room, art] = await Promise.all([
     import('./film'),
-    import('./conductor'),
+    import('../stage/conductor'),
     import('./reactions'),
     import('./room').then(({ prepareRoom }) => prepareRoom(signal)),
     import('./art').then(({ loadArt }) => loadArt(isLightDevice() ? 'small' : 'full', signal)),
@@ -70,7 +70,7 @@ async function loadStage(): Promise<Stage> {
   if (!film) throw new Error('Сцена бабочки не создана')
   const { sprites } = art
   try {
-    stage = { film, conductor: createConductor(film, film.view), reactions: createReactions(film, sprites, cardBox) }
+    stage = { film, conductor: createConductor(film, film.view, motion.playbackFlight), reactions: createReactions(film, sprites, cardBox) }
   } catch (error) {
     film.dispose()
     throw error

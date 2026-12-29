@@ -1,4 +1,5 @@
 // Текстуры сцены: телефону — small, компьютеру — full
+import { loadImage } from '../stage/loadImage'
 import ambientFull from './art/ambient-full.webp'
 import ambientSmall from './art/ambient-small.webp'
 import booksFull from './art/books-full.webp'
@@ -40,21 +41,6 @@ const FILES: Record<ArtSize, Record<ArtName, string>> = {
     mask,
     sprites: spritesSmall,
   },
-}
-
-async function loadImage(source: string, signal: AbortSignal): Promise<HTMLImageElement> {
-  const image = new Image()
-  // Пустой адрес обрывает загрузку, и decode() завершается ошибкой
-  const cancel = () => image.removeAttribute('src')
-  signal.addEventListener('abort', cancel, { once: true })
-  image.src = source
-  try {
-    await image.decode()
-  } finally {
-    signal.removeEventListener('abort', cancel)
-    signal.throwIfAborted()
-  }
-  return image
 }
 
 export async function loadArt(size: ArtSize, signal: AbortSignal): Promise<Art> {

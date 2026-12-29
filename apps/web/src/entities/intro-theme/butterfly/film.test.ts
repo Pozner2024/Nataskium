@@ -9,7 +9,7 @@ const { flight, createFlight, disposePencil } = vi.hoisted(() => {
   return { flight, createFlight: vi.fn(() => flight), disposePencil: vi.fn() }
 })
 vi.mock('./flight', () => ({ createFlight, FULL_REVEAL: 382 }))
-vi.mock('./device', async (importOriginal) => ({ ...await importOriginal<typeof import('./device')>(), isLightDevice: () => false }))
+vi.mock('../stage/device', async (importOriginal) => ({ ...await importOriginal<typeof import('../stage/device')>(), isLightDevice: () => false }))
 vi.mock('./ink', () => ({ createIllustration: () => ({ draw: vi.fn(), nib: () => [0, 0] }) }))
 vi.mock('./pencil', () => ({ createPencil: () => ({ fit: vi.fn(), draw: vi.fn(), dispose: disposePencil }) }))
 

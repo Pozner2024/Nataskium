@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { Gpu } from './gpu'
+import type { Gpu } from '../stage/gpu'
 import { createLens } from './lens'
 
 const FRAME_COMPLETE = 36053

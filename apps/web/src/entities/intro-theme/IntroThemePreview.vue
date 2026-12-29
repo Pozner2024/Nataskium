@@ -13,6 +13,7 @@
         'intro-theme-preview--nature-of-light': themeKey === 'nature-of-light',
         'intro-theme-preview--beyond-the-page': themeKey === 'beyond-the-page',
         'intro-theme-preview--butterfly': themeKey === 'butterfly',
+        'intro-theme-preview--sunny-desk': themeKey === 'sunny-desk',
         'intro-theme-preview--cube': themeKey === 'cube',
         'intro-theme-preview--sands-of-time': themeKey === 'sands-of-time',
         'intro-theme-preview--crystallization': themeKey === 'crystallization',
@@ -95,6 +96,21 @@ $preview-tile-size: 120px;
 
   &:has(.intro-theme-preview__question) .intro-theme-preview__card {
     display: none;
+  }
+}
+
+.intro-theme-preview--sunny-desk {
+  --preview-line: #5f77b3;
+  --preview-surface: #f0f5ff;
+  --preview-text: #242a40;
+  --preview-muted: #3b4263;
+  --preview-accent: #2549c5;
+
+  background: #2f6d8f url('./sunny-desk/preview.webp') center / cover no-repeat;
+
+  .intro-theme-preview__card {
+    border: 1px solid #ffffff;
+    background: rgb(255 254 250 / 0.94);
   }
 }
 

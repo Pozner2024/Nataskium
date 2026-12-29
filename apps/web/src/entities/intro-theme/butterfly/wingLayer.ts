@@ -1,7 +1,7 @@
 // Крылья поверх готовой страницы: последний кадр хранится на видеокарте, рисуются только бабочки и их тени
 import type { Figure } from './figures'
 import type { Film } from './film'
-import { createGpu } from './gpu'
+import { createGpu } from '../stage/gpu'
 
 export type WingPose = {
   figure: Figure

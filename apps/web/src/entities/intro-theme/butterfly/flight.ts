@@ -1,6 +1,6 @@
 // Класс, книга и бабочка на видеокарте
 import type { Art } from './art'
-import { createGpu, type Program } from './gpu'
+import { createGpu, type Program } from '../stage/gpu'
 import { createLens } from './lens'
 import { dot, mix, type Vector } from './math'
 import { activityCamera, motion, type Pose } from './motion'

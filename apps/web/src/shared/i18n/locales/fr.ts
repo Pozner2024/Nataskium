@@ -420,6 +420,7 @@ const messages: Messages = {
         crystallization: 'Cristallisation',
         beyondThePage: 'Au-delà de la page',
         butterfly: 'Papillon',
+        sunnyDesk: 'Bureau ensoleillé',
       },
     },
     rules: {
