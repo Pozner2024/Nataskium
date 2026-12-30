@@ -59,7 +59,7 @@ export function createConductor(canvas: HTMLCanvasElement, stage: Stage, tier: T
       if (seconds >= duration) return onEnd()
       onTick(seconds)
       if (now - last >= interval - 1) {
-        last = now - Math.max(0, (now - last) % interval)
+        last = Math.max(last + interval, now - interval)
         try {
           draw(seconds)
         } catch {
