@@ -127,7 +127,7 @@ function addBook(out: Stereo) {
 
 // Керамика на тканевой обложке: глухо, с крошечным звоном
 const addMug = (out: Stereo) => addHit(out, {
-  at: contacts.mug - TOUCH_LEAD, gain: 0.2, pan: 0.3, attack: 0.01,
+  at: contacts.mug[1] - TOUCH_LEAD, gain: 0.2, pan: 0.3, attack: 0.01,
   bursts: [{ hz: 520, q: 0.8, decay: 0.036, gain: 1 }, { hz: 1500, q: 0.8, decay: 0.01, gain: 0.12 }],
   modes: [{ hz: 262, decay: 0.032, gain: 0.32 }, { hz: 1862, decay: 0.07, gain: 0.03 }, { hz: 2941, decay: 0.045, gain: 0.012 }],
 })

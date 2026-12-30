@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { motion, type ItemName, type Pose } from './motion'
+import { motion, type ItemName } from './motion'
 
 const { frame, contacts, duration, stillFrom } = motion
 const PHONE = motion.phoneAspect
@@ -8,23 +8,19 @@ const EDGE = 1e-6
 const dot = (a: readonly number[], b: readonly number[]) => a.reduce((sum, x, i) => sum + x * b[i]!, 0)
 const aspects = (step: number) => Array.from({ length: Math.round((2.2 - 0.42) / step) + 1 }, (_, i) => 0.42 + i * step)
 
-// Ширина, высота и глубина предметов
-const SIZES = { base: [33.6, 1.7, 22.4], book: [14.7, 2, 19.1], journal: [17.4, 1.4, 12.4], glasses: [14, 1.4, 6], mug: [9, 8.4, 9] } as const
+// Ширина и глубина предметов
+const SIZES = { base: [33.6, 22.4], book: [14.7, 19.1], journal: [17.4, 12.4], glasses: [6, 14] } as const
 const NAMES = Object.keys(SIZES) as (keyof typeof SIZES)[]
+const START = { base: contacts.laptop[0], book: contacts.book[0], journal: contacts.journal[0], glasses: contacts.glasses[0] }
 
-function isPointInView({ eye, right, up, forward, lens, aspect }: Pose, point: readonly number[]) {
-  const offset = point.map((x, i) => x - eye[i]!)
-  const depth = dot(offset, forward)
-  return depth > 1 && Math.abs(dot(offset, right)) < depth * lens * aspect && Math.abs(dot(offset, up)) < depth * lens
-}
-
-function isItemInView(pose: Pose, name: keyof typeof SIZES) {
-  const [x, y, z, yaw] = pose.items[name]
-  const [width, height, depth] = SIZES[name]
-  const steps = [0, 0.25, 0.5, 0.75, 1]
-  return steps.some((u) => steps.some((v) => [0, height].some((h) => {
-    const [dx, dz] = [(u - 0.5) * width, (v - 0.5) * depth]
-    return isPointInView(pose, [x + dx * Math.cos(yaw) + dz * Math.sin(yaw), y + h, z - dx * Math.sin(yaw) + dz * Math.cos(yaw)])
+// Ближайшая к середине стола точка предмета
+function reachOf(name: keyof typeof SIZES, t: number) {
+  const [x, , z, yaw] = frame(t, LAPTOP).items[name]
+  const [width, depth] = SIZES[name]
+  const steps = Array.from({ length: 21 }, (_, i) => i / 20 - 0.5)
+  return Math.min(...steps.flatMap((u) => steps.map((v) => {
+    const [dx, dz] = [u * width, v * depth]
+    return Math.hypot(x + dx * Math.cos(yaw) + dz * Math.sin(yaw), z - dx * Math.sin(yaw) + dz * Math.cos(yaw))
   })))
 }
 
@@ -45,24 +41,46 @@ function seenDisplay(aspect: number) {
 }
 
 describe('«Цветение»: движение', () => {
-  it('предметы не возникают посреди кадра при любых пропорциях', () => {
-    const appeared: string[] = []
-    for (const aspect of aspects(0.01)) {
-      let before = frame(0, aspect).hidden
-      for (let t = 0; t < 8; t += 0.01) {
-        const { hidden } = frame(t, aspect)
-        for (const name of NAMES) {
-          if (before.has(name) && !hidden.has(name) && isItemInView(frame(t, aspect), name)) appeared.push(`${name} ${aspect.toFixed(2)}`)
-        }
-        before = hidden
+  it.each(NAMES)('%s появляется целиком за краем стола и дальше едет по столу', (name) => {
+    expect(reachOf(name, START[name])).toBeGreaterThan(motion.rim)
+    for (let t = START[name]; t < motion.settled; t += 0.05) expect(frame(t, LAPTOP).items[name][1]).toBe(0)
+  })
+
+  it('предмет обрезается по краю стола, пока не остановится', () => {
+    for (const [name, [start, stop]] of [['base', contacts.laptop], ['book', contacts.book], ['journal', contacts.journal], ['glasses', contacts.glasses]] as const) {
+      expect(frame(start - 0.01, PHONE).hidden.has(name)).toBe(true)
+      expect(frame(start, PHONE).entering.has(name)).toBe(true)
+      expect(frame(stop - 0.01, PHONE).entering.has(name)).toBe(true)
+      expect(frame(stop, PHONE).entering.has(name)).toBe(false)
+    }
+  })
+
+  it('тень под предметом проступает плавно', () => {
+    const STEP = 1 / 60
+    for (const name of ['base', 'book', 'mug', 'journal', 'pen', 'glasses'] as const) {
+      const shadeAt = (t: number) => frame(t, LAPTOP).contactShade.get(name)!
+      expect(shadeAt(0)).toBe(0)
+      expect(shadeAt(motion.settled)).toBe(1)
+      for (let t = 3; t < motion.settled; t += STEP) expect(shadeAt(t + STEP) - shadeAt(t)).toBeLessThan(0.08)
+    }
+  })
+
+  it('чашка в начале пути закрыта столом при любых пропорциях', () => {
+    const MUG = { radius: 4.5, height: 8.4 }
+    for (const aspect of aspects(0.05)) {
+      const { eye, items: { mug: [x, y, z] } } = frame(contacts.mug[0], aspect)
+      for (let angle = 0; angle < 2 * Math.PI; angle += 0.3) {
+        const top = [x + MUG.radius * Math.cos(angle), y + MUG.height, z + MUG.radius * Math.sin(angle)]
+        // Где взгляд на верх чашки пересекает столешницу
+        const u = eye[1] / (eye[1] - top[1]!)
+        expect(Math.hypot(eye[0] + u * (top[0]! - eye[0]), eye[2] + u * (top[2]! - eye[2]))).toBeLessThan(motion.rim)
       }
     }
-    expect(appeared).toEqual([])
   })
 
   it('каждый предмет останавливается к своему касанию и дальше стоит', () => {
     const stops: [ItemName, number][] = [
-      ['base', contacts.laptop[1]], ['book', contacts.book[1]], ['mug', contacts.mug], ['journal', contacts.journal[1]], ['glasses', contacts.glasses[1]],
+      ['base', contacts.laptop[1]], ['book', contacts.book[1]], ['mug', contacts.mug[1]], ['journal', contacts.journal[1]], ['glasses', contacts.glasses[1]],
     ]
     for (const aspect of [PHONE, LAPTOP]) {
       const last = frame(duration, aspect).items
@@ -71,6 +89,16 @@ describe('«Цветение»: движение', () => {
         frame(stop, aspect).items[name].forEach((x, i) => expect(x).toBeCloseTo(last[name][i]!, 9))
       }
     }
+  })
+
+  it('лепесток сначала выскальзывает вниз и только потом качается', () => {
+    const [, startY] = frame(0, PHONE).items.petal
+    for (let t = 1.38; t < 1.68; t += 0.02) {
+      const { items, petalPitch, petalTilt } = frame(t, PHONE)
+      expect([petalPitch, petalTilt].map(Math.abs)).toEqual([0, 0])
+      expect(items.petal[1]).toBeLessThanOrEqual(startY)
+    }
+    expect(frame(2.2, PHONE).petalPitch).not.toBe(0)
   })
 
   it('после settled неподвижны все предметы: тень больше не перерисовывается', () => {

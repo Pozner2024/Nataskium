@@ -12,12 +12,12 @@ const TORTOISE = 0x481e19
 const SIDES = [-1, 1] as const
 
 export function buildParapet({ slab }: MeshBuilder) {
-  slab([0, -40, 0], { size: [285, 70, 44], radius: 0.9, bevel: 0.8, rgb: 0xfff7f0, material: MATERIAL.stone })
+  slab([457.5, -40, 0], { size: [1200, 70, 44], radius: 0.9, bevel: 0.8, rgb: 0xfff7f0, material: MATERIAL.stone })
 }
 
 export function buildTerrace({ slab }: MeshBuilder) {
-  slab([61, 34, -92], { size: [43, 220, 44], radius: 0.9, bevel: 0.72, rgb: 0xfff6ee, material: MATERIAL.stone })
-  slab([0, -79, -15], { size: [280, 8, 152], radius: 0.9, bevel: 0.73, rgb: 0xe9e0db, material: MATERIAL.stone })
+  slab([84, 34, 0], { size: [44, 220, 50], radius: 0.9, bevel: 0.72, rgb: 0xfff6ee, material: MATERIAL.stone })
+  slab([457.5, -79, 100], { size: [1200, 8, 240], radius: 0.9, bevel: 0.73, rgb: 0xe9e0db, material: MATERIAL.stone })
 }
 
 export function buildTable({ revolve }: MeshBuilder) {

@@ -33,6 +33,7 @@ const MIRROR_LEVELS = 2
 // До этого камера смотрит только на цветы, после — только на дисплей
 const MIRROR_SECONDS = [1.94, 12.57] as const
 const BOTANY = '#define BOTANY\n'
+const RIM = `#define RIM ${motion.rim}\n`
 const MOVING: GroupName[] = ['base', 'lid', 'book', 'journal', 'mug', 'pen', 'glasses']
 const STANDING: GroupName[] = ['desk', 'terrace', 'parapet']
 // Имена предметов в шейдере: по ним считаются мягкие тени под предметами
@@ -69,7 +70,10 @@ export function createRenderer(gl: WebGL2RenderingContext, mesh: Mesh, art: Art,
     // Цветы отдельной программой: в ней не нужны материалы предметов, а предметам — вырезание по контуру лепестка
     const solid = gpu.program(TERRACE_VERTEX, TERRACE_FRAGMENT, mirrorLevel)
     const botany = gpu.program(TERRACE_VERTEX, TERRACE_FRAGMENT, mirrorLevel + BOTANY)
+    // Предмет, который ещё пересекает край стола: точки за краем отбрасываются
+    const solidRim = gpu.program(TERRACE_VERTEX, TERRACE_FRAGMENT, mirrorLevel + RIM)
     const solidShadow = gpu.program(TERRACE_VERTEX, SHADOW_FRAGMENT)
+    const solidRimShadow = gpu.program(TERRACE_VERTEX, SHADOW_FRAGMENT, RIM)
     const botanyShadow = gpu.program(TERRACE_VERTEX, SHADOW_FRAGMENT, BOTANY)
     const backdrop = gpu.program(SCREEN_VERTEX, COAST_FRAGMENT)
     uploadMesh(vertices, indices)
@@ -81,7 +85,7 @@ export function createRenderer(gl: WebGL2RenderingContext, mesh: Mesh, art: Art,
     const sun = createShadowMap()
     const flowerShade = createFlowerShade()
     const mirror = createMirror(mirrorSize)
-    for (const { program, at } of [solid, botany, solidShadow, botanyShadow, backdrop]) {
+    for (const { program, at } of [solid, solidRim, botany, solidShadow, solidRimShadow, botanyShadow, backdrop]) {
       gl.useProgram(program)
       for (const name of ['room', 'atlas', 'wallpaper', 'shadowMap', 'reflection', 'blockers', 'botanical'] as const) gl.uniform1i(at(name), UNIT[name])
       gl.uniform2f(at('pivot'), motion.axle, motion.hinge)
@@ -100,6 +104,9 @@ export function createRenderer(gl: WebGL2RenderingContext, mesh: Mesh, art: Art,
     const display = pick(['lid'])
     let shadowTime = -1
     let hasFlowerShade = false
+
+    const isEntering = (pose: Pose) => ({ name }: Part) => pose.entering.has(placeOf(name))
+    const isInside = (pose: Pose) => ({ name }: Part) => !pose.entering.has(placeOf(name))
 
     // Программа уже выбрана
     function drawParts(parts: Part[], { at, setFloat }: Program, pose: Pose) {
@@ -142,7 +149,8 @@ export function createRenderer(gl: WebGL2RenderingContext, mesh: Mesh, art: Art,
       gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, sun)
       gl.blitFramebuffer(0, 0, SHADOW_SIZE, SHADOW_SIZE, 0, 0, SHADOW_SIZE, SHADOW_SIZE, gl.DEPTH_BUFFER_BIT, gl.NEAREST)
       gl.bindFramebuffer(gl.FRAMEBUFFER, sun)
-      drawShade(moving, solidShadow, pose)
+      drawShade(moving.filter(isInside(pose)), solidShadow, pose)
+      drawShade(moving.filter(isEntering(pose)), solidRimShadow, pose)
       drawShade(petal, botanyShadow, pose)
     }
 
@@ -152,13 +160,19 @@ export function createRenderer(gl: WebGL2RenderingContext, mesh: Mesh, art: Art,
       drawParts(parts, program, pose)
     }
 
+    function drawItems(parts: Part[], pose: Pose, pass: number) {
+      drawObjects(parts.filter(isInside(pose)), solid, pose, pass)
+      const entering = parts.filter(isEntering(pose))
+      if (entering.length) drawObjects(entering, solidRim, pose, pass)
+    }
+
     function reflect(pose: Pose) {
       const { width, height } = mirror.fit(pose.aspect)
       gl.bindFramebuffer(gl.FRAMEBUFFER, mirror.frame)
       bindTexture(UNIT.reflection, mirror.blank)
       gl.viewport(0, 0, width, height)
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
-      drawObjects(sortParts([...moving, ...vase], pose), solid, pose, PASS.mirror)
+      drawItems(sortParts([...moving, ...vase], pose), pose, PASS.mirror)
       drawObjects(petal, botany, pose, PASS.mirror)
       bindTexture(UNIT.reflection, mirror.image)
       gl.generateMipmap(gl.TEXTURE_2D)
@@ -172,7 +186,7 @@ export function createRenderer(gl: WebGL2RenderingContext, mesh: Mesh, art: Art,
     }
 
     function drawScene(pose: Pose) {
-      drawObjects(sortParts([...moving, ...vase], pose), solid, pose, PASS.scene)
+      drawItems(sortParts([...moving, ...vase], pose), pose, PASS.scene)
       drawObjects([...petal, ...findVisible(clusters, pose)], botany, pose, PASS.scene)
       // Столешница после предметов: под ними её точки не считаются. Где предмет её касается, видна она
       gl.depthFunc(gl.LEQUAL)
@@ -180,7 +194,7 @@ export function createRenderer(gl: WebGL2RenderingContext, mesh: Mesh, art: Art,
       gl.depthFunc(gl.LESS)
       // Стёкла прозрачные, поэтому последними
       gl.enable(gl.BLEND)
-      drawParts(lenses, solid, pose)
+      drawItems(lenses, pose, PASS.scene)
       gl.disable(gl.BLEND)
     }
 
@@ -188,6 +202,7 @@ export function createRenderer(gl: WebGL2RenderingContext, mesh: Mesh, art: Art,
       castShadow(pose)
       aim(solid, pose)
       aim(botany, pose)
+      if (pose.entering.size) aim(solidRim, pose)
       if (pose.time > MIRROR_SECONDS[0] && pose.time < MIRROR_SECONDS[1]) reflect(pose)
       const width = gl.drawingBufferWidth
       const height = gl.drawingBufferHeight
@@ -340,7 +355,7 @@ export function createRenderer(gl: WebGL2RenderingContext, mesh: Mesh, art: Art,
     gl.uniform2f(at('resolution'), gl.drawingBufferWidth, gl.drawingBufferHeight)
     for (const [name, item] of Object.entries(CONTACTS)) {
       const [x, y, z] = pose.items[item]
-      gl.uniform4f(at(name), x, y, z, Number(!pose.hidden.has(item)))
+      gl.uniform4f(at(name), x, y, z, pose.contactShade.get(item) ?? 1)
     }
     setFloat('power', pose.power)
     setFloat('dark', pose.dark)
