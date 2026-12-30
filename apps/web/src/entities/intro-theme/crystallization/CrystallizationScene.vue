@@ -110,7 +110,7 @@ function run({ DURATION, HANDOFF_SECONDS }: Module, renderer: Renderer, tier: ke
     if (seconds >= HANDOFF_SECONDS) handoff()
     if (seconds >= DURATION - BACKDROP_FADE_SECONDS) element.style.opacity = String((DURATION - seconds) / BACKDROP_FADE_SECONDS)
     if (now - last >= interval - 1) {
-      last = now - Math.max(0, (now - last) % interval)
+      last = Math.max(last + interval, now - interval)
       try {
         renderer.draw(seconds)
         sampleFrames++

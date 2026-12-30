@@ -206,7 +206,7 @@ import SandGust from './SandGust.vue'
 import { useButterflyAnswer } from './useButterflyAnswer'
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue'
 import { AppDialog } from '@/shared'
-import { PLAYER_ENTRANCE_KEY, PLAYER_PAUSE_KEY, PLAYER_RESULT_KEY, PLAYER_SCROLL_KEY, PLAYER_SCROLL_RELEASE_KEY, PLAYER_SOUND_KEY, PLAYER_TIMER_SLOT_KEY } from '@/features/play-session'
+import { PLAYER_ENTRANCE_KEY, PLAYER_MOVE_KEY, PLAYER_PAUSE_KEY, PLAYER_RESULT_KEY, PLAYER_SCROLL_KEY, PLAYER_SCROLL_RELEASE_KEY, PLAYER_SOUND_KEY, PLAYER_TIMER_SLOT_KEY } from '@/features/play-session'
 import { IntroTheme, IntroThemeAmbience, createIntroEntrance, createIntroSound, createQuestionSwap, findTheme, isNataskiumTheme, isProbabilityTheme, stereometryPosterPortraitUrl, stereometryPosterUrl, type GameSoundName, type IntroSound, type QuestionSwap } from '@/entities/intro-theme'
 
 const props = withDefaults(
@@ -405,15 +405,17 @@ watch(
 watch(finished, (done) => {
   if (done) entranceSettled.value = true
 })
-const butterflyAnswer = useButterflyAnswer(() => {
+function flapButterfly(): void {
   if (props.introTheme === 'butterfly' && !isReducedMotion()) themeSceneRef.value?.answer()
-})
+}
+const butterflyAnswer = useButterflyAnswer(flapButterfly)
 
 function playGameSound(name: GameSoundName): void {
   themeSound.value?.play(name)
   butterflyAnswer.onSound(name)
 }
 provide(PLAYER_SOUND_KEY, playGameSound)
+provide(PLAYER_MOVE_KEY, flapButterfly)
 
 provide(PLAYER_SCROLL_KEY, scrollRef)
 provide(PLAYER_SCROLL_RELEASE_KEY, scrollReleased)

@@ -27,6 +27,9 @@ export const PLAYER_ENTRANCE_KEY: InjectionKey<PlayerEntrance> = Symbol('player-
 // Звуки ответа (выбор, верно, неверно) — из набора темы; без темы или звука — тишина
 export const PLAYER_SOUND_KEY: InjectionKey<(name: GameSoundName) => void> = Symbol('player-sound')
 
+// Учащийся переставил карточку в игре без звука выбора: проигрыватель решает, отвечает ли на это тема
+export const PLAYER_MOVE_KEY: InjectionKey<() => void> = Symbol('player-move')
+
 // true — открыто окно «Как играть»: игра ставит таймер на паузу
 export const PLAYER_PAUSE_KEY: InjectionKey<Readonly<Ref<boolean>>> = Symbol('player-pause')
 
