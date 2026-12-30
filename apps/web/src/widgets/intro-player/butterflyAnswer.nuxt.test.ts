@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { usePlayerSound } from '@/features/play-session'
+import { usePlayerMove, usePlayerSound } from '@/features/play-session'
 import { IntroPlayer } from '@/widgets/intro-player'
 
 const scene = vi.hoisted(() => ({ answer: vi.fn() }))
@@ -27,6 +27,14 @@ const Game = defineComponent({
   setup() {
     const playSound = usePlayerSound()
     return () => (['select', 'correct', 'wrong'] as const).map(name => h('button', { class: name, onClick: () => playSound(name) }, name))
+  },
+})
+
+// «Расставь по порядку»: игрового звука нет, о перестановке игра сообщает сама
+const OrderGame = defineComponent({
+  setup() {
+    const onMove = usePlayerMove()
+    return () => h('button', { class: 'move', onClick: onMove })
   },
 })
 
@@ -88,6 +96,22 @@ describe('IntroPlayer: бабочки отвечают на выбор', () => {
   it('клик по кнопке с aria-pressed в других играх сам взмаха не даёт', async () => {
     const wrapper = await mountGame('butterfly', { game: () => h('button', { class: 'option', 'aria-pressed': 'false' }) })
     await wrapper.get('.option').trigger('click')
+    expect(scene.answer).not.toHaveBeenCalled()
+  })
+
+  it('«Расставь по порядку»: взмах на каждую перестановку', async () => {
+    const wrapper = await mountGame('butterfly', { game: () => h(OrderGame) })
+    await wrapper.get('.move').trigger('click')
+    await wrapper.get('.move').trigger('click')
+    expect(scene.answer).toHaveBeenCalledTimes(2)
+  })
+
+  it.each([
+    ['reduced motion', 'butterfly', true],
+    ['другая тема', 'cube', false],
+  ])('%s: перестановка взмаха не даёт', async (_, introTheme, reducedMotion) => {
+    const wrapper = await mountGame(introTheme, { reducedMotion, game: () => h(OrderGame) })
+    await wrapper.get('.move').trigger('click')
     expect(scene.answer).not.toHaveBeenCalled()
   })
 

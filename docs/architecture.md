@@ -210,7 +210,7 @@ ESLint правило `no-restricted-imports` проверяет и запрещ
 
 - `pages/PlayPage` загружает задание через `playApi.get` и лениво (через динамический `import()`) выбирает виджет игры по `type`. Начальный ответ передаётся в виджет; повторную загрузку после ошибки обрабатывает `PlayPage`.
 - `widgets/{format}-editor` и `widgets/{format}-play` — пары «редактор / игра» для всех 14 форматов из `ACTIVITY_KINDS`
-- `features/play-session` — общий таймер игры (`PlayTimer`, `usePlayTimer`, `usePlayStoreTimer`, `formatClock`), экран паузы и звуки
+- `features/play-session` — общий таймер игры (`PlayTimer`, `usePlayTimer`, `usePlayStoreTimer`, `formatClock`), экран паузы и звуки. В «Расставь по порядку» звука выбора нет: о перестановке карточки игра сообщает через `usePlayerMove`, и бабочка стиля «Бабочка» отвечает взмахом
 - `features/play-core` — общий ход прохождения для store игр, без компонентов Vue:
   - `usePlaySession` — загрузка, проверка ответа, итог, повтор, конец времени, пауза. Store передаёт только своё: `apply`, `resetGame`, `finish`, `showResult`;
   - `usePlaySteps` — переход по вопросам и просмотр отвеченных (`quiz`, `true-false`, `short-answer`, `missing-letters`, `combo`);

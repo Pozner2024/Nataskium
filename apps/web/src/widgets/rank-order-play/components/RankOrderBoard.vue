@@ -120,12 +120,13 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, useTemplateRef } from 'vue'
 import { useI18n } from '#imports'
-import { EntranceCard, keepArrowFocus, PlayTimer, PlayTimerPortal } from '@/features/play-session'
+import { EntranceCard, keepArrowFocus, PlayTimer, PlayTimerPortal, usePlayerMove } from '@/features/play-session'
 import { focusInPlace } from '@/shared'
 import { useRankOrderPlayStore } from '../store'
 
 const { t } = useI18n()
 const store = useRankOrderPlayStore()
+const onMoved = usePlayerMove()
 const listRef = useTemplateRef<HTMLOListElement>('listRef')
 const brokenImages = ref<Record<string, boolean>>({})
 const landed = ref(false)
@@ -143,11 +144,13 @@ function moveByArrow(from: number, to: number, event: Event): void {
   store.moveItem(from, to)
   moveMessage.value = t('rankOrderPlay.movedTo', { text, place: to + 1, total: store.items.length })
   void keepArrowFocus(event)
+  onMoved()
 }
 
 const dragIndex = ref<number | null>(null)
 const dragOffsetY = ref(0)
 let activePointerId: number | null = null
+let dragStartIndex = 0
 let dragStartY = 0
 
 const isLocked = computed(() => store.isChecking || store.isCompleting || store.isOrderFrozen)
@@ -184,6 +187,7 @@ function startDrag(event: PointerEvent, index: number): void {
   if (isLocked.value || activePointerId !== null || event.button !== 0) return
   if ((event.target as HTMLElement | null)?.closest('.rank-order-board__arrow') !== null) return
   event.preventDefault()
+  dragStartIndex = index
   dragIndex.value = index
   dragOffsetY.value = 0
   activePointerId = event.pointerId
@@ -250,6 +254,7 @@ function onDragEnd(event: PointerEvent): void {
   if (activePointerId !== event.pointerId) return
   cleanupDragListeners()
   activePointerId = null
+  if (dragIndex.value !== dragStartIndex) onMoved()
   dragIndex.value = null
   dragOffsetY.value = 0
 }
