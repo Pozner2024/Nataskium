@@ -21,6 +21,7 @@ const INTRO_THEMES: Record<IntroThemeKey, Omit<IntroThemeEntry, 'key'>> = {
   butterfly: { kind: 'code', tone: 'light', nameKey: 'play.intro.themes.butterfly', startScrim: true },
   'sunny-desk': { kind: 'code', tone: 'light', nameKey: 'play.intro.themes.sunnyDesk', startScrim: true },
   blossom: { kind: 'code', tone: 'light', nameKey: 'play.intro.themes.blossom', startScrim: true },
+  'knowledge-engine': { kind: 'code', tone: 'dark', nameKey: 'play.intro.themes.knowledgeEngine', startScrim: true },
 }
 
 // Неизвестный или пустой ключ (тема не выбрана, тему убрали из каталога) — тема по умолчанию

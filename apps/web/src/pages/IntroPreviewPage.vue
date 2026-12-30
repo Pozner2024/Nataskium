@@ -31,7 +31,14 @@
     <main
       v-else-if="isInteractivePreview"
       class="intro-preview-page intro-preview-page--universe"
-      :class="{ 'intro-preview-page--matrix': isMatrix || isCube || isCrystals || isBeyondThePage, 'intro-preview-page--sands': isSands, 'intro-preview-page--butterfly': isButterfly, 'intro-preview-page--sunny-desk': isSunnyDesk, 'intro-preview-page--blossom': isBlossom }"
+      :class="{
+        'intro-preview-page--matrix': isMatrix || isCube || isCrystals || isBeyondThePage,
+        'intro-preview-page--sands': isSands,
+        'intro-preview-page--butterfly': isButterfly,
+        'intro-preview-page--sunny-desk': isSunnyDesk,
+        'intro-preview-page--blossom': isBlossom,
+        'intro-preview-page--knowledge-engine': isKnowledgeEngine,
+      }"
     >
       <EntranceCard items=".intro-preview-page__universe-question, .intro-preview-page__universe-option">
         <section class="intro-preview-page__universe-card" aria-labelledby="universe-question">
@@ -132,6 +139,11 @@ const BLOSSOM_QUIZ = {
   options: ['Пестик', 'Тычинка', 'Чашелистик', 'Цветоножка'],
   correct: 1,
 }
+const KNOWLEDGE_ENGINE_QUIZ = {
+  question: 'На сколько градусов повернётся минутная стрелка за 15 минут?',
+  options: ['45°', '90°', '120°', '180°'],
+  correct: 1,
+}
 const BUTTERFLY_QUIZ = {
   question: 'К какому отряду относятся бабочки?',
   options: ['Жесткокрылые', 'Чешуекрылые', 'Перепончатокрылые', 'Двукрылые'],
@@ -166,16 +178,18 @@ const isCube = computed(() => themeKey.value === 'cube')
 const isBeyondThePage = computed(() => themeKey.value === 'beyond-the-page')
 const isButterfly = computed(() => themeKey.value === 'butterfly')
 const isSunnyDesk = computed(() => themeKey.value === 'sunny-desk')
+const isKnowledgeEngine = computed(() => themeKey.value === 'knowledge-engine')
 const isBlossom = computed(() => themeKey.value === 'blossom')
 const isMatrix = computed(() => themeKey.value === 'matrix')
 const isSands = computed(() => themeKey.value === 'sands-of-time')
 const isCrystals = computed(() => themeKey.value === 'crystallization')
-const isInteractivePreview = computed(() => themeKey.value === 'universe' || isCrystals.value || isSands.value || isMatrix.value || isCube.value || isBeyondThePage.value || isButterfly.value || isSunnyDesk.value || isBlossom.value)
+const isInteractivePreview = computed(() => themeKey.value === 'universe' || isCrystals.value || isSands.value || isMatrix.value || isCube.value || isBeyondThePage.value || isButterfly.value || isSunnyDesk.value || isBlossom.value || isKnowledgeEngine.value)
 const previewQuiz = computed(() => {
   if (isBeyondThePage.value) return BEYOND_THE_PAGE_QUIZ
   if (isButterfly.value) return BUTTERFLY_QUIZ
   if (isSunnyDesk.value) return SUNNY_DESK_QUIZ
   if (isBlossom.value) return BLOSSOM_QUIZ
+  if (isKnowledgeEngine.value) return KNOWLEDGE_ENGINE_QUIZ
   if (isCrystals.value) return CRYSTALS_QUIZ
   if (isSands.value) return SANDS_QUIZ
   if (isCube.value) return CUBE_QUIZ
@@ -186,6 +200,7 @@ const previewTitle = computed(() => {
   if (isButterfly.value) return 'Бабочки'
   if (isSunnyDesk.value) return 'Озёра мира'
   if (isBlossom.value) return 'Растения'
+  if (isKnowledgeEngine.value) return 'Стрелки часов'
   if (isCrystals.value) return 'Рост кристаллов'
   if (isSands.value) return 'Чудеса архитектуры'
   if (isCube.value) return 'Объём куба'
@@ -201,9 +216,9 @@ const selectedUniverseAnswer = ref<number | null>(null)
 
 function chooseUniverseAnswer(index: number, playSound: (name: GameSoundName) => void): void {
   if (selectedUniverseAnswer.value !== null) return
-  if (isMatrix.value || isBeyondThePage.value || isSands.value || isButterfly.value || isSunnyDesk.value || isBlossom.value) playSound('select')
+  if (isMatrix.value || isBeyondThePage.value || isSands.value || isButterfly.value || isSunnyDesk.value || isBlossom.value || isKnowledgeEngine.value) playSound('select')
   selectedUniverseAnswer.value = index
-  if (isMatrix.value || isBeyondThePage.value || isButterfly.value || isSunnyDesk.value || isBlossom.value) playSound(index === previewQuiz.value.correct ? 'correct' : 'wrong')
+  if (isMatrix.value || isBeyondThePage.value || isButterfly.value || isSunnyDesk.value || isBlossom.value || isKnowledgeEngine.value) playSound(index === previewQuiz.value.correct ? 'correct' : 'wrong')
 }
 
 function restartUniversePreview(): void {
@@ -506,6 +521,68 @@ const videoSrc = computed(() => {
     border: 1px solid var(--g-line);
     background: var(--g-surface);
     color: var(--g-text);
+  }
+}
+
+.intro-preview-page--knowledge-engine {
+  padding-block: 16px;
+  text-align: center;
+
+  @include tablet-or-phone-landscape {
+    width: 76%;
+    margin-inline: auto;
+  }
+
+  @include desktop {
+    width: 66%;
+  }
+
+  .intro-preview-page__universe-card {
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--g-text);
+    box-shadow: none;
+  }
+
+  .intro-preview-page__universe-question {
+    font-size: var(--text-xl);
+    text-wrap: balance;
+
+    @include desktop {
+      font-size: var(--text-4xl);
+    }
+  }
+
+  .intro-preview-page__universe-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .intro-preview-page__universe-option {
+    min-height: 80px;
+    font-size: var(--text-2xl);
+    font-weight: 600;
+    text-align: center;
+
+    @include phone-landscape {
+      min-height: 48px;
+    }
+  }
+
+  .intro-preview-page__universe-option:not(:disabled),
+  .intro-preview-page__restart {
+    border: 1px solid var(--g-line);
+    background: var(--g-surface);
+    color: var(--g-text);
+
+    &:hover {
+      border-color: var(--g-accent);
+      background: var(--g-surface-hover);
+    }
+
+    &:active {
+      background: var(--g-accent-soft);
+    }
   }
 }
 

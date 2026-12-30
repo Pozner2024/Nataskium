@@ -16,6 +16,7 @@
       'intro-player--sunny-desk': introTheme === 'sunny-desk',
       'intro-player--blossom': introTheme === 'blossom',
       'intro-player--blossom-result': introTheme === 'blossom' && finished,
+      'intro-player--knowledge-engine': introTheme === 'knowledge-engine',
       'intro-player--scrollable': isScrollable,
       'intro-player--cube': introTheme === 'cube',
       'intro-player--sands-of-time': introTheme === 'sands-of-time',
@@ -38,6 +39,7 @@
       :active="phase === 'done' && !rulesOpen"
       :finished="finished"
       :total-stops="totalStops"
+      @clean="onSceneClean"
     />
     <video
       v-if="src && !introTheme"
@@ -70,9 +72,9 @@
     </div>
 
     <!-- Иконки: Lucide, лицензия ISC, https://lucide.dev -->
-    <div v-if="phase !== 'done'" class="intro-player__top">
+    <div v-if="phase !== 'done'" class="intro-player__top" :class="{ 'intro-player__top--revealing': phase === 'revealing' }">
       <button
-        v-if="phase === 'playing' || skippable"
+        v-if="phase !== 'start' || skippable"
         type="button"
         class="intro-player__skip"
         :class="{ 'intro-player__skip--scrim': hasStartScrim && !probability && introTheme !== 'stereometry' }"
@@ -104,7 +106,7 @@
     <div v-show="phase === 'done' && intro" ref="timerRef" class="intro-player__timer" />
 
     <Transition name="intro-player-fade">
-      <div v-if="phase === 'done'" class="intro-player__body">
+      <div v-if="phase === 'done' || phase === 'revealing'" class="intro-player__body" :inert="phase === 'revealing'">
         <!-- Слот листается сам: фон и полосы стоят на месте -->
         <div
           ref="scrollRef"
@@ -144,7 +146,7 @@
         </svg>
       </button>
       <button
-        v-if="phase === 'playing' || (phase === 'done' && themeSound && soundUnlocked)"
+        v-if="phase === 'playing' || phase === 'revealing' || (phase === 'done' && themeSound && soundUnlocked)"
         type="button"
         class="intro-player__control"
         :class="{ 'intro-player__control--scrim': hasStartScrim }"
@@ -264,7 +266,7 @@ const emit = defineEmits<{ done: [] }>()
 // Выбор живёт на странице: при смене формата проигрыватель создаётся заново, а звук остаётся как был
 const isMuted = defineModel<boolean>('muted', { default: false })
 
-type Phase = 'start' | 'playing' | 'done'
+type Phase = 'start' | 'playing' | 'revealing' | 'done'
 
 // Запас, после которого считается, что слот долистан до конца
 const SCROLL_END_TOLERANCE_PX = 1
@@ -399,7 +401,7 @@ provide(PLAYER_ENTRANCE_KEY, {
 })
 
 const rulesOpen = ref(false)
-provide(PLAYER_PAUSE_KEY, computed(() => rulesOpen.value && phase.value === 'done'))
+provide(PLAYER_PAUSE_KEY, computed(() => phase.value === 'revealing' || (rulesOpen.value && phase.value === 'done')))
 provide(PLAYER_RESULT_KEY, finished)
 
 watch(
@@ -440,8 +442,14 @@ provide(PLAYER_TIMER_SLOT_KEY, {
 
 function finish() {
   if (phase.value === 'done') return
+  if (phase.value === 'revealing') firstEntrance?.cancel()
   phase.value = 'done'
   emit('done')
+}
+
+function onSceneClean() {
+  if (unmounted || props.introTheme !== 'knowledge-engine') return
+  if (phase.value === 'playing' || phase.value === 'revealing') finish()
 }
 
 function onVideoError() {
@@ -472,6 +480,11 @@ async function playThemeIntro() {
   if (unmounted || phase.value !== 'playing') return
   await themeSceneRef.value?.play()
   if (unmounted) return
+  // В проёме уже видно задание. До последнего кадра диафрагмы доступны только кнопки интро.
+  if (props.introTheme === 'knowledge-engine' && phase.value === 'playing') {
+    phase.value = 'revealing'
+    return
+  }
   finish()
 }
 
@@ -1310,6 +1323,48 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
     padding: 4px 10px;
     border-radius: var(--radius-m);
     background: var(--g-surface);
+  }
+}
+
+.intro-player--knowledge-engine {
+  --engine-graphite: 16 18 22;
+  --engine-gold: 198 166 107;
+  --g-text: #e2e5e8;
+  --g-muted: #b8c0c8;
+  --g-surface: #292d32;
+  --g-surface-hover: #383d44;
+  --g-chip: var(--g-surface-hover);
+  --g-line: #a68a54;
+  --g-divider: rgb(var(--engine-gold) / 0.3);
+  --g-sticky: #101216;
+  --g-accent: #c6a66b;
+  --g-on-accent: #101216;
+  --g-accent-soft: rgb(var(--engine-gold) / 0.16);
+  --g-accent-ring: rgb(var(--engine-gold) / 0.36);
+  --g-action: var(--g-accent);
+  --g-action-text: var(--g-on-accent);
+  --g-action-ring: var(--g-accent-ring);
+  --g-timer-fill: var(--g-accent);
+  --g-timer-fill-rgb: var(--engine-gold);
+  --g-timer-tick: var(--g-sticky);
+  --g-card-scrim: rgb(var(--engine-graphite) / 0.94);
+  --g-more: rgb(var(--engine-graphite) / 0.85);
+  --g-scrim-top: transparent;
+  --g-scrim-bottom: transparent;
+
+  background: #101216;
+
+  .intro-player__top {
+    z-index: var(--z-player-controls);
+
+    &--revealing {
+      position: absolute;
+      inset: 0 0 auto;
+    }
+  }
+
+  .intro-player-fade-enter-active {
+    transition: none;
   }
 }
 

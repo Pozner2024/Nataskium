@@ -416,6 +416,7 @@ export default {
         butterfly: 'Бабочка',
         sunnyDesk: 'Солнечный стол',
         blossom: 'Цветение',
+        knowledgeEngine: 'Механизм знаний',
       },
     },
     rules: {

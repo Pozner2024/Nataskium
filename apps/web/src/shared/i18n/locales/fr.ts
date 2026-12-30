@@ -422,6 +422,7 @@ const messages: Messages = {
         butterfly: 'Papillon',
         sunnyDesk: 'Bureau ensoleillé',
         blossom: 'Floraison',
+        knowledgeEngine: 'Mécanisme du savoir',
       },
     },
     rules: {

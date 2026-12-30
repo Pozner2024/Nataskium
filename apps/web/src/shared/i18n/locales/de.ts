@@ -421,6 +421,7 @@ const messages: Messages = {
         butterfly: 'Schmetterling',
         sunnyDesk: 'Sonniger Schreibtisch',
         blossom: 'Blütezeit',
+        knowledgeEngine: 'Uhrwerk des Wissens',
       },
     },
     rules: {

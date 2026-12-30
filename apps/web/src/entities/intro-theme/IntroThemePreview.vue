@@ -44,6 +44,7 @@ import { findTheme, isNataskiumTheme } from './catalog'
 import { findCoverPalette } from './coverPalette'
 import crystallizationThumb from './crystallization/thumb.webp'
 import cubeThumb from './cube/thumb.webp'
+import knowledgeEngineThumb from './knowledge-engine/preview.webp'
 import matrixThumb from './matrix/thumb.webp'
 import mechanicsThumb from './mechanics/thumb.webp'
 import nataskiumDayThumb from './nataskium/thumb-day.webp'
@@ -74,6 +75,7 @@ const THUMBS: Record<IntroThemeKey, string> = {
   butterfly: butterflyThumb,
   'sunny-desk': sunnyDeskThumb,
   blossom: blossomThumb,
+  'knowledge-engine': knowledgeEngineThumb,
 }
 
 const { themeKey = null, compact = false, selected = false } = defineProps<{
@@ -146,6 +148,21 @@ $preview-tile-size: 120px;
 
   &:has(.intro-theme-preview__question) .intro-theme-preview__card {
     display: none;
+  }
+}
+
+.intro-theme-preview--knowledge-engine {
+  --preview-line: #a68a54;
+  --preview-surface: #292d32;
+  --preview-text: #e2e5e8;
+  --preview-muted: #b8c0c8;
+  --preview-accent: #c6a66b;
+
+  background: #101216;
+
+  .intro-theme-preview__card {
+    border: 1px solid var(--preview-line);
+    background: #101216;
   }
 }
 

@@ -421,6 +421,7 @@ const messages: Messages = {
         butterfly: 'Butterfly',
         sunnyDesk: 'Sunny Desk',
         blossom: 'Blossom',
+        knowledgeEngine: 'Knowledge Engine',
       },
     },
     rules: {
