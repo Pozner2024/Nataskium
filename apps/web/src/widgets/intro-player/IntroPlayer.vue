@@ -15,6 +15,7 @@
       'intro-player--butterfly': introTheme === 'butterfly',
       'intro-player--sunny-desk': introTheme === 'sunny-desk',
       'intro-player--blossom': introTheme === 'blossom',
+      'intro-player--blossom-result': introTheme === 'blossom' && finished,
       'intro-player--scrollable': isScrollable,
       'intro-player--cube': introTheme === 'cube',
       'intro-player--sands-of-time': introTheme === 'sands-of-time',
@@ -53,6 +54,7 @@
       @volumechange="syncMuted"
     />
     <SandGust v-if="introTheme === 'sands-of-time' && phase === 'done'" ref="sandGust" />
+    <BlossomPetals v-if="introTheme === 'blossom' && phase === 'done'" ref="blossomPetals" />
     <div
       v-if="phase === 'done'"
       class="intro-player__scrim"
@@ -123,6 +125,9 @@
         </div>
       </div>
     </Transition>
+
+    <!-- Поверх задания: порыв уносит последний вопрос и открывает результат -->
+    <BlossomGust v-if="introTheme === 'blossom' && finished" />
 
     <div class="intro-player__controls" :class="{ 'intro-player__controls--bar': phase === 'done' }">
       <button
@@ -204,11 +209,11 @@
 import CoverCard from './CoverCard.vue'
 import StereometryCoverFigures from './StereometryCoverFigures.vue'
 import SandGust from './SandGust.vue'
-import { useButterflyAnswer } from './useButterflyAnswer'
+import { useAnswerReaction } from './useAnswerReaction'
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue'
 import { AppDialog } from '@/shared'
 import { PLAYER_ENTRANCE_KEY, PLAYER_MOVE_KEY, PLAYER_PAUSE_KEY, PLAYER_RESULT_KEY, PLAYER_SCROLL_KEY, PLAYER_SCROLL_RELEASE_KEY, PLAYER_SOUND_KEY, PLAYER_TIMER_SLOT_KEY } from '@/features/play-session'
-import { IntroTheme, IntroThemeAmbience, createIntroEntrance, createIntroSound, createQuestionSwap, findTheme, isNataskiumTheme, isProbabilityTheme, stereometryPosterPortraitUrl, stereometryPosterUrl, type GameSoundName, type IntroSound, type QuestionSwap } from '@/entities/intro-theme'
+import { BlossomGust, BlossomPetals, IntroTheme, IntroThemeAmbience, createIntroEntrance, createIntroSound, createQuestionSwap, findTheme, isNataskiumTheme, isProbabilityTheme, stereometryPosterPortraitUrl, stereometryPosterUrl, type GameSoundName, type IntroSound, type QuestionSwap } from '@/entities/intro-theme'
 
 const props = withDefaults(
   defineProps<{
@@ -288,6 +293,7 @@ const isLight = computed(() => {
 const hasStartScrim = computed(() => (props.introTheme ? findTheme(props.introTheme).startScrim : true))
 const rootRef = ref<HTMLElement | null>(null)
 const sandGust = ref<InstanceType<typeof SandGust> | null>(null)
+const blossomPetals = ref<InstanceType<typeof BlossomPetals> | null>(null)
 const scrollRef = ref<HTMLElement | null>(null)
 const timerRef = ref<HTMLElement | null>(null)
 const phase = ref<Phase>(props.intro ? 'start' : 'done')
@@ -406,17 +412,19 @@ watch(
 watch(finished, (done) => {
   if (done) entranceSettled.value = true
 })
-function flapButterfly(): void {
-  if (props.introTheme === 'butterfly' && !isReducedMotion()) themeSceneRef.value?.answer()
+function reactToAnswer(): void {
+  if (isReducedMotion()) return
+  if (props.introTheme === 'butterfly') themeSceneRef.value?.answer()
+  blossomPetals.value?.drop()
 }
-const butterflyAnswer = useButterflyAnswer(flapButterfly)
+const answerReaction = useAnswerReaction(reactToAnswer)
 
 function playGameSound(name: GameSoundName): void {
   themeSound.value?.play(name)
-  butterflyAnswer.onSound(name)
+  answerReaction.onSound(name)
 }
 provide(PLAYER_SOUND_KEY, playGameSound)
-provide(PLAYER_MOVE_KEY, flapButterfly)
+provide(PLAYER_MOVE_KEY, reactToAnswer)
 
 provide(PLAYER_SCROLL_KEY, scrollRef)
 provide(PLAYER_SCROLL_RELEASE_KEY, scrollReleased)
@@ -443,7 +451,7 @@ function onVideoError() {
 
 function onAnswerClick(event: MouseEvent) {
   if (!(event.target instanceof Element)) return
-  butterflyAnswer.onClick(event.target)
+  answerReaction.onClick(event.target)
   if (!sandGust.value) return
   if (event.target.closest('button[aria-pressed]:enabled') && !isReducedMotion()) sandGust.value.play()
 }
@@ -1454,6 +1462,27 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
     outline: 1px solid var(--g-line);
     outline-offset: 6px;
     border-radius: var(--radius-l);
+  }
+}
+
+// Результат проступает, когда порыв лепестков (BlossomGust) доходит до середины
+.intro-player--blossom-result .intro-player__content {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: intro-player-blossom-result 1.5s ease both;
+
+    // С клавиатуры фокус уже на результате: он виден сразу. Перекрываем, а не отключаем: иначе анимация пойдёт заново
+    &:has(:deep(:focus-visible)) {
+      opacity: 1 !important;
+      pointer-events: auto !important;
+    }
+  }
+}
+
+@keyframes intro-player-blossom-result {
+  0%,
+  40% {
+    opacity: 0;
+    pointer-events: none;
   }
 }
 

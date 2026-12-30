@@ -1,6 +1,8 @@
 export { default as IntroTheme } from './IntroTheme.vue'
 export { default as IntroThemeAmbience } from './IntroThemeAmbience.vue'
 export { default as IntroThemePreview } from './IntroThemePreview.vue'
+export { default as BlossomPetals } from './blossom/BlossomPetals.vue'
+export { default as BlossomGust } from './blossom/BlossomGust.vue'
 export { default as stereometryPosterUrl } from './stereometry/poster.webp'
 export { default as stereometryPosterPortraitUrl } from './stereometry/poster-portrait.webp'
 export { findTheme, isNataskiumTheme, isProbabilityTheme } from './catalog'
