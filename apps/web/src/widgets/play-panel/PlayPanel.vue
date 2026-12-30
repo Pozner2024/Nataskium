@@ -132,7 +132,7 @@
           @change="introTheme = style.key"
         >
         <span class="play-panel__style-card">
-          <IntroThemePreview :tone="style.tone" :theme-key="style.key" />
+          <IntroThemePreview :tone="style.tone" :theme-key="style.key" :selected="introTheme === style.key" />
           <span class="play-panel__style-name">{{ t(style.nameKey) }}</span>
         </span>
       </label>
@@ -833,13 +833,17 @@ onBeforeUnmount(() => {
 
 .play-panel__styles {
   grid-area: styles;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 14px;
   min-width: 0;
   margin: 0;
   padding: 0;
   border: 0;
+
+  @include tablet {
+    grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  }
 }
 
 .play-panel__legend {
@@ -866,30 +870,33 @@ onBeforeUnmount(() => {
 // Плитка: превью стиля и название под ним
 .play-panel__style-card {
   display: flex;
+  flex: 1;
   flex-direction: column;
+  align-self: flex-start;
   gap: 8px;
-  width: 150px;
-  padding: 6px 6px 10px;
-  border: 2px solid rgb(var(--rgb-blue) / 0.3);
-  border-radius: var(--radius-m);
-  background: var(--color-white);
-  color: var(--color-blue-dark);
-  font-weight: 700;
+  min-width: 0;
+  border-radius: var(--radius-s);
 
-  .play-panel__style-input:checked + & {
-    border-color: var(--color-blue);
-    box-shadow: inset 0 0 0 2px var(--color-blue);
-    color: var(--color-text);
+  @media (hover: hover) {
+    .play-panel__style-input:hover:not(:checked) + & {
+      --preview-ring: 0 0 0 2px var(--color-blue);
+    }
   }
 
+  // Снаружи кольца выбранного стиля: оно выступает на 6px
   .play-panel__style-input:focus-visible + & {
     outline: 3px solid var(--focus-color);
-    outline-offset: 2px;
+    outline-offset: 8px;
   }
 }
 
 .play-panel__style-name {
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  hyphenate-limit-chars: 14;
+  color: var(--color-text);
   font-size: var(--text-m);
+  font-weight: 700;
   line-height: 1.2;
   text-align: center;
 }

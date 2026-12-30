@@ -172,7 +172,7 @@
             @change="chooseStyle(style.key)"
           >
           <span class="activity-settings__style-card">
-            <IntroThemePreview :tone="style.tone" :theme-key="style.key" />
+            <IntroThemePreview :tone="style.tone" :theme-key="style.key" :selected="settings.introTheme === style.key" />
             <span class="activity-settings__style-name">{{ t(style.nameKey) }}</span>
           </span>
         </label>
@@ -764,15 +764,15 @@ $switch-knob: 26px;
   display: grid;
   grid-column: 1 / -1;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: 18px 14px;
   min-width: 0;
   margin: 0;
   padding: 0;
   border: 0;
 
-  // Плитки как под проигрывателем, не во всю ширину
+  // Плитки как под проигрывателем
   @include tablet {
-    grid-template-columns: repeat(auto-fill, 150px);
+    grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
   }
 }
 
@@ -784,29 +784,22 @@ $switch-knob: 26px;
 .activity-settings__style-card {
   display: flex;
   flex: 1;
-  min-width: 0;
   flex-direction: column;
+  align-self: flex-start;
   gap: 8px;
-  padding: 8px;
-  border: 2px solid rgb(var(--rgb-blue) / 0.3);
-  border-radius: var(--radius-m);
-  background: var(--color-white);
-  transition: border-color 0.2s ease;
+  min-width: 0;
+  border-radius: var(--radius-s);
 
   @media (hover: hover) {
     .activity-settings__scale-input:hover:not(:checked, :disabled) + & {
-      border-color: var(--color-blue);
+      --preview-ring: 0 0 0 2px var(--color-blue);
     }
   }
 
-  .activity-settings__scale-input:checked + & {
-    border-color: var(--color-blue);
-    box-shadow: inset 0 0 0 2px var(--color-blue);
-  }
-
+  // Снаружи кольца выбранного стиля: оно выступает на 6px
   .activity-settings__scale-input:focus-visible + & {
     outline: 3px solid var(--focus-color);
-    outline-offset: 2px;
+    outline-offset: 8px;
   }
 
   .activity-settings__scale-input:disabled + & {
@@ -817,19 +810,15 @@ $switch-knob: 26px;
 .activity-settings__style-name {
   overflow-wrap: anywhere;
   hyphens: auto;
-  color: var(--color-blue-dark);
+  hyphenate-limit-chars: 14;
+  color: var(--color-text);
   font-size: var(--text-m);
   font-weight: 700;
   line-height: 1.2;
   text-align: center;
-
-  .activity-settings__scale-input:checked + .activity-settings__style-card & {
-    color: var(--color-text);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .activity-settings__style-card,
   .activity-settings__switch,
   .activity-settings__scale-name {
     transition: none;

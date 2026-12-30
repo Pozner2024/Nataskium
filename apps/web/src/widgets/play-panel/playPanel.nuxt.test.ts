@@ -137,13 +137,12 @@ describe('PlayPanel: визуальный стиль', () => {
     expect(wrapper.find('.play-panel__swatch').exists()).toBe(false)
   })
 
-  it('превью — кусочек экрана вопроса: карточка, три точки окна, вопрос и четыре ответа', async () => {
+  it('превью — картинка стиля с мини-обложкой: бейдж, название и кнопка', async () => {
     const wrapper = await mountPanel()
-    const preview = wrapper.get('.intro-theme-preview')
-    expect(preview.find('.intro-theme-preview__pcb').exists()).toBe(true)
-    expect(preview.findAll('.intro-theme-preview__dots i')).toHaveLength(3)
-    expect(preview.find('.intro-theme-preview__question').exists()).toBe(true)
-    expect(preview.findAll('.intro-theme-preview__options i')).toHaveLength(4)
+    const previews = wrapper.findAll('.intro-theme-preview')
+    const images = previews.map((preview) => preview.get('.intro-theme-preview__image').attributes('src'))
+    expect(new Set(images).size).toBe(previews.length)
+    expect(previews[0]!.findAll('.intro-theme-preview__cover i')).toHaveLength(3)
   })
 
   it('выбранный стиль отмечен, выбор другого обновляет модель', async () => {
