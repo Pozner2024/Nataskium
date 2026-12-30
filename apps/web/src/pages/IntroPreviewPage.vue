@@ -31,7 +31,7 @@
     <main
       v-else-if="isInteractivePreview"
       class="intro-preview-page intro-preview-page--universe"
-      :class="{ 'intro-preview-page--matrix': isMatrix || isCube || isCrystals || isBeyondThePage, 'intro-preview-page--sands': isSands, 'intro-preview-page--butterfly': isButterfly, 'intro-preview-page--sunny-desk': isSunnyDesk }"
+      :class="{ 'intro-preview-page--matrix': isMatrix || isCube || isCrystals || isBeyondThePage, 'intro-preview-page--sands': isSands, 'intro-preview-page--butterfly': isButterfly, 'intro-preview-page--sunny-desk': isSunnyDesk, 'intro-preview-page--blossom': isBlossom }"
     >
       <EntranceCard items=".intro-preview-page__universe-question, .intro-preview-page__universe-option">
         <section class="intro-preview-page__universe-card" aria-labelledby="universe-question">
@@ -127,6 +127,11 @@ const SUNNY_DESK_QUIZ = {
   options: ['Виктория', 'Байкал', 'Верхнее', 'Танганьика'],
   correct: 1,
 }
+const BLOSSOM_QUIZ = {
+  question: 'Как называется часть цветка, в которой созревает пыльца?',
+  options: ['Пестик', 'Тычинка', 'Чашелистик', 'Цветоножка'],
+  correct: 1,
+}
 const BUTTERFLY_QUIZ = {
   question: 'К какому отряду относятся бабочки?',
   options: ['Жесткокрылые', 'Чешуекрылые', 'Перепончатокрылые', 'Двукрылые'],
@@ -161,14 +166,16 @@ const isCube = computed(() => themeKey.value === 'cube')
 const isBeyondThePage = computed(() => themeKey.value === 'beyond-the-page')
 const isButterfly = computed(() => themeKey.value === 'butterfly')
 const isSunnyDesk = computed(() => themeKey.value === 'sunny-desk')
+const isBlossom = computed(() => themeKey.value === 'blossom')
 const isMatrix = computed(() => themeKey.value === 'matrix')
 const isSands = computed(() => themeKey.value === 'sands-of-time')
 const isCrystals = computed(() => themeKey.value === 'crystallization')
-const isInteractivePreview = computed(() => themeKey.value === 'universe' || isCrystals.value || isSands.value || isMatrix.value || isCube.value || isBeyondThePage.value || isButterfly.value || isSunnyDesk.value)
+const isInteractivePreview = computed(() => themeKey.value === 'universe' || isCrystals.value || isSands.value || isMatrix.value || isCube.value || isBeyondThePage.value || isButterfly.value || isSunnyDesk.value || isBlossom.value)
 const previewQuiz = computed(() => {
   if (isBeyondThePage.value) return BEYOND_THE_PAGE_QUIZ
   if (isButterfly.value) return BUTTERFLY_QUIZ
   if (isSunnyDesk.value) return SUNNY_DESK_QUIZ
+  if (isBlossom.value) return BLOSSOM_QUIZ
   if (isCrystals.value) return CRYSTALS_QUIZ
   if (isSands.value) return SANDS_QUIZ
   if (isCube.value) return CUBE_QUIZ
@@ -178,6 +185,7 @@ const previewTitle = computed(() => {
   if (isBeyondThePage.value) return 'Английские слова'
   if (isButterfly.value) return 'Бабочки'
   if (isSunnyDesk.value) return 'Озёра мира'
+  if (isBlossom.value) return 'Растения'
   if (isCrystals.value) return 'Рост кристаллов'
   if (isSands.value) return 'Чудеса архитектуры'
   if (isCube.value) return 'Объём куба'
@@ -193,9 +201,9 @@ const selectedUniverseAnswer = ref<number | null>(null)
 
 function chooseUniverseAnswer(index: number, playSound: (name: GameSoundName) => void): void {
   if (selectedUniverseAnswer.value !== null) return
-  if (isMatrix.value || isBeyondThePage.value || isSands.value || isButterfly.value || isSunnyDesk.value) playSound('select')
+  if (isMatrix.value || isBeyondThePage.value || isSands.value || isButterfly.value || isSunnyDesk.value || isBlossom.value) playSound('select')
   selectedUniverseAnswer.value = index
-  if (isMatrix.value || isBeyondThePage.value || isButterfly.value || isSunnyDesk.value) playSound(index === previewQuiz.value.correct ? 'correct' : 'wrong')
+  if (isMatrix.value || isBeyondThePage.value || isButterfly.value || isSunnyDesk.value || isBlossom.value) playSound(index === previewQuiz.value.correct ? 'correct' : 'wrong')
 }
 
 function restartUniversePreview(): void {
@@ -453,8 +461,9 @@ const videoSrc = computed(() => {
 }
 
 .intro-preview-page--butterfly,
-.intro-preview-page--sunny-desk {
-  // На телефоне карточка внизу: над ней видны бабочки или вершина горы
+.intro-preview-page--sunny-desk,
+.intro-preview-page--blossom {
+  // На телефоне карточка внизу: над ней видны бабочки, вершина горы или цветы
   justify-content: flex-end;
   padding-bottom: 24px;
 

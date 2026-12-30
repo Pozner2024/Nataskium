@@ -14,6 +14,7 @@
       'intro-player--beyond-the-page': introTheme === 'beyond-the-page',
       'intro-player--butterfly': introTheme === 'butterfly',
       'intro-player--sunny-desk': introTheme === 'sunny-desk',
+      'intro-player--blossom': introTheme === 'blossom',
       'intro-player--scrollable': isScrollable,
       'intro-player--cube': introTheme === 'cube',
       'intro-player--sands-of-time': introTheme === 'sands-of-time',
@@ -1044,7 +1045,8 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
 }
 
 .intro-player--butterfly,
-.intro-player--sunny-desk {
+.intro-player--sunny-desk,
+.intro-player--blossom {
   --g-text: #243e30;
   --g-muted: #5c5a49;
   --g-surface: #fffdf6;
@@ -1078,7 +1080,7 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
     --entrance-padding: 20px 24px 26px;
   }
 
-  // Карточка вопроса внизу: над ней видны бабочки или вершина горы. Длинный вопрос листается
+  // Карточка вопроса внизу: над ней видны бабочки, вершина горы или цветы. Длинный вопрос листается
   :deep(.quiz-play .play-question) {
     margin-block: auto 0;
 
@@ -1226,8 +1228,38 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
   --entrance-shadow: 0 0 0 1px #ffffff, 0 12px 32px rgb(51 37 33 / 0.17);
 
   background: #2f6d8f;
+}
 
-  // На планшете карточка тоже внизу: по центру она закрыла бы вершину горы
+.intro-player--blossom {
+  --g-text: #3b2430;
+  --g-muted: #5f4050;
+  --g-surface: #fff1f2;
+  --g-surface-hover: #ffe3e7;
+  --g-chip: #fff1f2;
+  --g-line: #a9728a;
+  --g-divider: rgb(169 114 138 / 0.34);
+  --g-accent: #a3305c;
+  --g-accent-soft: #fbdbe4;
+  --g-accent-ring: rgb(163 48 92 / 0.3);
+  --g-ok: #246412;
+  --g-bad: #a22323;
+  --g-focus: #3b2430;
+  --g-timer-track: rgb(163 48 92 / 0.14);
+  --g-timer-fill: #a3305c;
+  --g-timer-fill-rgb: 163 48 92;
+  --g-timer-text: #3b2430;
+  --g-timer-tick: #a3305c;
+  --g-card-scrim: rgb(255 252 250 / 0.94);
+  --g-sticky: #fffcfa;
+  --g-more: rgb(255 252 250 / 0.8);
+  --entrance-shadow: 0 0 0 1px #ffffff, 0 12px 32px rgb(70 28 44 / 0.17);
+
+  background: #e9a08d;
+}
+
+.intro-player--sunny-desk,
+.intro-player--blossom {
+  // На планшете карточка тоже внизу: по центру она закрыла бы вершину горы или солнце
   :deep(.quiz-play .play-question) {
     @include tablet {
       margin-block: auto 0;
@@ -1238,14 +1270,14 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
     }
   }
 
-  // Эти кнопки стоят прямо на озере: полупрозрачная надпись на нём теряется
+  // Эти кнопки стоят прямо на картинке: полупрозрачная надпись на ней теряется
   :deep(:is(.group-sort-board__check, .anagram-board__action):disabled) {
     background: #f5cfa6;
     color: var(--g-muted);
     opacity: 1;
   }
 
-  // Полоса закрыла бы вершину горы. Нужна она, только когда под ней листается задание
+  // Полоса закрыла бы верх картинки. Нужна она, только когда под ней листается задание
   &:not(.intro-player--scrollable) {
     .intro-player__bar {
       border-bottom-color: transparent;
@@ -1257,6 +1289,19 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
       background: var(--g-card-scrim);
       box-shadow: 0 0 0 8px var(--g-card-scrim);
     }
+  }
+}
+
+.intro-player--blossom {
+  :deep(:is(.group-sort-board__check, .anagram-board__action):disabled) {
+    background: #f6c9d3;
+  }
+
+  // Эти строки стоят прямо на закате: без подложки контраст ниже 4.5:1
+  :deep(:is(.rank-order-board__summary, .ws-board__error)) {
+    padding: 4px 10px;
+    border-radius: var(--radius-m);
+    background: var(--g-surface);
   }
 }
 

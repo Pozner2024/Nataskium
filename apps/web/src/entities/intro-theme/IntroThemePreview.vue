@@ -14,6 +14,7 @@
         'intro-theme-preview--beyond-the-page': themeKey === 'beyond-the-page',
         'intro-theme-preview--butterfly': themeKey === 'butterfly',
         'intro-theme-preview--sunny-desk': themeKey === 'sunny-desk',
+        'intro-theme-preview--blossom': themeKey === 'blossom',
         'intro-theme-preview--cube': themeKey === 'cube',
         'intro-theme-preview--sands-of-time': themeKey === 'sands-of-time',
         'intro-theme-preview--crystallization': themeKey === 'crystallization',
@@ -111,6 +112,21 @@ $preview-tile-size: 120px;
   .intro-theme-preview__card {
     border: 1px solid #ffffff;
     background: rgb(255 254 250 / 0.94);
+  }
+}
+
+.intro-theme-preview--blossom {
+  --preview-line: #a9728a;
+  --preview-surface: #fff1f2;
+  --preview-text: #3b2430;
+  --preview-muted: #5f4050;
+  --preview-accent: #a3305c;
+
+  background: #dcc3bb url('./blossom/preview.webp') center / cover no-repeat;
+
+  .intro-theme-preview__card {
+    border: 1px solid #ffffff;
+    background: rgb(255 252 250 / 0.94);
   }
 }
 

@@ -96,7 +96,7 @@ describe('PlayPanel: визуальный стиль', () => {
   it('по превью на каждый стиль: тон тёмный и светлый, превью скрыто от скринридера, название видно', async () => {
     const wrapper = await mountPanel()
     const styles = wrapper.findAll('.play-panel__style')
-    expect(styles).toHaveLength(15)
+    expect(styles).toHaveLength(16)
     expect(styles.map((style) => style.get('.play-panel__style-name').text())).toEqual([
       'Nataskium: ночь',
       'Nataskium: день',
@@ -113,6 +113,7 @@ describe('PlayPanel: визуальный стиль', () => {
       'За пределами страницы',
       'Бабочка',
       'Солнечный стол',
+      'Цветение',
     ])
     const previews = styles.map((style) => style.get('.intro-theme-preview'))
     expect(previews[0]!.classes()).toContain('intro-theme-preview--dark')
@@ -130,6 +131,8 @@ describe('PlayPanel: визуальный стиль', () => {
     expect(previews[13]!.classes()).toContain('intro-theme-preview--butterfly')
     expect(previews[14]!.classes()).toContain('intro-theme-preview--light')
     expect(previews[14]!.classes()).toContain('intro-theme-preview--sunny-desk')
+    expect(previews[15]!.classes()).toContain('intro-theme-preview--light')
+    expect(previews[15]!.classes()).toContain('intro-theme-preview--blossom')
     for (const preview of previews) expect(preview.attributes('aria-hidden')).toBe('true')
     expect(wrapper.find('.play-panel__swatch').exists()).toBe(false)
   })
@@ -146,7 +149,7 @@ describe('PlayPanel: визуальный стиль', () => {
   it('выбранный стиль отмечен, выбор другого обновляет модель', async () => {
     const wrapper = await mountPanel('nataskium-day')
     const radios = wrapper.findAll<HTMLInputElement>('.play-panel__style-input')
-    expect(radios.map((radio) => radio.element.checked)).toEqual([false, true, false, false, false, false, false, false, false, false, false, false, false, false, false])
+    expect(radios.map((radio) => radio.element.checked)).toEqual([false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false])
     expect(wrapper.get('.play-panel__legend').text()).toBe('Визуальный стиль')
 
     await radios[0]!.setValue(true)
