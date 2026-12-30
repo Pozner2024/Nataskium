@@ -31,8 +31,8 @@ in vec2 screen;
 out vec4 color;
 void main(){
   vec3 ray=normalize(forward+rightAxis*screen.x*lens.x+upAxis*screen.y*lens.y);
-  vec3 env=surroundings(ray,.62+smoothstep(4.5,8.,time)*1.5);
-  color=vec4(env,.94);
+  vec3 env=surroundings(ray,smoothstep(4.5,8.,time)*.8);
+  color=vec4(env,.35);
 }`
 
 export const DESK_VERTEX = `${COMMON}

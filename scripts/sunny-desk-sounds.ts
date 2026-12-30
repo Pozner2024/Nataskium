@@ -20,9 +20,10 @@ const RATE = 44_100
 const SEED = 20_261
 const SELECT_DURATION = 0.16
 
-// Предмет опускается наклонно: сначала край, затем вся плоскость
+// Ноутбук опускается наклонно: сначала край, затем вся плоскость
 const LAPTOP_FLAT = 0.075
-const BOOK_FLAT = 0.08
+// Книга опускается мягко, касание одно
+const BOOK_TOUCH = 0.05
 
 // Общая громкость и мягкий предел: вершины ударов округляются, а не режутся
 const INTRO_PEAK = 0.36
@@ -120,22 +121,16 @@ function addMouse(out: Stereo) {
   addRub(out, { from: contacts.mouse + 0.012, to: contacts.mouseRest, gain: 0.12, pan: -0.23, hz: 1900, q: 0.8, speed: u => smooth(u / 0.08) * (1 - u) ** 1.3 })
 }
 
-// Ткань и бумага: глухой мягкий хлопок, край раньше плоскости, следом выдох воздуха между страницами
+// Одно мягкое касание почти без удара, слышен в основном шелест страниц
 function addBook(out: Stereo, at: number, index: number) {
   const size = [1, 1.13, 1.07][index]! * vary(0.03)
   const pan = -0.1 + 0.03 * random()
-  const gain = [0.68, 0.58, 0.61][index]! * vary(0.06)
   addHit(out, {
-    at, gain: gain * 0.5, pan, attack: 0.007,
-    bursts: [{ hz: 680 * size, q: 0.7, decay: 0.02 * vary(0.15), gain: 1 }],
-    modes: [{ hz: 196 * size, decay: 0.022, gain: 0.25 }],
+    at: at + BOOK_TOUCH, gain: 0.15 * vary(0.06), pan, attack: 0.026,
+    bursts: [{ hz: 700 * size, q: 0.6, decay: 0.045 * vary(0.12), gain: 1 }, { hz: 1300 * size, q: 0.6, decay: 0.03, gain: 0.4 }],
+    modes: [],
   })
-  addHit(out, {
-    at: at + BOOK_FLAT * vary(0.06), gain, pan, attack: 0.009,
-    bursts: [{ hz: 480 * size, q: 0.6, decay: 0.052 * vary(0.12), gain: 1 }, { hz: 1100 * size, q: 0.6, decay: 0.03 * vary(0.15), gain: 0.35 }],
-    modes: [{ hz: 138 * size, decay: 0.04, gain: 0.25 }],
-  })
-  addRub(out, { from: at + BOOK_FLAT + 0.01, to: at + BOOK_FLAT + 0.17, gain: 0.09 * vary(0.2), pan, hz: 2600 * size, q: 0.6, speed: u => smooth(u / 0.15) * (1 - u) ** 2 })
+  addRub(out, { from: at + 0.02, to: at + 0.32, gain: 0.12 * vary(0.15), pan, hz: 2300 * size, q: 0.6, speed: u => smooth(u / 0.3) * (1 - u) ** 2 })
 }
 
 // Пробка: почти без отзвука
