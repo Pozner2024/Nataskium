@@ -3,14 +3,18 @@ import { describe, expect, it } from 'vitest'
 import { h } from 'vue'
 import IntroThemePreview from './IntroThemePreview.vue'
 
-const STUB_OPTIONS = 4
+// Бейдж, название и кнопка
+const COVER_PARTS = 3
 
 describe('IntroThemePreview', () => {
-  it('без содержимого — полоски вопроса и четыре ответа, как раньше', async () => {
-    const wrapper = await mountSuspended(IntroThemePreview, { props: { tone: 'dark' } })
+  it('без содержимого — картинка стиля и мини-обложка, отметка только у выбранного', async () => {
+    const wrapper = await mountSuspended(IntroThemePreview, { props: { tone: 'dark', themeKey: 'cube' } })
 
-    expect(wrapper.find('.intro-theme-preview__question').exists()).toBe(true)
-    expect(wrapper.findAll('.intro-theme-preview__options i')).toHaveLength(STUB_OPTIONS)
+    expect(wrapper.get('.intro-theme-preview__image').attributes('src')).toContain('cube/thumb')
+    expect(wrapper.findAll('.intro-theme-preview__cover i')).toHaveLength(COVER_PARTS)
+    expect(wrapper.find('.intro-theme-preview__check').exists()).toBe(false)
+    await wrapper.setProps({ selected: true })
+    expect(wrapper.find('.intro-theme-preview__check').exists()).toBe(true)
     expect(wrapper.get('.intro-theme-preview').attributes('aria-hidden')).toBe('true')
   })
 

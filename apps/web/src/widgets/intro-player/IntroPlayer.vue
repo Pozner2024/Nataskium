@@ -14,6 +14,8 @@
       'intro-player--beyond-the-page': introTheme === 'beyond-the-page',
       'intro-player--butterfly': introTheme === 'butterfly',
       'intro-player--sunny-desk': introTheme === 'sunny-desk',
+      'intro-player--blossom': introTheme === 'blossom',
+      'intro-player--blossom-result': introTheme === 'blossom' && finished,
       'intro-player--scrollable': isScrollable,
       'intro-player--cube': introTheme === 'cube',
       'intro-player--sands-of-time': introTheme === 'sands-of-time',
@@ -52,6 +54,7 @@
       @volumechange="syncMuted"
     />
     <SandGust v-if="introTheme === 'sands-of-time' && phase === 'done'" ref="sandGust" />
+    <BlossomPetals v-if="introTheme === 'blossom' && phase === 'done'" ref="blossomPetals" />
     <div
       v-if="phase === 'done'"
       class="intro-player__scrim"
@@ -122,6 +125,9 @@
         </div>
       </div>
     </Transition>
+
+    <!-- Поверх задания: порыв уносит последний вопрос и открывает результат -->
+    <BlossomGust v-if="introTheme === 'blossom' && finished" />
 
     <div class="intro-player__controls" :class="{ 'intro-player__controls--bar': phase === 'done' }">
       <button
@@ -203,11 +209,11 @@
 import CoverCard from './CoverCard.vue'
 import StereometryCoverFigures from './StereometryCoverFigures.vue'
 import SandGust from './SandGust.vue'
-import { useButterflyAnswer } from './useButterflyAnswer'
+import { useAnswerReaction } from './useAnswerReaction'
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue'
 import { AppDialog } from '@/shared'
 import { PLAYER_ENTRANCE_KEY, PLAYER_MOVE_KEY, PLAYER_PAUSE_KEY, PLAYER_RESULT_KEY, PLAYER_SCROLL_KEY, PLAYER_SCROLL_RELEASE_KEY, PLAYER_SOUND_KEY, PLAYER_TIMER_SLOT_KEY } from '@/features/play-session'
-import { IntroTheme, IntroThemeAmbience, createIntroEntrance, createIntroSound, createQuestionSwap, findTheme, isNataskiumTheme, isProbabilityTheme, stereometryPosterPortraitUrl, stereometryPosterUrl, type GameSoundName, type IntroSound, type QuestionSwap } from '@/entities/intro-theme'
+import { BlossomGust, BlossomPetals, IntroTheme, IntroThemeAmbience, createIntroEntrance, createIntroSound, createQuestionSwap, findTheme, isNataskiumTheme, isProbabilityTheme, stereometryPosterPortraitUrl, stereometryPosterUrl, type GameSoundName, type IntroSound, type QuestionSwap } from '@/entities/intro-theme'
 
 const props = withDefaults(
   defineProps<{
@@ -287,6 +293,7 @@ const isLight = computed(() => {
 const hasStartScrim = computed(() => (props.introTheme ? findTheme(props.introTheme).startScrim : true))
 const rootRef = ref<HTMLElement | null>(null)
 const sandGust = ref<InstanceType<typeof SandGust> | null>(null)
+const blossomPetals = ref<InstanceType<typeof BlossomPetals> | null>(null)
 const scrollRef = ref<HTMLElement | null>(null)
 const timerRef = ref<HTMLElement | null>(null)
 const phase = ref<Phase>(props.intro ? 'start' : 'done')
@@ -405,17 +412,19 @@ watch(
 watch(finished, (done) => {
   if (done) entranceSettled.value = true
 })
-function flapButterfly(): void {
-  if (props.introTheme === 'butterfly' && !isReducedMotion()) themeSceneRef.value?.answer()
+function reactToAnswer(): void {
+  if (isReducedMotion()) return
+  if (props.introTheme === 'butterfly') themeSceneRef.value?.answer()
+  blossomPetals.value?.drop()
 }
-const butterflyAnswer = useButterflyAnswer(flapButterfly)
+const answerReaction = useAnswerReaction(reactToAnswer)
 
 function playGameSound(name: GameSoundName): void {
   themeSound.value?.play(name)
-  butterflyAnswer.onSound(name)
+  answerReaction.onSound(name)
 }
 provide(PLAYER_SOUND_KEY, playGameSound)
-provide(PLAYER_MOVE_KEY, flapButterfly)
+provide(PLAYER_MOVE_KEY, reactToAnswer)
 
 provide(PLAYER_SCROLL_KEY, scrollRef)
 provide(PLAYER_SCROLL_RELEASE_KEY, scrollReleased)
@@ -442,7 +451,7 @@ function onVideoError() {
 
 function onAnswerClick(event: MouseEvent) {
   if (!(event.target instanceof Element)) return
-  butterflyAnswer.onClick(event.target)
+  answerReaction.onClick(event.target)
   if (!sandGust.value) return
   if (event.target.closest('button[aria-pressed]:enabled') && !isReducedMotion()) sandGust.value.play()
 }
@@ -1044,7 +1053,8 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
 }
 
 .intro-player--butterfly,
-.intro-player--sunny-desk {
+.intro-player--sunny-desk,
+.intro-player--blossom {
   --g-text: #243e30;
   --g-muted: #5c5a49;
   --g-surface: #fffdf6;
@@ -1078,7 +1088,7 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
     --entrance-padding: 20px 24px 26px;
   }
 
-  // Карточка вопроса внизу: над ней видны бабочки или вершина горы. Длинный вопрос листается
+  // Карточка вопроса внизу: над ней видны бабочки, вершина горы или цветы. Длинный вопрос листается
   :deep(.quiz-play .play-question) {
     margin-block: auto 0;
 
@@ -1226,8 +1236,38 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
   --entrance-shadow: 0 0 0 1px #ffffff, 0 12px 32px rgb(51 37 33 / 0.17);
 
   background: #2f6d8f;
+}
 
-  // На планшете карточка тоже внизу: по центру она закрыла бы вершину горы
+.intro-player--blossom {
+  --g-text: #3b2430;
+  --g-muted: #5f4050;
+  --g-surface: #fff1f2;
+  --g-surface-hover: #ffe3e7;
+  --g-chip: #fff1f2;
+  --g-line: #a9728a;
+  --g-divider: rgb(169 114 138 / 0.34);
+  --g-accent: #a3305c;
+  --g-accent-soft: #fbdbe4;
+  --g-accent-ring: rgb(163 48 92 / 0.3);
+  --g-ok: #246412;
+  --g-bad: #a22323;
+  --g-focus: #3b2430;
+  --g-timer-track: rgb(163 48 92 / 0.14);
+  --g-timer-fill: #a3305c;
+  --g-timer-fill-rgb: 163 48 92;
+  --g-timer-text: #3b2430;
+  --g-timer-tick: #a3305c;
+  --g-card-scrim: rgb(255 252 250 / 0.94);
+  --g-sticky: #fffcfa;
+  --g-more: rgb(255 252 250 / 0.8);
+  --entrance-shadow: 0 0 0 1px #ffffff, 0 12px 32px rgb(70 28 44 / 0.17);
+
+  background: #e9a08d;
+}
+
+.intro-player--sunny-desk,
+.intro-player--blossom {
+  // На планшете карточка тоже внизу: по центру она закрыла бы вершину горы или солнце
   :deep(.quiz-play .play-question) {
     @include tablet {
       margin-block: auto 0;
@@ -1238,14 +1278,14 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
     }
   }
 
-  // Эти кнопки стоят прямо на озере: полупрозрачная надпись на нём теряется
+  // Эти кнопки стоят прямо на картинке: полупрозрачная надпись на ней теряется
   :deep(:is(.group-sort-board__check, .anagram-board__action):disabled) {
     background: #f5cfa6;
     color: var(--g-muted);
     opacity: 1;
   }
 
-  // Полоса закрыла бы вершину горы. Нужна она, только когда под ней листается задание
+  // Полоса закрыла бы верх картинки. Нужна она, только когда под ней листается задание
   &:not(.intro-player--scrollable) {
     .intro-player__bar {
       border-bottom-color: transparent;
@@ -1257,6 +1297,19 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
       background: var(--g-card-scrim);
       box-shadow: 0 0 0 8px var(--g-card-scrim);
     }
+  }
+}
+
+.intro-player--blossom {
+  :deep(:is(.group-sort-board__check, .anagram-board__action):disabled) {
+    background: #f6c9d3;
+  }
+
+  // Эти строки стоят прямо на закате: без подложки контраст ниже 4.5:1
+  :deep(:is(.rank-order-board__summary, .ws-board__error)) {
+    padding: 4px 10px;
+    border-radius: var(--radius-m);
+    background: var(--g-surface);
   }
 }
 
@@ -1409,6 +1462,27 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
     outline: 1px solid var(--g-line);
     outline-offset: 6px;
     border-radius: var(--radius-l);
+  }
+}
+
+// Результат проступает, когда порыв лепестков (BlossomGust) доходит до середины
+.intro-player--blossom-result .intro-player__content {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: intro-player-blossom-result 1.5s ease both;
+
+    // С клавиатуры фокус уже на результате: он виден сразу. Перекрываем, а не отключаем: иначе анимация пойдёт заново
+    &:has(:deep(:focus-visible)) {
+      opacity: 1 !important;
+      pointer-events: auto !important;
+    }
+  }
+}
+
+@keyframes intro-player-blossom-result {
+  0%,
+  40% {
+    opacity: 0;
+    pointer-events: none;
   }
 }
 
