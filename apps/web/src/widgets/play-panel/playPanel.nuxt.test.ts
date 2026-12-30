@@ -96,7 +96,7 @@ describe('PlayPanel: визуальный стиль', () => {
   it('по превью на каждый стиль: тон тёмный и светлый, превью скрыто от скринридера, название видно', async () => {
     const wrapper = await mountPanel()
     const styles = wrapper.findAll('.play-panel__style')
-    expect(styles).toHaveLength(16)
+    expect(styles).toHaveLength(17)
     expect(styles.map((style) => style.get('.play-panel__style-name').text())).toEqual([
       'Nataskium: ночь',
       'Nataskium: день',
@@ -113,6 +113,7 @@ describe('PlayPanel: визуальный стиль', () => {
       'За пределами страницы',
       'Бабочка',
       'Солнечный стол',
+      'Цветение',
       'Механизм знаний',
     ])
     const previews = styles.map((style) => style.get('.intro-theme-preview'))
@@ -131,25 +132,26 @@ describe('PlayPanel: визуальный стиль', () => {
     expect(previews[13]!.classes()).toContain('intro-theme-preview--butterfly')
     expect(previews[14]!.classes()).toContain('intro-theme-preview--light')
     expect(previews[14]!.classes()).toContain('intro-theme-preview--sunny-desk')
-    expect(previews[15]!.classes()).toContain('intro-theme-preview--dark')
-    expect(previews[15]!.classes()).toContain('intro-theme-preview--knowledge-engine')
+    expect(previews[15]!.classes()).toContain('intro-theme-preview--light')
+    expect(previews[15]!.classes()).toContain('intro-theme-preview--blossom')
+    expect(previews[16]!.classes()).toContain('intro-theme-preview--dark')
+    expect(previews[16]!.classes()).toContain('intro-theme-preview--knowledge-engine')
     for (const preview of previews) expect(preview.attributes('aria-hidden')).toBe('true')
     expect(wrapper.find('.play-panel__swatch').exists()).toBe(false)
   })
 
-  it('превью — кусочек экрана вопроса: карточка, три точки окна, вопрос и четыре ответа', async () => {
+  it('превью — картинка стиля с мини-обложкой: бейдж, название и кнопка', async () => {
     const wrapper = await mountPanel()
-    const preview = wrapper.get('.intro-theme-preview')
-    expect(preview.find('.intro-theme-preview__pcb').exists()).toBe(true)
-    expect(preview.findAll('.intro-theme-preview__dots i')).toHaveLength(3)
-    expect(preview.find('.intro-theme-preview__question').exists()).toBe(true)
-    expect(preview.findAll('.intro-theme-preview__options i')).toHaveLength(4)
+    const previews = wrapper.findAll('.intro-theme-preview')
+    const images = previews.map((preview) => preview.get('.intro-theme-preview__image').attributes('src'))
+    expect(new Set(images).size).toBe(previews.length)
+    expect(previews[0]!.findAll('.intro-theme-preview__cover i')).toHaveLength(3)
   })
 
   it('выбранный стиль отмечен, выбор другого обновляет модель', async () => {
     const wrapper = await mountPanel('nataskium-day')
     const radios = wrapper.findAll<HTMLInputElement>('.play-panel__style-input')
-    expect(radios.map((radio) => radio.element.checked)).toEqual([false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false])
+    expect(radios.map((radio) => radio.element.checked)).toEqual([false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false])
     expect(wrapper.get('.play-panel__legend').text()).toBe('Визуальный стиль')
 
     await radios[0]!.setValue(true)
@@ -160,6 +162,8 @@ describe('PlayPanel: визуальный стиль', () => {
     await radios[12]!.setValue(true)
     expect(wrapper.emitted('update:introTheme')?.at(-1)).toEqual(['beyond-the-page'])
     await radios[15]!.setValue(true)
+    expect(wrapper.emitted('update:introTheme')?.at(-1)).toEqual(['blossom'])
+    await radios[16]!.setValue(true)
     expect(wrapper.emitted('update:introTheme')?.at(-1)).toEqual(['knowledge-engine'])
   })
 })

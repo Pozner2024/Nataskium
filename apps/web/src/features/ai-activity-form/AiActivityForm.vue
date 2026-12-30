@@ -255,7 +255,7 @@
                   @change="chooseStyle(style.key)"
                 >
                 <span class="ai-activity-form__style-card">
-                  <IntroThemePreview :tone="style.tone" :theme-key="style.key" />
+                  <IntroThemePreview :tone="style.tone" :theme-key="style.key" :selected="introTheme === style.key" />
                   <span class="ai-activity-form__style-name">{{ t(style.nameKey) }}</span>
                 </span>
               </label>
@@ -1088,11 +1088,11 @@ $switch-knob: 26px;
 .ai-activity-form__styles {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: 18px 14px;
   min-width: 0;
 
   @include tablet {
-    grid-template-columns: repeat(auto-fill, 150px);
+    grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
   }
 
   @include desktop {
@@ -1104,40 +1104,33 @@ $switch-knob: 26px;
   display: flex;
   flex: 1;
   flex-direction: column;
+  align-self: flex-start;
   gap: 8px;
-  padding: 8px;
-  border: 2px solid rgb(var(--rgb-blue) / 0.3);
-  border-radius: var(--radius-m);
-  background: var(--color-white);
-  transition: border-color 0.2s ease;
+  min-width: 0;
+  border-radius: var(--radius-s);
 
   @media (hover: hover) {
     .ai-activity-form__option-input:hover:not(:checked) + & {
-      border-color: var(--color-blue);
+      --preview-ring: 0 0 0 2px var(--color-blue);
     }
   }
 
-  .ai-activity-form__option-input:checked + & {
-    border-color: var(--color-blue);
-    box-shadow: inset 0 0 0 2px var(--color-blue);
-  }
-
+  // Снаружи кольца выбранного стиля: оно выступает на 6px
   .ai-activity-form__option-input:focus-visible + & {
     outline: 3px solid var(--focus-color);
-    outline-offset: 2px;
+    outline-offset: 8px;
   }
 }
 
 .ai-activity-form__style-name {
-  color: var(--color-blue-dark);
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  hyphenate-limit-chars: 14;
+  color: var(--color-text);
   font-size: var(--text-m);
   font-weight: 700;
   line-height: 1.2;
   text-align: center;
-
-  .ai-activity-form__option-input:checked + .ai-activity-form__style-card & {
-    color: var(--color-text);
-  }
 }
 
 .ai-activity-form__hint {
@@ -1566,7 +1559,6 @@ $switch-knob: 26px;
   .ai-activity-form__number-input,
   .ai-activity-form__select,
   .ai-activity-form__chevron,
-  .ai-activity-form__style-card,
   .ai-activity-form__advanced-toggle,
   .ai-activity-form__advanced-chevron,
   .ai-activity-form__switch,

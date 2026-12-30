@@ -1,32 +1,31 @@
 <template>
-  <!-- Кусочек экрана вопроса в стиле: фон, узор платы, карточка с рамкой, вопрос и четыре ответа.
-       Слот заменяет полоски вопроса и ответов настоящим содержимым (превью в библиотеке) -->
+  <!-- Без слота — образец стиля для выбора: картинка темы и мини-обложка в её цветах.
+       Со слотом — карточка вопроса на фоне темы (превью заданий в библиотеке и кабинете) -->
   <span
+    v-if="!$slots.default"
+    class="intro-theme-preview intro-theme-preview--sample"
+    :class="[`intro-theme-preview--${tone}`, themeClass, { 'intro-theme-preview--selected': selected }]"
+    :style="coverColors"
+    aria-hidden="true"
+  >
+    <!-- loading раньше src: иначе картинка начнёт загружаться сразу -->
+    <img class="intro-theme-preview__image" loading="lazy" decoding="async" width="402" height="302" :src="THUMBS[theme]" alt="">
+    <span class="intro-theme-preview__cover">
+      <i class="intro-theme-preview__cover-badge" />
+      <i class="intro-theme-preview__cover-title" />
+      <i class="intro-theme-preview__cover-button" />
+    </span>
+    <svg v-if="selected" class="intro-theme-preview__check" viewBox="0 0 24 24" focusable="false"><path d="M7 12.5l3.4 3.4L17 9" /></svg>
+  </span>
+  <span
+    v-else
     class="intro-theme-preview"
-    :class="[
-      `intro-theme-preview--${tone}`,
-      {
-        'intro-theme-preview--probability': isProbabilityTheme(themeKey),
-        'intro-theme-preview--schematic': isProbabilityTheme(themeKey) && !$slots.default,
-        'intro-theme-preview--stereometry': themeKey === 'stereometry',
-        'intro-theme-preview--mechanics': themeKey === 'mechanics',
-        'intro-theme-preview--nature-of-light': themeKey === 'nature-of-light',
-        'intro-theme-preview--beyond-the-page': themeKey === 'beyond-the-page',
-        'intro-theme-preview--butterfly': themeKey === 'butterfly',
-        'intro-theme-preview--sunny-desk': themeKey === 'sunny-desk',
-        'intro-theme-preview--knowledge-engine': themeKey === 'knowledge-engine',
-        'intro-theme-preview--cube': themeKey === 'cube',
-        'intro-theme-preview--sands-of-time': themeKey === 'sands-of-time',
-        'intro-theme-preview--crystallization': themeKey === 'crystallization',
-        'intro-theme-preview--matrix': themeKey === 'matrix',
-        'intro-theme-preview--universe': themeKey === 'universe',
-        'intro-theme-preview--compact': compact,
-      },
-    ]"
+    :class="[`intro-theme-preview--${tone}`, themeClass, { 'intro-theme-preview--compact': compact }]"
     aria-hidden="true"
   >
     <span v-if="showBoard" class="intro-theme-preview__pcb" />
-    <span v-if="themeKey !== 'knowledge-engine' || $slots.default" class="intro-theme-preview__card">
+    <img v-else class="intro-theme-preview__image" loading="lazy" decoding="async" width="402" height="302" :src="THUMBS[theme]" alt="">
+    <span class="intro-theme-preview__card">
       <span v-if="showBoard" class="intro-theme-preview__dots"><i /><i /><i /></span>
       <slot>
         <span class="intro-theme-preview__question" />
@@ -38,15 +37,67 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { isNataskiumTheme, isProbabilityTheme } from './catalog'
-import type { IntroThemeTone } from './types'
+import beyondThePageThumb from './beyond-the-page/thumb.webp'
+import blossomThumb from './blossom/preview.webp'
+import butterflyThumb from './butterfly/preview.webp'
+import { findTheme, isNataskiumTheme } from './catalog'
+import { findCoverPalette } from './coverPalette'
+import crystallizationThumb from './crystallization/thumb.webp'
+import cubeThumb from './cube/thumb.webp'
+import knowledgeEngineThumb from './knowledge-engine/preview.webp'
+import matrixThumb from './matrix/thumb.webp'
+import mechanicsThumb from './mechanics/thumb.webp'
+import nataskiumDayThumb from './nataskium/thumb-day.webp'
+import nataskiumNightThumb from './nataskium/thumb-night.webp'
+import natureOfLightThumb from './nature-of-light/thumb.webp'
+import probabilityDarkThumb from './probability/thumb-dark.webp'
+import probabilityLightThumb from './probability/thumb-light.webp'
+import sandsOfTimeThumb from './sands-of-time/thumb.webp'
+import stereometryThumb from './stereometry/thumb.webp'
+import sunnyDeskThumb from './sunny-desk/preview.webp'
+import type { IntroThemeKey, IntroThemeTone } from './types'
+import universeThumb from './universe/thumb.webp'
 
-const { themeKey = null, compact = false } = defineProps<{
+const THUMBS: Record<IntroThemeKey, string> = {
+  'nataskium-night': nataskiumNightThumb,
+  'nataskium-day': nataskiumDayThumb,
+  'probability-light': probabilityLightThumb,
+  'probability-dark': probabilityDarkThumb,
+  stereometry: stereometryThumb,
+  mechanics: mechanicsThumb,
+  'nature-of-light': natureOfLightThumb,
+  universe: universeThumb,
+  matrix: matrixThumb,
+  cube: cubeThumb,
+  'sands-of-time': sandsOfTimeThumb,
+  crystallization: crystallizationThumb,
+  'beyond-the-page': beyondThePageThumb,
+  butterfly: butterflyThumb,
+  'sunny-desk': sunnyDeskThumb,
+  blossom: blossomThumb,
+  'knowledge-engine': knowledgeEngineThumb,
+}
+
+const { themeKey = null, compact = false, selected = false } = defineProps<{
   tone: IntroThemeTone
   themeKey?: string | null
   compact?: boolean
+  selected?: boolean
 }>()
-const showBoard = computed(() => isNataskiumTheme(themeKey))
+
+const theme = computed(() => findTheme(themeKey).key)
+const themeClass = computed(() => `intro-theme-preview--${theme.value}`)
+const showBoard = computed(() => isNataskiumTheme(theme.value))
+const coverColors = computed(() => {
+  const palette = findCoverPalette(theme.value)
+  return {
+    '--cover-tint': palette.tint,
+    '--cover-line': palette.line,
+    '--cover-text': palette.text,
+    '--cover-badge': palette.badge,
+    '--cover-button': palette.button,
+  }
+})
 </script>
 
 <style scoped lang="scss">
@@ -88,7 +139,7 @@ $preview-tile-size: 120px;
 }
 
 .intro-theme-preview--beyond-the-page {
-  background: #000 url('./beyond-the-page/cover.webp') center / contain no-repeat;
+  background: #000;
 
   .intro-theme-preview__card {
     border-color: #ead2ab;
@@ -107,7 +158,7 @@ $preview-tile-size: 120px;
   --preview-muted: #b8c0c8;
   --preview-accent: #c6a66b;
 
-  background: #101216 url('./knowledge-engine/preview.webp') center / cover no-repeat;
+  background: #101216;
 
   .intro-theme-preview__card {
     border: 1px solid var(--preview-line);
@@ -122,11 +173,26 @@ $preview-tile-size: 120px;
   --preview-muted: #3b4263;
   --preview-accent: #2549c5;
 
-  background: #2f6d8f url('./sunny-desk/preview.webp') center / cover no-repeat;
+  background: #2f6d8f;
 
   .intro-theme-preview__card {
     border: 1px solid #ffffff;
     background: rgb(255 254 250 / 0.94);
+  }
+}
+
+.intro-theme-preview--blossom {
+  --preview-line: #a9728a;
+  --preview-surface: #fff1f2;
+  --preview-text: #3b2430;
+  --preview-muted: #5f4050;
+  --preview-accent: #a3305c;
+
+  background: #dcc3bb;
+
+  .intro-theme-preview__card {
+    border: 1px solid #ffffff;
+    background: rgb(255 252 250 / 0.94);
   }
 }
 
@@ -137,7 +203,7 @@ $preview-tile-size: 120px;
   --preview-muted: #5c5a49;
   --preview-accent: #8a4b1f;
 
-  background: #d9a76c url('./butterfly/preview.webp') center / cover no-repeat;
+  background: #d9a76c;
 
   .intro-theme-preview__card {
     border: 1px solid rgb(143 127 102 / 0.6);
@@ -153,7 +219,7 @@ $preview-tile-size: 120px;
 }
 
 .intro-theme-preview--cube {
-  background: #020610 url('./cube/game-bg.webp') center / cover no-repeat;
+  background: #020610;
 
   .intro-theme-preview__card {
     border-color: #ffc65c;
@@ -166,7 +232,7 @@ $preview-tile-size: 120px;
   --preview-surface: rgb(214 178 122 / 0.14);
   --preview-text: rgb(244 234 216 / 0.88);
 
-  background: #1b1917 url('./sands-of-time/preview.webp') center / cover no-repeat;
+  background: #1b1917;
 
   .intro-theme-preview__card {
     border-color: rgb(214 178 122 / 0.6);
@@ -176,8 +242,6 @@ $preview-tile-size: 120px;
   // Карточка сдвинута: слева видны часы, снизу — сооружения из песка
   &:not(.intro-theme-preview--compact) {
     place-items: start end;
-    background-position: 44% 0;
-    background-size: auto 112%;
 
     .intro-theme-preview__card {
       width: 62%;
@@ -193,7 +257,7 @@ $preview-tile-size: 120px;
   --preview-surface: rgb(186 208 240 / 0.13);
   --preview-text: rgb(232 240 252 / 0.9);
 
-  background: #0b0f1a url('./crystallization/preview.webp') center / cover no-repeat;
+  background: #0b0f1a;
 
   .intro-theme-preview__card {
     border-color: rgb(186 208 240 / 0.5);
@@ -214,7 +278,7 @@ $preview-tile-size: 120px;
 }
 
 .intro-theme-preview--matrix {
-  background: #020c09 url('./matrix/poster.webp') center / cover no-repeat;
+  background: #020c09;
 
   .intro-theme-preview__card {
     border-color: #69cbab;
@@ -223,7 +287,7 @@ $preview-tile-size: 120px;
 }
 
 .intro-theme-preview--universe {
-  background: #070e20 url('./universe/landscape.webp') center / cover no-repeat;
+  background: #070e20;
 
   .intro-theme-preview__card {
     border-color: rgb(185 215 255 / 0.45);
@@ -231,21 +295,22 @@ $preview-tile-size: 120px;
   }
 }
 
-.intro-theme-preview--probability {
-  &.intro-theme-preview--dark {
-    --preview-accent: var(--color-white);
-    --preview-game-bg: rgb(12 13 16 / 0.73);
+.intro-theme-preview--probability-dark {
+  --preview-accent: var(--color-white);
+  --preview-game-bg: rgb(12 13 16 / 0.73);
 
-    background: #101114 url('./probability/posters/dark.webp') center / cover no-repeat;
-  }
+  background: #101114;
+}
 
-  &.intro-theme-preview--light {
-    --preview-accent: #141518;
-    --preview-game-bg: rgb(255 255 255 / 0.78);
+.intro-theme-preview--probability-light {
+  --preview-accent: #141518;
+  --preview-game-bg: rgb(255 255 255 / 0.78);
 
-    background: #f0efef url('./probability/posters/light.webp') center / cover no-repeat;
-  }
+  background: #f0efef;
+}
 
+.intro-theme-preview--probability-dark,
+.intro-theme-preview--probability-light {
   .intro-theme-preview__card {
     border-color: var(--preview-line);
     background: var(--preview-game-bg);
@@ -259,7 +324,7 @@ $preview-tile-size: 120px;
   --preview-muted: #60617d;
   --preview-accent: #685785;
 
-  background: #fffaf3 url('./stereometry/poster.webp') center 65% / cover no-repeat;
+  background: #fffaf3;
 
   .intro-theme-preview__card {
     width: 68%;
@@ -291,7 +356,7 @@ $preview-tile-size: 120px;
   --preview-line: rgb(var(--rgb-white) / 0.4);
   --preview-accent: #ffd6a3;
 
-  background: #15171b url('./mechanics/poster.webp') center / cover no-repeat;
+  background: #15171b;
 
   .intro-theme-preview__card {
     border: 1px solid rgb(255 226 190 / 0.3);
@@ -303,7 +368,7 @@ $preview-tile-size: 120px;
   --preview-line: #a9adb5;
   --preview-accent: #17191d;
 
-  background: #0b0c0e url('./nature-of-light/poster.webp') center / cover no-repeat;
+  background: #0b0c0e;
 
   .intro-theme-preview__card {
     border: 1px solid rgb(var(--rgb-white) / 0.9);
@@ -380,30 +445,81 @@ $preview-tile-size: 120px;
     background: var(--preview-surface);
   }
 }
-.intro-theme-preview--schematic {
-  aspect-ratio: 16 / 9;
 
-  .intro-theme-preview__card {
-    gap: 9%;
-    width: 52%;
-    height: 53%;
-    padding: 0;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
+.intro-theme-preview__image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.intro-theme-preview--sample {
+  border-radius: var(--radius-s);
+  background: rgb(var(--cover-tint));
+  box-shadow: var(--preview-ring, 0 0 0 1px rgb(var(--rgb-text) / 0.14));
+  transition: box-shadow 0.2s ease;
+
+  &.intro-theme-preview--selected {
+    box-shadow:
+      0 0 0 3px var(--color-white),
+      0 0 0 6px var(--color-blue);
   }
+}
 
-  .intro-theme-preview__question {
-    width: 67%;
-    height: 10%;
+.intro-theme-preview__cover {
+  position: absolute;
+  bottom: 9%;
+  left: 7%;
+  display: grid;
+  gap: 5px;
+  width: 46%;
+  padding: 7px;
+  border: 1.5px solid var(--cover-line);
+  border-radius: var(--radius-xs);
+  background: rgb(var(--cover-tint) / 0.82);
+
+  i {
+    height: 5px;
+    border-radius: var(--radius-pill);
   }
+}
 
-  .intro-theme-preview__options {
-    gap: 12% 7%;
+.intro-theme-preview__cover-badge {
+  width: 38%;
+  background: var(--cover-badge);
+}
 
-    i {
-      background: transparent;
-    }
+.intro-theme-preview__cover-title {
+  width: 82%;
+  background: var(--cover-text);
+}
+
+.intro-theme-preview__cover i.intro-theme-preview__cover-button {
+  height: 9px;
+  background: var(--cover-button);
+}
+
+// Внизу справа: вверху отметка закрыла бы слово Nataskium
+.intro-theme-preview__check {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--color-blue-action);
+  box-shadow: 0 0 0 2px var(--color-white);
+  fill: none;
+  stroke: var(--color-white);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro-theme-preview--sample {
+    transition: none;
   }
 }
 </style>

@@ -169,6 +169,7 @@ describe('ActivitySettings: визуальный стиль', () => {
       'За пределами страницы',
       'Бабочка',
       'Солнечный стол',
+      'Цветение',
       'Механизм знаний',
     ])
     const previews = styles.map((style) => style.get('.intro-theme-preview'))
@@ -187,15 +188,17 @@ describe('ActivitySettings: визуальный стиль', () => {
     expect(previews[13]!.classes()).toContain('intro-theme-preview--butterfly')
     expect(previews[14]!.classes()).toContain('intro-theme-preview--light')
     expect(previews[14]!.classes()).toContain('intro-theme-preview--sunny-desk')
-    expect(previews[15]!.classes()).toContain('intro-theme-preview--dark')
-    expect(previews[15]!.classes()).toContain('intro-theme-preview--knowledge-engine')
+    expect(previews[15]!.classes()).toContain('intro-theme-preview--light')
+    expect(previews[15]!.classes()).toContain('intro-theme-preview--blossom')
+    expect(previews[16]!.classes()).toContain('intro-theme-preview--dark')
+    expect(previews[16]!.classes()).toContain('intro-theme-preview--knowledge-engine')
     for (const preview of previews) expect(preview.attributes('aria-hidden')).toBe('true')
   })
 
   it('текущий стиль отмечен; выбор другого эмитит patch только с introTheme', async () => {
     const wrapper = await mountSettings()
     const radios = wrapper.findAll<HTMLInputElement>('input[name="quiz-style"]')
-    expect(radios.map((radio) => radio.element.checked)).toEqual([true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false])
+    expect(radios.map((radio) => radio.element.checked)).toEqual([true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false])
 
     await radios[1]!.setValue(true)
 
@@ -205,6 +208,8 @@ describe('ActivitySettings: визуальный стиль', () => {
     await radios[12]!.setValue(true)
     expect(lastUpdate(wrapper)).toEqual({ introTheme: 'beyond-the-page' })
     await radios[15]!.setValue(true)
+    expect(lastUpdate(wrapper)).toEqual({ introTheme: 'blossom' })
+    await radios[16]!.setValue(true)
     expect(lastUpdate(wrapper)).toEqual({ introTheme: 'knowledge-engine' })
   })
 

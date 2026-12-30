@@ -51,6 +51,13 @@
     :active="active"
     @clean="emit('clean')"
   />
+  <BlossomScene
+    v-else-if="theme.key === 'blossom'"
+    ref="blossom"
+    :sound="sound"
+    :active="active"
+    @clean="emit('clean')"
+  />
   <CubeScene
     v-else-if="theme.key === 'cube'"
     ref="cube"
@@ -105,6 +112,7 @@ import NatureOfLightScene from './nature-of-light/NatureOfLightScene.vue'
 import ProbabilityScene from './probability/ProbabilityScene.vue'
 import StereometryScene from './stereometry/StereometryScene.vue'
 import BeyondThePageScene from './beyond-the-page/BeyondThePageScene.vue'
+import BlossomScene from './blossom/BlossomScene.vue'
 import ButterflyScene from './butterfly/ButterflyScene.vue'
 import CubeScene from './cube/CubeScene.vue'
 import CrystallizationScene from './crystallization/CrystallizationScene.vue'
@@ -139,8 +147,9 @@ const crystallization = useTemplateRef<InstanceType<typeof CrystallizationScene>
 const book = useTemplateRef<InstanceType<typeof BeyondThePageScene>>('book')
 const butterfly = useTemplateRef<InstanceType<typeof ButterflyScene>>('butterfly')
 const sunnyDesk = useTemplateRef<InstanceType<typeof SunnyDeskScene>>('sunnyDesk')
+const blossom = useTemplateRef<InstanceType<typeof BlossomScene>>('blossom')
 const knowledgeEngine = useTemplateRef<InstanceType<typeof KnowledgeEngineScene>>('knowledgeEngine')
-const current = computed(() => knowledgeEngine.value ?? sunnyDesk.value ?? butterfly.value ?? book.value ?? crystallization.value ?? sandsOfTime.value ?? cube.value ?? matrix.value ?? universe.value ?? stereometry.value ?? mechanics.value ?? natureOfLight.value ?? probability.value ?? scene.value)
+const current = computed(() => knowledgeEngine.value ?? blossom.value ?? sunnyDesk.value ?? butterfly.value ?? book.value ?? crystallization.value ?? sandsOfTime.value ?? cube.value ?? matrix.value ?? universe.value ?? stereometry.value ?? mechanics.value ?? natureOfLight.value ?? probability.value ?? scene.value)
 
 // Резолвится, когда интро дошло до чистой сцены (или пропущено)
 async function play(): Promise<void> {

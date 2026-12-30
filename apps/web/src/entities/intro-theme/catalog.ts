@@ -20,6 +20,7 @@ const INTRO_THEMES: Record<IntroThemeKey, Omit<IntroThemeEntry, 'key'>> = {
   // Кадры полёта пёстрые: и светлая бумага, и тёмные крыши
   butterfly: { kind: 'code', tone: 'light', nameKey: 'play.intro.themes.butterfly', startScrim: true },
   'sunny-desk': { kind: 'code', tone: 'light', nameKey: 'play.intro.themes.sunnyDesk', startScrim: true },
+  blossom: { kind: 'code', tone: 'light', nameKey: 'play.intro.themes.blossom', startScrim: true },
   'knowledge-engine': { kind: 'code', tone: 'dark', nameKey: 'play.intro.themes.knowledgeEngine', startScrim: true },
 }
 
