@@ -14,6 +14,7 @@
         'intro-theme-preview--beyond-the-page': themeKey === 'beyond-the-page',
         'intro-theme-preview--butterfly': themeKey === 'butterfly',
         'intro-theme-preview--sunny-desk': themeKey === 'sunny-desk',
+        'intro-theme-preview--knowledge-engine': themeKey === 'knowledge-engine',
         'intro-theme-preview--cube': themeKey === 'cube',
         'intro-theme-preview--sands-of-time': themeKey === 'sands-of-time',
         'intro-theme-preview--crystallization': themeKey === 'crystallization',
@@ -25,7 +26,7 @@
     aria-hidden="true"
   >
     <span v-if="showBoard" class="intro-theme-preview__pcb" />
-    <span class="intro-theme-preview__card">
+    <span v-if="themeKey !== 'knowledge-engine' || $slots.default" class="intro-theme-preview__card">
       <span v-if="showBoard" class="intro-theme-preview__dots"><i /><i /><i /></span>
       <slot>
         <span class="intro-theme-preview__question" />
@@ -96,6 +97,21 @@ $preview-tile-size: 120px;
 
   &:has(.intro-theme-preview__question) .intro-theme-preview__card {
     display: none;
+  }
+}
+
+.intro-theme-preview--knowledge-engine {
+  --preview-line: #a68a54;
+  --preview-surface: #292d32;
+  --preview-text: #e2e5e8;
+  --preview-muted: #b8c0c8;
+  --preview-accent: #c6a66b;
+
+  background: #101216 url('./knowledge-engine/preview.webp') center / cover no-repeat;
+
+  .intro-theme-preview__card {
+    border: 1px solid var(--preview-line);
+    background: #101216;
   }
 }
 

@@ -420,6 +420,7 @@ const messages: Messages = {
         beyondThePage: 'Jenseits der Buchseite',
         butterfly: 'Schmetterling',
         sunnyDesk: 'Sonniger Schreibtisch',
+        knowledgeEngine: 'Uhrwerk des Wissens',
       },
     },
     rules: {

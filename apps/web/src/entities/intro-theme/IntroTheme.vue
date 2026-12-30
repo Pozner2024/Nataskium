@@ -37,6 +37,13 @@
     :finished="finished"
     @clean="emit('clean')"
   />
+  <KnowledgeEngineScene
+    v-else-if="theme.key === 'knowledge-engine'"
+    ref="knowledgeEngine"
+    :sound="sound"
+    :active="active"
+    @clean="emit('clean')"
+  />
   <SunnyDeskScene
     v-else-if="theme.key === 'sunny-desk'"
     ref="sunnyDesk"
@@ -102,6 +109,7 @@ import ButterflyScene from './butterfly/ButterflyScene.vue'
 import CubeScene from './cube/CubeScene.vue'
 import CrystallizationScene from './crystallization/CrystallizationScene.vue'
 import GrainsScene from './sands-of-time/grains/GrainsScene.vue'
+import KnowledgeEngineScene from './knowledge-engine/KnowledgeEngineScene.vue'
 import SunnyDeskScene from './sunny-desk/SunnyDeskScene.vue'
 import MatrixScene from './matrix/MatrixScene.vue'
 import UniverseScene from './universe/UniverseScene.vue'
@@ -131,7 +139,8 @@ const crystallization = useTemplateRef<InstanceType<typeof CrystallizationScene>
 const book = useTemplateRef<InstanceType<typeof BeyondThePageScene>>('book')
 const butterfly = useTemplateRef<InstanceType<typeof ButterflyScene>>('butterfly')
 const sunnyDesk = useTemplateRef<InstanceType<typeof SunnyDeskScene>>('sunnyDesk')
-const current = computed(() => sunnyDesk.value ?? butterfly.value ?? book.value ?? crystallization.value ?? sandsOfTime.value ?? cube.value ?? matrix.value ?? universe.value ?? stereometry.value ?? mechanics.value ?? natureOfLight.value ?? probability.value ?? scene.value)
+const knowledgeEngine = useTemplateRef<InstanceType<typeof KnowledgeEngineScene>>('knowledgeEngine')
+const current = computed(() => knowledgeEngine.value ?? sunnyDesk.value ?? butterfly.value ?? book.value ?? crystallization.value ?? sandsOfTime.value ?? cube.value ?? matrix.value ?? universe.value ?? stereometry.value ?? mechanics.value ?? natureOfLight.value ?? probability.value ?? scene.value)
 
 // Резолвится, когда интро дошло до чистой сцены (или пропущено)
 async function play(): Promise<void> {

@@ -415,6 +415,7 @@ export default {
         beyondThePage: 'За пределами страницы',
         butterfly: 'Бабочка',
         sunnyDesk: 'Солнечный стол',
+        knowledgeEngine: 'Механизм знаний',
       },
     },
     rules: {

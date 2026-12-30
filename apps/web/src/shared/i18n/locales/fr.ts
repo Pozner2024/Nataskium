@@ -421,6 +421,7 @@ const messages: Messages = {
         beyondThePage: 'Au-delà de la page',
         butterfly: 'Papillon',
         sunnyDesk: 'Bureau ensoleillé',
+        knowledgeEngine: 'Mécanisme du savoir',
       },
     },
     rules: {

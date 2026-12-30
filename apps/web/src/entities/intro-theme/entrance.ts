@@ -39,6 +39,8 @@ import sandsIntroUrl from './sands-of-time/intro.mp3?no-inline'
 import sandRustleUrl from './sands-of-time/select-rustle.mp3?no-inline'
 import sunnyDeskIntroUrl from './sunny-desk/intro.mp3?no-inline'
 import sunnyDeskSelectUrl from './sunny-desk/select.mp3?no-inline'
+import knowledgeEngineIntroUrl from './knowledge-engine/intro.mp3?no-inline'
+import knowledgeEngineSelectUrl from './knowledge-engine/select.mp3?no-inline'
 import { createSandsOfTimeEntrance } from './sands-of-time/entrance'
 import crystalIntroUrl from './crystallization/intro.mp3?no-inline'
 import crystalSelectUrl from './crystallization/select.mp3?no-inline'
@@ -159,6 +161,7 @@ export function createIntroEntrance(
   if (theme.key === 'sands-of-time') return createSandsOfTimeEntrance(stage)
   if (theme.key === 'butterfly') return createTimedEntrance(() => Number(stage.querySelector<HTMLElement>('.butterfly-scene__canvas')?.dataset.butterflyEnd || 0))
   if (theme.key === 'sunny-desk') return createTimedEntrance(() => Number(stage.querySelector<HTMLElement>('.sunny-desk-scene')?.dataset.sunnyDeskEnd || 0))
+  if (theme.key === 'knowledge-engine') return createTimedEntrance(() => Number(stage.querySelector<HTMLElement>('.knowledge-engine-scene')?.dataset.knowledgeEngineEnd || 0))
   if (theme.key === 'crystallization') return createCrystallizationEntrance(stage)
   if (theme.key === 'matrix') return createMatrixEntrance(sound)
   if (theme.key === 'mechanics') return createMechanicsEntrance(sound)
@@ -178,7 +181,7 @@ export function createQuestionSwap(
 ): QuestionSwap {
   if (!themeKey || reducedMotion) return createSlideSwap(reducedMotion)
   const theme = findTheme(themeKey)
-  if (theme.key === 'universe' || theme.key === 'matrix' || theme.key === 'cube' || theme.key === 'sands-of-time' || theme.key === 'crystallization' || theme.key === 'beyond-the-page' || theme.key === 'butterfly' || theme.key === 'sunny-desk') return createSlideSwap(true)
+  if (theme.key === 'universe' || theme.key === 'matrix' || theme.key === 'cube' || theme.key === 'sands-of-time' || theme.key === 'crystallization' || theme.key === 'beyond-the-page' || theme.key === 'butterfly' || theme.key === 'sunny-desk' || theme.key === 'knowledge-engine') return createSlideSwap(true)
   if (theme.key === 'stereometry') {
     return scene ? createStereometrySwap(scene.stage, sound, scene.advance) : createSlideSwap(false)
   }
@@ -206,6 +209,11 @@ export function createIntroSound(themeKey: string | null | undefined): IntroSoun
     wrong: { url: answerWrongUrl, volume: 0.5 },
     butterflyLaunch: { url: butterflyLaunchUrl, volume: 1 },
   }, butterflyIntroUrl)
+  if (themeKey === 'knowledge-engine') return createThemeSound({
+    select: { url: knowledgeEngineSelectUrl, volume: 0.72 },
+    correct: { url: answerDotUrl, volume: 0.6 },
+    wrong: { url: answerWrongUrl, volume: 0.5 },
+  }, knowledgeEngineIntroUrl)
   if (themeKey === 'sunny-desk') return createThemeSound({
     select: { url: sunnyDeskSelectUrl, volume: 0.4 },
     correct: { url: answerDotUrl, volume: 0.6 },

@@ -75,6 +75,10 @@ const COVER_PALETTES: Record<IntroThemeKey, CoverPalette> = {
     tint: '255 247 232', line: '#a67c4a', text: '#3a2a1c', muted: '#4b3a2b',
     badge: '#f3d9a8', badgeText: '#3d2b18', button: '#2549c5', buttonText: '#ffffff',
   },
+  'knowledge-engine': {
+    tint: '16 18 22', line: '#a68a54', text: '#ffffff', muted: '#fafbfc',
+    badge: '#e2e5e8', badgeText: '#101216', button: '#c6a66b', buttonText: '#101216',
+  },
 }
 
 export function findCoverPalette(key: unknown): CoverPalette {

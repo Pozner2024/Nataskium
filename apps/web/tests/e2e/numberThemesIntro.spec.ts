@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 const TOKEN = 'AAAAAAAAAAAAAAAAAAAAAA'
 const TIMEOUT = 45_000
-const THEMES = ['cube', 'matrix', 'universe', 'sands-of-time', 'crystallization', 'beyond-the-page'] as const
+const THEMES = ['cube', 'matrix', 'universe', 'sands-of-time', 'crystallization', 'beyond-the-page', 'knowledge-engine'] as const
 const LIMIT = 60
 
 async function openGame(page: Page, theme: typeof THEMES[number]) {
@@ -25,6 +25,7 @@ async function openGame(page: Page, theme: typeof THEMES[number]) {
   })
   await page.goto(`/play/${TOKEN}`)
   await page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
+  if (theme === 'knowledge-engine') await expect(page.locator('.knowledge-engine-scene')).toBeAttached({ timeout: TIMEOUT })
   return errors
 }
 
@@ -69,7 +70,7 @@ for (const theme of THEMES) {
   })
 }
 
-test('beyond-the-page: интро воспроизводится без WebGL', async ({ page }) => {
+async function disableWebGL(page: Page) {
   await page.addInitScript(() => {
     const original = HTMLCanvasElement.prototype.getContext
     Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', {
@@ -79,6 +80,20 @@ test('beyond-the-page: интро воспроизводится без WebGL', 
       },
     })
   })
+}
+
+test('knowledge-engine: без WebGL сразу доступно задание с полным временем', async ({ page }) => {
+  await disableWebGL(page)
+  const errors = await openGame(page, 'knowledge-engine')
+  await expect(page.locator('.knowledge-engine-scene canvas')).toHaveCount(0)
+  await page.locator('.intro-player__start-button').click()
+  await expect(page.locator('.play-question__text')).toBeVisible()
+  await expectPlayable(page, 'knowledge-engine')
+  expect(errors).toEqual([])
+})
+
+test('beyond-the-page: интро воспроизводится без WebGL', async ({ page }) => {
+  await disableWebGL(page)
   const errors = await openGame(page, 'beyond-the-page')
   await page.locator('.intro-player__start-button').click()
   await expect(page.locator('.beyond-the-page-scene__film')).toBeVisible()

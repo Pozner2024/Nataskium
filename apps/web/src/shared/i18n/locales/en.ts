@@ -420,6 +420,7 @@ const messages: Messages = {
         beyondThePage: 'Beyond the Page',
         butterfly: 'Butterfly',
         sunnyDesk: 'Sunny Desk',
+        knowledgeEngine: 'Knowledge Engine',
       },
     },
     rules: {
