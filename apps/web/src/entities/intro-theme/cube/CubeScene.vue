@@ -84,8 +84,7 @@ async function begin() {
         element!.style.opacity = String(Math.max(0, (DURATION - t) / BACKDROP_FADE_SECONDS))
       }
       if (now - last >= interval - 1) {
-        const elapsed = now - last
-        last = now - Math.max(0, elapsed % interval)
+        last = Math.max(last + interval, now - interval)
         try {
           cube!.draw(t)
           sampleFrames++
