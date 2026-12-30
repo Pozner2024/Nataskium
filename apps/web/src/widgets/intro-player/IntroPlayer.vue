@@ -1035,12 +1035,17 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
 }
 
 .intro-player--universe {
+  --glass: 20 28 48;
+  --g-surface-hover: rgb(38 50 80 / 0.9);
   --g-scrim-top: rgb(4 9 23 / 0.06);
   --g-scrim-bottom: rgb(4 9 23 / 0.18);
   --g-card-scrim: rgb(7 14 32 / 0.88);
+  --g-sticky: #070e20;
 }
 
 .intro-player--beyond-the-page {
+  --glass: 24 34 50;
+  --g-surface-hover: rgb(45 58 78 / 0.9);
   --g-accent: #ead2ab;
   --g-accent-soft: rgb(234 210 171 / 0.14);
   --g-accent-ring: rgb(234 210 171 / 0.5);
@@ -1161,24 +1166,6 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
       min-height: 72px;
       font-size: var(--text-xl);
     }
-  }
-
-  // Итог, разбор и сообщения — на такой же карточке: на рисунке текст не читается.
-  // У «Открой пары» итог уже на своей карточке
-  .intro-player__content > :deep(* > [class*='-result']:not([class*='__'], .flip-pairs-result)),
-  .intro-player__content > :deep(* > :is([class$='__status'], [class$='__loading'], .puzzle-play__problem, .puzzle-play__result)) {
-    padding: 22px 18px;
-    border-radius: var(--entrance-radius);
-    background: var(--entrance-bg);
-    box-shadow: var(--entrance-shadow);
-  }
-
-  // Подписи над карточкой стоят прямо на рисунке
-  :deep(:is(.crossword-board__progress, .anagram-board__progress, .anagram-board__top .play-timer)) {
-    padding: 4px 10px;
-    border-radius: var(--radius-pill);
-    background: var(--g-surface);
-    color: var(--g-text);
   }
 
   // Сначала бабочки взлетают, потом появляется итог. Без холста взлёта нет — ждать нечего
@@ -1517,6 +1504,67 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
   }
 }
 
+// Итог, разбор и сообщения — на карточке: прямо на картинке текст не читается (местами контраст ниже 2:1).
+// У Nataskium, «Матрицы» и «Двигателя знаний» фон спокойный, там текст читается и так
+// У «Открой пары» итог уже на своей карточке
+.intro-player--stereometry,
+.intro-player--probability,
+.intro-player--mechanics,
+.intro-player--nature-of-light,
+.intro-player--cube,
+.intro-player--sands-of-time,
+.intro-player--crystallization,
+.intro-player--universe,
+.intro-player--beyond-the-page,
+.intro-player--butterfly,
+.intro-player--sunny-desk,
+.intro-player--blossom {
+  .intro-player__content > :deep(* > [class*='-result']:not([class*='__'], .flip-pairs-result)),
+  .intro-player__content > :deep(* > :is([class$='__status'], [class$='__state'], [class$='__loading'], .puzzle-play__problem, .puzzle-play__result)) {
+    padding: 22px 18px;
+    border-radius: var(--radius-l);
+    background: var(--g-card-scrim);
+    box-shadow: var(--entrance-shadow, inset 0 0 0 1px var(--g-divider));
+  }
+
+  :deep(.flip-pairs-result__summary) {
+    background: var(--g-card-scrim);
+  }
+
+  // Сообщения растянуты на всю высоту: карточка нужна по размеру текста
+  .intro-player__content > :deep(* > [class$='__state']) {
+    flex: none;
+    margin-block: auto;
+  }
+
+  // Подписи над карточкой стоят прямо на картинке
+  :deep(:is(.crossword-board__progress, .anagram-board__progress, .anagram-board__top .play-timer)) {
+    padding: 4px 10px;
+    border-radius: var(--radius-pill);
+    background: var(--g-card-scrim);
+    color: var(--g-text);
+  }
+}
+
+// Кристаллы, галактика и летящие буквы: на них теряются подсказки над сеткой, условие и подписи карточек
+.intro-player--crystallization,
+.intro-player--universe,
+.intro-player--beyond-the-page {
+  --entrance-bleed: 0px;
+  --entrance-bg: var(--g-card-scrim);
+  --entrance-padding: 14px 14px 18px;
+  --entrance-radius: var(--radius-l);
+  --entrance-shadow: inset 0 0 0 1px var(--g-divider);
+
+  @include tablet {
+    --entrance-padding: 20px 24px 26px;
+  }
+}
+
+.intro-player--crystallization .intro-player__skip {
+  background: var(--g-card-scrim);
+}
+
 // «Да/нет»: карточки полупрозрачные, картинка видна. Плотности хватает на контраст 4.5:1 над любым местом картинки
 .intro-player--stereometry,
 .intro-player--nature-of-light,
@@ -1526,6 +1574,8 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
 .intro-player--cube,
 .intro-player--sands-of-time,
 .intro-player--crystallization,
+.intro-player--universe,
+.intro-player--beyond-the-page,
 .intro-player--knowledge-engine {
   :deep(.true-false-play__screen) {
     --g-surface: rgb(var(--glass) / var(--glass-density, 0.72));
@@ -1650,7 +1700,7 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
   }
 
   // Счётчик и стрелки игр стоят под карточкой, прямо на блестящих шарах: фон непрозрачный
-  .intro-player__content :deep([class*='__counter']) {
+  .intro-player__content :deep(:is([class*='__counter'], .crossword-board__finish, .ws-board__finish)) {
     --g-surface: #26272a;
     --g-surface-hover: #36373b;
   }
@@ -1707,15 +1757,6 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
     --entrance-shadow: 0 1px 0 var(--color-white) inset, 0 18px 44px rgb(23 25 29 / 0.12);
 
     background: #e1e2e3;
-  }
-
-  // Итог и разбор ответов — на такой же карточке, что и вопрос: на радуге серый текст и цвета «верно / неверно» не читаются.
-  // У «Открой пары» разбора нет, а итог уже на своей карточке
-  .intro-player__content > :deep(* > [class*='-result']:not([class*='__'], .flip-pairs-result)) {
-    padding: var(--entrance-padding);
-    border-radius: var(--entrance-radius);
-    background: var(--entrance-bg);
-    box-shadow: var(--entrance-shadow);
   }
 }
 
