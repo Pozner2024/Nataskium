@@ -18,17 +18,16 @@ function createDrops(size: { width: number; height: number }) {
 }
 
 describe('«Цветение»: лепесток после ответа', () => {
-  it.each(SIZES)('при $width×$height отрывается от видимого цветка и ложится на видимую воду', (size) => {
+  it.each(SIZES)('при $width×$height отрывается от видимого цветка и уходит за нижний край', (size) => {
     for (const drop of createDrops(size)) {
-      const start = moveDrop(drop, 0.2, size).petal
-      const end = moveDrop(drop, 3.5, size).petal
+      const start = moveDrop(drop, 0.2, size)
+      const end = moveDrop(drop, DROP_S, size)
       expect(start.x).toBeGreaterThan(0)
       expect(start.x).toBeLessThan(size.width)
       expect(start.y).toBeLessThan(size.height * 0.45)
       expect(end.x).toBeGreaterThan(0)
       expect(end.x).toBeLessThan(size.width)
-      expect(end.y).toBeGreaterThan(size.height * 0.7)
-      expect(end.y).toBeLessThan(size.height)
+      expect(end.y - end.size / 2).toBeGreaterThan(size.height)
     }
   })
 
@@ -39,21 +38,22 @@ describe('«Цветение»: лепесток после ответа', () =>
     }
   })
 
-  it('круги расходятся только после касания воды, к концу исчезает всё', () => {
-    const size = SIZES[2]!
-    const drop = createDrop(size, undefined, createRandom())
-    expect(moveDrop(drop, 3.3, size).ripples).toEqual([])
-    expect(moveDrop(drop, 3.6, size).ripples.length).toBeGreaterThan(0)
-    const { petal, ripples } = moveDrop(drop, DROP_S, size)
-    expect(petal.alpha).toBeCloseTo(0, 9)
-    expect(ripples).toEqual([])
+  it('по пути не тает и не задерживается у воды', () => {
+    for (const size of SIZES) {
+      const drop = createDrop(size, undefined, createRandom())
+      for (let t = 1; t < DROP_S - 0.5; t += STEP_S) {
+        const [now, next] = [moveDrop(drop, t, size), moveDrop(drop, t + 0.5, size)]
+        expect(now.alpha).toBe(1)
+        expect(next.y - now.y).toBeGreaterThan(size.height * 0.03)
+      }
+    }
   })
 
   it('движется без скачков', () => {
     const size = SIZES[0]!
     for (const drop of createDrops(size)) {
       for (let t = 0; t < DROP_S; t += STEP_S) {
-        const [a, b] = [moveDrop(drop, t, size).petal, moveDrop(drop, t + STEP_S, size).petal]
+        const [a, b] = [moveDrop(drop, t, size), moveDrop(drop, t + STEP_S, size)]
         expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeLessThan(size.height * 0.05)
       }
     }

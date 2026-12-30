@@ -277,7 +277,7 @@ $board-white: '@/assets/images/pcb-white.webp';
   width: 100%;
   min-height: 56px;
   padding: 8px 20px;
-  border: 0;
+  border: var(--g-action-border, 0);
   border-radius: var(--radius-pill);
   background: var(--g-action);
   color: var(--g-action-text);
