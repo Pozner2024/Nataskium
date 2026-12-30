@@ -1,6 +1,5 @@
 // Шейдеры террасы: закатное солнце с тенью листвы, отражения, материалы и размытие по глубине.
-// Номера материалов — MATERIAL в geometry/mesh.ts, проходы — PASS в renderer.ts. С BOTANY — только ветки и лепесток,
-// с RIM — предмет, выезжающий из-за края стола
+// Номера материалов — MATERIAL в geometry/mesh.ts, проходы — PASS в renderer.ts. С BOTANY — только ветки и лепесток
 import { motion } from './motion'
 
 const COMMON = `
@@ -49,7 +48,7 @@ layout(location=2) in vec3 tint;
 layout(location=3) in float kind;
 layout(location=4) in vec2 st;
 uniform vec4 model;
-uniform float lid, tilt, pitch, roll;
+uniform float lid, tilt, pitch;
 uniform int pass;
 uniform vec2 pivot;
 out vec3 world, N, albedo, local;
@@ -60,10 +59,6 @@ vec2 rotate(vec2 p,float a) {
 }
 void main() {
   vec3 p=point,n=normal;
-  if(roll!=0.){
-    p.yz=rotate(p.yz-vec2(.54,0.),roll)+vec2(.54,0.);
-    n.yz=rotate(n.yz,roll);
-  }
   if(pitch!=0.){
     p.yz=rotate(p.yz,pitch);
     n.yz=rotate(n.yz,pitch);
@@ -114,7 +109,7 @@ void main() {
   gl_Position=vec4(dot(d,rightAxis)/lens.x,dot(d,upAxis)/lens.y,depth*1.0016-.8,depth);
 }`
 
-// Отбрасывать точки (discard) вправе только цветы и предметы на краю стола: иначе видеокарта не может заранее пропускать закрытые точки
+// Отбрасывать точки (discard) вправе только цветы: иначе видеокарта не может заранее пропускать закрытые точки
 const OUTLINE = `
 in vec3 local;
 in vec2 uv;
@@ -122,15 +117,11 @@ flat in int surface;
 #ifdef BOTANY
 uniform sampler2D botanical;
 #endif
-in vec3 world;
 void trim(){
 #ifdef BOTANY
   if(surface==120||surface==121){
     if(texture(botanical,uv,-.68).a<.45)discard;
   }
-#endif
-#ifdef RIM
-  if(length(world.xz)>RIM)discard;
 #endif
 }
 `
@@ -141,7 +132,7 @@ void main(){
 }`
 
 export const TERRACE_FRAGMENT = `${COMMON}${OUTLINE}
-in vec3 N, albedo;
+in vec3 world, N, albedo;
 uniform highp sampler2DShadow shadowMap;
 uniform highp sampler2D blockers;
 uniform float focusDistance;

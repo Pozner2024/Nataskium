@@ -3,19 +3,16 @@ import type { Vector } from '../stage/mesh'
 
 // Точка на столе и поворот вокруг вертикали
 export type Placement = [number, number, number, number]
-type MovingName = 'base' | 'book' | 'journal' | 'glasses'
-export type ItemName = MovingName | 'terrace' | 'parapet' | 'desk' | 'vase' | 'branches' | 'petal' | 'lid' | 'mug' | 'pen'
+type FallingName = 'base' | 'book' | 'mug' | 'journal' | 'pen' | 'glasses'
+export type ItemName = FallingName | 'terrace' | 'parapet' | 'desk' | 'vase' | 'branches' | 'petal' | 'lid'
 export type Pose = {
   time: number
   items: Record<ItemName, Placement>
-  // Предметы, которые ещё за краем стола
+  // Предметы, которые ещё не начали падать
   hidden: ReadonlySet<ItemName>
-  // Предметы, которые сейчас выезжают из-за края: видна только часть внутри rim
-  entering: ReadonlySet<ItemName>
-  // Сила тени под предметом, 0…1: проступает плавно, иначе край стола темнеет рывком
-  contactShade: ReadonlyMap<ItemName, number>
+  // Наклон вбок при падении
+  tilts: Partial<Record<ItemName, number>>
   lid: number
-  penRoll: number
   petalPitch: number
   petalTilt: number
   eye: Vector
@@ -32,7 +29,7 @@ export type Pose = {
   power: number
 }
 
-const { sin, cos, PI, max, min, log } = Math
+const { sin, cos, abs, PI, max, min, log } = Math
 const RADIAN = PI / 180
 
 const duration = 13.4
@@ -41,19 +38,19 @@ const stillFrom = 12.74
 // Касания стола и другие события, секунды: по ним же собрана дорожка intro.mp3
 const contacts = {
   petal: 3.72,
-  laptop: [3.3, 5.2],
-  lid: [5.05, 6.1],
-  book: [4.4, 5.79],
-  mug: [5.3, 6.6],
-  journal: [5.5, 7.1],
-  pen: [6.7, 7.35],
-  glasses: [6.2, 7.79],
+  laptop: [3.6, 4.6],
+  lid: [4.95, 6],
+  book: [4.45, 5.4],
+  mug: [5.1, 6.05],
+  journal: [5.6, 6.5],
+  pen: [6.15, 6.95],
+  glasses: [6.55, 7.4],
   screenOff: [10.12, 10.42],
   screenGlow: [10.62, 10.8],
   picture: [10.8, 11.55],
 } as const
 // Предметы стоят, тень больше не меняется
-const settled = 7.83
+const settled = 7.66
 
 const display = [32.14, 19.69] as const
 const hinge = -10.3
@@ -66,26 +63,33 @@ const screenZ = hinge + lidHeight * 0.51 * cos(openAngle) - glass * sin(openAngl
 // Цветок крупным планом: от него отрывается лепесток
 const blossom: Vector = [-4, 62, -6]
 const flowerYaw = -43 * RADIAN
-// Край столешницы
-const rim = 44.5
 const bookThickness = 1.96
 const journalThickness = 1.32
-const penRadius = 0.535
 
 type Range = readonly [from: number, to: number]
-type Path = {
-  at: readonly [x: number, z: number, yaw: number]
-  // Откуда предмет выезжает: в начале пути он целиком за краем стола. Срез по краю камере не виден, если край дальний или боковой
-  from: readonly [number, number]
+type Fall = {
+  at: readonly [x: number, y: number, z: number, yaw: number]
+  // Поворот и наклон в начале падения
   turn: number
+  tilt: number
+  // Сдвиг в начале: предмет обходит ветку и букет, а не проходит сквозь цветы
+  from?: readonly [x: number, z: number]
+  halfWidth: number
   time: Range
 }
-const paths: Record<MovingName, Path> = {
-  base: { at: [0, 0, 0], from: [-2.3, -57], turn: -0.065, time: contacts.laptop },
-  book: { at: [25.8, 2.1, -0.12], from: [30.5, -4], turn: 0.14, time: contacts.book },
-  journal: { at: [-17.15, 22.53, -0.49], from: [49.6, 23.7], turn: 0.11, time: contacts.journal },
-  glasses: { at: [0.65, 25.76, -1.72], from: [26.4, 19.8], turn: -0.18, time: contacts.glasses },
+const falls: Record<FallingName, Fall> = {
+  base: { at: [0, 0, 0, 0], turn: -0.3, tilt: 0.16, from: [18, -29], halfWidth: 16.8, time: contacts.laptop },
+  book: { at: [25.8, 0, 2.1, -0.12], turn: 0.5, tilt: -0.24, from: [5, -3], halfWidth: 7.4, time: contacts.book },
+  mug: { at: [25.8, bookThickness, 2.1, -0.66], turn: -0.5, tilt: 0.1, halfWidth: 3, time: contacts.mug },
+  journal: { at: [-17.15, 0, 22.53, -0.49], turn: -0.5, tilt: 0.26, halfWidth: 8.7, time: contacts.journal },
+  pen: { at: [-17.15, journalThickness, 22.53, -0.71], turn: 0.9, tilt: -0.4, halfWidth: 6.6, time: contacts.pen },
+  glasses: { at: [0.65, 0, 25.76, -1.72], turn: 0.6, tilt: 0.3, from: [-13, 7], halfWidth: 3, time: contacts.glasses },
 }
+// Подскок после касания
+const REBOUND_S = 0.24
+const REBOUND_HEIGHT = 0.5
+// Запас над верхним краем кадра
+const ABOVE_FRAME = 9
 
 const phoneAspect = 9 / 16
 const laptopAspect = 16 / 9
@@ -110,35 +114,24 @@ const tallness = (aspect: number) => max(1, phoneAspect / aspect)
 // Высота части дисплея в последнем кадре. Та же формула в стилях фона задания (BlossomScene.vue)
 const finalHeight = (aspect: number) => min(phoneHeight, display[1] * safe, (display[0] * safe) / aspect)
 
-function placeOnPath({ at: [x, z, yaw], from, turn, time: [start, stop] }: Path, t: number): Placement {
-  const left = 1 - ease(t, start, stop)
-  return [x + left * from[0], 0, z + left * from[1], yaw + turn * (1 - ease(t, start + 0.11, stop))]
+// Высота верхнего края кадра над точкой стола
+type Ceiling = (x: number, z: number) => number
+
+function dropItem({ at: [x, y, z, yaw], turn, tilt, from = [0, 0], halfWidth, time: [start, touch] }: Fall, t: number, ceiling: Ceiling) {
+  const u = clamp((t - start) / (touch - start))
+  // Разгоняется, а у самого стола чуть притормаживает: касание мягкое
+  const fallen = u * u * (2.5 - 1.5 * u)
+  const lean = tilt * (1 - ease(u, 0.35, 1)) + 0.03 * Math.sign(tilt) * sin(PI * clamp((t - touch) / REBOUND_S))
+  const rebound = REBOUND_HEIGHT * sin(PI * clamp((t - touch) / REBOUND_S))
+  const height = (ceiling(x + from[0], z + from[1]) + ABOVE_FRAME) * (1 - fallen) + rebound + halfWidth * sin(abs(lean))
+  const aside = 1 - ease(fallen, 0.1, 1)
+  const place: Placement = [x + aside * from[0], y + height, z + aside * from[1], yaw + turn * (1 - ease(u, 0, 1))]
+  return { place, lean }
 }
 
-// Чашка поднимается из-за дальнего края стола, проходит над ним и встаёт на книгу
-function placeMug(t: number): Placement {
-  const [start, stop] = contacts.mug
-  const u = clamp((t - start) / (stop - start))
-  const [x, z] = paths.book.at
-  const left = 1 - ease(u, 0.2, 0.95)
-  const height = mix(-19, bookThickness + 2.2, ease(u, 0, 0.42))
-  return [x + 29 * left, mix(height, bookThickness, ease(u, 0.5, 1)), z - 4 * left, -0.66 + 0.14 * left]
-}
-
-// Ручка докатывается по блокноту и чуть отыгрывает назад; зажим приподнимает её, когда проходит снизу
-function placePen(t: number, [x, , z, yaw]: Placement): { pen: Placement; penRoll: number } {
-  const [start, stop] = contacts.pen
-  const penYaw = yaw - 0.22
-  const roll = 2.42 * (1 - ease(t, start, stop)) - 0.13 * sin(PI * clamp((t - stop) / 0.32))
-  const penRoll = -roll / penRadius
-  const clip = max(0, -0.62 * cos(penRoll) - 0.19 * sin(penRoll) - 0.46)
-  return { pen: [x + roll * sin(penYaw), journalThickness + clip, z + roll * cos(penYaw), penYaw], penRoll }
-}
-
-function placeItems(t: number, petal: Placement) {
-  const base = placeOnPath(paths.base, t)
-  const journal = placeOnPath(paths.journal, t)
-  const { pen, penRoll } = placePen(t, journal)
+function placeItems(t: number, petal: Placement, ceiling: Ceiling) {
+  const drop = (name: FallingName) => dropItem(falls[name], t, ceiling)
+  const [base, book, mug, journal, pen, glasses] = [drop('base'), drop('book'), drop('mug'), drop('journal'), drop('pen'), drop('glasses')]
   const items: Record<ItemName, Placement> = {
     terrace: [39.2, 0, -29.4, -10 * RADIAN],
     parapet: [39.2, 0, -29.4, -10 * RADIAN],
@@ -146,27 +139,22 @@ function placeItems(t: number, petal: Placement) {
     vase: [15, 0, 22, 0],
     branches: [0, 0, 0, 0],
     petal,
-    base,
-    lid: base,
-    book: placeOnPath(paths.book, t),
-    journal,
-    pen,
-    glasses: placeOnPath(paths.glasses, t),
-    mug: placeMug(t),
+    base: base.place,
+    lid: base.place,
+    book: book.place,
+    journal: journal.place,
+    pen: pen.place,
+    glasses: glasses.place,
+    mug: mug.place,
   }
-  return { items, penRoll }
+  const tilts = { base: base.lean, lid: base.lean, book: book.lean, journal: journal.lean, pen: pen.lean, glasses: glasses.lean, mug: mug.lean }
+  return { items, tilts }
 }
 
-// Въезжают по столу
-const entrances: [Range, ItemName[]][] = [
-  [contacts.laptop, ['base', 'lid']],
-  [contacts.book, ['book']],
-  [contacts.journal, ['journal', 'pen']],
-  [contacts.glasses, ['glasses']],
-]
-const appearances: [Range, ItemName[]][] = [...entrances, [contacts.mug, ['mug']]]
-const CONTACT_FADE_S = 0.45
-const pickItems = (list: [Range, ItemName[]][], isChosen: (time: Range) => boolean) => new Set(list.flatMap(([time, names]) => (isChosen(time) ? names : [])))
+const findHidden = (t: number) => {
+  const waiting = (Object.keys(falls) as FallingName[]).filter((name) => t < falls[name].time[0])
+  return new Set<ItemName>(waiting.includes('base') ? [...waiting, 'lid'] : waiting)
+}
 
 // Крышка чуть отыгрывает назад в конце
 function openLid(t: number): number {
@@ -225,18 +213,22 @@ function frame(t: number, aspect: number): Pose {
   const forward: Vector = [-sin(yaw) * cos(pitch), -sin(pitch), -cos(yaw) * cos(pitch)]
   const toPetal = forward.reduce((sum, axis, i) => sum + (petal.place[i]! - target[i]!) * axis, 0)
 
+  const eye: Vector = [target[0] - distance * forward[0], target[1] - distance * forward[1], target[2] - distance * forward[2]]
+  const up: Vector = [-sin(yaw) * sin(pitch), cos(pitch), -cos(yaw) * sin(pitch)]
+  // Луч верхнего края кадра: up · d = lens · (forward · d)
+  const edge = up.map((axis, i) => axis - lens * forward[i]!) as Vector
+  const ceiling: Ceiling = (x, z) => max(0, eye[1] - (edge[0] * (x - eye[0]) + edge[2] * (z - eye[2])) / edge[1])
+
   return {
-    ...placeItems(t, petal.place),
+    ...placeItems(t, petal.place, ceiling),
     time: t,
-    hidden: pickItems(appearances, ([start]) => t < start),
-    entering: pickItems(entrances, ([start, stop]) => t >= start && t < stop),
-    contactShade: new Map(appearances.flatMap(([[start], names]) => names.map((name) => [name, ease(t, start, start + CONTACT_FADE_S)] as const))),
+    hidden: findHidden(t),
     lid: openLid(t),
     petalPitch: petal.pitch,
     petalTilt: petal.tilt,
-    eye: [target[0] - distance * forward[0], target[1] - distance * forward[1], target[2] - distance * forward[2]],
+    eye,
     right: [cos(yaw), 0, -sin(yaw)],
-    up: [-sin(yaw) * sin(pitch), cos(pitch), -cos(yaw) * sin(pitch)],
+    up,
     forward,
     focusDistance: distance + onPetal * toPetal,
     lens,
@@ -252,7 +244,6 @@ export const motion = {
   stillFrom,
   contacts,
   settled,
-  rim,
   display,
   hinge,
   axle,

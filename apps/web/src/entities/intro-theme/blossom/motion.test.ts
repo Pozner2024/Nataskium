@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { motion, type ItemName } from './motion'
+import { STRIDE } from '../stage/mesh'
+import { buildBlossom } from './geometry/build'
+import { motion } from './motion'
 
 const { frame, contacts, duration, stillFrom } = motion
 const PHONE = motion.phoneAspect
@@ -8,21 +10,8 @@ const EDGE = 1e-6
 const dot = (a: readonly number[], b: readonly number[]) => a.reduce((sum, x, i) => sum + x * b[i]!, 0)
 const aspects = (step: number) => Array.from({ length: Math.round((2.2 - 0.42) / step) + 1 }, (_, i) => 0.42 + i * step)
 
-// Ширина и глубина предметов
-const SIZES = { base: [33.6, 22.4], book: [14.7, 19.1], journal: [17.4, 12.4], glasses: [6, 14] } as const
-const NAMES = Object.keys(SIZES) as (keyof typeof SIZES)[]
-const START = { base: contacts.laptop[0], book: contacts.book[0], journal: contacts.journal[0], glasses: contacts.glasses[0] }
-
-// Ближайшая к середине стола точка предмета
-function reachOf(name: keyof typeof SIZES, t: number) {
-  const [x, , z, yaw] = frame(t, LAPTOP).items[name]
-  const [width, depth] = SIZES[name]
-  const steps = Array.from({ length: 21 }, (_, i) => i / 20 - 0.5)
-  return Math.min(...steps.flatMap((u) => steps.map((v) => {
-    const [dx, dz] = [u * width, v * depth]
-    return Math.hypot(x + dx * Math.cos(yaw) + dz * Math.sin(yaw), z - dx * Math.sin(yaw) + dz * Math.cos(yaw))
-  })))
-}
+const FALLS = { base: contacts.laptop, book: contacts.book, mug: contacts.mug, journal: contacts.journal, pen: contacts.pen, glasses: contacts.glasses } as const
+const NAMES = Object.keys(FALLS) as (keyof typeof FALLS)[]
 
 // Доли дисплея в углах кадра: луч камеры до плоскости экрана ноутбука
 function seenDisplay(aspect: number) {
@@ -41,54 +30,59 @@ function seenDisplay(aspect: number) {
 }
 
 describe('«Цветение»: движение', () => {
-  it.each(NAMES)('%s появляется целиком за краем стола и дальше едет по столу', (name) => {
-    expect(reachOf(name, START[name])).toBeGreaterThan(motion.rim)
-    for (let t = START[name]; t < motion.settled; t += 0.05) expect(frame(t, LAPTOP).items[name][1]).toBe(0)
-  })
-
-  it('предмет обрезается по краю стола, пока не остановится', () => {
-    for (const [name, [start, stop]] of [['base', contacts.laptop], ['book', contacts.book], ['journal', contacts.journal], ['glasses', contacts.glasses]] as const) {
-      expect(frame(start - 0.01, PHONE).hidden.has(name)).toBe(true)
-      expect(frame(start, PHONE).entering.has(name)).toBe(true)
-      expect(frame(stop - 0.01, PHONE).entering.has(name)).toBe(true)
-      expect(frame(stop, PHONE).entering.has(name)).toBe(false)
-    }
-  })
-
-  it('тень под предметом проступает плавно', () => {
-    const STEP = 1 / 60
-    for (const name of ['base', 'book', 'mug', 'journal', 'pen', 'glasses'] as const) {
-      const shadeAt = (t: number) => frame(t, LAPTOP).contactShade.get(name)!
-      expect(shadeAt(0)).toBe(0)
-      expect(shadeAt(motion.settled)).toBe(1)
-      for (let t = 3; t < motion.settled; t += STEP) expect(shadeAt(t + STEP) - shadeAt(t)).toBeLessThan(0.08)
-    }
-  })
-
-  it('чашка в начале пути закрыта столом при любых пропорциях', () => {
-    const MUG = { radius: 4.5, height: 8.4 }
+  it.each(NAMES)('%s появляется над верхним краем кадра при любых пропорциях', (name) => {
+    const [start] = FALLS[name]
     for (const aspect of aspects(0.05)) {
-      const { eye, items: { mug: [x, y, z] } } = frame(contacts.mug[0], aspect)
-      for (let angle = 0; angle < 2 * Math.PI; angle += 0.3) {
-        const top = [x + MUG.radius * Math.cos(angle), y + MUG.height, z + MUG.radius * Math.sin(angle)]
-        // Где взгляд на верх чашки пересекает столешницу
-        const u = eye[1] / (eye[1] - top[1]!)
-        expect(Math.hypot(eye[0] + u * (top[0]! - eye[0]), eye[2] + u * (top[2]! - eye[2]))).toBeLessThan(motion.rim)
+      expect(frame(start - 0.01, aspect).hidden.has(name)).toBe(true)
+      const { items, hidden, eye, up, forward, lens } = frame(start, aspect)
+      const ray = items[name].slice(0, 3).map((x, i) => x - eye[i]!)
+      expect(hidden.has(name)).toBe(false)
+      expect(dot(ray, up) / dot(ray, forward)).toBeGreaterThan(lens)
+    }
+  })
+
+  it.each(NAMES)('%s только падает, касается вовремя и чуть подпрыгивает', (name) => {
+    const [start, touch] = FALLS[name]
+    const heightAt = (t: number) => frame(t, LAPTOP).items[name][1]
+    const rest = heightAt(duration)
+    for (let t = start; t < touch - 0.02; t += 0.02) expect(heightAt(t + 0.02)).toBeLessThan(heightAt(t))
+    expect(heightAt(touch)).toBeCloseTo(rest, 9)
+    expect(heightAt(touch + 0.12) - rest).toBeGreaterThan(0)
+    expect(heightAt(touch + 0.12) - rest).toBeLessThan(1.2)
+  })
+
+  it('в кадре предметы не проходят сквозь цветы', () => {
+    const SIZES = { base: [33.6, 22.4], book: [14.7, 19.1], glasses: [6, 14] } as const
+    const { vertices, indices, groups } = buildBlossom()
+    const flowers = (['branches', 'vase'] as const).flatMap((name) => {
+      const [x, , z] = frame(0, PHONE).items[name]
+      const { start, end } = groups.find((group) => group.name === name)!
+      return Array.from(indices.subarray(start, end)).filter((_, i) => i % 3 === 0)
+        .map((i) => [vertices[i * STRIDE]! + x, vertices[i * STRIDE + 1]!, vertices[i * STRIDE + 2]! + z])
+    })
+    for (const name of ['base', 'book', 'glasses'] as const) {
+      const [width, depth] = SIZES[name]
+      for (const aspect of [PHONE, LAPTOP]) {
+        for (let t = FALLS[name][0]; t < FALLS[name][1]; t += 0.05) {
+          const { items, eye, up, forward, lens } = frame(t, aspect)
+          const [x, y, z, yaw] = items[name]
+          const touched = flowers.filter((point) => {
+            const [dx, dz] = [point[0]! - x, point[2]! - z]
+            if (Math.abs(point[1]! - y) > 3) return false
+            if (Math.abs(dx * Math.cos(yaw) - dz * Math.sin(yaw)) > width / 2 || Math.abs(dx * Math.sin(yaw) + dz * Math.cos(yaw)) > depth / 2) return false
+            const ray = point.map((value, i) => value - eye[i]!)
+            return dot(ray, up) < dot(ray, forward) * lens
+          })
+          expect(touched.length, `${name}, ${t.toFixed(2)} с`).toBe(0)
+        }
       }
     }
   })
 
-  it('каждый предмет останавливается к своему касанию и дальше стоит', () => {
-    const stops: [ItemName, number][] = [
-      ['base', contacts.laptop[1]], ['book', contacts.book[1]], ['mug', contacts.mug[1]], ['journal', contacts.journal[1]], ['glasses', contacts.glasses[1]],
-    ]
-    for (const aspect of [PHONE, LAPTOP]) {
-      const last = frame(duration, aspect).items
-      for (const [name, stop] of stops) {
-        expect(frame(stop - 0.3, aspect).items[name]).not.toEqual(last[name])
-        frame(stop, aspect).items[name].forEach((x, i) => expect(x).toBeCloseTo(last[name][i]!, 9))
-      }
-    }
+  it('чашка ложится на книгу, а ручка на блокнот, когда те уже стоят', () => {
+    const REBOUND = 0.24
+    expect(contacts.mug[1]).toBeGreaterThan(contacts.book[1] + REBOUND)
+    expect(contacts.pen[1]).toBeGreaterThan(contacts.journal[1] + REBOUND)
   })
 
   it('лепесток сначала выскальзывает вниз и только потом качается', () => {
@@ -102,9 +96,9 @@ describe('«Цветение»: движение', () => {
   })
 
   it('после settled неподвижны все предметы: тень больше не перерисовывается', () => {
-    const { items, lid, penRoll } = frame(motion.settled, LAPTOP)
+    const { items, tilts, lid } = frame(motion.settled, LAPTOP)
     const last = frame(duration, LAPTOP)
-    expect({ items, lid, penRoll }).toEqual({ items: last.items, lid: last.lid, penRoll: last.penRoll })
+    expect({ items, tilts, lid }).toEqual({ items: last.items, tilts: last.tilts, lid: last.lid })
   })
 
   it('экран ноутбука включается по порядку: отражение гаснет, темнота, подсветка, картинка', () => {

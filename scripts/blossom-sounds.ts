@@ -18,18 +18,19 @@ const { contacts, duration } = motion
 const TAU = 2 * Math.PI
 const RATE = 44_100
 const SEED = 20_270
-const SELECT_DURATION = 0.18
-// Предмет замедляется у самого стола: касание слышно чуть раньше полной остановки
-const TOUCH_LEAD = 0.04
+const SELECT_DURATION = 0.26
+// Звук нарастает не сразу: начинается чуть раньше касания
+const TOUCH_LEAD = 0.012
 
 const INTRO_PEAK = 0.2
 const INTRO_LIMIT = 0.18
-const SELECT_PEAK = 0.7
+const SELECT_PEAK = 0.24
 const EDGE_FADE = 0.03
 const START_FADE = 0.8
 const END_FADE = 0.9
 
-const random = createNoise(SEED)
+// Каждая дорожка начинает шум заново: правки одной не меняют другую
+let random = createNoise(SEED)
 const vary = (amount: number) => 1 + random() * amount
 const smooth = (x: number) => {
   const u = Math.max(0, Math.min(1, x))
@@ -98,12 +99,10 @@ const addPetal = (out: Stereo) => addHit(out, {
   modes: [],
 })
 
-// Ноутбук тихо скользит по мрамору и останавливается
+// Ноутбук мягко опускается на мрамор
 function addLaptop(out: Stereo) {
-  const [from, to] = contacts.laptop
-  addRub(out, { from: from + 0.2, to, gain: 0.07, pan: -0.05, hz: 900, q: 0.7, speed: slide })
   addHit(out, {
-    at: to - TOUCH_LEAD, gain: 0.2, pan: 0, attack: 0.014,
+    at: contacts.laptop[1] - TOUCH_LEAD, gain: 0.2, pan: 0, attack: 0.014,
     bursts: [{ hz: 480, q: 0.7, decay: 0.04, gain: 1 }, { hz: 1300, q: 0.7, decay: 0.016, gain: 0.25 }],
     modes: [{ hz: 172, decay: 0.045, gain: 0.25 }, { hz: 521, decay: 0.028, gain: 0.12 }],
   })
@@ -132,12 +131,20 @@ const addMug = (out: Stereo) => addHit(out, {
   modes: [{ hz: 262, decay: 0.032, gain: 0.32 }, { hz: 1862, decay: 0.07, gain: 0.03 }, { hz: 2941, decay: 0.045, gain: 0.012 }],
 })
 
-// Блокнот скользит, ручка на нём докатывается
+// Блокнот ложится с шелестом, ручка — на мягкую обложку
 function addJournal(out: Stereo) {
-  const [from, to] = contacts.journal
-  addRub(out, { from: from + 0.15, to, gain: 0.06, pan: -0.2, hz: 1500, q: 0.6, speed: slide })
-  const [rolls, stops] = contacts.pen
-  addRub(out, { from: rolls, to: stops, gain: 0.035, pan: -0.15, hz: 2600, q: 1.2, speed: u => (1 - u) * smooth(u / 0.1) * (0.6 + 0.4 * Math.sin(TAU * 6 * u)) })
+  const at = contacts.journal[1] - TOUCH_LEAD
+  addHit(out, {
+    at, gain: 0.12, pan: -0.2, attack: 0.022,
+    bursts: [{ hz: 780, q: 0.6, decay: 0.04, gain: 1 }, { hz: 1500, q: 0.6, decay: 0.024, gain: 0.3 }],
+    modes: [],
+  })
+  addRub(out, { from: at - 0.02, to: at + 0.2, gain: 0.05, pan: -0.2, hz: 2100, q: 0.6, speed: u => smooth(u / 0.3) * (1 - u) ** 2 })
+  addHit(out, {
+    at: contacts.pen[1] - TOUCH_LEAD, gain: 0.07, pan: -0.15, attack: 0.008,
+    bursts: [{ hz: 1100, q: 0.8, decay: 0.02, gain: 1 }],
+    modes: [{ hz: 640, decay: 0.018, gain: 0.2 }],
+  })
 }
 
 // Тонкая оправа о мрамор
@@ -199,18 +206,19 @@ function makeIntro(): Stereo {
   return out
 }
 
-// Подушечка пальца о мрамор
+// Лепесток под пальцем: мягкое касание без щелчка
 function makeSelect(): Stereo {
   const out = createStereo(SELECT_DURATION)
   addHit(out, {
-    at: 0.004, gain: 1, pan: 0, attack: 0.003,
-    bursts: [{ hz: 850, q: 0.9, decay: 0.022, gain: 1 }, { hz: 2100, q: 0.9, decay: 0.007, gain: 0.2 }],
-    modes: [{ hz: 349, decay: 0.035, gain: 0.5 }, { hz: 873, decay: 0.02, gain: 0.15 }],
+    at: 0.004, gain: 1, pan: 0, attack: 0.016,
+    bursts: [{ hz: 480, q: 0.7, decay: 0.03, gain: 1 }],
+    modes: [{ hz: 349, decay: 0.045, gain: 0.4 }, { hz: 523, decay: 0.03, gain: 0.12 }],
   })
-  finish(out, SELECT_PEAK, 0.001, EDGE_FADE)
+  finish(out, SELECT_PEAK, 0.004, EDGE_FADE * 2)
   return out
 }
 
 mkdirSync(OUTPUT, { recursive: true })
 save('intro', makeIntro(), '96k')
+random = createNoise(SEED)
 save('select', [makeSelect()[0]], '64k')
