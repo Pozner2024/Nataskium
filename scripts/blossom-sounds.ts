@@ -156,7 +156,7 @@ function addScreen(out: Stereo) {
     const t = i / RATE
     const level = smooth(t / full) * Math.exp(-Math.max(0, t - full) / 0.55) * (1 - smooth((t - 1.9) / 0.8))
     const tone = Math.sin(TAU * 349.2 * t) + 0.35 * Math.sin(TAU * 523.9 * t) + 0.1 * Math.sin(TAU * 698.9 * t)
-    put(out, Math.round(from * RATE) + i, 0.03 * level * tone, 0)
+    put(out, Math.round(from * RATE) + i, 0.018 * level * tone, 0)
   }
 }
 
