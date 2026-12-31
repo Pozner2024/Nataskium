@@ -20,7 +20,7 @@ export const dot = (a: Vector, b: Vector) => a[0] * b[0] + a[1] * b[1] + a[2] * 
 export const cross = (a: Vector, b: Vector): Vector => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
 export const lerp = (a: Vector, b: Vector, t: number): Vector => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)]
 export function unit(a: Vector): Vector {
-  const length = Math.hypot(...a) || 1
+  const length = Math.sqrt(dot(a, a)) || 1
   return [a[0] / length, a[1] / length, a[2] / length]
 }
 

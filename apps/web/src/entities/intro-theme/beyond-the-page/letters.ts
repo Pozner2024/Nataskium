@@ -27,7 +27,7 @@ const RETURN_DEPTH = 2.4
 const LANDSCAPE = 16 / 9
 const PORTRAIT = 9 / 16
 const INWARD: Vector = [0, -1, 0]
-const { sin, cos, max, min, hypot, exp } = Math
+const { sin, cos, max, min, hypot, sqrt, exp } = Math
 
 function ease(x: number) {
   const t = clamp(x)
@@ -116,7 +116,7 @@ function ringPose({ line, middle, total }: LineLetter, seconds: number, aspect: 
   let angle = way * (0.05 * sin(seconds * 0.9 + ring * 1.9) + RING.tilt * ahead * smooth(4.15, 5.25, seconds))
   // Шаг по дуге одинаковый, хотя кольцо — эллипс
   const reach = (middle - total / 2) * size
-  for (let i = 0; i < 16; i++) angle += reach / 16 / hypot(rx * cos(angle), rz * sin(angle))
+  for (let i = 0; i < 16; i++) angle += reach / 16 / sqrt((rx * cos(angle)) ** 2 + (rz * sin(angle)) ** 2)
   // До входа в тоннель вторая строка держится ниже первой
   const low = line === 1 ? 0.5 * (1 - smooth(0, motion.tunnel.turn, seconds - motion.tunnel.from)) : 0
   const along = unit([rx * cos(angle), 0, -way * rz * sin(angle)])
@@ -175,9 +175,11 @@ function risingLetter(letter: LineLetter, spot: Spot, seconds: number, aspect: n
 }
 
 function flyingLetter(actor: Actor, seconds: number, aspect: number, hover: Camera): Look | null {
-  if (actor.kind === 'spiral') return { pose: spiralPose(actor, seconds, aspect), gold: 1, light: SPIRAL.light * smooth(4.55, 5.55, seconds) }
-  if (actor.line < PRINTED_LINES && actor.spot) return risingLetter(actor, actor.spot, seconds, aspect, hover)
-  return { pose: ringPose(actor, seconds, aspect), gold: 1, light: smooth(4.85, 5.65, seconds) }
+  if (actor.kind === 'line' && actor.line < PRINTED_LINES && actor.spot) return risingLetter(actor, actor.spot, seconds, aspect, hover)
+  const light = actor.kind === 'spiral' ? SPIRAL.light * smooth(4.55, 5.55, seconds) : smooth(4.85, 5.65, seconds)
+  // Книга в эти секунды и так занимает телефон: место невидимой буквы не считаем
+  if (!light) return null
+  return { pose: actor.kind === 'spiral' ? spiralPose(actor, seconds, aspect) : ringPose(actor, seconds, aspect), gold: 1, light }
 }
 
 // Узор задан для кадра 16:9 или 9:16 и заполняет экран так же, как фон задания (background-size: cover)
@@ -209,17 +211,28 @@ function toMatrix({ place, turn, size }: Pose, gold: number, width: number): num
   const scale = size * layout.glyph
   // Отпечатанная буква плоская, объём она набирает в полёте
   const thickness = scale * mix(0.02, 1, smooth(0, 0.6, gold))
-  const x = rotate(turn, [1, 0, 0])
-  const y = rotate(turn, [0, 1, 0])
-  const z = rotate(turn, [0, 0, 1])
-  const origin = add(place, x, (-width / 2) * size)
-  return [...x.map((v) => v * scale), 0, ...y.map((v) => v * scale), 0, ...z.map((v) => v * thickness), 0, ...origin, 1]
+  const [xx, xy, xz] = rotate(turn, [1, 0, 0])
+  const [yx, yy, yz] = rotate(turn, [0, 1, 0])
+  const [zx, zy, zz] = rotate(turn, [0, 0, 1])
+  const back = (-width / 2) * size
+  return [
+    xx * scale, xy * scale, xz * scale, 0,
+    yx * scale, yy * scale, yz * scale, 0,
+    zx * thickness, zy * thickness, zz * thickness, 0,
+    place[0] + xx * back, place[1] + xy * back, place[2] + xz * back, 1,
+  ]
+}
+
+// Камера узора и камера висящей строки от времени не зависят
+let fixed = { aspect: 0, end: cameraAt(motion.duration, 1), hover: cameraAt(HOVER.seconds, 1) }
+function fixedCameras(aspect: number) {
+  if (fixed.aspect !== aspect) fixed = { aspect, end: cameraAt(motion.duration, aspect), hover: cameraAt(HOVER.seconds, aspect) }
+  return fixed
 }
 
 export function lettersAt(seconds: number, aspect: number): Letter[] {
   const camera = cameraAt(seconds, aspect)
-  const end = cameraAt(motion.duration, aspect)
-  const hover = cameraAt(HOVER.seconds, aspect)
+  const { end, hover } = fixedCameras(aspect)
   const { from, spread, length } = motion.scatter
   return actors.flatMap((actor): Letter[] => {
     const away = ease((seconds - from - spread * chance(actor.seed + 0.5)) / length)

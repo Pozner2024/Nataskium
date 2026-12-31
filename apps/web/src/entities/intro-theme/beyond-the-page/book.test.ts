@@ -21,6 +21,11 @@ describe('«За пределами страницы»: книга', () => {
     expect(pages(motion.book.from + 0.1)).toBeGreaterThan(pages(0))
   })
 
+  it('прошлая книга, переставленная в новую позу, совпадает с собранной заново', () => {
+    const [before, after] = [2, 2.4]
+    expect(buildBook(after, buildBook(before))).toMatchObject({ vertices: buildBook(after).vertices, indices: buildBook(after).indices })
+  })
+
   it('после раскрытия книга неподвижна', () => {
     const [settled, later] = [motion.book.settled, motion.duration].map((seconds) => buildBook(seconds).vertices)
     settled!.forEach((x, i) => expect(x).toBeCloseTo(later![i]!, 3))

@@ -8,7 +8,7 @@ import { countOf, lettersAt, usedLetters, type Letter } from './letters'
 import { darkness, motion } from './motion'
 import { COMMON, DEPTH, DUST, DUST_VERTEX, POST, ROOM, ROOM_VERTEX, SURFACE, VERTEX } from './shaders'
 import { buildShelf } from './shelf'
-import { MATERIAL, STRIDE } from './sheet'
+import { MATERIAL, STRIDE, type Sheets } from './sheet'
 import { add, cross, dot, smooth, unit } from './vector'
 
 export type Renderer = {
@@ -135,6 +135,7 @@ export function createRenderer(gl: WebGL2RenderingContext, art: Art, isLight: bo
     let [width, height] = [1, 1]
     let bookPose = ''
     let bookShape = ''
+    let bookSheets: Sheets | undefined
     let shadowPose = ''
     let bookParts: { material: number; start: number; count: number }[] = []
     gl.clearDepth(1)
@@ -206,7 +207,8 @@ export function createRenderer(gl: WebGL2RenderingContext, art: Art, isLight: bo
       if (String(at) === bookPose) return
       bookPose = String(at)
       const pose = hasLooseLeaves(at) ? 'open' : 'closed'
-      const { vertices, indices } = buildBook(at, pose !== bookShape)
+      bookSheets = buildBook(at, pose === bookShape ? bookSheets : undefined)
+      const { vertices, indices } = bookSheets
       book.move(vertices)
       if (pose === bookShape) return
       bookShape = pose
@@ -361,7 +363,9 @@ export function createRenderer(gl: WebGL2RenderingContext, art: Art, isLight: bo
         const distance = Math.max(0.1, dot(add(place, eye, -1), forward))
         const pixels = (Math.hypot(matrix[0]!, matrix[1]!, matrix[2]!) * height) / (2 * tanY * distance)
         const { places, used } = pixels < SMALL_LETTER ? crowd.far : crowd.near
-        places.set([...matrix, k, light], used * PLACE_NUMBERS)
+        places.set(matrix, used * PLACE_NUMBERS)
+        places[used * PLACE_NUMBERS + 16] = k
+        places[used * PLACE_NUMBERS + 17] = light
         if (pixels < SMALL_LETTER) crowd.far.used++
         else crowd.near.used++
       }
@@ -477,11 +481,14 @@ export function createRenderer(gl: WebGL2RenderingContext, art: Art, isLight: bo
       gl.bindBuffer(gl.ARRAY_BUFFER, points)
       describe([3, 3, 4])
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, triangles)
+      let numbers = new Float32Array()
       const mesh: DynamicMesh = {
         vao, count: 0, type: gl.UNSIGNED_INT,
         move(vertices) {
           gl.bindBuffer(gl.ARRAY_BUFFER, points)
-          gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(vertices), gl.DYNAMIC_DRAW)
+          if (numbers.length !== vertices.length) numbers = new Float32Array(vertices.length)
+          numbers.set(vertices)
+          gl.bufferData(gl.ARRAY_BUFFER, numbers, gl.DYNAMIC_DRAW)
         },
         join(indices) {
           gl.bindVertexArray(vao)

@@ -5,7 +5,7 @@ import { addSheet, createSheets, MATERIAL, type Sheets } from './sheet'
 import { clamp, cross, mix, smooth } from './vector'
 
 type Point = [number, number]
-type Curve = { points: Point[]; normals: Point[] }
+type Curve = Point[]
 type Spine = { openness: number; x: number; direction: Point; board: number; bulge: number }
 export type Side = 'left' | 'right'
 
@@ -20,7 +20,7 @@ const SPINE_STEPS = 16
 const CLOTH_THICKNESS = 0.035
 // Номер ткани в шейдере: на обложке и корешке есть тиснение
 const STAMP = { none: 0, cover: 1, spine: 2 }
-const { PI, sin, cos, max, min, hypot } = Math
+const { PI, sin, cos, max, min, sqrt } = Math
 
 function swing(x: number) {
   const t = clamp(x)
@@ -59,20 +59,23 @@ function anchor({ openness, x, direction: [dx, dz], bulge }: Spine, q: number): 
   return [x + dx * reach - dz * round, BOARD.thickness / 2 + dz * reach + dx * round]
 }
 
-function trace([x, z]: Point, angleAt: (i: number) => number, liftAt = (_: number) => 0): Curve {
+// Считается на каждом кадре раскрытия для десятков листов, поэтому каждый угол — один раз
+function trace([x, z]: Point, angleAt: (i: number) => number, liftAt?: (i: number) => number): Curve {
   const points: Point[] = []
-  const normals: Point[] = []
+  let angle = angleAt(0)
+  let before = angle
   for (let i = 0; i <= STEPS; i++) {
-    const angle = angleAt(min(i, STEPS - 1))
-    const middle = (angle + angleAt(max(i - 1, 0))) / 2
-    const lift = liftAt(i)
-    normals.push([-sin(middle), cos(middle)])
-    points.push([x - sin(middle) * lift, z + cos(middle) * lift])
-    const step = along[min(i + 1, STEPS)]! - along[i]!
+    if (i > 0 && i < STEPS) angle = angleAt(i)
+    const middle = (angle + before) / 2
+    const lift = liftAt ? liftAt(i) : 0
+    points.push(lift ? [x - sin(middle) * lift, z + cos(middle) * lift] : [x, z])
+    before = angle
+    if (i === STEPS) break
+    const step = along[i + 1]! - along[i]!
     x += cos(angle) * step
     z += sin(angle) * step
   }
-  return { points, normals }
+  return points
 }
 
 const settling = (seconds: number) => swing((seconds - motion.book.from - 0.05) / (motion.book.cover + 0.2))
@@ -80,27 +83,34 @@ const settling = (seconds: number) => swing((seconds - motion.book.from - 0.05) 
 const turning = (seconds: number, i: number, lag: number, length: number, curl: number) =>
   swing((seconds - motion.book.from - lag - (curl * along[i]!) / WIDTH) / length)
 
-const rightPage = (spine: Spine, seconds: number, layer: number) =>
-  trace(anchor(spine, layer / 2), (i) => settling(seconds) * layer * angles[i]!)
+function rightPage(spine: Spine, seconds: number, layer: number) {
+  const settled = settling(seconds)
+  return trace(anchor(spine, layer / 2), (i) => settled * layer * angles[i]!)
+}
 
-const leftPage = (spine: Spine, seconds: number, layer: number) => trace(anchor(spine, 1 - layer / 2), (i) => {
-  const turned = layer === 0 ? spine.openness : turning(seconds, i, 0.035 * layer, motion.book.cover, 0.05 * layer)
-  return mix(settling(seconds) * angles[i]!, PI - layer * angles[i]!, turned)
-})
+function leftPage(spine: Spine, seconds: number, layer: number) {
+  const settled = settling(seconds)
+  return trace(anchor(spine, 1 - layer / 2), (i) => {
+    const turned = layer === 0 ? spine.openness : turning(seconds, i, 0.035 * layer, motion.book.cover, 0.05 * layer)
+    return mix(settled * angles[i]!, PI - layer * angles[i]!, turned)
+  })
+}
 
 function looseLeaf(spine: Spine, seconds: number, k: number, y: number): Curve {
   const lag = motion.book.leafLag + motion.book.leafStep * k + 0.035 * (y + 1) * sin(k * 2.1 + 1)
-  const turned = (i: number) => turning(seconds, i, lag, motion.book.leaf, 0.16 + 0.03 * sin(k * 1.7))
+  const curl = 0.16 + 0.03 * sin(k * 1.7)
+  const settled = settling(seconds)
+  const turned = along.map((_, i) => turning(seconds, i, lag, motion.book.leaf, curl))
   // Воздух под листом: в полёте он выгибается
   const angleAt = (i: number) => {
-    const q = turned(i)
-    return mix(settling(seconds) * angles[i]!, PI - angles[i]!, q) + 0.28 * sin(PI * q) * sin((PI * along[i]!) / WIDTH)
+    const q = turned[i]!
+    return mix(settled * angles[i]!, PI - angles[i]!, q) + 0.28 * sin(PI * q) * sin((PI * along[i]!) / WIDTH)
   }
-  return trace(anchor(spine, 0.5), angleAt, (i) => mix(LEAVES - k, -(k + 1), turned(i)) * 0.0035)
+  return trace(anchor(spine, 0.5), angleAt, (i) => mix(LEAVES - k, -(k + 1), turned[i]!) * 0.0035)
 }
 
 const FIVE = [-1, -0.5, 0, 0.5, 1]
-const extrude = ({ points }: Curve, heights: number[]) => heights.map((y) => points.map(([x, z]): Vector => [x, y, z]))
+const extrude = (curve: Curve, heights: number[]) => heights.map((y) => curve.map(([x, z]): Vector => [x, y, z]))
 
 function addBlock(book: Sheets, page: (layer: number) => Curve) {
   const curves = Array.from({ length: LAYERS + 1 }, (_, k) => page(k / LAYERS))
@@ -108,7 +118,7 @@ function addBlock(book: Sheets, page: (layer: number) => Curve) {
   for (const y of [-HALF_HEIGHT, HALF_HEIGHT]) {
     addSheet(book, curves.map((curve) => extrude(curve, [y])[0]!), (i, j) => [along[i]!, j / LAYERS], MATERIAL.edge, (i) => along[i]!)
   }
-  const outer = curves.map(({ points }) => FIVE.map((y): Vector => [points[STEPS]![0], y * HALF_HEIGHT, points[STEPS]![1]]))
+  const outer = curves.map((curve) => FIVE.map((y): Vector => [curve[STEPS]![0], y * HALF_HEIGHT, curve[STEPS]![1]]))
   addSheet(book, outer, (i, j) => [i * 0.8 + 7, j / LAYERS], MATERIAL.edge, () => WIDTH)
 }
 
@@ -147,15 +157,16 @@ function addSpine(book: Sheets, { openness, x, direction: [dx, dz], board, bulge
 
 export const hasLooseLeaves = (seconds: number) => seconds > motion.book.from
 
-// Треугольники меняются, только когда появляются листы: между этими моментами хватает новых вершин
-export function buildBook(seconds: number, hasTriangles = true): Sheets {
-  const book = createSheets(hasTriangles)
+// previous — та же книга в прошлом кадре: между появлениями листов в ней хватает новых мест и нормалей
+export function buildBook(seconds: number, previous?: Sheets): Sheets {
+  const book = createSheets(previous)
   const spine = spineAt(seconds)
-  addBlock(book, (layer) => rightPage(spine, seconds, layer))
+  addBlock(book, (layer) => (layer === 1 ? pageCurve('right', 0, seconds) : rightPage(spine, seconds, layer)))
   addBlock(book, (layer) => leftPage(spine, seconds, layer))
   if (hasLooseLeaves(seconds)) {
     for (let k = 0; k < LEAVES; k++) {
-      const rows = FIVE.map((y) => extrude(looseLeaf(spine, seconds, k, y), [y * HALF_HEIGHT])[0]!)
+      const isPrinted = k === LEAVES - 1
+      const rows = FIVE.map((y, row) => extrude(isPrinted ? pageCurve('left', row, seconds) : looseLeaf(spine, seconds, k, y), [y * HALF_HEIGHT])[0]!)
       addSheet(book, rows, (i, j) => [along[i]! / WIDTH, j / 4], MATERIAL.page, () => 1)
     }
   }
@@ -167,7 +178,7 @@ export function buildBook(seconds: number, hasTriangles = true): Sheets {
   return book
 }
 
-// Для сотни букв на странице нужны одни и те же несколько линий листа
+// Для книги и сотни букв на странице нужны одни и те же несколько линий листа
 let known = { seconds: -1, curves: new Map<string, Curve>() }
 function pageCurve(side: Side, row: number, seconds: number): Curve {
   if (known.seconds !== seconds) known = { seconds, curves: new Map() }
@@ -183,13 +194,13 @@ function pageCurve(side: Side, row: number, seconds: number): Curve {
 function pagePoint(side: Side, distance: number, y: number, seconds: number): { place: Vector; line: Vector } {
   const height = (y / HALF_HEIGHT + 1) * 2
   const row = min(3, Math.floor(height))
-  const [below, above] = (side === 'left' ? [row, row + 1] : [0, 0]).map((j) => pageCurve(side, j, seconds).points)
+  const [below, above] = (side === 'left' ? [row, row + 1] : [0, 0]).map((j) => pageCurve(side, j, seconds))
   const at = (k: number): Point => [mix(below![k]![0], above![k]![0], height - row), mix(below![k]![1], above![k]![1], height - row)]
   let i = 1
   while (i < STEPS && along[i]! < distance) i++
   const [a, b] = [at(i - 1), at(i)]
   const q = (distance - along[i - 1]!) / (along[i]! - along[i - 1]!)
-  const length = hypot(b[0] - a[0], b[1] - a[1])
+  const length = sqrt((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2)
   // Строка левой страницы идёт к корешку, правой — от него
   const way = side === 'left' ? 1 : -1
   return { place: [mix(a[0], b[0], q), y, mix(a[1], b[1], q)], line: [(way * (a[0] - b[0])) / length, 0, (way * (a[1] - b[1])) / length] }
@@ -203,7 +214,7 @@ export function onPage(side: Side, distance: number, y: number, seconds: number)
   const [dx, dy, dz] = [above[0] - place[0], above[1] - place[1], above[2] - place[2]]
   const k = dx * line[0] + dz * line[2]
   const raw: Vector = [dx - line[0] * k, dy, dz - line[2] * k]
-  const length = hypot(...raw)
+  const length = sqrt(raw[0] ** 2 + raw[1] ** 2 + raw[2] ** 2)
   const up: Vector = [raw[0] / length, raw[1] / length, raw[2] / length]
   return { place, line, up, normal: cross(line, up) }
 }
