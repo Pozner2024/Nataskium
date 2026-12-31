@@ -174,6 +174,7 @@ function interact() {
 function answer() {
   butterfly.value?.answer()
   knowledgeEngine.value?.answer()
+  universe.value?.answer()
 }
 
 defineExpose({ play, skip, advance, interact, answer })

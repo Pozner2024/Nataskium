@@ -32,6 +32,7 @@
       v-else-if="isInteractivePreview"
       class="intro-preview-page intro-preview-page--universe"
       :class="{
+        'intro-preview-page--cosmos': themeKey === 'universe',
         'intro-preview-page--matrix': isMatrix || isCube || isCrystals || isBeyondThePage,
         'intro-preview-page--sands': isSands,
         'intro-preview-page--butterfly': isButterfly,
@@ -218,9 +219,9 @@ const answerLocked = computed(() => !isKnowledgeEngine.value && selectedUniverse
 
 function chooseUniverseAnswer(index: number, playSound: (name: GameSoundName) => void): void {
   if (answerLocked.value) return
-  if (isMatrix.value || isBeyondThePage.value || isSands.value || isButterfly.value || isSunnyDesk.value || isBlossom.value || isKnowledgeEngine.value) playSound('select')
+  if (themeKey.value === 'universe' || isMatrix.value || isBeyondThePage.value || isSands.value || isButterfly.value || isSunnyDesk.value || isBlossom.value || isKnowledgeEngine.value) playSound('select')
   selectedUniverseAnswer.value = index
-  if (isMatrix.value || isBeyondThePage.value || isButterfly.value || isSunnyDesk.value || isBlossom.value || isKnowledgeEngine.value) playSound(index === previewQuiz.value.correct ? 'correct' : 'wrong')
+  if (themeKey.value === 'universe' || isMatrix.value || isBeyondThePage.value || isButterfly.value || isSunnyDesk.value || isBlossom.value || isKnowledgeEngine.value) playSound(index === previewQuiz.value.correct ? 'correct' : 'wrong')
 }
 
 function restartUniversePreview(): void {
@@ -422,6 +423,57 @@ const videoSrc = computed(() => {
   font-family: var(--font-body);
   font-size: var(--text-m);
   font-weight: 600;
+}
+
+.intro-preview-page--cosmos {
+  width: 100%;
+  max-width: 840px;
+  margin-inline: auto;
+
+  .intro-preview-page__universe-card {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .intro-preview-page__universe-question {
+    text-align: center;
+    text-wrap: balance;
+    color: var(--g-text);
+    font-size: var(--text-xl);
+
+    @include desktop {
+      font-size: var(--text-3xl);
+    }
+  }
+
+  .intro-preview-page__universe-options {
+    @include tablet {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .intro-preview-page__universe-option {
+    min-height: 54px;
+    text-align: center;
+    color: var(--g-text);
+
+    &:not(.intro-preview-page__universe-option--correct, .intro-preview-page__universe-option--wrong) {
+      border-color: var(--g-line);
+      background: var(--g-surface);
+    }
+    @include desktop {
+      min-height: 66px;
+      font-size: var(--text-xl);
+    }
+  }
+
+  .intro-preview-page__restart {
+    border: 1px solid var(--g-line);
+    background: var(--g-card-scrim);
+    color: var(--g-text);
+  }
 }
 
 .intro-preview-page--sands {

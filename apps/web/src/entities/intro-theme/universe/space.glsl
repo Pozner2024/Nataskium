@@ -1,5 +1,6 @@
 out vec4 color;
 uniform float height,orbit,gal,dim;
+uniform int compact;
 const vec3 ice=vec3(.57,.78,1.),warm=vec3(1.,.79,.56);
 float water(vec2 p,int count){
  float s=0.,amp=.17;
@@ -22,14 +23,16 @@ vec3 waves(vec3 d,vec3 sun,float h,float dist){
  float hit=dist;
  vec3 p;
  for(int i=0;i<5;i++){
+  if(compact==1&&i>=3)break;
   p=d*hit;
-  float ch=water(p.xz,3);
+  float ch=water(p.xz,compact==1?2:3);
   hit=mix(hit,(h-ch)/max(.001,-d.y),.69);
  }
  p=d*hit;
  float e=clamp(hit*.001,.003,.15);
- float a=water(p.xz,6);
- vec2 grad=(vec2(water(p.xz+vec2(e,0),6),water(p.xz+vec2(0,e),6))-a)/e;
+ int octaves=compact==1?3:6;
+ float a=water(p.xz,octaves);
+ vec2 grad=(vec2(water(p.xz+vec2(e,0),octaves),water(p.xz+vec2(0,e),octaves))-a)/e;
  vec3 n=normalize(vec3(-grad.x,1.,-grad.y));
  vec3 refl=reflect(d,n);
  float fr=pow(1.-sat(dot(-d,n)),4.);
@@ -63,14 +66,19 @@ vec3 planet(vec2 uv,vec3 bg){
   float scale=1.+h*.018;
   ocean=waves(d,sun,h/scale,distance*radius/scale);
  }
+ // These samples cannot contribute until the ocean-to-Earth blend begins.
+ if(h<=2980.)return ocean;
  vec3 point=normal;
  point.yz=rot(1.23)*point.yz;
  point.xz=rot(-2.39+.22*spin)*point.xz;
  vec2 st=vec2(.5+atan(point.x,point.z)/6.2831853,.5-asin(point.y)/3.14159265);
  vec3 surface=texture(world,st).rgb;
- float detail=noise(st*3200.)*.47+noise(st*7700.)*.31+noise(st*15600.)*.22;
+ float detail=noise(st*3200.)*.47+noise(st*7700.)*.31;
+ detail+=compact==1?.11:noise(st*15600.)*.22;
  surface*=.72+.56*detail;
- float clouds=.62*(detail-.5)+noise(st*92.)*.49+noise(st*224.)*.26+noise(st*570.)*.17+noise(st*1390.)*.08;
+ float clouds=.62*(detail-.5)+noise(st*92.)*.49+noise(st*224.)*.26;
+ if(compact==1)clouds+=.125;
+ else clouds+=noise(st*570.)*.17+noise(st*1390.)*.08;
  surface=mix(surface,vec3(.94),smoothstep(.54,.87,clouds)*.73);
  vec3 light=normalize(mix(sun,vec3(-.64,.42,-.76),spin));
  float key=dot(normal,light);
@@ -102,7 +110,12 @@ vec3 space(vec2 uv){
   vec2 center=mix(vec2(.08,.31),vec2(.31,.22),wide)*extent;
   float radius=gal*max(extent.x,extent.y);
   vec2 p=uv-center*k;
-  col+=k*galaxy(p,radius,mix(-1.16,-.46,wide),.56);
+  vec3 spiralLight=galaxy(p,radius,mix(-1.16,-.46,wide),.56);
+  // Avoid a full-screen white flare while retaining the original final WebP composition.
+  float glare=(1.-smoothstep(8.0,8.65,time))*smoothstep(6.48,6.95,time);
+  float peak=max(spiralLight.r,max(spiralLight.g,spiralLight.b));
+  spiralLight=mix(spiralLight,spiralLight/(1.+max(.0,peak-.38)*.7),glare);
+  col+=k*spiralLight;
  }
  return col;
 }

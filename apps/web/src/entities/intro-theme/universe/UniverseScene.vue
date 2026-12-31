@@ -1,9 +1,13 @@
 <template>
   <div class="universe-scene" aria-hidden="true">
-    <div v-if="started || ended" class="universe-scene__galaxy" />
+    <div
+      v-if="started || ended"
+      class="universe-scene__galaxy"
+      :class="{ 'universe-scene__galaxy--active': ended && active }"
+    />
     <div v-if="!ended && !started" class="universe-scene__cover" />
     <canvas v-if="!ended" ref="canvas" class="universe-scene__canvas" @webglcontextlost="finish" />
-    <div v-if="ended && active" class="universe-scene__stars">
+    <div v-if="ended && active" ref="starField" class="universe-scene__stars">
       <i
         v-for="([x, y], i) in stars"
         :key="i"
@@ -20,12 +24,37 @@ import type { IntroSound } from '../types'
 const { sound, active } = defineProps<{ sound: IntroSound | null; active: boolean }>()
 const emit = defineEmits<{ clean: [] }>()
 const canvas = useTemplateRef<HTMLCanvasElement>('canvas')
+const starField = useTemplateRef<HTMLDivElement>('starField')
 const ended = ref(false)
 const started = ref(false)
 const stars = [
   [5, 16], [18, 8], [46, 11], [72, 6], [91, 18], [97, 39], [8, 41],
   [17, 61], [4, 82], [26, 91], [43, 82], [55, 96], [75, 79], [89, 92], [94, 65],
 ]
+// Alternate between different edges, never draw attention to the task's center.
+const answerStars = [0, 4, 8, 11, 3, 13, 1, 14, 9, 10, 2, 12]
+let answerStarIndex = 0
+let answerPulse: Animation | undefined
+
+function answer() {
+  if (!ended.value || !active || document.hidden ||
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const star = starField.value?.children.item(answerStars[answerStarIndex] ?? 0)
+  if (!star || typeof star.animate !== 'function') return
+  answerStarIndex = (answerStarIndex + 1) % answerStars.length
+  answerPulse?.cancel()
+  answerPulse = star.animate([
+    { transform: 'scale(1)', opacity: 0.35 },
+    { transform: 'scale(1.7)', opacity: 0.95, offset: 0.25 },
+    { transform: 'scale(1)', opacity: 0.35 },
+  ], { duration: 760, easing: 'ease-in-out' })
+}
+
+watch(() => active, (playing) => {
+  if (!playing) answerPulse?.cancel()
+})
+onBeforeUnmount(() => answerPulse?.cancel())
+
 const LOAD_TIMEOUT = 3000
 const COVER_FADE = 0.32
 let dispose: (() => void) | undefined
@@ -123,7 +152,7 @@ onBeforeUnmount(() => {
   document.removeEventListener('visibilitychange', skipIfHidden)
   finish()
 })
-defineExpose({ play, skip: finish })
+defineExpose({ play, skip: finish, answer })
 </script>
 
 <style scoped lang="scss">
@@ -151,14 +180,41 @@ defineExpose({ play, skip: finish })
   }
 
   &__galaxy {
-    background: url('./portrait.webp') center / 100% 100% no-repeat;
+    background: url('./portrait.webp') center 30% / cover no-repeat;
+
+    // Fade in only over the finished intro, preserving its last-frame transition.
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at 50% 36%, rgb(4 9 23 / 0.48), transparent 80%);
+      opacity: 0;
+      transition: opacity 400ms ease;
+
+      @media (prefers-reduced-motion: reduce) {
+        transition: none;
+      }
+    }
+
+    &--active::after {
+      opacity: 1;
+    }
 
     @container (aspect-ratio >= 3/4) {
       background-image: url('./square.webp');
+
+      &::after {
+        background: radial-gradient(ellipse at 45% 50%, rgb(4 9 23 / 0.3), transparent 75%);
+      }
     }
 
     @container (aspect-ratio >= 4/3) {
       background-image: url('./landscape.webp');
+      background-position: right 30%;
+
+      &::after {
+        background: radial-gradient(ellipse at 44% 50%, rgb(4 9 23 / 0.32), transparent 62%);
+      }
     }
   }
 

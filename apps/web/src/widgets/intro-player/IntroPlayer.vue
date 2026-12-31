@@ -422,7 +422,7 @@ watch(finished, (done) => {
 })
 function reactToAnswer(): void {
   if (isReducedMotion()) return
-  if (props.introTheme === 'butterfly' || props.introTheme === 'knowledge-engine') themeSceneRef.value?.answer()
+  if (props.introTheme === 'butterfly' || props.introTheme === 'knowledge-engine' || props.introTheme === 'universe') themeSceneRef.value?.answer()
   blossomPetals.value?.drop()
 }
 const answerReaction = useAnswerReaction(reactToAnswer)
@@ -1036,11 +1036,33 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
 
 .intro-player--universe {
   --glass: 20 28 48;
-  --g-surface-hover: rgb(38 50 80 / 0.9);
+  --g-text: #f1f5ff;
+  --g-muted: #b7c9e2;
+  --g-surface: rgb(28 43 66 / 0.76);
+  --g-surface-hover: rgb(45 66 96 / 0.86);
+  --g-line: rgb(157 191 235 / 0.46);
+  --g-divider: rgb(157 191 235 / 0.2);
+  --g-accent: #d3ecff;
+  --g-accent-soft: rgb(145 187 239 / 0.18);
   --g-scrim-top: rgb(4 9 23 / 0.06);
   --g-scrim-bottom: rgb(4 9 23 / 0.18);
-  --g-card-scrim: rgb(7 14 32 / 0.7);
-  --g-sticky: #070e20;
+  --g-card-scrim: rgb(7 14 32 / 0.78);
+  --g-sticky: #0b1425;
+  --entrance-bg: var(--g-card-scrim);
+  --entrance-bleed: 0px;
+  --entrance-padding: 16px 16px 20px;
+  --entrance-radius: var(--radius-l);
+  --entrance-shadow: 0 0 0 1px rgb(157 191 235 / 0.38), 0 12px 36px rgb(0 3 12 / 0.35);
+
+  @include tablet {
+    --entrance-padding: 24px 24px 28px;
+  }
+
+  :deep(.quiz-play:has(.play-question)) {
+    @include desktop {
+      max-width: 840px;
+    }
+  }
 }
 
 .intro-player--beyond-the-page {
@@ -1554,10 +1576,9 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
   }
 }
 
-// Кристаллы, галактика, цифры и летящие буквы: на них теряются подсказки над сеткой, условие и подписи карточек
+// Кристаллы, цифры и летящие буквы: на них теряются подсказки над сеткой, условие и подписи карточек
 .intro-player--crystallization,
 .intro-player--cube,
-.intro-player--universe,
 .intro-player--beyond-the-page {
   --entrance-bleed: 0px;
   --entrance-bg: var(--g-card-scrim);
