@@ -14,6 +14,8 @@ const SAMPLE_MS = 500
 const STEP_DOWN = 0.75
 const LOWEST_SHARE = 0.3
 const LOWEST_SCALE = 0.5
+// В кадре и часы, и песок: заняты все шейдеры, кроме дыма
+const FIRST_SAND_SECONDS = 1
 
 export function createConductor(canvas: HTMLCanvasElement, stage: Stage, tier: Tier) {
   const { pixels, sandWidth } = QUALITY[tier]
@@ -38,6 +40,13 @@ export function createConductor(canvas: HTMLCanvasElement, stage: Stage, tier: T
   function draw(seconds: number) {
     if (isStale) fit()
     stage.render(seconds, share)
+  }
+
+  // Первый песок видеокарта готовит дольше кадра: пусть сделает это под обложкой, а не посреди интро
+  function rehearse() {
+    draw(FIRST_SAND_SECONDS)
+    stage.wait()
+    draw(0)
   }
 
   function lighten() {
@@ -83,7 +92,7 @@ export function createConductor(canvas: HTMLCanvasElement, stage: Stage, tier: T
   }
 
   return {
-    draw,
+    rehearse,
     run,
     resize: () => { isStale = true },
     stop: () => cancelAnimationFrame(frame),
