@@ -19,7 +19,8 @@ function mockCanvas(loseAfterDraws = Infinity) {
   return { canvas, gpu }
 }
 
-const PASSES_PER_FRAME = 2
+// Грубый кадр, растяжка ровных мест, подробные края, обработка
+const PASSES_PER_FRAME = 4
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['performance'] })

@@ -79,6 +79,9 @@ function buildConstants(): string {
   ].join('\n')
 }
 
+// Грубый кадр: одна точка на квадрат 3x3
+export const COARSE_CELL = 3
+
 export const FULLSCREEN_VERTEX = `#version 300 es
 void main() {
   vec2 corner = vec2(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ? 3. : -1.);
@@ -99,6 +102,7 @@ uniform float glow;
 uniform float aperture;
 uniform float focus;
 uniform sampler2D spectrum;
+uniform float cell;
 uniform int bounces;
 out vec4 colour;
 
@@ -537,7 +541,7 @@ vec3 table(vec3 p, float shade, bool transmittedBase, bool isThroughGlass) {
 }
 
 void main() {
-  vec2 uv = (2. * gl_FragCoord.xy - resolution) / resolution.y;
+  vec2 uv = (2. * gl_FragCoord.xy * cell - resolution) / resolution.y;
   vec3 ro = eye;
   vec3 rd = normalize(view * vec3(uv * lens, 1.));
   // Приборы всегда в фокусе, расплывается только фон
@@ -682,7 +686,37 @@ void main() {
   colour = safe(vec4(total, isObject ? 0. : blurry));
 }`
 
-// Второй проход: глубина резкости, лёгкий ореол, сглаживание краёв, тон и дизеринг против полос в тёмных градиентах
+// Ровные места грубого кадра растягиваются и закрываются глубиной: лучи по второму разу пойдут только на края и прожилки
+export const STRETCH_FRAGMENT = `#version 300 es
+precision highp float;
+precision highp int;
+uniform sampler2D coarse;
+out vec4 colour;
+
+const float COARSE_CELL = ${float(COARSE_CELL)};
+const float SMOOTH_BEND = .03;
+
+// Яркость, какой её увидит глаз: перепады сравниваются в ней
+vec4 seen(vec4 c) { return vec4(sqrt(c.rgb * 1.55 / (1. + c.rgb)), c.a * .3); }
+
+vec4 rough(ivec2 at) { return seen(texelFetch(coarse, clamp(at, ivec2(0), textureSize(coarse, 0) - 1), 0)); }
+
+// Излом яркости вокруг точки грубого кадра. Ровный переход — не излом: его точно передаёт и растянутая картинка
+bool isSmooth(ivec2 at) {
+  vec4 middle = rough(at) * 2.;
+  vec4 bend = abs(rough(at + ivec2(1, 0)) + rough(at - ivec2(1, 0)) - middle);
+  bend = max(bend, abs(rough(at + ivec2(0, 1)) + rough(at - ivec2(0, 1)) - middle));
+  bend = max(bend, abs(rough(at + ivec2(1, 1)) + rough(at - ivec2(1, 1)) - middle));
+  bend = max(bend, abs(rough(at + ivec2(1, -1)) + rough(at - ivec2(1, -1)) - middle));
+  return max(max(bend.r, bend.g), max(bend.b, bend.a)) < SMOOTH_BEND;
+}
+
+void main() {
+  if (!isSmooth(ivec2(gl_FragCoord.xy / COARSE_CELL))) discard;
+  colour = textureLod(coarse, gl_FragCoord.xy / COARSE_CELL / vec2(textureSize(coarse, 0)), 0.);
+}`
+
+// Последний проход: глубина резкости, лёгкий ореол, сглаживание краёв, тон и дизеринг против полос в тёмных градиентах
 export const FINISH_FRAGMENT = `#version 300 es
 precision highp float;
 uniform sampler2D scene;
