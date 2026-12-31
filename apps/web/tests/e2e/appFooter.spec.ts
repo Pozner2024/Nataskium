@@ -12,6 +12,8 @@ const BLUE_LIGHT = 'rgb(147, 176, 249)'
 const CITY_IMAGE = /\/(city|sky|water|clouds-left|trees-left)\.[^/]*webp/
 // Наблюдатель за подвалом срабатывает через кадр-другой после вёрстки
 const OBSERVER_SETTLE_MS = 700
+// Обложка на WebGL без видеокарты открывается дольше обычных 5 секунд
+const COVER_TIMEOUT_MS = 45_000
 const PLAY_QUIZ = {
   type: 'quiz',
   quiz: {
@@ -56,6 +58,7 @@ test.describe('AppFooter', () => {
   })
 
   test('страница задания не грузит город, пока ждёт задание и до прокрутки', async ({ page }) => {
+    test.setTimeout(90_000)
     const cityImages: string[] = []
     page.on('request', request => {
       if (CITY_IMAGE.test(request.url())) cityImages.push(request.url())
@@ -73,7 +76,7 @@ test.describe('AppFooter', () => {
     expect(cityImages).toEqual([])
 
     answer()
-    await expect(page.locator('.intro-player__console')).toBeVisible()
+    await expect(page.locator('.intro-player__console')).toBeVisible({ timeout: COVER_TIMEOUT_MS })
     await page.waitForTimeout(OBSERVER_SETTLE_MS)
     expect(cityImages).toEqual([])
 

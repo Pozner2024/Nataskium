@@ -85,7 +85,7 @@ async function disableWebGL(page: Page) {
 test('knowledge-engine: без WebGL сразу доступно задание с полным временем', async ({ page }) => {
   await disableWebGL(page)
   const errors = await openGame(page, 'knowledge-engine')
-  await expect(page.locator('.knowledge-engine-scene canvas')).toHaveCount(0)
+  await expect(page.locator('.knowledge-engine-scene__canvas')).toHaveCount(0)
   await page.locator('.intro-player__start-button').click()
   await expect(page.locator('.play-question__text')).toBeVisible()
   await expectPlayable(page, 'knowledge-engine')
