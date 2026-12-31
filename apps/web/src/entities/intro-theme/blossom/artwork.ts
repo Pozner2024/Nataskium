@@ -1,4 +1,4 @@
-// Атлас текстур, который рисуется кодом: клавиши, кофе и цветущая крона для отражения в тёмном экране
+// Атлас текстур, который рисуется кодом: клавиши и кофе
 const ATLAS = 2048
 const FULL_CIRCLE = Math.PI * 2
 
@@ -54,7 +54,7 @@ function drawCoffee(ctx: CanvasRenderingContext2D) {
 }
 
 // Координаты в шейдере — доли атласа, поэтому на телефоне он вдвое меньше
-export function createAtlas(canopy: HTMLImageElement, isLight: boolean): HTMLCanvasElement {
+export function createAtlas(isLight: boolean): HTMLCanvasElement {
   const scale = isLight ? 0.5 : 1
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = ATLAS * scale
@@ -63,6 +63,5 @@ export function createAtlas(canopy: HTMLImageElement, isLight: boolean): HTMLCan
   ctx.scale(scale, scale)
   drawKeys(ctx)
   drawCoffee(ctx)
-  ctx.drawImage(canopy, 0, 1024, 1264, 1024)
   return canvas
 }

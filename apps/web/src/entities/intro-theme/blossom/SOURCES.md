@@ -1,22 +1,23 @@
 # Цветение
 
-Сцена рисуется в браузере: прототип — `.claude/design/blossom/`. Чужих моделей, картинок и записей нет.
+Сцена рисуется в браузере: прототип — `.claude/design/blossom/`, снимки из Blender — `.claude/design/blossom-realism/`. Чужие здесь только небо, штукатурка и кора с Poly Haven (CC0).
 
 ## Картинки (`art/`)
 
-Для компьютера `-full`, для телефона `-small`. Вместе с общими `petals` и `canopy` 0,72 и 0,49 МБ, без постеров.
+Для компьютера `-full`, для телефона `-small`, остальные общие. Вместе 0,78 и 0,48 МБ, без постеров.
 
 | Файл | Что это | Происхождение |
 |---|---|---|
-| `coast` | залив на закате, 1774×887 | ImageGen, сделано для Nataskium по присланному снимку террасы |
+| `coast` | море, острова и небо на половину круга, 4096×1820 и 2048×910 | Blender (`bake.py`, режим `sea`), небо — Poly Haven `victoria_sunset`, CC0 |
 | `dusk` | закат с сакурой на экране ноутбука и фон задания, 1586×992 | ImageGen, сделано для Nataskium |
 | `petals` | лепестки и листья с прозрачностью, 768×768 | ImageGen, сделано для Nataskium |
-| `canopy` | цветущая крона для отражения в тёмном экране, 1152×768 | ImageGen, сделано для Nataskium по присланному снимку террасы |
+| `marble` | столешница сверху, 1024×1024 | Blender (`bake.py`, режим `marble`), рисунок задан формулой |
+| `plaster`, `bark` | штукатурка и кора, плитки 512×512 | Poly Haven `white_plaster_02` и `bark_willow`, CC0 |
 | `poster-wide`, `poster-tall` | первый кадр сцены, 2560×1440 и 1032×2237 | снимок сцены на 0 с при 1440×810 и двойной плотности точек (телефон — 430×932 и 2,4), WebP, качество 82. Изменилась камера, ветка, колонна или размытие — переснять, иначе обложка отличается от первого кадра |
 
 **`preview.webp`** — миниатюра 480×270: все предметы на столе, 8,35 с. Снята при 1440×810, WebP, качество 80.
 
-`-full`, `petals` и `canopy` — точные копии файлов прототипа. `-small` сжаты сильнее (WebP, качество 75), размер в точках тот же.
+`dusk-full` и `petals` — точные копии файлов прототипа. `dusk-small` сжат сильнее (WebP, качество 75), размер в точках тот же.
 
 ## Звук
 
@@ -31,6 +32,6 @@
 
 ```bash
 D=apps/web/src/entities/intro-theme/blossom
-npx tsx scripts/blossom-art.ts .claude/design/blossom $D/art
+npx tsx scripts/blossom-art.ts .claude/design/blossom .claude/design/blossom-realism $D/art
 npx tsx scripts/blossom-sounds.ts $D
 ```

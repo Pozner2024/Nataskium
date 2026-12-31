@@ -249,6 +249,7 @@ export const motion = {
   axle,
   glass,
   lidHeight,
+  screen: [0, screenY, screenZ] as Vector,
   blossom,
   flowerYaw,
   phoneAspect,

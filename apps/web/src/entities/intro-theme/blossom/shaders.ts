@@ -4,6 +4,7 @@ import { motion } from './motion'
 
 const COMMON = `
 precision highp int;
+uniform float roomScale;
 uniform vec3 eye, rightAxis, upAxis, forward;
 uniform vec2 lens;
 uniform sampler2D room;
@@ -13,15 +14,26 @@ const vec3 sunDirection=vec3(1.38,1.,-1.11);
 vec2 groundProjection(vec3 p) {
   return p.xz-p.y*sunDirection.xz;
 }
+float hash(vec2 p){
+  vec3 n=fract(vec3(p.xyx)*vec3(.1031,.103,.0973));
+  n+=dot(n,n.yzx+33.33);
+  return fract((n.x+n.y)*n.z);
+}
+float noise(vec2 p) {
+  vec2 i=floor(p),f=fract(p);
+  f=f*f*(3.-2.*f);
+  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
+}
+// Картинка моря — половина круга: 90° в обе стороны от курса 30°, по высоте от 38° до −42°
+vec2 panorama(vec3 ray){
+  float turn=mod(atan(ray.x,-ray.z)-.5236+PI,2.*PI)-PI;
+  float behind=max(0.,abs(turn)-.5*PI);
+  return vec2(.5+sign(turn)*(min(abs(turn),.5*PI)-.36*behind)/PI,(.6632-asin(clamp(ray.y,-1.,1.)))/1.3963);
+}
+// За спиной камеры моря нет: там отражается ровный тёплый свет, иначе солнце было бы видно дважды
 vec3 surroundings(vec3 ray, float level) {
-  float yaw=atan(ray.x,-ray.z);
-  float u=abs(.098+yaw*.312);
-  float v=.352-1.11*ray.y;
-  vec3 sky=textureLod(room,vec2(u,v),level).rgb;
-  sky=mix(sky,vec3(1.,.945,.849),.135*(1.-smoothstep(.0,.37,v)));
-  float sea=smoothstep(.467,.48,v)*(1.-smoothstep(.62,.85,v));
-  float sparkle=sin(v*865.+sin(u*292.+time*1.6)+time*1.34);
-  return sky+vec3(.008,.006,.003)*sparkle*sea*smoothstep(.63,.98,sky.r);
+  vec3 sky=textureLod(room,panorama(ray),level+roomScale).rgb;
+  return mix(sky,vec3(.79,.73,.69),.7*smoothstep(-.1,.9,dot(ray.xz,vec2(-.5,.866))));
 }
 `
 
@@ -29,7 +41,7 @@ export const SCREEN_VERTEX = `
 out vec2 screen;
 void main(){
   screen=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);
-  gl_Position=vec4(screen,.99999,1.);
+  gl_Position=vec4(screen,1.,1.);
 }`
 
 export const COAST_FRAGMENT = `${COMMON}
@@ -37,8 +49,16 @@ in vec2 screen;
 out vec4 color;
 void main(){
   vec3 ray=normalize(forward+rightAxis*screen.x*lens.x+upAxis*screen.y*lens.y);
-  vec3 env=surroundings(ray,.25+2.65*(1.-smoothstep(1.48,3.8,time)));
-  color=vec4(env,.94-.52*smoothstep(1.9,3.8,time));
+  float macro=1.-smoothstep(1.48,3.8,time);
+  // Рябь идёт по воде в перспективе: у горизонта мельче и слабее
+  float depth=max(.004,-ray.y);
+  vec2 water=ray.xz/depth;
+  float near=smoothstep(.012,.13,-ray.y);
+  float wave=noise(water*vec2(5.,9.)+time*vec2(.32,.5))-noise(water*vec2(8.,4.)-time*vec2(.41,.22));
+  vec3 env=surroundings(normalize(ray+upAxis*wave*.0065*near),.9*macro);
+  float glitter=noise(vec2(atan(ray.x,-ray.z)*330.,ray.y*760.)+time*vec2(.7,2.3));
+  env*=1.+step(ray.y,0.)*(.045*wave*near+.085*(glitter-.5)*smoothstep(.7,.95,env.r)*smoothstep(.003,.03,-ray.y));
+  color=vec4(env,.16+.2*macro);
 }`
 
 export const TERRACE_VERTEX = `${COMMON}
@@ -114,11 +134,14 @@ const OUTLINE = `
 in vec3 local;
 in vec2 uv;
 flat in int surface;
+uniform highp int pass;
 #ifdef BOTANY
 uniform sampler2D botanical;
 #endif
 void trim(){
 #ifdef BOTANY
+  // На снимке букета нет большой ветки над столом
+  if(pass==3&&(length(local.xz-vec2(15.,22.))>14.||local.y>43.5))discard;
   if(surface==120||surface==121){
     if(texture(botanical,uv,-.68).a<.45)discard;
   }
@@ -136,22 +159,19 @@ in vec3 world, N, albedo;
 uniform highp sampler2DShadow shadowMap;
 uniform highp sampler2D blockers;
 uniform float focusDistance;
-uniform sampler2D atlas, wallpaper, reflection;
+uniform sampler2D atlas, wallpaper, reflection, marble, plaster, bark, bouquet;
+uniform vec3 bouquetRight, bouquetUp;
 uniform vec2 resolution;
 uniform vec4 baseItem, book, journal, glasses, mug, pen;
 uniform float power, dark, glow;
-uniform int pass;
 out vec4 color;
 
-float hash(vec2 p){
-  vec3 n=fract(vec3(p.xyx)*vec3(.1031,.103,.0973));
-  n+=dot(n,n.yzx+33.33);
-  return fract((n.x+n.y)*n.z);
-}
-float noise(vec2 p) {
-  vec2 i=floor(p),f=fract(p);
-  f=f*f*(3.-2.*f);
-  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
+// Плитка ложится на ту сторону, куда смотрит поверхность. Уровень считается по расстоянию: на стыке сторон нет шва
+float grain(sampler2D tile, float scale, vec3 n, float away) {
+  vec3 side=abs(n);
+  vec2 at=side.y>max(side.x,side.z)?local.xz:side.x>side.z?local.zy:local.xy;
+  float level=log2(float(textureSize(tile,0).x)*scale*away*2.*lens.y/resolution.y);
+  return textureLod(tile,at*scale,max(0.,level)).r;
 }
 float box(vec2 p,vec2 size,float r){
   vec2 q=abs(p)-size+r;
@@ -212,16 +232,15 @@ void main(){
   float distanceToLens=dot(world-eye,forward);
   float macro=1.-smoothstep(1.45,3.25,time);
   float blur=clamp((1.12+.5*macro)*abs(focusDistance/max(1.,distanceToLens)-1.)-.083,0.,1.);
-  float alpha=pass==2?1.:blur;
+  float alpha=pass>=2?1.:blur;
   float roughness=4.2;
   int m=surface;
 #ifndef BOTANY
   if(m==1) {
-    float plaster=noise(p.xz*.54)+noise(p.xz*4.3);
-    base*=.959+.038*(plaster-1.)+.035*speck;
+    base*=texture(marble,.5+p.xz/92.).rgb*1.07;
     base*=mix(vec3(1.,.972,.942),vec3(.923,.95,.99),smoothstep(-30.,35.,p.z-1.2*p.x));
     ao=1.-occlusion(p.xz)*.76;
-    gloss=.043;
+    gloss=.06;
   } else if(m==2) {
     gloss=.31;
     roughness=3.63;
@@ -233,24 +252,18 @@ void main(){
     base*=1.+speck*.045;
     if(local.y<.5 && p.y<2.)ao*=.79;
   } else if(m==3||m==4) {
-    vec3 canopyNormal=normalize(vec3(.47,.136,.871));
-    vec3 canopyRight=normalize(cross(vec3(0.,1.,0.),canopyNormal));
-    vec3 canopyUp=cross(canopyNormal,canopyRight);
-    vec3 origin=p-vec3(0.,12.4,-12.5);
-    float incidence=dot(refl,canopyNormal);
-    float hit=(13.-dot(origin,canopyNormal))/max(.05,incidence);
-    vec3 branch=origin+refl*hit;
-    vec2 offset=vec2(dot(branch,canopyRight),-dot(branch,canopyUp));
-    vec2 projected=mat2(.94,-.342,.342,.94)*offset/vec2(47.7,31.8)+vec2(.644,.916);
-    vec2 border=min(projected,1.-projected);
-    float weight=smoothstep(.04,.26,incidence)*smoothstep(.0,.046,min(border.x,border.y));
-    vec2 mapUV=(vec2(5.,1029.)+clamp(projected,0.,1.)*vec2(1254.,1014.))/2048.;
-    vec3 flowers=texture(atlas,mapUV).rgb;
-    vec3 sky=mix(vec3(.875,.901,.948),surroundings(refl,3.),.22);
-    float reflectedLight=.84;
-    vec3 reflectionColor=mix(sky,flowers,weight*reflectedLight);
+    // Снимок букета стоит щитом там, где ваза
+    const vec3 vase=vec3(15.,22.,22.);
+    vec3 toVase=cross(bouquetUp,bouquetRight);
+    float incidence=dot(refl,toVase);
+    vec3 hit=p+refl*dot(vase-p,toVase)/max(.05,incidence)-vase;
+    vec2 projected=vec2(dot(hit,bouquetRight),dot(hit,bouquetUp))/47.+.5;
+    vec4 flowers=texture(bouquet,projected);
+    flowers*=step(.05,incidence)*step(max(abs(projected.x-.5),abs(projected.y-.5)),.5);
+    vec3 terrace=mix(vec3(.6,.55,.49),vec3(.86,.83,.79),smoothstep(-.25,.5,refl.y))*(1.-flowers.a);
     float glassLight=.54+.42*smoothstep(-.19,.137,refl.y);
-    vec3 black=vec3(.022,.021,.032)+reflectionColor*reflectionColor*vec3(.38,.343,.35)*(glassLight+.41*fres)*(1.-.93*dark);
+    vec3 mirrored=terrace*terrace*vec3(.38,.343,.35)+flowers.rgb*.62;
+    vec3 black=vec3(.022,.021,.032)+mirrored*(glassLight+.41*fres)*(1.-.93*dark);
     vec3 desktop=texture(wallpaper,uv).rgb;
     float wave=smoothstep(0.,.3,power*1.05-.72*length((uv-.5)*vec2(1.62,1.)));
     float flash=power*exp(1.-power*7.)*7.*(1.-smoothstep(.75,1.,power));
@@ -298,12 +311,10 @@ void main(){
     roughness=1.9;
   }
   if(m==113){
-    vec2 weave=vec2(uv.x*62.,local.y*2.7);
-    float knot=cos(weave.x*6.28+3.14*floor(weave.y))*sin(weave.y*3.14);
-    float seam=sin(327.*local.y+.23*sin(88.*uv.x));
-    base*=.951+.12*knot+.092*speck+.048*noise(vec2(uv.x*86.,local.y*9.))+.024*seam;
+    base*=.985+.03*speck;
     ao*=.74+.26*smoothstep(.04,1.42,local.y);
-    gloss=.037;
+    gloss=.075;
+    roughness=2.6;
   }
 #else
   if(m==120||m==121){
@@ -326,6 +337,7 @@ void main(){
       pink+=vec3(1.,.86,.75)*(.109*glow+.092*edge+.08*rim);
       pink*=mix(vec3(.64,.19,.28),vec3(1.),smoothstep(.027,.32,petal.y));
       pink*=.896+.104*lengthwise;
+      pink*=vec3(1.05,.985,.95);
       pink-=.59*max(vec3(0.),pink-.87);
       color=vec4(pink,alpha);
     }else{
@@ -334,15 +346,13 @@ void main(){
       green+=vec3(.151,.092,.008)*(1.-smoothstep(.0,.018,midrib));
       green+=sheet*vec3(1.05,.806,.44)*backLight;
       green+=vec3(.21,.16,.084)*(glow+.55*edge);
+      green=mix(vec3(dot(green,vec3(.3,.59,.11))),green,.84);
       color=vec4(green+vec3(.042,.014,.006),alpha);
     }
     return;
   }
   if(m==122){
-    float ridges=noise(vec2(uv.x*28.,uv.y*8.));
-    float crack=noise(vec2(uv.x*8.,uv.y*139.));
-    base*=.52+.48*ridges+.41*crack+.29*speck;
-    base+=vec3(.18,.15,.13)*smoothstep(.8,.96,crack);
+    base*=vec3(1.06,.93,.84)*(.3+1.4*grain(bark,.18,n,distanceToLens));
     gloss=.019;
   }
   if(m==123){
@@ -356,17 +366,18 @@ void main(){
   }
 #endif
 #ifndef BOTANY
+  if(m==130||m==134)base*=.56+.88*grain(plaster,.022,n,distanceToLens);
   if(m==134){
     float side=smoothstep(-.66,1.,dot(n,normalize(vec3(-.69,.14,-.71))));
     float shade=.56+.44*smoothstep(12.,56.,-p.y);
-    vec3 fill=vec3(.183,.192,.215)+vec3(.611,.57,.53)*side;
+    vec3 fill=vec3(.215,.178,.158)+vec3(.62,.53,.465)*side;
     float bounce=.068*pow(max(0.,dot(n,normalize(vec3(.69,-.29,.66)))),3.);
     color=vec4(base*sqrt(fill+bounce)*shade+speck*.018,alpha);
     return;
   }
   if(m==130) {
     base*=.89+.11*speck+.07*noise(micro*1.7);
-    if(local.y<0.)base*=vec3(.929,.945,1.);
+    base*=vec3(1.,.955,.915);
   }
   if(m==131||m==132){
     gloss=m==131?.097:.026;
@@ -379,8 +390,8 @@ void main(){
   }
   if(m==133){
     vec3 reflected=surroundings(refl,1.7);
-    vec3 canopy=textureLod(atlas,vec2(.31+.30*refl.x,.75-.23*refl.y),2.6).rgb;
-    reflected=mix(reflected,canopy,.427);
+    vec4 flowers=textureLod(bouquet,.5+.48*refl.xy,3.);
+    reflected=reflected*(1.-.6*flowers.a)+.6*flowers.rgb;
     float sheen=smoothstep(.56,.64,refl.y)*(1.-smoothstep(.65,.73,refl.y));
     color=vec4(reflected*vec3(.69,.72,.825)+.26*sheen,.227+.25*sheen+fres*.33);
     return;
@@ -395,8 +406,8 @@ void main(){
   }
   float skyLight=.302+.196*n.y+.062*max(0.,-n.x)+.031*max(0.,n.z);
   vec3 bounce=vec3(.29,.215,.198)*max(0.,-n.y)+vec3(.127,.094,.083)*exp(-max(0.,p.y)*.19);
-  vec3 ambient=vec3(.857,.944,1.09)*skyLight+bounce;
-  vec3 irradiance=ambient+vec3(1.435,1.077,.788)*sun*facing;
+  vec3 ambient=vec3(.985,.925,.9)*skyLight+bounce;
+  vec3 irradiance=ambient+vec3(1.54,1.1,.785)*sun*facing;
   float ahead=p.z+10.3;
   if(power>0.&&ahead>0.)irradiance+=vec3(1.,.6,.47)*power*1.1*smoothstep(0.,4.,ahead)*exp(-ahead*.1-.09*max(0.,abs(p.x)-15.))*(.35+.65*max(0.,n.y));
   vec3 radiance=base*base*irradiance;
