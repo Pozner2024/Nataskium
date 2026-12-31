@@ -417,6 +417,7 @@ export default {
         sunnyDesk: 'Солнечный стол',
         blossom: 'Цветение',
         knowledgeEngine: 'Механизм знаний',
+        chalkboard: 'Меловая доска',
       },
     },
     rules: {

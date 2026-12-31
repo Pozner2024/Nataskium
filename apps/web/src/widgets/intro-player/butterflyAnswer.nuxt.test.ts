@@ -133,3 +133,41 @@ describe('IntroPlayer: бабочки отвечают на выбор', () => {
     expect(scene.answer).not.toHaveBeenCalled()
   })
 })
+
+describe('IntroPlayer: звёзды «Меловой доски»', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+    scene.answer.mockReset()
+  })
+
+  it('каждый выбор обновляет звёзды один раз, независимо от правильности ответа или звука', async () => {
+    const wrapper = await mountGame('chalkboard', { muted: true })
+    await wrapper.get('.select').trigger('click')
+    await wrapper.get('.wrong').trigger('click')
+    expect(scene.answer).toHaveBeenCalledOnce()
+    await wrapper.get('.select').trigger('click')
+    await wrapper.get('.correct').trigger('click')
+    expect(scene.answer).toHaveBeenCalledTimes(2)
+  })
+
+  it('проверка без звука выбора тоже обновляет звёзды', async () => {
+    const wrapper = await mountGame('chalkboard')
+    await wrapper.get('.wrong').trigger('click')
+    await wrapper.get('.correct').trigger('click')
+    expect(scene.answer).toHaveBeenCalledTimes(2)
+  })
+
+  it('после смены темы звёзды не получают события', async () => {
+    const wrapper = await mountGame('chalkboard')
+    await wrapper.get('.select').trigger('click')
+    await wrapper.setProps({ introTheme: 'cube' })
+    await wrapper.get('.select').trigger('click')
+    expect(scene.answer).toHaveBeenCalledOnce()
+  })
+
+  it('при reduced motion звёзды не загораются', async () => {
+    const wrapper = await mountGame('chalkboard', { reducedMotion: true })
+    await wrapper.get('.select').trigger('click')
+    expect(scene.answer).not.toHaveBeenCalled()
+  })
+})

@@ -5,6 +5,7 @@ const TOKEN = 'AAAAAAAAAAAAAAAAAAAAAA'
 const THEMES = [
   'nataskium-night', 'nataskium-day', 'probability-light', 'probability-dark', 'stereometry', 'mechanics', 'nature-of-light',
   'cube', 'matrix', 'sands-of-time', 'crystallization', 'universe', 'beyond-the-page', 'butterfly', 'sunny-desk', 'blossom', 'knowledge-engine',
+  'chalkboard',
 ] as const
 const TITLE = 'Столицы Европы'
 const LONG_TITLE = 'Столицы, крупнейшие города и достопримечательности стран Европы'

@@ -6,6 +6,7 @@
     v-else
     v-slot="{ playSound }"
     :key="runKey"
+    v-bind="isChalkboard ? { muted } : {}"
     :src="videoSrc"
     :intro-theme="themeKey"
     :skippable="isInteractivePreview"
@@ -24,6 +25,7 @@
     :rules="isInteractivePreview ? QUIZ_RULES : []"
     :rules-label="isInteractivePreview ? 'Как играть' : ''"
     :rules-close-label="isInteractivePreview ? 'Понятно' : ''"
+    @update:muted="muted = $event"
   >
     <StereometryPreview v-if="isStereometry" @restart="runKey++" />
     <MechanicsPreview v-else-if="themeKey === 'mechanics'" @restart="runKey++" />
@@ -39,6 +41,7 @@
         'intro-preview-page--sunny-desk': isSunnyDesk,
         'intro-preview-page--blossom': isBlossom,
         'intro-preview-page--knowledge-engine': isKnowledgeEngine,
+        'intro-preview-page--chalkboard': isChalkboard,
       }"
     >
       <EntranceCard items=".intro-preview-page__universe-question, .intro-preview-page__universe-option">
@@ -96,7 +99,9 @@ import { IntroPlayer } from '@/widgets/intro-player'
 import { MechanicsPreview } from '@/widgets/mechanics-preview'
 import { NatureOfLightPreview } from '@/widgets/nature-of-light-preview'
 import { StereometryPreview, STEREOMETRY_PREVIEW_STOPS } from '@/widgets/stereometry-preview'
-import { IntroTheme, type GameSoundName } from '@/entities/intro-theme'
+import { IntroTheme, type GameSoundName, type IntroThemeKey } from '@/entities/intro-theme'
+
+const { theme = null } = defineProps<{ theme?: IntroThemeKey | null }>()
 
 useSeoMeta({ robots: 'noindex, nofollow' })
 
@@ -145,6 +150,11 @@ const KNOWLEDGE_ENGINE_QUIZ = {
   options: ['45°', '90°', '120°', '180°'],
   correct: 1,
 }
+const CHALKBOARD_QUIZ = {
+  question: 'Как называется искусство складывать фигуры из бумаги?',
+  options: ['Коллаж', 'Мозаика', 'Оригами', 'Гравюра'],
+  correct: 2,
+}
 const BUTTERFLY_QUIZ = {
   question: 'К какому отряду относятся бабочки?',
   options: ['Жесткокрылые', 'Чешуекрылые', 'Перепончатокрылые', 'Двукрылые'],
@@ -163,6 +173,7 @@ const INTROS = {
 
 const route = useRoute()
 const runKey = ref(0)
+const muted = ref(false)
 
 // Только локальные пути из безопасных символов: схемы, хосты и выход из папки отбрасываются
 const SAFE_SRC = /^\/intro\/[\w.-]+(\/[\w.-]+)*$/
@@ -173,24 +184,26 @@ function isAllowedSrc(value: string): boolean {
 
 // Тема кодом: ?theme=<ключ> — в проигрывателе со стартовым экраном (неизвестный ключ — тема по умолчанию).
 // Только сцена: ?frame=logo — кадр с собранным лого, ?frame=intro — интро сразу после загрузки (повтор — перезагрузить)
-const themeKey = computed(() => (typeof route.query.theme === 'string' ? route.query.theme : null))
+const themeKey = computed(() => theme ?? (typeof route.query.theme === 'string' ? route.query.theme : null))
 const isStereometry = computed(() => themeKey.value === 'stereometry')
 const isCube = computed(() => themeKey.value === 'cube')
 const isBeyondThePage = computed(() => themeKey.value === 'beyond-the-page')
 const isButterfly = computed(() => themeKey.value === 'butterfly')
 const isSunnyDesk = computed(() => themeKey.value === 'sunny-desk')
 const isKnowledgeEngine = computed(() => themeKey.value === 'knowledge-engine')
+const isChalkboard = computed(() => themeKey.value === 'chalkboard')
 const isBlossom = computed(() => themeKey.value === 'blossom')
 const isMatrix = computed(() => themeKey.value === 'matrix')
 const isSands = computed(() => themeKey.value === 'sands-of-time')
 const isCrystals = computed(() => themeKey.value === 'crystallization')
-const isInteractivePreview = computed(() => themeKey.value === 'universe' || isCrystals.value || isSands.value || isMatrix.value || isCube.value || isBeyondThePage.value || isButterfly.value || isSunnyDesk.value || isBlossom.value || isKnowledgeEngine.value)
+const isInteractivePreview = computed(() => themeKey.value === 'universe' || isCrystals.value || isSands.value || isMatrix.value || isCube.value || isBeyondThePage.value || isButterfly.value || isSunnyDesk.value || isBlossom.value || isKnowledgeEngine.value || isChalkboard.value)
 const previewQuiz = computed(() => {
   if (isBeyondThePage.value) return BEYOND_THE_PAGE_QUIZ
   if (isButterfly.value) return BUTTERFLY_QUIZ
   if (isSunnyDesk.value) return SUNNY_DESK_QUIZ
   if (isBlossom.value) return BLOSSOM_QUIZ
   if (isKnowledgeEngine.value) return KNOWLEDGE_ENGINE_QUIZ
+  if (isChalkboard.value) return CHALKBOARD_QUIZ
   if (isCrystals.value) return CRYSTALS_QUIZ
   if (isSands.value) return SANDS_QUIZ
   if (isCube.value) return CUBE_QUIZ
@@ -202,6 +215,7 @@ const previewTitle = computed(() => {
   if (isSunnyDesk.value) return 'Озёра мира'
   if (isBlossom.value) return 'Растения'
   if (isKnowledgeEngine.value) return 'Стрелки часов'
+  if (isChalkboard.value) return 'Фигуры из бумаги'
   if (isCrystals.value) return 'Рост кристаллов'
   if (isSands.value) return 'Чудеса архитектуры'
   if (isCube.value) return 'Объём куба'
@@ -209,19 +223,19 @@ const previewTitle = computed(() => {
   if (themeKey.value === 'universe') return 'Солнечная система'
   return TITLES[themeKey.value ?? ''] ?? 'Математика цивилизаций'
 })
-const intro = computed(() => (!isStereometry.value && route.query.type === 'match' ? INTROS.match : INTROS.quiz))
+const intro = computed(() => (!isStereometry.value && !isChalkboard.value && route.query.type === 'match' ? INTROS.match : INTROS.quiz))
 const themeFrame = computed(() => route.query.frame === 'logo' || route.query.frame === 'intro')
 const themeState = computed(() => (route.query.frame === 'logo' ? 'assembled' : 'clean'))
 const themePreview = useTemplateRef<InstanceType<typeof IntroTheme>>('themePreview')
 const selectedUniverseAnswer = ref<number | null>(null)
-// В демо один вопрос, поэтому даём запустить все колёса повторными нажатиями.
-const answerLocked = computed(() => !isKnowledgeEngine.value && selectedUniverseAnswer.value !== null)
+// В демо один вопрос, поэтому эффекты колёс и звёзд можно повторить другим ответом.
+const answerLocked = computed(() => !isKnowledgeEngine.value && !isChalkboard.value && selectedUniverseAnswer.value !== null)
 
 function chooseUniverseAnswer(index: number, playSound: (name: GameSoundName) => void): void {
   if (answerLocked.value) return
-  if (themeKey.value === 'universe' || isMatrix.value || isBeyondThePage.value || isSands.value || isButterfly.value || isSunnyDesk.value || isBlossom.value || isKnowledgeEngine.value) playSound('select')
+  if (themeKey.value === 'universe' || isMatrix.value || isBeyondThePage.value || isSands.value || isButterfly.value || isSunnyDesk.value || isBlossom.value || isKnowledgeEngine.value || isChalkboard.value) playSound('select')
   selectedUniverseAnswer.value = index
-  if (themeKey.value === 'universe' || isMatrix.value || isBeyondThePage.value || isButterfly.value || isSunnyDesk.value || isBlossom.value || isKnowledgeEngine.value) playSound(index === previewQuiz.value.correct ? 'correct' : 'wrong')
+  if (themeKey.value === 'universe' || isMatrix.value || isBeyondThePage.value || isButterfly.value || isSunnyDesk.value || isBlossom.value || isKnowledgeEngine.value || isChalkboard.value) playSound(index === previewQuiz.value.correct ? 'correct' : 'wrong')
 }
 
 function restartUniversePreview(): void {
@@ -425,6 +439,7 @@ const videoSrc = computed(() => {
   font-weight: 600;
 }
 
+.intro-preview-page--chalkboard,
 .intro-preview-page--cosmos {
   width: 100%;
   max-width: 840px;
@@ -473,6 +488,42 @@ const videoSrc = computed(() => {
     border: 1px solid var(--g-line);
     background: var(--g-card-scrim);
     color: var(--g-text);
+  }
+}
+
+.intro-preview-page--chalkboard {
+  padding-block: 16px;
+  text-align: center;
+
+  .intro-preview-page__universe-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .intro-preview-page__universe-option {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .intro-preview-page__universe-option:enabled,
+  .intro-preview-page__restart {
+    &:hover {
+      border-color: var(--g-accent);
+      background: var(--g-surface-hover);
+    }
+
+    &:active {
+      background: var(--g-accent-soft);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .intro-preview-page__restart {
+      transition: opacity 0.2s ease;
+    }
+
+    &:has(.entrance-card--entering) .intro-preview-page__restart {
+      opacity: 0;
+    }
   }
 }
 

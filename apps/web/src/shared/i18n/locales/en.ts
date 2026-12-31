@@ -422,6 +422,7 @@ const messages: Messages = {
         sunnyDesk: 'Sunny Desk',
         blossom: 'Blossom',
         knowledgeEngine: 'Knowledge Engine',
+        chalkboard: 'Chalkboard',
       },
     },
     rules: {

@@ -55,6 +55,7 @@ describe('createIntroEntrance: выбор вылета по теме', () => {
     ['sunny-desk', 'sunny-desk/select'],
     ['blossom', 'blossom/select'],
     ['knowledge-engine', 'knowledge-engine/select'],
+    ['chalkboard', 'chalkboard/select'],
   ])('%s: у выбора ответа свой звук, а не общий', (key, path) => {
     const load = vi.fn((_url: string) => Promise.resolve(new Response(new ArrayBuffer(0))))
     vi.stubGlobal('fetch', load)
@@ -68,6 +69,7 @@ describe('createIntroEntrance: выбор вылета по теме', () => {
   it.each([
     ['cube', 4],
     ['universe', 4],
+    ['chalkboard', 4],
     ['probability-dark', 5],
   ])('%s: загружаются только звуки, которые звучат в этой теме', (key, count) => {
     const load = vi.fn((_url: string) => Promise.resolve(new Response(new ArrayBuffer(0))))

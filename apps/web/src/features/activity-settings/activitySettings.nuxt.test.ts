@@ -171,6 +171,7 @@ describe('ActivitySettings: визуальный стиль', () => {
       'Солнечный стол',
       'Цветение',
       'Механизм знаний',
+      'Меловая доска',
     ])
     const previews = styles.map((style) => style.get('.intro-theme-preview'))
     expect(previews[0]!.classes()).toContain('intro-theme-preview--dark')
@@ -192,13 +193,15 @@ describe('ActivitySettings: визуальный стиль', () => {
     expect(previews[15]!.classes()).toContain('intro-theme-preview--blossom')
     expect(previews[16]!.classes()).toContain('intro-theme-preview--dark')
     expect(previews[16]!.classes()).toContain('intro-theme-preview--knowledge-engine')
+    expect(previews[17]!.classes()).toContain('intro-theme-preview--dark')
+    expect(previews[17]!.classes()).toContain('intro-theme-preview--chalkboard')
     for (const preview of previews) expect(preview.attributes('aria-hidden')).toBe('true')
   })
 
   it('текущий стиль отмечен; выбор другого эмитит patch только с introTheme', async () => {
     const wrapper = await mountSettings()
     const radios = wrapper.findAll<HTMLInputElement>('input[name="quiz-style"]')
-    expect(radios.map((radio) => radio.element.checked)).toEqual([true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false])
+    expect(radios.map((radio) => radio.element.checked)).toEqual([true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false])
 
     await radios[1]!.setValue(true)
 
@@ -211,6 +214,8 @@ describe('ActivitySettings: визуальный стиль', () => {
     expect(lastUpdate(wrapper)).toEqual({ introTheme: 'blossom' })
     await radios[16]!.setValue(true)
     expect(lastUpdate(wrapper)).toEqual({ introTheme: 'knowledge-engine' })
+    await radios[17]!.setValue(true)
+    expect(lastUpdate(wrapper)).toEqual({ introTheme: 'chalkboard' })
   })
 
   it('disabled — стили не выбрать', async () => {

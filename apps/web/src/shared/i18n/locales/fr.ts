@@ -423,6 +423,7 @@ const messages: Messages = {
         sunnyDesk: 'Bureau ensoleillé',
         blossom: 'Floraison',
         knowledgeEngine: 'Mécanisme du savoir',
+        chalkboard: 'Tableau à craie',
       },
     },
     rules: {
