@@ -365,14 +365,16 @@ $preview-tile-size: 120px;
 }
 
 .intro-theme-preview--nature-of-light {
-  --preview-line: #a9adb5;
-  --preview-accent: #17191d;
+  --preview-text: #163149;
+  --preview-line: #55778d;
+  --preview-surface: rgb(243 251 255 / 0.9);
+  --preview-accent: #285878;
 
-  background: #0b0c0e;
+  background: #a8c7d9;
 
   .intro-theme-preview__card {
     border: 1px solid rgb(var(--rgb-white) / 0.9);
-    background: rgb(248 249 250 / 0.94);
+    background: rgb(243 251 255 / 0.84);
   }
 }
 

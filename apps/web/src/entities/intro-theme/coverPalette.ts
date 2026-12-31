@@ -44,8 +44,8 @@ const COVER_PALETTES: Record<IntroThemeKey, CoverPalette> = {
     badge: '#e0b48a', badgeText: '#17181b', button: '#ffd6a3', buttonText: '#17181b',
   },
   'nature-of-light': {
-    tint: '13 14 17', line: '#85878c', text: '#ffffff', muted: '#f1f1f4',
-    badge: '#cdb8ff', badgeText: '#17142a', button: '#ffffff', buttonText: '#141518',
+    tint: '216 233 243', line: '#789ab2', text: '#163149', muted: '#3a566c',
+    badge: '#c5dfed', badgeText: '#163149', button: '#285878', buttonText: '#ffffff',
   },
   matrix: {
     tint: '8 34 25', line: '#5aa585', text: '#ffffff', muted: '#eafaf3',
