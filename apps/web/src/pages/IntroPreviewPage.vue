@@ -56,7 +56,7 @@
                 'intro-preview-page__universe-option--wrong': selectedUniverseAnswer === index && index !== previewQuiz.correct,
               }"
               :aria-pressed="selectedUniverseAnswer === index"
-              :disabled="selectedUniverseAnswer !== null"
+              :disabled="answerLocked"
               @click="chooseUniverseAnswer(index, playSound)"
             >
               {{ option }}
@@ -213,9 +213,11 @@ const themeFrame = computed(() => route.query.frame === 'logo' || route.query.fr
 const themeState = computed(() => (route.query.frame === 'logo' ? 'assembled' : 'clean'))
 const themePreview = useTemplateRef<InstanceType<typeof IntroTheme>>('themePreview')
 const selectedUniverseAnswer = ref<number | null>(null)
+// В демо один вопрос, поэтому даём запустить все колёса повторными нажатиями.
+const answerLocked = computed(() => !isKnowledgeEngine.value && selectedUniverseAnswer.value !== null)
 
 function chooseUniverseAnswer(index: number, playSound: (name: GameSoundName) => void): void {
-  if (selectedUniverseAnswer.value !== null) return
+  if (answerLocked.value) return
   if (isMatrix.value || isBeyondThePage.value || isSands.value || isButterfly.value || isSunnyDesk.value || isBlossom.value || isKnowledgeEngine.value) playSound('select')
   selectedUniverseAnswer.value = index
   if (isMatrix.value || isBeyondThePage.value || isButterfly.value || isSunnyDesk.value || isBlossom.value || isKnowledgeEngine.value) playSound(index === previewQuiz.value.correct ? 'correct' : 'wrong')
@@ -569,7 +571,7 @@ const videoSrc = computed(() => {
     }
   }
 
-  .intro-preview-page__universe-option:not(:disabled),
+  .intro-preview-page__universe-option:not([aria-pressed='true']):not(.intro-preview-page__universe-option--correct),
   .intro-preview-page__restart {
     border: 1px solid var(--g-line);
     background: var(--g-surface);

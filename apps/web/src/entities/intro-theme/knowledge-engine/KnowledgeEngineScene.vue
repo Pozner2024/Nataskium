@@ -1,5 +1,11 @@
 <template>
   <div class="knowledge-engine-scene" :data-knowledge-engine-end="endsAt" aria-hidden="true">
+    <div class="knowledge-engine-scene__backdrop">
+      <div class="knowledge-engine-scene__plate">
+        <img ref="plate" class="knowledge-engine-scene__base" src="./clockwork.webp" alt="">
+        <canvas ref="gearCanvas" width="1672" height="941" class="knowledge-engine-scene__wheels" />
+      </div>
+    </div>
     <canvas
       v-if="isAnimated && phase !== 'still'"
       ref="canvas"
@@ -12,16 +18,20 @@
 </template>
 
 <script setup lang="ts">
-import { nextTick, useTemplateRef } from 'vue'
+import { nextTick, onBeforeUnmount, useTemplateRef, watch } from 'vue'
 import { isLightDevice } from '../stage/device'
 import { useIntroStage } from '../stage/useIntroStage'
 import type { IntroSound } from '../types'
+import { createClockwork } from './clockwork'
 import { DURATION } from './motion'
 import { prepareWatch } from './prepare'
 
-const { sound, active } = defineProps<{ sound: IntroSound | null; active: boolean }>()
+const { sound, active, finished = false } = defineProps<{ sound: IntroSound | null; active: boolean; finished?: boolean }>()
 const emit = defineEmits<{ clean: [] }>()
 const canvas = useTemplateRef<HTMLCanvasElement>('canvas')
+const plate = useTemplateRef<HTMLImageElement>('plate')
+const gearCanvas = useTemplateRef<HTMLCanvasElement>('gearCanvas')
+let clockwork: ReturnType<typeof createClockwork> | undefined
 
 async function load(signal: AbortSignal) {
   const light = isLightDevice()
@@ -39,7 +49,17 @@ const { phase, isAnimated, endsAt, play, skip, onContextLost } = useIntroStage({
   onClean: () => emit('clean'),
 })
 
-defineExpose({ play, skip })
+function answer() {
+  if (!active || phase.value !== 'still' || !gearCanvas.value || !plate.value?.naturalWidth) return
+  clockwork ??= createClockwork(gearCanvas.value, plate.value)
+  clockwork.answer()
+}
+
+watch(() => finished, done => {
+  if (!done) clockwork?.reset()
+})
+onBeforeUnmount(() => clockwork?.dispose())
+defineExpose({ play, skip, answer })
 </script>
 
 <style scoped lang="scss">
@@ -50,6 +70,45 @@ defineExpose({ play, skip })
   inset: 0;
   pointer-events: none;
   background: radial-gradient(ellipse at 38% 30%, #292d32, #101216 72%);
+
+  &__backdrop {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template: 100% / 100%;
+    place-items: center;
+    overflow: hidden;
+    container-type: size;
+  }
+
+  &__plate {
+    position: relative;
+    width: 100cqmax;
+    height: 100cqmin;
+
+    @container (aspect-ratio < 1) {
+      rotate: -90deg;
+    }
+
+    &::after {
+      --edge: rgb(var(--engine-graphite, 16 18 22) / 0.46);
+      --shade: rgb(var(--engine-graphite, 16 18 22) / 0.72);
+
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, var(--edge), var(--shade) 18% 82%, var(--edge));
+    }
+  }
+
+  &__base,
+  &__wheels {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
 
   &__canvas,
   &__cover {

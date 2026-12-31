@@ -416,7 +416,7 @@ watch(finished, (done) => {
 })
 function reactToAnswer(): void {
   if (isReducedMotion()) return
-  if (props.introTheme === 'butterfly') themeSceneRef.value?.answer()
+  if (props.introTheme === 'butterfly' || props.introTheme === 'knowledge-engine') themeSceneRef.value?.answer()
   blossomPetals.value?.drop()
 }
 const answerReaction = useAnswerReaction(reactToAnswer)

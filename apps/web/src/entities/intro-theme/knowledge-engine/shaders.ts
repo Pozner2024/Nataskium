@@ -308,6 +308,16 @@ float contact(float depth) {
   return 1.0 - 0.67 * occ / float(taps);
 }
 
+// Проекция корпуса и ремешка из watch.ts на плоскость под задней крышкой.
+float watchShadow(vec3 ray) {
+  const float backZ = -2.1;
+  vec2 hit = eye.xy + (backZ-eye.z) * ray.xy / min(ray.z,-0.01);
+  vec2 q = abs((hit-vec2(1.15,-0.87)) / vec2(11.77,12.65));
+  float body = smoothstep(0.7,2.25,dot(q*q,q));
+  float strap = smoothstep(4.55,7.2,abs(hit.x-0.55));
+  return 0.76 * (1.0-min(body,strap));
+}
+
 void main(){
   vec4 pixel = textureLod(image,uv,0.0);
   if (pixel.a < 0.06) {
@@ -318,6 +328,10 @@ void main(){
   vec3 c = focus(pixel) * contact(pixel.a);
   if (glass > 0.0) {
     vec3 ray = normalize(basis * vec3(p * lens.xy,1.0));
+    if (pixel.a > 0.95) {
+      color = mix(vec4(c,1.0), vec4(0,0,0,watchShadow(ray)), glass);
+      return;
+    }
     vec2 hit = eye.xy + (glassZ - eye.z) * ray.xy / ray.z;
     vec2 g = abs(hit / vec2(10.32,11.1));
     float edge = dot(g * g,g);

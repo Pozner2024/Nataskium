@@ -42,6 +42,7 @@
     ref="knowledgeEngine"
     :sound="sound"
     :active="active"
+    :finished="finished"
     @clean="emit('clean')"
   />
   <SunnyDeskScene
@@ -172,6 +173,7 @@ function interact() {
 
 function answer() {
   butterfly.value?.answer()
+  knowledgeEngine.value?.answer()
 }
 
 defineExpose({ play, skip, advance, interact, answer })
