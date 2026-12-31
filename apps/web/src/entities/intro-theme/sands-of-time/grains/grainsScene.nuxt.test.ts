@@ -39,7 +39,7 @@ describe('GrainsScene', () => {
     supportWebGL2(true)
     HTMLImageElement.prototype.decode = vi.fn().mockResolvedValue(undefined)
     prepareRoutes.mockReturnValue([Promise.resolve(new ArrayBuffer(8)), pending(), pending()])
-    createStage.mockReturnValue({ setRoute, render, dispose, resize: vi.fn() })
+    createStage.mockReturnValue({ setRoute, render, dispose, resize: vi.fn(), wait: vi.fn() })
   })
 
   afterEach(() => {

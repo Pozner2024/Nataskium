@@ -14,6 +14,8 @@ const SUN = [-13, -3.3, 1.93] as const
 const SUN_COLOR: Rgb = [9.47, 6.12, 3.65]
 // Радиус солнечного диска в радианах: от него мягкость теней
 const SUN_RADIUS = 0.0325
+const FILL = [9, -1.5, 3.2] as const
+const FILL_COLOR: Rgb = [1.35, 0.98, 0.86]
 const SKY: Rgb = [0.184, 0.172, 0.236]
 const GROUND_GLOW: Rgb = [0.232, 0.149, 0.018]
 const WALL_GLOW: Rgb = [0.061, 0.026, 0.009]
@@ -106,7 +108,8 @@ function sandstone(tone: number): Rgb {
   return [a[0] + (b[0] - a[0]) * part, a[1] + (b[1] - a[1]) * part, a[2] + (b[2] - a[2]) * part]
 }
 
-export type LightQuality = FilmSize & { sun: number; sky: number; sunMap: number; skyMap: number }
+// fill — слабый боковой свет: без него грани, отвёрнутые от солнца, сливаются в одно пятно
+export type LightQuality = FilmSize & { sun: number; sky: number; sunMap: number; skyMap: number; fill?: number }
 
 // Видимые камере точки постройки и их цвет на экране
 export function photograph(solid: Solid, ground: Grid, view: View, quality: LightQuality): Shot {
@@ -114,6 +117,7 @@ export function photograph(solid: Solid, ground: Grid, view: View, quality: Ligh
   const { count, positions, triangles } = capture(solid, ground, view, quality)
   const suns = sunDirections(quality.sun).map((d) => castShadow(d, quality.sunMap, solid, ground))
   const skies = allDirections(quality.sky).map((d) => castShadow(d, quality.skyMap, solid, ground))
+  const side = quality.fill ? castShadow(FILL, quality.sunMap, solid, ground) : null
   const noise = createNoise()
 
   const colors = new Uint8Array(count * 3)
@@ -129,10 +133,10 @@ export function photograph(solid: Solid, ground: Grid, view: View, quality: Ligh
     const ax = corners[c + 3]! - corners[c]!, ay = corners[c + 4]! - corners[c + 1]!, az = corners[c + 5]! - corners[c + 2]!
     const bx = corners[c + 6]! - corners[c]!, by = corners[c + 7]! - corners[c + 1]!, bz = corners[c + 8]! - corners[c + 2]!
     let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx
-    const side = (nx * (eye[0] - x) + ny * (eye[1] - y) + nz * (eye[2] - z) < 0 ? -1 : 1) / Math.sqrt(nx * nx + ny * ny + nz * nz)
-    nx *= side
-    ny *= side
-    nz *= side
+    const toEye = (nx * (eye[0] - x) + ny * (eye[1] - y) + nz * (eye[2] - z) < 0 ? -1 : 1) / Math.sqrt(nx * nx + ny * ny + nz * nz)
+    nx *= toEye
+    ny *= toEye
+    nz *= toEye
 
     const albedo = dark[triangle] ? DARK : sandstone(noise(x * 28, y * 28, z * 28, 2) + (noise(x * 2.7, y * 2.7, z * 2.7, 3) - 0.5) * 0.49)
     // Шероховатость камня: наклон поверхности от разности шума вдоль осей
@@ -155,6 +159,15 @@ export function photograph(solid: Solid, ground: Grid, view: View, quality: Ligh
     sunlight /= suns.length * Math.PI
 
     let red = sunlight * SUN_COLOR[0], green = sunlight * SUN_COLOR[1], blue = sunlight * SUN_COLOR[2]
+    if (side) {
+      const facing = mx * side.direction[0] + my * side.direction[1] + mz * side.direction[2]
+      if (facing > 0 && blocker(side, ox, oy, oz) === 0) {
+        const power = (facing * quality.fill!) / Math.PI
+        red += power * FILL_COLOR[0]
+        green += power * FILL_COLOR[1]
+        blue += power * FILL_COLOR[2]
+      }
+    }
     for (let i = 0; i < skies.length; i++) {
       const lamp = skies[i]!
       const facing = (mx * lamp.direction[0] + my * lamp.direction[1] + mz * lamp.direction[2]) * share

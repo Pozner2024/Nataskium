@@ -15,7 +15,8 @@ type Options = { dark?: boolean; turn?: Turn }
 
 const TAU = Math.PI * 2
 const DRUM_SIDES = 40
-const COLUMN_SIDES = 80
+const FLUTES = 16
+const COLUMN_SIDES = FLUTES * 8
 
 const aroundY = (angle: number): Turn => {
   const [c, s] = [Math.cos(angle), Math.sin(angle)]
@@ -95,9 +96,23 @@ function createBuilder() {
 function pyramid(): Solid {
   const { box, build } = createBuilder()
   const steps = 39
+  const course = 0.283
+  // Ряды кладки: ядро и камни на двух видимых гранях, каждый чуть выступает по-своему
   for (let i = 0; i < steps; i++) {
     const width = 16.1 * (1 - i / steps)
-    box(-0.8, 6, 0.145 + i * 0.283, width, width, 0.291)
+    const z = 0.145 + i * course
+    const core = width - 0.16
+    box(-0.8, 6, z, core, core, 0.291)
+    // Чётность чередуется: швы соседних рядов не совпадают
+    const count = Math.max(1, 2 * Math.round(width / 1.24) + (i % 2))
+    const step = width / count
+    for (let k = 0; k < count; k++) {
+      const along = (k + 0.5) * step - width / 2
+      const out = 0.05 + 0.07 * Math.abs(Math.sin(i * 12.9 + k * 78.2))
+      const size = step - 0.05
+      box(-0.8 + along, 6 - core / 2 - out / 2, z, size, out, course - 0.045)
+      box(-0.8 + core / 2 + out / 2, 6 + along, z, out, size, course - 0.045)
+    }
   }
   return build()
 }
@@ -105,18 +120,19 @@ function pyramid(): Solid {
 function temple(): Solid {
   const { box, lathe, face, build } = createBuilder()
   for (let i = 0; i < 4; i++) box(0, 6.4, 0.15 + i * 0.3, 14.4 - i * 0.62, 16.9 - i * 0.62, 0.3)
-  box(0, 6.4, 4.14, 8.35, 9.85, 5.9)
+  box(0, 6.4, 4.14, 6.9, 9.2, 5.9)
 
-  const shaft = [[0.64, 1.15], [0.64, 1.32], [0.61, 2.1], [0.56, 4.5], [0.48, 6.45], [0.52, 6.47], [0.52, 6.56], [0.57, 6.58], [0.64, 6.7], [0.69, 6.79], [0.7, 6.9]] as const
-  const flute = (angle: number, row: number) => (row < 5 ? 0.044 * Math.abs(Math.sin(10 * angle)) : 0)
+  const shaft = [[0.66, 1.15], [0.65, 1.32], [0.63, 2.1], [0.58, 4.5], [0.49, 6.38], [0.55, 6.42], [0.55, 6.52], [0.52, 6.54], [0.6, 6.66], [0.69, 6.78], [0.71, 6.9]] as const
+  // Желобков меньше, чем у настоящей дорической колонны: иначе на экране они тоньше песчинки
+  const flute = (angle: number, row: number) => (row < 5 ? 0.075 * Math.abs(Math.sin(FLUTES * angle / 2)) : 0)
   const front = [-5, -3, -1, 1, 3, 5].flatMap((x) => [[x, 0], [x, 12.8]] as const)
-  const sides = [-5, 5].flatMap((x) => [1, 2, 3, 4, 5, 6].map((i) => [x, i * 1.83] as const))
+  const sides = [-5, 5].flatMap((x) => [1, 2, 3, 4].map((i) => [x, i * 2.56] as const))
   for (const [x, y] of [...front, ...sides]) {
     lathe(x, y, 0, shaft, COLUMN_SIDES, upright, flute)
     box(x, y, 7, 1.46, 1.46, 0.24)
   }
 
-  for (const [z, width, height] of [[7.39, 11.42, 0.55], [7.72, 11.65, 0.12], [8.11, 11.36, 0.74], [8.52, 11.72, 0.14], [8.71, 12.2, 0.23]] as const) {
+  for (const [z, width, height] of [[7.39, 10.86, 0.55], [7.72, 11.65, 0.12], [8.11, 11.36, 0.74], [8.52, 11.72, 0.14], [8.71, 12.2, 0.23]] as const) {
     box(0, 6.4, z, width, width + 2.8, height)
   }
   for (const j of [-1, 0, 1]) {
@@ -217,6 +233,18 @@ function locomotive(): Solid {
     const angle = (TAU * i) / 14
     cylinder(back - 7.45, 3 + 1.36 * Math.cos(angle), 5.25 + 1.36 * Math.sin(angle), 0.085, 0.14, alongX, 10)
   }
+  // Паровые цилиндры, поручень котла и фонарь
+  for (const y of [1.0, 5.0]) {
+    cylinder(back - 5.55, y, 2.55, 0.62, 1.75, alongX)
+    for (const x of [-6.45, -4.65]) cylinder(back + x, y, 2.55, 0.7, 0.14, alongX)
+    cylinder(back - 4.05, y, 2.55, 0.1, 1.3, alongX, 12)
+  }
+  cylinder(back - 1.2, 1.2, 6.05, 0.06, 10.2, alongX, 10)
+  for (const x of [-6, -3, 0, 3]) box(back + x, 1.32, 6.02, 0.1, 0.34, 0.1)
+  box(back - 7.35, 3, 7.05, 0.5, 0.62, 0.3)
+  box(back - 7.4, 3, 7.55, 0.82, 0.86, 0.86)
+  cylinder(back - 7.86, 3, 7.55, 0.36, 0.16, alongX)
+  drum(back - 7.4, 3, 7.98, 0.34, 0.24, 0.12)
   for (const x of [-2.84, 0.46, 2.4]) {
     drum(back + x, 3, 6.64, 0.72, 0.28)
     drum(back + x, 3, 6.9, 0.61, 0.8, 0.54)

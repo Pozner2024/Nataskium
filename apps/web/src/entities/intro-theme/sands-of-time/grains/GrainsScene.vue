@@ -125,7 +125,7 @@ function run({ modules, tier, routes }: Sand, first: ArrayBuffer, images: Plates
   observer?.observe(element)
   stage.setRoute(0, first)
   routes.slice(1).forEach((route, i) => void addRoute(stage, i + 1, route))
-  conductor.draw(0)
+  conductor.rehearse()
   playing.value = true
   sound?.playIntro?.()
   clearTimeout(timeout)

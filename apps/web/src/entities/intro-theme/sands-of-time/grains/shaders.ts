@@ -1,6 +1,6 @@
 // Движение и сборка кадра повторяют Fall.py, PyramidRain.py и Finale.py: числа взяты оттуда
 import { POSITION_RANGE, SPREAD_RANGE, TIME_RANGE } from './route'
-import { DRIVE, SMOKE, WAVE_FROM } from './score'
+import { SMOKE, WAVE_FROM, WAVE_SECONDS } from './score'
 import { TONE_GLSL } from './tone'
 
 const float = (value: number) => (Number.isInteger(value) ? `${value}.0` : String(value))
@@ -30,42 +30,16 @@ layout(location=1) in vec4 aTo;
 layout(location=2) in vec4 aColor;
 layout(location=3) in vec4 aTarget;
 layout(location=4) in vec4 aSpread;
-uniform float frame, start, rise, top, radius, gain, drive;
-uniform highp sampler2D dunes;
+uniform float frame, start, rise, top, radius, gain;
 ${PROJECT}
 ${SUN_VIEW}
 out vec3 vColor;
 out vec2 vWeight;
 float ease(float k) { k = clamp(k, 0.0, 1.0); return k * k * (3.0 - 2.0 * k); }
 
-// Колёса паровоза из shapes.ts: место по x, высота оси, радиус
-const vec3 WHEELS[6] = vec3[6](vec3(-7.8, 1.71, 0.79), vec3(-6.02, 1.71, 0.79), vec3(-3.58, 2.43, 1.51), vec3(-0.34, 2.43, 1.51), vec3(2.9, 2.43, 1.51), vec3(5.87, 1.92, 1.0));
-// Снята только видимая камере сторона колеса, полный оборот открыл бы дыры. Спиц шестнадцать: поворот на один шаг
-// и возврат выглядят как непрерывное вращение
-const float SPOKE = 0.3927;
-vec3 roll(vec3 t) {
-  // Рельсы остаются на месте
-  if (drive <= 0.0 || t.z < 0.935) return t;
-  float aside = t.y < 3.0 ? t.y - 1.35 : t.y - 4.65, turned = drive / 1.51;
-  bool isRod = aside < -0.19 && aside > -0.45 && t.z > 1.9 && t.z < 3.1 && t.x < 3.3;
-  for (int i = 0; i < 6; i++) {
-    vec2 arm = t.xz - WHEELS[i].xy;
-    float far = length(arm);
-    if (abs(aside) > 0.3 || far > WHEELS[i].z + 0.04 || (isRod && far > 0.34)) continue;
-    float a = SPOKE * (fract(drive / WHEELS[i].z / SPOKE + 0.5) - 0.5);
-    t.xz = WHEELS[i].xy + vec2(arm.x * cos(a) - arm.y * sin(a), arm.x * sin(a) + arm.y * cos(a));
-    isRod = false;
-    break;
-  }
-  if (isRod) t.xz += 0.07 * vec2(-sin(turned), cos(turned) - 1.0);
-  t.x -= drive;
-  return t;
-}
-
 void main() {
   vec3 s = aFrom.xyz * ${float(POSITION_RANGE)};
-  // built — место до отъезда: по нему волна делит песок надвое, иначе песчинки перескакивали бы на ходу
-  vec3 built = aTo.xyz * ${float(POSITION_RANGE)}, t = roll(built);
+  vec3 t = aTo.xyz * ${float(POSITION_RANGE)};
   vec4 r = aSpread * ${float(SPREAD_RANGE)};
   vec3 p = s, color = aColor.rgb;
   float release, opacity;
@@ -118,9 +92,9 @@ void main() {
       float w = (frame - ${float(WAVE_FROM)}) / 53.0;
       float phase = ease((w - 0.05 * r.y - 0.13 * t.z / 10.0) / 0.68);
       float parting = ease((w - 0.48 - 0.08 * r.x) / 0.48);
-      float side = built.x + 0.38 * t.y - 1.0 + 0.35 * r.z < 0.0 ? -1.0 : 1.0;
-      float crest = 6.9 + 2.55 * sin(0.39 * (0.86 * built.x + 0.32 * t.y - 1.0) - 3.0 * w) + 1.08 * r.y;
-      p.x += phase * (0.42 * r.x + 0.65 * sin(2.0 * t.z + 4.0 * w)) + parting * (drive + side * (12.0 + 3.0 * r.y));
+      float side = t.x + 0.38 * t.y - 1.0 + 0.35 * r.z < 0.0 ? -1.0 : 1.0;
+      float crest = 6.9 + 2.55 * sin(0.39 * (0.86 * t.x + 0.32 * t.y - 1.0) - 3.0 * w) + 1.08 * r.y;
+      p.x += phase * (0.42 * r.x + 0.65 * sin(2.0 * t.z + 4.0 * w)) + parting * side * (12.0 + 3.0 * r.y);
       p.y -= phase * (8.0 + 0.91 * r.z);
       p.z = (1.0 - phase) * t.z + phase * (0.26 + crest * clamp((t.z + 0.8) / 9.0 + 0.18 * r.w, 0.0, 1.3));
       p.z *= 1.0 - 0.66 * parting;
@@ -139,15 +113,10 @@ ${place}
   vWeight = vec2(opacity, opacity * release) * gain / (size * size);
 }`
 
-// Паровоз сдвигается с места съёмки, и гребень дюны должен закрывать его заново
-export const GRAIN_VERTEX = grainVertex(`  gl_Position = project(p);
-  if (drive > 0.0) {
-    vec3 spot = gl_Position.xyz / gl_Position.w * 0.5 + 0.5;
-    if (texture(dunes, spot.xy).r < spot.z - 0.000003) opacity *= release;
-  }`)
+export const GRAIN_VERTEX = grainVertex('  gl_Position = project(p);')
 export const SHADE_VERTEX = grainVertex('  gl_Position = vec4(underSun(p), 0.0, 1.0);')
 
-// Песочный дым из трубы паровоза: клубы вылетают по одному и остаются позади
+// Песочный дым из трубы паровоза: клубы вылетают по одному
 export const PUFF_GRAINS = 1800
 export const SMOKE_VERTEX = `#version 300 es
 precision highp float;
@@ -159,12 +128,11 @@ float random(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
 void main() {
   float id = float(gl_VertexID), puff = mod(id, ${float(SMOKE.puffs)});
   float born = ${float(SMOKE.from)} + puff * ${float(SMOKE.every)} + random(id + 3.0) * 0.05, age = seconds - born;
-  float driven = 0.5 * ${float(DRIVE.acceleration)} * pow(born - ${float(DRIVE.from)}, 2.0);
   float a = random(id + 11.0) * 6.2832, z = random(id + 23.0) * 2.0 - 1.0, r = pow(random(id + 37.0), 0.45) * (0.4 + 1.5 * age);
   vec3 way = vec3(sqrt(1.0 - z * z) * vec2(cos(a), sin(a)), z);
-  vec3 p = vec3(-6.5 - driven, 3.0, 10.3) + vec3(1.2 * age, 0.0, 4.6 * age - 2.0 * age * age) + way * r;
+  vec3 p = vec3(-6.5, 3.0, 10.3) + vec3(1.2 * age, 0.0, 4.6 * age - 2.0 * age * age) + way * r;
   p += 0.16 * age * vec3(sin(p.z * 4.0 + puff), 0.0, cos(p.x * 4.0 + puff));
-  float opacity = age <= 0.0 ? 0.0 : 0.2 * pow(max(0.0, 1.0 - age / 0.95), 1.5);
+  float opacity = age <= 0.0 ? 0.0 : 0.2 * pow(max(0.0, 1.0 - age / 0.95), 1.5) * (1.0 - smoothstep(${float(WAVE_SECONDS)}, ${float(WAVE_SECONDS + 0.35)}, seconds));
   gl_Position = opacity > 0.0 ? project(p) : vec4(2.0, 2.0, 2.0, 1.0);
   gl_PointSize = radius * 3.2;
   vColor = mix(vec3(0.72, 0.47, 0.24), vec3(0.98, 0.76, 0.5), 0.5 + 0.5 * dot(way, normalize(vec3(-1.0, -0.4, 0.5))));

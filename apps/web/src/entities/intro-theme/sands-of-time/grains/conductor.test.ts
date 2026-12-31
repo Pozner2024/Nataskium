@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createConductor } from './conductor'
 import type { Tier } from './prepare'
+import { momentAt } from './score'
 import type { createStage } from './stage'
 
 type Stage = NonNullable<ReturnType<typeof createStage>>
@@ -56,6 +57,17 @@ describe('createConductor «Песков времени»', () => {
     expect(drawn).toBeGreaterThanOrEqual(fps - 1)
     expect(drawn).toBeLessThanOrEqual(fps + 1)
     expect(conductor.quality()).toEqual({ share: 1, scale: 1 })
+  })
+
+  it('репетиция рисует часы вместе с песком, дожидается видеокарты и возвращает первый кадр', () => {
+    const stage = { resize: vi.fn(), render: vi.fn(), wait: vi.fn() }
+    createConductor({ clientWidth: 390, clientHeight: 844 } as HTMLCanvasElement, stage as unknown as Stage, 'mobile').rehearse()
+    const [[seconds], [last]] = stage.render.mock.calls as [[number], [number]]
+    const { clock, mix } = momentAt(seconds)
+    expect(clock).not.toBeNull()
+    expect(mix).toBeGreaterThan(0)
+    expect(last).toBe(0)
+    expect(stage.wait).toHaveBeenCalledOnce()
   })
 
   it('кадров не хватает — картинка становится легче', () => {

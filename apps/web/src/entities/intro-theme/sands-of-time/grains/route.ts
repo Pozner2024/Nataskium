@@ -9,37 +9,64 @@ export const TIME_RANGE = 64
 
 const BANDS = 29
 
-export function createRandom(seed: number) {
+// Отклонений нужно больше миллиона: они берутся из таблицы, а не считаются каждый раз логарифмом и косинусом
+const DEVIATIONS = 8192
+const DEVIATIONS_SEED = 41
+const deviations = createDeviations()
+
+function createUniform(seed: number): () => number {
   let state = seed >>> 0
-  const uniform = () => {
+  return () => {
     state = (state + 0x6d2b79f5) >>> 0
     let t = Math.imul(state ^ (state >>> 15), 1 | state)
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296
   }
-  const normal = () => Math.sqrt(-2 * Math.log(1 - uniform())) * Math.cos(2 * Math.PI * uniform())
-  return { uniform, normal }
+}
+
+function createDeviations(): Float32Array {
+  const uniform = createUniform(DEVIATIONS_SEED)
+  return Float32Array.from({ length: DEVIATIONS }, () => Math.sqrt(-2 * Math.log(1 - uniform())) * Math.cos(2 * Math.PI * uniform()))
+}
+
+function createRandom(seed: number) {
+  const uniform = createUniform(seed)
+  return { uniform, normal: () => deviations[Math.floor(uniform() * DEVIATIONS)]! }
 }
 
 type Random = ReturnType<typeof createRandom>
 
-function sortedIndices(keys: Float32Array, from = 0, to = keys.length, source?: Uint32Array): Uint32Array {
-  // Ключ и номер в одном числе: сортировка типизированного массива быстрее сортировки с функцией сравнения
+const DIGIT = 11
+const DIGIT_VALUES = 2 ** DIGIT
+
+// Номера по возрастанию ключа. Поразрядная сортировка: на телефоне она в разы быстрее встроенной, а точности в 22 бита песку хватает
+function sortedIndices(keys: Float32Array): Uint32Array {
+  const count = keys.length
   let [low, high] = [Infinity, -Infinity]
-  for (let i = from; i < to; i++) {
-    const key = keys[source ? source[i]! : i]!
+  for (let i = 0; i < count; i++) {
+    const key = keys[i]!
     if (key < low) low = key
     if (key > high) high = key
   }
-  const size = keys.length
-  const scale = (2 ** 24 - 1) / (high - low || 1)
-  const packed = new Float64Array(to - from)
-  for (let i = from; i < to; i++) {
-    const index = source ? source[i]! : i
-    packed[i - from] = Math.floor((keys[index]! - low) * scale) * size + index
+  const scale = (DIGIT_VALUES ** 2 - 1) / (high - low || 1)
+  const values = new Uint32Array(count)
+  let order = new Uint32Array(count)
+  for (let i = 0; i < count; i++) {
+    values[i] = (keys[i]! - low) * scale
+    order[i] = i
   }
-  packed.sort()
-  return Uint32Array.from(packed, (value) => value % size)
+  let sorted = new Uint32Array(count)
+  for (const shift of [0, DIGIT]) {
+    const next = new Uint32Array(DIGIT_VALUES + 1)
+    for (let i = 0; i < count; i++) next[((values[i]! >>> shift) & (DIGIT_VALUES - 1)) + 1]!++
+    for (let digit = 0; digit < DIGIT_VALUES; digit++) next[digit + 1]! += next[digit]!
+    for (let i = 0; i < count; i++) {
+      const index = order[i]!
+      sorted[next[(values[index]! >>> shift) & (DIGIT_VALUES - 1)]!++] = index
+    }
+    ;[order, sorted] = [sorted, order]
+  }
+  return order
 }
 
 // Песчинки уходят и приходят полосами поперёк кадра: в каждой сверху вниз или снизу вверх
@@ -47,19 +74,21 @@ function queue({ positions }: Shot, picked: Uint32Array, direction: 1 | -1, { no
   const count = picked.length
   const lateral = new Float32Array(count)
   const score = new Float32Array(count)
+  let [low, high] = [Infinity, -Infinity]
   for (let i = 0; i < count; i++) {
     const k = picked[i]! * 3
     const [x, y, z] = [positions[k]!, positions[k + 1]!, positions[k + 2]!]
     lateral[i] = 0.89 * x + 0.44 * y + 1.12 * normal()
     score[i] = direction * z + 0.91 * normal() + 0.33 * Math.sin(x * 11 + y)
+    low = Math.min(low, score[i]!)
+    high = Math.max(high, score[i]!)
   }
-  const byBand = sortedIndices(lateral)
-  const result = new Uint32Array(count)
-  for (let band = 0; band < BANDS; band++) {
-    const [from, to] = [Math.floor((band * count) / BANDS), Math.floor(((band + 1) * count) / BANDS)]
-    result.set(sortedIndices(score, from, to, byBand), from)
-  }
-  return result.map((i) => picked[i]!)
+  // Целая часть ключа — полоса, дробная — место в ней
+  const range = (high - low || 1) * 1.001
+  sortedIndices(lateral).forEach((index, place) => {
+    score[index] = Math.floor((place * BANDS) / count) + (score[index]! - low) / range
+  })
+  return sortedIndices(score).map((i) => picked[i]!)
 }
 
 function pick(shot: Shot, count: number, random: Random): Uint32Array {
@@ -111,9 +140,11 @@ export function planRoute(from: Shot, to: Shot, count: number, seed: number): Ar
     shorts[at + 6] = tz * position
     shorts[at + 7] = end * time
     const b = n * GRAIN_STRIDE + 16
-    bytes.set(from.colors.subarray(s, s + 3), b)
+    for (let j = 0; j < 3; j++) {
+      bytes[b + j] = from.colors[s + j]!
+      bytes[b + 4 + j] = to.colors[t + j]!
+    }
     bytes[b + 3] = (0.5 + 0.5 * Math.tanh(5.5 * (chance - 0.32))) * 255
-    bytes.set(to.colors.subarray(t, t + 3), b + 4)
     bytes[b + 7] = random.uniform() * 255
     for (let j = 0; j < 4; j++) signed[b + 8 + j] = clamp(spread[j]! / SPREAD_RANGE, -1, 1) * 127
   }

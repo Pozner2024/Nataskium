@@ -181,31 +181,6 @@ export function createStage(canvas: HTMLCanvasElement, plates: Plates, framing: 
     return { frame, color, depth }
   }
 
-  // Глубина дюн с конца наезда: паровоз едет, когда камера уже стоит
-  function createDunes(width: number, height: number): Target {
-    const texture = createTexture(width, height, gl.DEPTH_COMPONENT24, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT)
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST)
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
-    const frame = gl.createFramebuffer()
-    gl.bindFramebuffer(gl.FRAMEBUFFER, frame)
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, texture, 0)
-    gl.drawBuffers([gl.NONE])
-    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw new Error('Видеокарта не создала карту глубины')
-    gl.viewport(0, 0, width, height)
-    gl.enable(gl.DEPTH_TEST)
-    gl.depthMask(true)
-    gl.clear(gl.DEPTH_BUFFER_BIT)
-    gl.useProgram(parts.terrain.program)
-    aim(parts.terrain, cameraAt(1), coverLens(framing.frame, width / height))
-    // Иначе в шейдере осталась бы привязана сама карта, в которую идёт рисование
-    aimShots(parts.terrain, [parts.sceneShot, parts.endShot], 1)
-    show(2, parts.shadeMap.textures[0]!, parts.terrain.at.shade)
-    gl.bindVertexArray(parts.near.array)
-    gl.drawElements(gl.TRIANGLES, parts.near.count, gl.UNSIGNED_INT, 0)
-    gl.disable(gl.DEPTH_TEST)
-    return { frame, textures: [texture], width, height }
-  }
-
   function createTargets(width: number, height: number, sandWidth: number) {
     const sandHeight = Math.max(1, Math.round((sandWidth * height) / width))
     const half = [Math.ceil(sandWidth / 2), Math.ceil(sandHeight / 2)] as const
@@ -216,7 +191,6 @@ export function createStage(canvas: HTMLCanvasElement, plates: Plates, framing: 
       smoothed: createSmoothed(width, height),
       scene: color(),
       clock: color(),
-      dunes: createDunes(sandWidth, sandHeight),
       sand: createTarget(sandWidth, sandHeight, [
         createTexture(sandWidth, sandHeight, gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT),
         createTexture(sandWidth, sandHeight, gl.R16F, gl.RED, gl.HALF_FLOAT),
@@ -229,8 +203,8 @@ export function createStage(canvas: HTMLCanvasElement, plates: Plates, framing: 
   let targets: ReturnType<typeof createTargets> | undefined
   function release() {
     if (!targets) return
-    const { smoothed, scene, clock, dunes, sand, soft, haze } = targets
-    for (const { frame, textures } of [scene, clock, dunes, sand, ...soft, ...haze]) {
+    const { smoothed, scene, clock, sand, soft, haze } = targets
+    for (const { frame, textures } of [scene, clock, sand, ...soft, ...haze]) {
       gl.deleteFramebuffer(frame)
       textures.forEach((texture) => gl.deleteTexture(texture))
     }
@@ -402,21 +376,20 @@ export function createStage(canvas: HTMLCanvasElement, plates: Plates, framing: 
   }
 
   function grainsAt(seconds: number) {
-    const { rise, route: wanted, frame, drive, isEmpty } = momentAt(seconds)
+    const { rise, route: wanted, frame, isEmpty } = momentAt(seconds)
     // Следующая постройка ещё считается — стоит прежняя
     let route = wanted
     while (route > 0 && !routes[route]) route--
     const grains = routes[route]
-    return isEmpty || !grains ? null : { ...grains, rise, frame, start: ROUTE_STARTS[route]!, drive: route === LOCOMOTIVE_ROUTE ? drive : 0 }
+    return isEmpty || !grains ? null : { ...grains, rise, frame, start: ROUTE_STARTS[route]!, isLocomotive: route === LOCOMOTIVE_ROUTE }
   }
   type Grains = NonNullable<ReturnType<typeof grainsAt>>
 
-  function pour({ program, at }: Program, { array, rise, frame, start, drive }: Grains, count: number, radius: number, gain: number) {
+  function pour({ program, at }: Program, { array, rise, frame, start }: Grains, count: number, radius: number, gain: number) {
     gl.useProgram(program)
     gl.uniform1f(at.frame!, frame)
     gl.uniform1f(at.start!, start)
     gl.uniform1f(at.rise!, rise ?? 0)
-    gl.uniform1f(at.drive!, drive)
     gl.uniform1f(at.top!, framing.top)
     gl.uniform1f(at.radius!, radius)
     gl.uniform1f(at.gain!, gain)
@@ -464,9 +437,8 @@ export function createStage(canvas: HTMLCanvasElement, plates: Plates, framing: 
     gl.clear(gl.COLOR_BUFFER_BIT)
     gl.useProgram(parts.grain.program)
     aim(parts.grain, view, lens)
-    show(3, targets!.dunes.textures[0]!, parts.grain.at.dunes)
     pour(parts.grain, grains, count, radius, ((REFERENCE_GRAINS / count) * scale * scale) / (radius * radius))
-    if (grains.drive > 0) drawSmoke(seconds, view, lens, radius, scale)
+    if (grains.isLocomotive && seconds > SMOKE.from) drawSmoke(seconds, view, lens, radius, scale)
     blur(sand.textures[1]!, soft, SOFT * scale)
     blur(soft[1].textures[0]!, haze, HAZE * scale)
   }
@@ -509,5 +481,10 @@ export function createStage(canvas: HTMLCanvasElement, plates: Plates, framing: 
     fill()
   }
 
-  return { setRoute, resize, render, dispose }
+  // Чтение точки ждёт, пока видеокарта закончит кадр
+  function wait() {
+    if (!isDisposed) gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
+  }
+
+  return { setRoute, resize, render, wait, dispose }
 }
