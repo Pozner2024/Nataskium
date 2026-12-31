@@ -53,9 +53,11 @@ uniform float detail;
 const float PI = 3.14159265;
 // Выше этой высоты предметы в столе не отражаются
 const float MIRROR_TOP = 2.6;
+const float BACK_WALL = -3.6;
+const float BENCH_REAR = -2.0;
 const vec3 KEY = normalize(vec3(-.42, .86, .52));
-const vec3 KEY_COLOR = vec3(.93, .97, 1.06);
-const vec3 LAMP_COLOR = vec3(1., .70, .40);
+const vec3 KEY_COLOR = vec3(.92, .97, 1.04);
+const vec3 LAMP_COLOR = vec3(1., .66, .32);
 
 float hash(vec2 p) {
   vec3 q = fract(vec3(p.xyx) * .1031);
@@ -110,48 +112,41 @@ vec3 lampLight(vec3 p, vec3 normal, out vec3 direction, out float level) {
   return LAMP_COLOR * level * max(dot(normal, direction), 0.);
 }
 
-// Задник: тёмная стена с редкими вертикальными рёбрами
+// Нейтральная стена также служит запасным вариантом при недоступности изображения.
 vec3 wall(vec3 p) {
-  const float STEP = 1.35;
-  float cell = fract(p.x / STEP) - .5;
-  float width = fwidth(p.x) / STEP + .012;
-  float groove = 1. - smoothstep(.022, .022 + width, abs(cell));
-  vec2 pool = vec2(p.x + .2, p.y - 3.2) / vec2(8.4, 4.8);
-  float wash = exp(-dot(pool, pool) * 1.7);
-  vec3 color = vec3(.019, .032, .057) * (.14 + 1.25 * wash) * keyLevel();
+  vec2 pool = (p.xy - vec2(-3., 3.3)) / vec2(8.5, 5.);
+  float ambient = exp(-dot(pool, pool) * 1.1);
+  vec3 color = mix(vec3(.021, .025, .030), vec3(.115, .121, .123), ambient) * keyLevel();
   vec3 d = lampAt - p;
-  float l2 = dot(d, d);
-  float warm = lamp * 2.9 / (1. + l2 * .13) * (-lampAt.z + 5.2) / sqrt(l2);
-  color += LAMP_COLOR * warm * .062;
-  color *= 1. - .30 * groove;
-  color *= 1. + .05 * (cell + .5);
-  return color;
+  float warm = lamp * 3.1 / (1. + dot(d, d) * .12);
+  return color + LAMP_COLOR * warm * .024;
 }
 
 // Что видно из точки p в направлении d: потолочный софтбокс, две боковые световые панели, стена, пол и лампа
 vec3 environment(vec3 p, vec3 d, float rough) {
   float soft = .4 + rough * 3.;
   float up = d.y * .5 + .5;
-  vec3 color = mix(vec3(.030, .032, .037), vec3(.155, .167, .19), smoothstep(.3, 1., up)) * (.35 + .65 * keyLevel());
+  vec3 color = mix(vec3(.054, .060, .064), vec3(.24, .27, .29), smoothstep(.2, 1., up)) * (.35 + .65 * keyLevel());
   // Свет лампы, рассеянный стенами: верх и низ отражения одного тона
   color += LAMP_COLOR * lamp * .045 * (1.2 - up);
   float key = keyLevel();
   if (d.y > .02) {
     vec2 hit = p.xz + d.xz * (7.2 - p.y) / d.y;
-    color += vec3(2.1, 2.2, 2.35) * key * panel(hit, vec2(-1.6, 2.6), vec2(4.2, 2.1), soft) * smoothstep(.05, .55, d.y);
+    color += vec3(1.62, 1.76, 1.90) * key * panel(hit, vec2(-1.6, 2.6), vec2(4.2, 1.9), soft) * smoothstep(.05, .55, d.y);
   }
   if (d.x < -.02) {
     vec2 hit = p.yz + d.yz * (-8. - p.x) / d.x;
-    color += vec3(.7, 1.1, 1.65) * key * panel(hit, vec2(3.4, .6), vec2(3.2, 1.5), soft);
+    color += vec3(1.02, 1.28, 1.44) * key * panel(hit, vec2(3.4, .6), vec2(3.2, 1.5), soft);
   }
   if (d.x > .02) {
     vec2 hit = p.yz + d.yz * (8. - p.x) / d.x;
-    color += vec3(1.3, .88, .52) * key * panel(hit, vec2(3.2, -.2), vec2(3.1, 1.1), soft);
+    color += vec3(.89, .78, .64) * key * panel(hit, vec2(3.2, -.2), vec2(3.1, 1.1), soft);
   }
+
   if (d.y < 0.) {
     vec3 hit = p - d * p.y / d.y;
     float near = exp(-dot(hit.xz, hit.xz) * .02);
-    vec3 ground = vec3(.034, .036, .041) * key * near;
+    vec3 ground = vec3(.076, .082, .084) * key * (.4 + .6 * near);
     vec3 lampRay = lampAt - hit;
     ground += LAMP_COLOR * lamp * near * .5 / (1. + dot(lampRay, lampRay) * .16);
     color = mix(color, ground, smoothstep(-.04, .5, -d.y));
@@ -193,37 +188,86 @@ uniform vec3 upward;
 uniform vec3 forward;
 uniform vec2 tangent;
 uniform sampler2D reflection;
+uniform sampler2D backdrop;
+uniform bool backdropReady;
 out vec4 result;
+
+// Точка на дальней плоскости, а не позиция на экране: фон движется с тем же параллаксом, что вся сцена.
+vec3 backdropAt(vec3 p, float blur) {
+  if (!backdropReady) return wall(p);
+  const float WIDTH = 21.;
+  const float LEFT = -10.4;
+  const float BASE = -2.30;
+  vec2 size = vec2(textureSize(backdrop, 0));
+  float height = WIDTH / (size.x / size.y);
+  vec2 at = vec2((p.x - LEFT) / WIDTH, 1. - (p.y - BASE) / height);
+  vec2 inside = min(at, 1. - at);
+  float edge = smoothstep(-.025, .08, min(inside.x, inside.y));
+  if (edge <= .001) return wall(p);
+  // Последняя верхняя строка — чистая стена, поэтому выше не растягиваются приборы.
+  vec3 photographed = texture(backdrop, clamp(at, vec2(.003), vec2(.997)), blur).rgb;
+  vec3 d = lampAt - p;
+  photographed *= .57;
+  photographed += LAMP_COLOR * lamp * .035 / (1. + dot(d, d) * .15);
+  return mix(wall(p), photographed, edge);
+}
+
+vec3 distantRoom(vec3 eyeAt, vec3 ray, vec3 atWall, float toWall) {
+  float toGround = ray.y < -.0001 ? (-.7 - eyeAt.y) / ray.y : 1e5;
+  if (toGround < toWall) {
+    vec3 ground = eyeAt + ray * toGround;
+    float distanceFade = smoothstep(BACK_WALL + 1.5, BENCH_REAR, ground.z);
+    return mix(vec3(.046, .051, .052), vec3(.093, .098, .098), distanceFade) * keyLevel();
+  }
+  return backdropAt(vec3(atWall.x, max(atWall.y, -.7), BACK_WALL), .35);
+}
+
+float stoneNoise(vec2 p) {
+  vec2 cell = floor(p);
+  vec2 f = fract(p);
+  vec2 blend = f * f * (3. - 2. * f);
+  return mix(mix(hash(cell), hash(cell + vec2(1., 0.)), blend.x),
+             mix(hash(cell + vec2(0., 1.)), hash(cell + vec2(1.)), blend.x), blend.y);
+}
+
+float stoneGrain(vec2 p) {
+  vec2 fine = p * 35.;
+  float medium = stoneNoise(p * 4.5) - .5;
+  float detailWeight = 1. - smoothstep(.4, 1.2, length(fwidth(fine)));
+  return medium * .065 + (stoneNoise(fine) - .5) * .19 * detailWeight;
+}
 
 void main() {
   vec2 screen = uv * 2. - 1.;
   vec3 ray = normalize(forward + right * screen.x * tangent.x + upward * screen.y * tangent.y);
-  const float BACK = -5.2;
   float toFloor = ray.y < -.0001 ? -eye.y / ray.y : 1e5;
-  float toWall = (BACK - eye.z) / min(ray.z, -.0001);
+  float toWall = (BACK_WALL - eye.z) / min(ray.z, -.0001);
   vec3 atWall = eye + ray * toWall;
-  vec3 back = wall(vec3(atWall.x, max(atWall.y, 0.), BACK));
-  vec3 color = back;
-  if (toFloor < toWall) {
-    vec3 p = eye + ray * toFloor;
+  vec3 color;
+  vec3 p = eye + ray * toFloor;
+  float edgeWidth = clamp(fwidth(p.z), .001, .06);
+  float benchMask = smoothstep(BENCH_REAR - edgeWidth, BENCH_REAR + edgeWidth, p.z);
+  if (toFloor < toWall && benchMask > 0.) {
     float open = sphereOcclusion(p, vec3(0., 1., 0.), -1);
-    float pool = exp(-dot(p.xz * vec2(.17, .28), p.xz * vec2(.17, .28)));
-    vec3 light = KEY_COLOR * keyLevel() * (.10 + 1.0 * KEY.y * keyShadow(p, .021)) * (.12 + .88 * pool);
+    float pool = exp(-dot(p.xz * vec2(.11, .16), p.xz * vec2(.11, .16)));
+    vec3 light = KEY_COLOR * keyLevel() * (.30 + .85 * KEY.y * keyShadow(p, .021)) * (.5 + .5 * pool);
     vec3 direction;
     float level;
     vec3 warm = lampLight(p, vec3(0., 1., 0.), direction, level);
-    light += warm * lampShadow(p, .017) * 1.5;
-    vec3 diffuse = vec3(.051, .053, .057) * light * open;
-    float fresnel = .055 + .62 * pow(1. - max(-ray.y, 0.), 5.);
+    light += warm * lampShadow(p, .017) * .90;
+    float windowWash = exp(-dot((p.xz - vec2(-3.2, -.8)) * vec2(.23, .42), (p.xz - vec2(-3.2, -.8)) * vec2(.23, .42)));
+    light += vec3(.10, .145, .17) * windowWash;
+    vec3 diffuse = vec3(.121, .128, .125) * (1. + stoneGrain(p.xz)) * light * open;
+    float fresnel = .014 + .12 * pow(1. - max(-ray.y, 0.), 5.);
     vec3 bounced = reflect(ray, vec3(0., 1., 0.));
-    vec3 far = wall(p + bounced * (BACK - p.z) / min(bounced.z, -.0001));
+    vec3 far = wall(p + bounced * (BACK_WALL - p.z) / min(bounced.z, -.0001));
     // Чем выше отражённая точка над столом, тем сильнее она размыта. Механизмы стоят в плоскости z = 0
     float above = max(p.z, 0.) * bounced.y / max(-bounced.z, .05);
     vec4 seen = vec4(0.);
     if (above < MIRROR_TOP) {
       vec2 size = vec2(textureSize(reflection, 0));
       float perUnit = size.y / (2. * tangent.y * toFloor);
-      float blur = max((.045 + .11 * above) * perUnit, 2.8);
+      float blur = max((.09 + .18 * above) * perUnit, 4.6);
       float lod = log2(blur);
       seen = textureLod(reflection, uv, lod);
       for (int i = 0; i < 3; i++) {
@@ -233,8 +277,12 @@ void main() {
       seen *= (1. - smoothstep(MIRROR_TOP - .8, MIRROR_TOP, above)) / 4.;
     }
     vec3 shine = far * (1. - seen.a) + seen.rgb * seen.rgb * 4.;
-    color = diffuse + shine * min(fresnel * 4., .8);
-    color = mix(color, back, smoothstep(.55, 1., toFloor / toWall));
+    color = diffuse + shine * min(fresnel * 2., .20);
+    // Задняя кромка ближайшей столешницы отделяет её от дальней мебели.
+    color *= mix(.82, 1., smoothstep(0., .11, p.z - BENCH_REAR));
+    if (benchMask < 1.) color = mix(distantRoom(eye, ray, atWall, toWall), color, benchMask);
+  } else {
+    color = distantRoom(eye, ray, atWall, toWall);
   }
   float vignette = dot(screen, screen);
   color *= 1. - .20 * vignette;
@@ -254,7 +302,7 @@ uniform bool reflected;
 out vec4 result;
 
 // Один отскок луча: в полированном шаре видны соседние шары и пол с тенями
-vec3 mirrorTrace(vec3 p, vec3 d) {
+vec3 mirrorTrace(vec3 p, vec3 d, float rough) {
   float best = 1e5;
   int hit = -1;
   for (int i = 0; i < BALLS; i++) {
@@ -266,27 +314,27 @@ vec3 mirrorTrace(vec3 p, vec3 d) {
     float t = -b - sqrt(h);
     if (t > .001 && t < best) { best = t; hit = i; }
   }
-  vec3 color = environment(p, d, 0.);
+  vec3 color = environment(p, d, rough);
   if (d.y < -.02) {
     vec3 q = p - d * p.y / d.y;
     color *= .35 + .65 * sphereOcclusion(q, vec3(0., 1., 0.), -1);
   }
   if (hit < 0) return color;
   // Дальние шары в отражении — россыпь точек, похожая на дефект: видны только соседи
-  float near = smoothstep(.24, .5, spheres[hit].w / best);
+  float near = smoothstep(.24, .48, spheres[hit].w / best) * .85;
   if (near <= 0.) return color;
   vec3 q = p + d * best;
   vec3 normal = (q - spheres[hit].xyz) / spheres[hit].w;
-  return mix(color, environment(q, reflect(d, normal), .03) * .72 * sphereOcclusion(q, normal, hit), near);
+  return mix(color, environment(q, reflect(d, normal), rough + .045) * .78 * sphereOcclusion(q, normal, hit), near);
 }
 
 vec3 polished(vec3 p, vec3 normal, vec3 view, vec3 tint, float rough) {
   float facing = max(dot(normal, view), 0.);
   vec3 f = tint + (1. - tint) * pow(1. - facing, 5.);
   vec3 bounced = reflect(-view, normal);
-  vec3 seen = reflected || rough > .04 ? environment(p, bounced, rough) : mirrorTrace(p, bounced);
+  vec3 seen = reflected || detail < .25 ? environment(p, bounced, rough) : mirrorTrace(p, bounced, rough);
   // Контровой свет: край шара отделяется от тёмного зала
-  vec3 rim = vec3(.21, .29, .41) * keyLevel() * pow(1. - facing, 2.4) * smoothstep(-1.1, .1, normal.y);
+  vec3 rim = vec3(.13, .16, .18) * keyLevel() * pow(1. - facing, 2.4) * smoothstep(-1.1, .1, normal.y);
   return (f * seen + rim) * mix(.45, 1., sphereOcclusion(p, normal, self));
 }
 
@@ -322,24 +370,29 @@ void main() {
   if (kind <= 1) {
     vec4 sphere = spheres[self];
     normal = normalize(world - sphere.xyz);
-    vec3 metal = kind == 0 ? vec3(.96, .51, .19) : vec3(.72, .81, .93);
-    color = polished(world, normal, view, metal, 0.);
+    vec3 metal = kind == 0 ? vec3(.90, .57, .31) : vec3(.84, .87, .90);
+    float rough = kind == 0 ? .075 : .085;
+    color = polished(world, normal, view, metal, rough);
+    // Тонкая токарная фактура без текстуры и мерцания на маленьких шарах
+    vec3 local = transpose(mat3(model)) * normal;
+    float grain = local.y * 145.;
+    float visible = 1. - smoothstep(.6, 2.5, fwidth(grain));
+    color *= 1. + .035 * visible * sin(grain);
     if (kind == 0) {
       // Гравировка на шаре: по ней видно, что он катится, а не скользит
-      vec3 local = transpose(mat3(model)) * normal;
       float edge = fwidth(local.x) + .004;
       float band = 1. - smoothstep(.115, .115 + edge, abs(local.x));
       float lines = 1. - smoothstep(.012, .012 + edge, abs(abs(local.x) - .135));
-      vec3 satin = surface(vec3(.2), vec3(.73, .36, .12), .34, .9, world, normal, view);
+      vec3 satin = surface(vec3(.2), vec3(.65, .35, .15), .36, .9, world, normal, view);
       color = mix(color, satin, band * .85);
       color *= 1. - .75 * lines;
     }
   } else if (kind == 2) {
-    color = surface(vec3(.30), vec3(.62, .63, .65), .26, .85, world, normal, view);
+    color = surface(vec3(.30), vec3(.63, .69, .74), .35, .85, world, normal, view);
   } else if (kind == 3) {
-    color = surface(vec3(.030, .031, .034), vec3(.045), .46, 0., world, normal, view);
+    color = surface(vec3(.038, .041, .047), vec3(.045), .60, 0., world, normal, view);
   } else if (kind == 4) {
-    color = surface(vec3(.42, .43, .44), vec3(.05), .52, 0., world, normal, view);
+    color = surface(vec3(.29, .32, .35), vec3(.39, .44, .48), .43, .7, world, normal, view);
   } else if (kind == 5) {
     // Нить тоньше ячейки карты теней и пикселя: своя тень и блик по нормали превращали бы её в пунктир
     vec3 direction;
@@ -353,8 +406,10 @@ void main() {
     float head = exp(-abs(world.y - front) * 7.) * (1. - lamp) * step(.001, rise);
     color = vec3(.018) + LAMP_COLOR * lit * (.75 + 1.4 * head);
   } else if (kind == 7) {
-    color = surface(vec3(.52, .52, .51), vec3(.04), .5, 0., world, normal, view);
-    color += mix(LAMP_COLOR, vec3(1., .86, .68), .7) * lamp * (3. + 5. * max(dot(normal, view), 0.));
+    color = surface(vec3(.24, .17, .10), vec3(.53, .42, .26), .24, .65, world, normal, view);
+    color += vec3(1., .50, .14) * lamp * (2.5 + 2.8 * max(dot(normal, view), 0.));
+  } else if (kind == 11) {
+    color = surface(vec3(.33, .13, .055), vec3(.91, .54, .28), .30, .88, world, normal, view);
   } else {
     color = surface(vec3(.022), vec3(.03), .7, 0., world, normal, view);
   }
@@ -393,10 +448,12 @@ void main() {
   float alpha = fresnel * .8;
   if (globe) {
     float rim = pow(1. - facing, 3.);
-    color += LAMP_COLOR * lamp * (.10 + .55 * rim) + vec3(.05, .055, .06) * rim;
-    alpha = clamp(alpha + rim * .10, 0., 1.);
+    color += LAMP_COLOR * lamp * (.018 + .22 * rim) + vec3(.035, .043, .048) * rim;
+    alpha = clamp(alpha * .70 + rim * .075 + .025, 0., 1.);
   } else {
     // Стекло почти невидимо, форму держат кромки: на них собирается свет зала и тёплый блик лампы
+    color *= .48;
+    alpha *= .83;
     bool side = abs(n.y) < .6;
     float height = dot(world.xy - ramp.xy, ramp.zw);
     float edge = side ? min(-height, height + slab.x) : slab.y - abs(world.z);
@@ -405,7 +462,7 @@ void main() {
     float near = lamp * 5. / (3. + dot(lampAt - world, lampAt - world));
     float copper = exp(-4. * abs(world.x - spheres[BALLS - 1].x));
     color += vec3(1., .42, .1) * copper * (rim * .42 + .05);
-    color += vec3(.48, .76, 1.) * keyLevel() * (rim * .20 + (side ? .016 : .005));
+    color += vec3(.65, .78, .91) * keyLevel() * (rim * .20 + (side ? .016 : .005));
     color += LAMP_COLOR * near * (rim * .42 + (side ? .010 : .003));
     alpha += rim * .22 + (side ? .06 : .02);
   }
@@ -425,7 +482,7 @@ out vec4 result;
 void main() {
   vec2 d = (uv * 2. - 1. - centre) * tangent * range;
   float l = length(d);
-  float halo = .42 * exp(-l * 2.3) + .13 * exp(-l * .62);
+  float halo = .27 * exp(-l * 5.) + .085 * exp(-l * 1.25);
   vec3 color = mix(LAMP_COLOR, vec3(1., .84, .66), exp(-l * 3.)) * halo * lamp;
   result = vec4(color + (hash(gl_FragCoord.xy) - .5) / 128. * lamp, 0.);
 }`

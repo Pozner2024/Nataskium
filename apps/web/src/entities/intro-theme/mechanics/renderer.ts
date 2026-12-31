@@ -1,3 +1,6 @@
+import { loadImage } from '../stage/loadImage'
+import { withTimeout } from '../withTimeout'
+import backdropUrl from './lab.webp'
 import { type Camera, type Vec3, cameraAt, cameraMatrix, project } from './camera'
 import { LAMP_BASE_Y, type MechanicsPart, SWITCH_Y, VERTEX_SIZE, buildParts } from './mesh'
 import { BUTTON, CRADLE, LAMP, LEVER, MECHANICS_SETTLED_SECONDS, PIN, RAMP, ROLLER_RADIUS, type MechanicsState, bobCenter, cradleX, stateAt } from './motion'
@@ -18,6 +21,7 @@ const ROLLER_INDEX = CRADLE.count
 const KEY_UNIT = 0
 const LAMP_UNIT = 1
 const REFLECTION_UNIT = 2
+const BACKDROP_UNIT = 3
 
 // Поворот вокруг z (против часовой) и перенос
 function place(angle: number, x: number, y: number): number[] {
@@ -149,6 +153,18 @@ export function createMechanicsRenderer(canvas: HTMLCanvasElement) {
   const keyTarget = createTarget(KEY_UNIT, gl.DEPTH_ATTACHMENT)
   const lampTarget = createTarget(LAMP_UNIT, gl.DEPTH_ATTACHMENT)
   const reflection = createTarget(REFLECTION_UNIT, gl.COLOR_ATTACHMENT0)
+  const backdropTexture = gl.createTexture()
+  const backdropController = new AbortController()
+  let backdropReady = false
+  if (backdropTexture) {
+    gl.activeTexture(gl.TEXTURE0 + BACKDROP_UNIT)
+    gl.bindTexture(gl.TEXTURE_2D, backdropTexture)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]))
+  }
   const reflectionDepth = gl.createRenderbuffer()
   gl.bindRenderbuffer(gl.RENDERBUFFER, reflectionDepth)
   gl.bindFramebuffer(gl.FRAMEBUFFER, reflection.framebuffer)
@@ -168,6 +184,24 @@ export function createMechanicsRenderer(canvas: HTMLCanvasElement) {
   let lastState = stateAt(MECHANICS_SETTLED_SECONDS)
   let hasFrame = false
   let isOddFrame = false
+
+  async function prepareBackdrop() {
+    if (!backdropTexture) return
+    try {
+      const image = await withTimeout(loadImage(backdropUrl, backdropController.signal))
+      if (disposed || gl.isContextLost()) return
+      gl.activeTexture(gl.TEXTURE0 + BACKDROP_UNIT)
+      gl.bindTexture(gl.TEXTURE_2D, backdropTexture)
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, image)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
+      gl.generateMipmap(gl.TEXTURE_2D)
+      backdropReady = true
+    } catch {
+      // Неудачная загрузка фона не блокирует само задание.
+    } finally {
+      backdropController.abort()
+    }
+  }
 
   function sizeShadows(size: number) {
     if (size === shadowSize) return
@@ -303,6 +337,8 @@ export function createMechanicsRenderer(canvas: HTMLCanvasElement) {
     gl.uniform3f(uniform('forward'), ...forward)
     gl.uniform2f(uniform('tangent'), ...tangent)
     gl.uniform1i(uniform('reflection'), REFLECTION_UNIT)
+    gl.uniform1i(uniform('backdrop'), backdropTexture ? BACKDROP_UNIT : REFLECTION_UNIT)
+    gl.uniform1i(uniform('backdropReady'), backdropReady ? 1 : 0)
     gl.drawArrays(gl.TRIANGLES, 0, 3)
 
     gl.bindVertexArray(geometry)
@@ -384,7 +420,9 @@ export function createMechanicsRenderer(canvas: HTMLCanvasElement) {
   function dispose() {
     if (disposed) return
     disposed = true
+    backdropController.abort()
     if (gl.isContextLost()) return
+    gl.deleteTexture(backdropTexture)
     for (const { texture, framebuffer } of [keyTarget, lampTarget, reflection]) {
       gl.deleteTexture(texture)
       gl.deleteFramebuffer(framebuffer)
@@ -398,5 +436,5 @@ export function createMechanicsRenderer(canvas: HTMLCanvasElement) {
   }
 
   resize(false)
-  return { renderMoving, renderSettled, resize, lowerQuality, dispose }
+  return { ready: prepareBackdrop(), renderMoving, renderSettled, resize, lowerQuality, dispose }
 }
