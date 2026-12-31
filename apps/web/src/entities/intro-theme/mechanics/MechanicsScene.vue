@@ -242,6 +242,8 @@ onMounted(() => {
         still.value = true
         return
       }
+      await renderer.ready
+      if (isDisposed || !renderer) return
       if (active || state === 'assembled') drawSettled()
       else {
         // Кадр с горящей лампой вхолостую: иначе драйвер готовил бы её шейдеры посреди интро. На экран попадает только следующий

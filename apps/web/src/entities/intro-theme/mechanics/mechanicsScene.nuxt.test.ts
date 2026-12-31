@@ -7,6 +7,7 @@ import type { MechanicsState } from './motion'
 const { frames, renderer, createRenderer } = vi.hoisted(() => {
   const frames: { state: MechanicsState; settled: boolean }[] = []
   const renderer = {
+    ready: Promise.resolve(),
     renderMoving: (_time: number, state: MechanicsState) => frames.push({ state, settled: false }),
     renderSettled: (state: MechanicsState) => frames.push({ state, settled: true }),
     resize: () => {},
@@ -43,6 +44,7 @@ describe('«Механика»: ход маятника при смене воп
   beforeEach(() => {
     frames.length = 0
     renderer.dispose.mockClear()
+    renderer.ready = Promise.resolve()
     createRenderer.mockReset().mockReturnValue(renderer)
     mockReducedMotion(false)
     vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] })
@@ -162,6 +164,7 @@ describe('«Механика»: игра не ждёт сцену, когда ч
   beforeEach(() => {
     frames.length = 0
     renderer.dispose.mockClear()
+    renderer.ready = Promise.resolve()
     createRenderer.mockReset().mockReturnValue(renderer)
     mockReducedMotion(false)
     vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] })
@@ -181,6 +184,61 @@ describe('«Механика»: игра не ждёт сцену, когда ч
     expect(finished).not.toHaveBeenCalled()
     return { ...mounted, done }
   }
+
+  async function startWhileBackdropLoads() {
+    let complete!: () => void
+    renderer.ready = new Promise<void>((resolve) => { complete = resolve })
+    const sound = { play: vi.fn(), stop: vi.fn(), unlock: vi.fn(), setMuted: vi.fn(), dispose: vi.fn() }
+    const wrapper = await mountSuspended(MechanicsScene, { props: { sound } })
+    await vi.waitFor(() => expect(createRenderer).toHaveBeenCalledOnce())
+    const scene = wrapper.vm as unknown as { play: () => Promise<void>; skip: () => void }
+    const finished = vi.fn()
+    const done = scene.play().then(finished)
+    vi.advanceTimersByTime(2000)
+    expect(frames).toHaveLength(0)
+    expect(finished).not.toHaveBeenCalled()
+    return { wrapper, scene, sound, done, complete }
+  }
+
+  it('«Пропустить» при загрузке фона: поздняя готовность не запускает интро', async () => {
+    const { wrapper, scene, sound, done, complete } = await startWhileBackdropLoads()
+    scene.skip()
+    await done
+    // IntroPlayer переводит сцену в active сразу после пропуска.
+    await wrapper.setProps({ active: true })
+    complete()
+    await vi.waitFor(() => expect(wrapper.get('canvas').classes()).toContain('mechanics-scene__canvas--ready'))
+    expect(wrapper.emitted('clean')).toHaveLength(1)
+    expect(sound.play).not.toHaveBeenCalled()
+    expect(frames.every(({ settled }) => settled)).toBe(true)
+    expect(isOnButton(lastFrame().state)).toBe(true)
+    expectNoMoreFrames()
+    wrapper.unmount()
+  })
+
+  it.each(['размонтирование', 'потеря контекста'])('%s при загрузке фона: поздних кадров и звука нет', async (reason) => {
+    const { wrapper, sound, done, complete } = await startWhileBackdropLoads()
+    if (reason === 'размонтирование') {
+      wrapper.unmount()
+    } else {
+      wrapper.get('canvas').element.dispatchEvent(new Event('webglcontextlost', { cancelable: true }))
+      await wrapper.vm.$nextTick()
+      expect(wrapper.classes()).toContain('mechanics-scene--poster')
+    }
+    await done
+    expect(renderer.dispose).toHaveBeenCalledOnce()
+    complete()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    vi.advanceTimersByTime(3000)
+    expect(frames).toHaveLength(0)
+    expect(sound.play).not.toHaveBeenCalled()
+    if (reason === 'потеря контекста') {
+      expect(wrapper.get('canvas').classes()).not.toContain('mechanics-scene__canvas--ready')
+      expect(wrapper.emitted('clean')).toHaveLength(1)
+      wrapper.unmount()
+      expect(renderer.dispose).toHaveBeenCalledOnce()
+    }
+  })
 
   function expectNoMoreFrames() {
     const count = frames.length
