@@ -1,152 +1,82 @@
 <template>
-  <div
-    ref="root"
-    class="beyond-the-page-scene"
-    :class="{ 'beyond-the-page-scene--finished': ended }"
-    aria-hidden="true"
-  >
-    <video
-      v-if="starting && !ended"
-      ref="film"
-      class="beyond-the-page-scene__film"
-      muted
-      playsinline
-      preload="none"
-      @playing="onPlaying"
-      @ended="finish"
-      @error="finish"
-    />
+  <div class="beyond-the-page-scene" :data-beyond-the-page-end="endsAt" aria-hidden="true">
+    <div class="beyond-the-page-scene__letters" />
+    <canvas v-if="isAnimated && phase !== 'still'" ref="canvas" class="beyond-the-page-scene__canvas" @webglcontextlost="onContextLost" />
+    <div v-if="phase !== 'still'" class="beyond-the-page-scene__cover" :class="{ 'beyond-the-page-scene__cover--away': isReady }" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { nextTick, useTemplateRef } from 'vue'
+import { useIntroStage, type IntroScene } from '../stage/useIntroStage'
 import type { IntroSound } from '../types'
-import filmUrl from './intro.mp4?no-inline'
-import smallFilmUrl from './intro-small.mp4?no-inline'
-import portraitFilmUrl from './intro-portrait.mp4?no-inline'
-
-const LOAD_TIMEOUT_MS = 2500
-const PLAYBACK_TIMEOUT_MS = 8500
-const SMALL_FRAME_WIDTH = 640
+import { motion } from './motion'
 
 const { sound, active } = defineProps<{ sound: IntroSound | null; active: boolean }>()
 const emit = defineEmits<{ clean: [] }>()
-const root = useTemplateRef<HTMLElement>('root')
-const film = useTemplateRef<HTMLVideoElement>('film')
-const upcomingFilm = ref<string>()
-const starting = ref(false)
-const ended = ref(false)
-let played = false
-let timeout = 0
-let settle: (() => void) | undefined
+const canvas = useTemplateRef<HTMLCanvasElement>('canvas')
 
-function finish() {
-  if (ended.value) return
-  ended.value = true
-  clearTimeout(timeout)
-  const element = film.value
-  if (element) {
-    element.pause()
-    element.removeAttribute('src')
-    element.load()
-  }
-  if (played) sound?.stop()
-  settle?.()
-  settle = undefined
-  emit('clean')
+async function load(signal: AbortSignal): Promise<IntroScene> {
+  const [{ createLibrary }, art] = await Promise.all([
+    import('./library'),
+    import('./art').then(({ loadArt }) => loadArt(signal)),
+    nextTick(),
+  ])
+  signal.throwIfAborted()
+  const library = canvas.value && createLibrary(canvas.value, art)
+  if (!library) throw new Error('Сцена библиотеки не создана')
+  return library
 }
 
-function filmFor({ clientWidth, clientHeight }: HTMLElement) {
-  if (clientHeight >= clientWidth) return portraitFilmUrl
-  return clientWidth <= SMALL_FRAME_WIDTH ? smallFilmUrl : filmUrl
-}
-
-function onPlaying() {
-  if (played || ended.value) return
-  played = true
-  clearTimeout(timeout)
-  timeout = window.setTimeout(finish, PLAYBACK_TIMEOUT_MS)
-  sound?.playIntro?.()
-}
-
-async function begin() {
-  await nextTick()
-  const element = film.value
-  if (!element || ended.value || document.hidden) return finish()
-  element.muted = true
-  element.src = filmFor(element)
-  try {
-    await element.play()
-  } catch {
-    finish()
-  }
-}
-
-function play() {
-  if (ended.value || starting.value) return
-  if (document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return finish()
-  return new Promise<void>((resolve) => {
-    settle = resolve
-    starting.value = true
-    timeout = window.setTimeout(finish, LOAD_TIMEOUT_MS)
-    void begin()
-  })
-}
-
-function skipIfHidden() {
-  if (starting.value && document.hidden) finish()
-}
-
-watch(() => active, (ready) => {
-  if (ready && !starting.value) finish()
-}, { immediate: true })
-useHead(() => ({ link: upcomingFilm.value ? [{ rel: 'prefetch', as: 'video', href: upcomingFilm.value }] : [] }))
-onMounted(() => {
-  document.addEventListener('visibilitychange', skipIfHidden)
-  if (root.value && !ended.value && !matchMedia('(prefers-reduced-motion: reduce)').matches) upcomingFilm.value = filmFor(root.value)
+const { phase, isAnimated, isReady, endsAt, play, skip, onContextLost } = useIntroStage({
+  duration: motion.duration,
+  sound: () => sound,
+  active: () => active,
+  load,
+  onClean: () => emit('clean'),
 })
-onBeforeUnmount(() => {
-  document.removeEventListener('visibilitychange', skipIfHidden)
-  finish()
-})
-defineExpose({ play, skip: finish })
+defineExpose({ play, skip })
 </script>
 
 <style scoped lang="scss">
 .beyond-the-page-scene {
   position: absolute;
   inset: 0;
+  // Пропорции окна проигрывателя, а не экрана: на вертикальном планшете окно горизонтальное
+  container-type: size;
   overflow: hidden;
   pointer-events: none;
   background: #000;
-  container-type: size;
 
-  &::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: url('./start.webp') center / contain no-repeat;
-
-    @container (orientation: portrait) {
-      background-image: url('./start-portrait.webp');
-    }
-  }
-
-  &--finished::before {
-    background-image: url('./letters.webp');
-
-    @container (orientation: portrait) {
-      background-image: url('./letters-portrait.webp');
-    }
-  }
-
-  &__film {
+  &__letters,
+  &__canvas,
+  &__cover {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
-    object-fit: contain;
+  }
+
+  // Последний кадр интро: он же фон задания
+  &__letters {
+    background: url('./art/letters-wide.webp') center / cover no-repeat;
+
+    @container (max-aspect-ratio: 1) {
+      background-image: url('./art/letters-tall.webp');
+    }
+  }
+
+  &__cover {
+    background: #1c0a05 url('./art/poster-wide.webp') center / cover no-repeat;
+    transition: opacity 0.35s ease;
+
+    @container (max-aspect-ratio: 1) {
+      background-image: url('./art/poster-tall.webp');
+    }
+
+    &--away {
+      opacity: 0;
+    }
   }
 }
 </style>

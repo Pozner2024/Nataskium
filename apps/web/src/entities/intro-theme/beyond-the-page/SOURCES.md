@@ -1,11 +1,18 @@
 # За пределами страницы
 
-В приложении используется восьмисекундный монтаж из прототипа v10. Исходные сцены Blender, композиция Hyperframes и лицензия шрифта входят в архив `beyond-the-page-v10.zip` в папке `.claude/design/beyond-the-page/`. Библиотека и фон с буквами созданы в ImageGen, звуковая дорожка — в OpenAI Sound.
+Сцена рисуется в браузере (WebGL2) по одним и тем же секундам из `motion.ts`. Прототип с исходниками — `.claude/design/beyond-the-page-code/`.
 
-- `intro.mp4` (864 × 486) и `intro-small.mp4` (640 × 360) содержат чистый видеослой с переходом к финальному фону. Оба файла закодированы в H.264, 30 кадров в секунду, с метаданными перед видеоданными. Версия 640 × 360 используется при ширине сцены до 640 CSS-пикселей.
-- `intro-portrait.mp4` (486 × 864) — вертикальная версия для сцены, которая выше своей ширины. Отрендерена из тех же сцен Blender: камера шире, книга в конце уходит вниз, буквы разлетаются по высоте, верх и низ кадра плавно темнеют. `start-portrait.webp` и `letters-portrait.webp` — её первый и последний кадры. Скрипт и настройки рендера: `portrait-render.py` и `portrait-render.md` в той же папке с архивом.
-- `start.webp` — первый кадр. `thumb.webp` — картинка для выбора стиля. `letters.webp` — фон реального задания после интро.
-- `sounds/intro.mp3` — дорожка утверждённого восьмисекундного монтажа. Исходная была почти беззвучной (−54 LUFS), поэтому усилена до −22,5 LUFS: ffmpeg, `volume=34dB,alimiter=limit=0.6:level=false`. Плеер передаёт управление звуком существующим настройкам темы.
-- `sounds/select.mp3` — выбор ответа: короткий шелест страницы. Синтез, `npx tsx scripts/theme-click-sounds.ts <папка>`, затем `beyond-the-page.wav` переводится в MP3 через ffmpeg (`-codec:a libmp3lame -b:a 96k`).
+- **Кодом:** книга и листы (`book.ts`), ближний шкаф (`shelf.ts`), камера (`camera.ts`), полёт букв (`letters.ts`), свет и обработка кадра (`shaders.ts`, `renderer.ts`).
+- **`art/around.webp`, `art/front.webp`** — своя комната-библиотека, снятая в Blender вокруг стола.
+- **`art/wood.webp`, `art/cloth.webp`, `art/weave.webp`** — материалы Poly Haven (CC0): `wood_table_001`, `book_pattern`, `rough_linen`.
+- **`art/print.webp`, `art/stamp.webp`, `art/titles.webp`, `art/letters.bin`** — страницы, тиснение, названия на корешках и объёмные буквы шрифтом EB Garamond (SIL Open Font License). Сам шрифт браузеру не нужен.
+- **`layout.json`** — путь камеры, места букв на странице и узор вокруг задания.
+- **`art/poster-*.webp`** — первый кадр сцены, **`art/letters-*.webp`** — последний: он же фон задания. После правки сцены снять заново.
+- **`thumb.webp`** — картинка для выбора стиля, кадр сцены.
+
+Файлы в `art/` (кроме первых и последних кадров) и `layout.json` собирает `npx tsx scripts/beyond-the-page-art.ts <папка прототипа> <папка темы>`.
+
+- **`sounds/intro.mp3`** — синтез, `npx tsx scripts/beyond-the-page-sounds.ts <папка>`. После правки `motion.ts` собрать заново.
+- **`sounds/select.mp3`** — выбор ответа, короткий шелест страницы. Синтез, `npx tsx scripts/theme-click-sounds.ts <папка>`, затем `beyond-the-page.wav` переводится в MP3 через ffmpeg (`-codec:a libmp3lame -b:a 96k`). Этот же звук у темы «Бабочка».
 
 Предпросмотр доступен на `/intro-preview?theme=beyond-the-page` в локальной среде.

@@ -158,9 +158,10 @@ export function createIntroEntrance(
 ): IntroEntrance | null {
   const theme = findTheme(themeKey)
   if (theme.kind !== 'code') return null
-  if (reducedMotion || theme.key === 'universe' || theme.key === 'beyond-the-page') return createFadeEntrance()
+  if (reducedMotion || theme.key === 'universe') return createFadeEntrance()
   if (theme.key === 'cube') return createCubeEntrance(stage)
   if (theme.key === 'sands-of-time') return createSandsOfTimeEntrance(stage)
+  if (theme.key === 'beyond-the-page') return createTimedEntrance(() => Number(stage.querySelector<HTMLElement>('.beyond-the-page-scene')?.dataset.beyondThePageEnd || 0))
   if (theme.key === 'butterfly') return createTimedEntrance(() => Number(stage.querySelector<HTMLElement>('.butterfly-scene__canvas')?.dataset.butterflyEnd || 0))
   if (theme.key === 'sunny-desk') return createTimedEntrance(() => Number(stage.querySelector<HTMLElement>('.sunny-desk-scene')?.dataset.sunnyDeskEnd || 0))
   if (theme.key === 'blossom') return createTimedEntrance(() => Number(stage.querySelector<HTMLElement>('.blossom-scene')?.dataset.blossomEnd || 0))

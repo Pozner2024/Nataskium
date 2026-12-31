@@ -32,7 +32,6 @@ async function openGame(page: Page, theme: typeof THEMES[number]) {
 async function expectPlayable(page: Page, theme: typeof THEMES[number]) {
   await expect(page.locator('.play-question__text')).toHaveText('Capital of France?', { timeout: TIMEOUT })
   await expect(page.locator(`.${theme}-scene__canvas`)).toHaveCount(0, { timeout: TIMEOUT })
-  if (theme === 'beyond-the-page') await expect(page.locator('.beyond-the-page-scene__film')).toHaveCount(0)
   await expect(page.locator('.entrance-card--entering')).toHaveCount(0, { timeout: TIMEOUT })
   const [minutes = 0, seconds = 0] = (await page.locator('.play-timer__time').innerText()).split(':').map(Number)
   expect(minutes * 60 + seconds).toBeGreaterThanOrEqual(55)
@@ -92,21 +91,21 @@ test('knowledge-engine: без WebGL сразу доступно задание 
   expect(errors).toEqual([])
 })
 
-test('beyond-the-page: интро воспроизводится без WebGL', async ({ page }) => {
+test('beyond-the-page: без WebGL сразу доступно задание', async ({ page }) => {
   await disableWebGL(page)
   const errors = await openGame(page, 'beyond-the-page')
+  await expect(page.locator('.beyond-the-page-scene__canvas')).toHaveCount(0)
   await page.locator('.intro-player__start-button').click()
-  await expect(page.locator('.beyond-the-page-scene__film')).toBeVisible()
   await expectPlayable(page, 'beyond-the-page')
   expect(errors).toEqual([])
 })
 
-test('beyond-the-page: сбой видео во время пролёта не блокирует первый вопрос', async ({ page }) => {
+test('beyond-the-page: потеря видеокарты не блокирует первый вопрос', async ({ page }) => {
   const errors = await openGame(page, 'beyond-the-page')
+  const canvas = page.locator('.beyond-the-page-scene__canvas')
+  test.skip(await canvas.count() === 0, 'Без настоящей видеокарты сцена не создаётся')
+  await canvas.dispatchEvent('webglcontextlost')
   await page.locator('.intro-player__start-button').click()
-  const film = page.locator('.beyond-the-page-scene__film')
-  await expect(film).toBeVisible()
-  await film.dispatchEvent('error')
   await expectPlayable(page, 'beyond-the-page')
   expect(errors).toEqual([])
 })
