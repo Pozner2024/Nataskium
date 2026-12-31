@@ -115,6 +115,8 @@ onMounted(() => {
       duration = PROBABILITY_INTRO_SECONDS
       renderer = createProbabilityRenderer(element, tone)
       if (!renderer) return
+      if (tone === 'dark') await renderer.ready
+      if (disposed || !renderer) return
       renderer.resize()
       draw(state === 'assembled' ? ASSEMBLED_SECONDS : duration)
       rendered.value = true

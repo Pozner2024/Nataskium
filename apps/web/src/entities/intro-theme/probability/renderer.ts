@@ -1,5 +1,8 @@
 import type { IntroThemeTone } from '../types'
 import { DICE_FRAGMENT, DICE_VERTEX } from './shaders'
+import { loadImage } from '../stage/loadImage'
+import { withTimeout } from '../withTimeout'
+import stoneAtlasUrl from './probability-stone-atlas.webp'
 
 export const PROBABILITY_INTRO_SECONDS = 9.2
 
@@ -32,7 +35,7 @@ type Die = {
   height: number
 }
 type Pose = { item: Die; height: number; matrix: Matrix; tilt: number; x: number; y: number; size: number }
-type ProbabilityRenderer = { draw: (seconds: number) => void; resize: () => void; dispose: () => void }
+type ProbabilityRenderer = { ready: Promise<void>; draw: (seconds: number) => void; resize: () => void; dispose: () => void }
 
 // Reference positions and timing from the approved composition.
 const rows: readonly [number, number, number[]][] = [
@@ -162,10 +165,11 @@ function compileShader(gl: WebGL2RenderingContext, type: number, source: string)
   return null
 }
 
-function createProgram(gl: WebGL2RenderingContext): WebGLProgram | null {
+function createProgram(gl: WebGL2RenderingContext, stone: boolean): WebGLProgram | null {
   const vertex = compileShader(gl, gl.VERTEX_SHADER, DICE_VERTEX)
   if (!vertex) return null
-  const fragment = compileShader(gl, gl.FRAGMENT_SHADER, DICE_FRAGMENT)
+  const fragment = compileShader(gl, gl.FRAGMENT_SHADER, stone
+    ? DICE_FRAGMENT.replace('#version 300 es', '#version 300 es\n#define STONE_ATLAS') : DICE_FRAGMENT)
   if (!fragment) {
     gl.deleteShader(vertex)
     return null
@@ -187,8 +191,12 @@ export function createProbabilityRenderer(canvas: HTMLCanvasElement, tone: Intro
   const context = canvas.getContext('webgl2', { alpha: false, antialias: false })
   if (!context) return null
   const gl = context
-  const result = createProgram(gl)
-  if (!result) return null
+  const stoneTexture = tone === 'dark' ? gl.createTexture() : null
+  const result = createProgram(gl, !!stoneTexture)
+  if (!result) {
+    gl.deleteTexture(stoneTexture)
+    return null
+  }
   const program = result
   const uniform = (name: string) => gl.getUniformLocation(program, name)
   const resolution = uniform('resolution')
@@ -212,6 +220,33 @@ export function createProbabilityRenderer(canvas: HTMLCanvasElement, tone: Intro
   gl.uniform1i(uniform('dark'), tone === 'dark' ? 1 : 0)
   gl.enable(gl.BLEND)
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
+  const stoneLoad = stoneTexture ? new AbortController() : null
+  let ready = Promise.resolve()
+  if (stoneTexture && stoneLoad) {
+    gl.activeTexture(gl.TEXTURE0)
+    gl.bindTexture(gl.TEXTURE_2D, stoneTexture)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([128, 128, 128, 255]))
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.MIRRORED_REPEAT)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.MIRRORED_REPEAT)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
+    gl.generateMipmap(gl.TEXTURE_2D)
+    gl.uniform1i(uniform('stoneAtlas'), 0)
+    const stoneReady = uniform('stoneReady')
+    ready = withTimeout(loadImage(stoneAtlasUrl, stoneLoad.signal)).then((image) => {
+      if (disposed || gl.isContextLost()) return
+      gl.bindTexture(gl.TEXTURE_2D, stoneTexture)
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, image)
+      gl.generateMipmap(gl.TEXTURE_2D)
+      gl.uniform1i(stoneReady, 1)
+      const seconds = Math.max(0,lastTime)
+      lastTime = -1
+      draw(seconds)
+    }).catch(() => {
+      // The procedural material remains visible if the network or texture decode fails.
+      stoneLoad.abort()
+    })
+  }
 
   function rotationMatrix([x,y,z]: Axis, angle: number): Matrix {
     const c = Math.cos(angle), s = Math.sin(angle), k = 1-c
@@ -399,10 +434,12 @@ export function createProbabilityRenderer(canvas: HTMLCanvasElement, tone: Intro
   function dispose() {
     if (disposed) return
     disposed = true
+    stoneLoad?.abort()
+    gl.deleteTexture(stoneTexture)
     gl.useProgram(null)
     gl.deleteProgram(program)
   }
 
   resize()
-  return { draw, resize, dispose }
+  return { ready, draw, resize, dispose }
 }

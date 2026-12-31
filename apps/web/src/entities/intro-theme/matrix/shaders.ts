@@ -68,10 +68,16 @@ void main() {
   float focal = mix(.62,.85,smoothstep(.56,1.5,aspect));
   vec2 projection = vec2(focal/aspect,focal);
   vec2 screen = pos.xy*projection;
-  float flatten = fade(5.47+id*.21,6.88+id*.14);
+  float flatten = fade(5.46+id*.25,6.60+id*.18);
   float target = hash(vec2(id,float(face)));
-  vec2 targetPoint = vec2((target-.5)*.84,(hash(vec2(id+1.,float(face)))-.5)*.66);
-  vec2 tangent = side ? vec2(0.,.10) : vec2(.10,0.);
+  float rail = floor(target*4.);
+  float slot = hash(vec2(id+1.,float(face)))*2.-1.;
+  bool vertical = rail<2.;
+  // The fragments move toward the perimeter; the actual measured DOM card takes over.
+  vec2 halfFrame = vec2(mix(.43,.29,smoothstep(.72,1.64,aspect)),.25);
+  vec2 targetPoint = vertical ? vec2((rail*2.-1.)*halfFrame.x,slot*halfFrame.y)
+                              : vec2(slot*halfFrame.x,(rail*2.-5.)*halfFrame.y);
+  vec2 tangent = vertical ? vec2(0.,.085) : vec2(.12,0.);
   vec2 line = targetPoint + tangent*(corner.x-.5) + tangent.yx*.032*(corner.y-.5);
   float turn = fold*sign(base.x)*.36;
   screen = mix(screen, rotate(turn)*screen*vec2(1.-fold*.53,1.-fold*.64),fold);
@@ -110,8 +116,8 @@ vec3 code(vec2 grid, float seed, float lod) {
   float span = 12.+band*32.;
   float tail = mod(phase-p.y,span);
   float stream = exp(-tail*.135);
-  float lead = 1.-smoothstep(.0,1.5,tail);
-  float h = hash(p+vec2(seed,floor((phase+band*5.)*.17)));
+  float lead = 1.-smoothstep(.0,2.1,tail);
+  float h = hash(p+vec2(seed,floor((phase+band*5.)*.09)));
   float set = floor(hash(vec2(p.x+seed,3.))*3.99);
   vec2 index = vec2(floor(16.*h),set);
   vec2 segment = vec2(floor(grid.x/16.),p.y);
@@ -127,7 +133,7 @@ vec3 code(vec2 grid, float seed, float lod) {
   vec3 light = mix(emerald,mint,h*h);
   float signal = .024+.21*h*h+.95*stream;
   return light*(signal*visibility+.095*stream*center)
-    + vec3(.83,1.,.92)*lead*(.96*visibility+.14*center);
+    + vec3(.67,1.,.85)*lead*(.79*visibility+.11*center);
 }
 
 vec3 horizon(vec2 p) {
@@ -162,7 +168,7 @@ vec4 facade(vec2 p) {
   float haze=exp(-dist*.019);
   vec3 ink=vec3(0.);
   if (!roof) {
-    float pitch = mix(.18,.42,tint);
+    float pitch = mix(.21,.46,tint);
     vec2 grid = vec2(uv.x,1.-uv.y)*floor(dimensions/vec2(pitch*.76,pitch));
     float lod=smoothstep(.08,.38,footprint.y/pitch);
     ink=code(grid,id*719.,lod);
@@ -177,13 +183,13 @@ vec4 facade(vec2 p) {
     vec2 dots=abs(fract(grid)-.5);
     ink=emerald*(.078+.5*exp(-length(dots)*14.)+.11*exp(-min(dots.x,dots.y)*40.));
   }
-  float dissolve=fade(6.94,7.2);
+  float dissolve=fade(6.08,6.58);
   float tail=min(1.,haze*1.5+fold);
   vec3 planar=vec3(.007,.039,.037)+fog*.21*pow(uv.y,3.);
   vec3 rails=mint*(fine*.65+aura*.19)*(.29+.78*tint+light);
   vec3 strength=(ink*side*signal*(1.+light*1.4)+rails)*tail;
   vec3 base=mix(horizon(p)*.68,planar,tail*.95);
-  vec3 c=base+strength+fog*(light*.49+.31*(1.-tail));
+  vec3 c=base+strength+fog*(light*.30+.25*(1.-tail));
   float alpha=mix(.89,.46,fold)*opacity*(1.-dissolve);
   return vec4(c,alpha);
 }
@@ -204,17 +210,21 @@ vec4 foreground(vec2 p) {
   }
   float v=1.-smoothstep(.22,1.24,length(p));
   float shadow=(1.-v)*.6;
-  if (time<2.61) {
+  if (time<2.75) {
+    // Three independently moving depth planes, using the existing three atlas reads.
     for(int i=0;i<3;i++) {
       float plane=float(i);
-      float distance = 1.+plane*1.13;
-      float shrink=1.+fade(.26,2.61)*(.48+plane*.27);
-      float pitch=.072/distance/shrink;
-      vec2 grid=vec2(p.x,-p.y)/vec2(pitch*.75,pitch)+plane*193.+100.;
-      float phase=hash(vec2(floor(grid.x),plane))*1.13;
-      float start=fade(phase*.42,.55+phase*.47);
-      float finish=1.-fade(.77+plane*.21,2.08+plane*.25);
-      c+=code(grid,71.+plane,.0)*start*finish*(.72-.17*plane);
+      float distance=1.+plane*1.29;
+      float approach=1.+fade(.24,2.75)*(.20+plane*.46);
+      float pitch=.108/distance/approach;
+      vec2 parallax=vec2(sin(time*.64+plane)*.025/distance,-time*.018/distance);
+      vec2 grid=vec2(p.x+parallax.x,-p.y+parallax.y)/vec2(pitch*.67,pitch)+plane*193.+100.;
+      float lane=hash(vec2(floor(grid.x),plane));
+      float start=fade(lane*.35,.46+lane*.43);
+      float finish=1.-fade(.92+plane*.23,2.16+plane*.28);
+      float sparse=smoothstep(.31-plane*.10,.53-plane*.10,lane);
+      float farInk=.68-.195*plane;
+      c+=code(grid,71.+plane,plane*.12)*start*finish*farInk*sparse;
     }
   }
   float lum=max(max(c.x,c.y),c.z);

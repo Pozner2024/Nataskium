@@ -36,6 +36,10 @@ export const DICE_FRAGMENT = `#version 300 es
     uniform float lift;
     uniform highp int pass;
     uniform mat3 rotation;
+#ifdef STONE_ATLAS
+    uniform sampler2D stoneAtlas;
+    uniform bool stoneReady;
+#endif
     out vec4 color;
 
     const float lens = 8050.;
@@ -54,6 +58,15 @@ export const DICE_FRAGMENT = `#version 300 es
       vec3 p = fract(vec3(xy.xyx) * .1031);
       p += dot(p, p.yzx + 33.33);
       return fract((p.x + p.y) * p.z) - .5;
+    }
+
+    // Smoothed value noise gives the stone shallow mineral variation, not pixel speckle.
+    float stoneNoise(vec2 p) {
+      vec2 cell = floor(p);
+      vec2 f = fract(p);
+      f = f*f*(3.-2.*f);
+      return mix(mix(grain(cell),grain(cell+vec2(1.,0.)),f.x),
+                 mix(grain(cell+vec2(0.,1.)),grain(cell+vec2(1.)),f.x),f.y);
     }
 
     float gaussian(float a) { return exp(-a*a); }
@@ -148,9 +161,15 @@ export const DICE_FRAGMENT = `#version 300 es
       }
       vec2 uv = nearestPip(face, count);
       float r = length(uv) / dotRadius;
+      // Texture lives in the die's object coordinates so it does not crawl during the flip.
+      vec2 materialUV = vec2(p.x+.68*p.z,p.y+.42*p.z);
+      float texDetail = smoothstep(45.,115.,die.z*zoom*min(pixelsPerUnit.x,pixelsPerUnit.y));
+      float surfaceNoise = grain(floor(materialUV*75.)) * texDetail + grain(floor(materialUV*30.));
+      float flow = sin(materialUV.y*24.+materialUV.x*9.+2.1*sin(materialUV.x*8.2));
+      float ivoryGrain = flow*.5 + sin(materialUV.y*51.+materialUV.x*17.+3.1*flow)*texDetail*.5;
       if (flipping) p = rotation * p;
       float air = clamp(p.y+.5,0.,1.);
-      vec3 reflected = reflect(ray,N);
+      vec3 reflected = reflect(rotation*ray,N);
       float left = clamp(dot(N, -right)*1.414,0.,1.);
       float y = dot(p,right);
       vec3 bevelNormal = abs(flipping ? n : N);
@@ -159,37 +178,53 @@ export const DICE_FRAGMENT = `#version 300 es
       float sideWindow = smoothstep(.2,.52,abs(die.x/resolution.x-.5));
       float overhead = gaussian((p.x+p.z+.15)/.41);
       float variation = grain(anchor);
-      float surfaceNoise = grain(floor(gl_FragCoord.xy / pixelsPerUnit*.45)) + grain(floor(gl_FragCoord.xy / pixelsPerUnit*.18));
       float fresnel = pow(1.-clamp(-dot(N,ray),0.,1.),3.);
       float facing = smoothstep(.01,.11,N.x+N.z);
       float sideWeight = smoothstep(-.15,.12,N.x-N.z);
       float span = 1.-smoothstep(.42,.63,abs(y));
       float ribbon = length(N.xz) - .045*y + .05*variation + .07*abs(y);
-      float strip = (1.-smoothstep(.065,.144,abs(ribbon-.265))) * facing
-        * mix(.17+.5*window+.62*sideWindow,1.-.52*sideWindow,sideWeight) * span * step(.1,N.y);
-      float rim = gaussian((ribbon-.55)/.055) * facing * sideWeight * span * step(.1,N.y);
-      float softbox = gaussian((ribbon-.26)/.29)*facing*span*step(.1,N.y);
+      float strip = (1.-smoothstep(.08,.26,abs(ribbon-.29))) * facing
+        * mix(.22+.35*window+.46*sideWindow,1.-.45*sideWindow,sideWeight) * span * step(.1,N.y);
+      float rim = gaussian((ribbon-.55)/.105) * facing * sideWeight * span * step(.1,N.y);
+      // Broad studio reflection across the plane and a soft, continuous highlight on the bevel.
+      float softbox = gaussian((reflected.y-.62)/.25) * gaussian(dot(reflected,right)/.82);
+      softbox *= .43 + .57*gaussian((y+.12)/.40);
       float front = gaussian(dot(N,right)*6.) * smoothstep(.04,.44,air) * (1.-smoothstep(.05,.4,N.y));
       float sideLight = gaussian((reflected.z-.935)/.12) * (1.-smoothstep(.0,.6,N.y));
       float ambient = smoothstep(-.5,-.05,p.y);
       vec3 base;
       if (ivory) {
-        float v = mix(192.-5.*left+8.*air+14.*y,248.,smoothstep(.38,1.,N.y));
-        v -= 5.*(1.-ambient) + 7.*front;
-        base = vec3(v,v-.5,v-4.) + 9.*fresnel + 4.*strip + 3.*softbox;
+        float v = mix(181.-6.*left+10.*air+14.*y,232.,smoothstep(.38,1.,N.y));
+        v -= 5.*(1.-ambient) + 5.*front;
+        v += 6.3*ivoryGrain + 5.0*surfaceNoise;
+        base = vec3(v+4.,v+.5,v-11.5) + 10.*fresnel + 8.*strip + 5.*softbox;
+        if (dark) {
+          // Satin porcelain in a dark studio: clean directional modelling, not cloudy inclusions.
+          float key = max(0.,dot(N,vec3(-.14,.86,.49)));
+          float satin = 168. + 79.*key + 9.*air - 6.*(1.-ambient);
+          satin += 1.1*surfaceNoise + .65*ivoryGrain;
+#ifdef STONE_ATLAS
+          // The marble map is tied to the local die so the veins turn with it.
+          if (stoneReady && pass == 2) {
+            vec2 tile = materialUV*.82+vec2(.5+variation*.35,.5-variation*.2);
+            float marble = textureLod(stoneAtlas,tile,max(0.,log2(256./max(1.,die.z*zoom*min(pixelsPerUnit.x,pixelsPerUnit.y))))).g-.5;
+            satin += 42.*marble;
+          }
+#endif
+          float porcelainFresnel = pow(1.-clamp(-dot(N,rotation*ray),0.,1.),3.);
+          base = vec3(satin+1.6,satin,satin-5.) + 9.*porcelainFresnel + 10.*strip + 11.*softbox;
+        }
       } else {
-        float tabletop = 33.+4.*y+window*(6.+43.*overhead)+sideWindow*4.;
-        float v = mix(33.+9.*left+9.*air+sideWindow*8.,tabletop,max(N.y,0.));
-        v += 3.*cos(p.z*6.) - 5.*gaussian((air-.83)/.10);
-        v -= 21.*front + 9.*(1.-ambient);
-        v *= 1.-mix(.34,.81,smoothstep(.14,.83,air))*smoothstep(.0,.125,edge);
-        float gloss = flipping && lift>.01 ? .22+.78*smoothstep(.0,.009,edge) : 1.;
-        v += (103.*strip + 77.*rim)*gloss + 18.*fresnel + 14.*sideLight + 11.*softbox;
-        v += 10.*gaussian((N.y+.18)/.078) * facing + 7.*smoothstep(.4,.68,abs(y));
-        v += 6.*variation + surfaceNoise*2.9 + 9.*gaussian((N.y-.98)/.09)*(1.-facing);
-        v += 28.*gaussian((abs(dot(N,right))-.18)/.056)*(1.-smoothstep(.08,.85,N.y))*air;
-        v -= 8.*smoothstep(.6,.9,N.y)*(1.-facing)*smoothstep(.36,.6,ribbon);
-        base = vec3(v,v-.4,v-2.2*max(0.,N.y));
+        float tabletop = 18.+4.*y+window*(5.+26.*overhead)+sideWindow*4.;
+        float v = mix(17.+9.*left+10.*air+sideWindow*6.,tabletop,max(N.y,0.));
+        v -= 10.*front + 6.*(1.-ambient);
+        float gloss = flipping && lift>.01 ? .42+.58*smoothstep(.0,.015,edge) : 1.;
+        // Polished volcanic glass: a single soft reflection over the flat face and bevel.
+        float polish = smoothstep(.45,.90,softbox);
+        v += (92.*strip + 18.*rim)*gloss + 26.*fresnel + 23.*sideLight + 48.*softbox + 45.*polish;
+        v += 8.*gaussian((N.y+.18)/.12) * facing + 4.*smoothstep(.4,.68,abs(y));
+        v += 2.*variation + 2.4*surfaceNoise + 1.9*flow;
+        base = vec3(v-.5,v,v+2.7*max(0.,N.y));
       }
       if (r < 1.10) {
         // Concave spherical cap cut into the planar face.
@@ -197,7 +232,7 @@ export const DICE_FRAGMENT = `#version 300 es
         vec3 tangent = top ? vec3(disk.x,0.,disk.y) :
                        side ? vec3(0.,disk.y,disk.x) : vec3(disk,0.);
         if (central) tangent = vec3(-tangent.y,tangent.x,tangent.z);
-        const float radius = 2.45;
+        const float radius = 1.98;
         float cap = sqrt(radius*radius-1.);
         vec3 start = tangent - n*cap;
         float projection = dot(start,ray);
@@ -206,7 +241,7 @@ export const DICE_FRAGMENT = `#version 300 es
         vec3 bounce = reflect(ray, rotation*inner);
         float sky = smoothstep(-.55,.38,bounce.y);
         float lip = gaussian((r-.955)/.046);
-        float occlusion = smoothstep(.74,1.,r);
+        float occlusion = smoothstep(.70,1.,r);
         if (flipping) tangent = rotation*tangent;
         float vertical = dot(tangent,down);
         float across = dot(tangent,right);
@@ -216,30 +251,47 @@ export const DICE_FRAGMENT = `#version 300 es
         float diffuse = smoothstep(-.4,.51,vertical-.11*disk.x);
         float indent = gaussian((r-.7)/.2);
         float panel = gaussian((vertical-.08)/.19) * gaussian(across/.24);
-        float val = ivory ? 8.+sky*20.+glint*49.+sideGlint*66.*(1.-abs(flipping ? N.y : n.y))+panel*42.-occlusion*8.+lip*6. :
-          mix(155.+diffuse*58.-left*10.+indent*9.,219.+diffuse*25.+12.*indent,max(N.y,0.))
-          + lip*44. - occlusion*9. + (glint+sideGlint)*10.;
-        val += noise * (ivory ? 14.:4.) + (ivory ? surfaceNoise*18.*(glint+panel+sideGlint) : 0.);
-        vec3 pigment = vec3(val,val-.5,val-2.5);
+        float val = ivory ? 7.+sky*19.+glint*40.+sideGlint*53.*(1.-abs(flipping ? N.y : n.y))+panel*29.-occlusion*10.+lip*6. :
+          mix(146.+diffuse*62.-left*9.+indent*12.,200.+diffuse*40.+12.*indent,max(N.y,0.))
+          + lip*24. - occlusion*30. + (glint+sideGlint)*10.;
+        val += surfaceNoise * (ivory ? 5.:3.) + noise;
+        vec3 pigment = vec3(val+1.,val,val-3.5);
         base *= .50 + .50*smoothstep(1.,1.10,r);
         float inset = smoothstep(.97,1.025,r);
         base = mix(pigment,base,inset);
       }
-      return (base + noise*5.)/255.;
+      return (base + noise*1.1)/255.;
     }
 
     vec4 sampleScene(vec2 xy) {
       float noise = grain(xy) + .5*grain(floor(xy/3.));
       if (pass==0) {
         float light = 3.*cos(xy.y*.003)-2.*cos(xy.x*.007);
+        float mineral = stoneNoise(xy*vec2(.075,.17));
+        float fine = stoneNoise(xy*.34);
+        float speck = grain(floor(xy*.68));
         if (dark) {
-          float pool = gaussian(length((xy/resolution-.5)*vec2(1.7,1.))/.32);
-          vec2 sheen = (xy/resolution-vec2(.52,.61))/vec2(.38,.112);
-          float specular = 6.0*exp(-dot(sheen,sheen));
-          return vec4((vec3(13.,14.,17.) + 46.*pool + specular*vec3(.86,.95,1.12)
-            + .45*light + 3.*noise)/255.,1.);
+          vec2 at = xy/resolution;
+          float pool = gaussian(length((at-vec2(.50,.45))*vec2(1.6,1.))/.49);
+          vec2 sheen = (at-vec2(.52,.68))/vec2(.43,.16);
+          float specular = 6.5*exp(-dot(sheen,sheen));
+#ifdef STONE_ATLAS
+          if (stoneReady) {
+            // One mipmapped sample per floor pixel; no procedural mineral cloud.
+            float slate = texture(stoneAtlas,xy*vec2(.0013,.00175)).r-.5;
+            return vec4((vec3(11.,12.,13.) + 26.*pool + specular*vec3(.95,1.,1.04)
+              + 27.*slate + .25*light)/255.,1.);
+          }
+#endif
+          // Polished anthracite: clean, neutral illumination over a barely visible fine mineral grain.
+          float strata = stoneNoise(xy*vec2(.045,.26));
+          float flecks = smoothstep(.26,.49,speck) - smoothstep(.26,.49,-speck);
+          return vec4((vec3(9.,10.,11.) + 25.*pool + specular*vec3(.95,1.,1.04)
+            + .32*light + 1.6*mineral + 3.2*strata + 3.6*fine + 1.8*flecks)/255.,1.);
         }
-        return vec4((vec3(239.,238.,238.) + light + 4.*noise)/255.,1.);
+        // Limestone has fine pinholes in compact grain, rather than a cloudy pattern.
+        float pores = -10.*smoothstep(.24,.48,-fine) - 6.*smoothstep(.36,.49,-speck);
+        return vec4((vec3(235.,231.,224.) + light + 4.*mineral + 10.*fine + pores + 4.*speck)/255.,1.);
       }
       vec2 offset = (xy-die.xy)/die.z;
       vec2 slope = (xy-resolution*.5)/lens;
@@ -284,10 +336,17 @@ export const DICE_FRAGMENT = `#version 300 es
         if (depth < .0) return vec4(0.);
         // Gloss is strongest near contact and quickly dissolves into the floor.
         float fresnel = 1.-abs(dir.y);
-        float opacity = (.25 + .16*fresnel)*(1.-smoothstep(.10,.77,depth))
+        float opacity = (.21 + .15*fresnel)*(1.-smoothstep(.10,.77,depth))
           * (1.-smoothstep(.10,.48,lift))
           * (1.-smoothstep(.91,1.05,abs(offset.x)));
         vec3 reflectedTone = surface(p,normalize(v),ray,noise)*vec3(.64,.68,.75);
+        if (dark) {
+          // This additional softness only applies to the dark theme's reflection pass.
+          float tone = dot(reflectedTone,vec3(.2126,.7152,.0722));
+          float colour = central != dark ? .51+.18*tone : .54*tone;
+          reflectedTone = mix(reflectedTone,vec3(colour),.58);
+          opacity *= 1.22;
+        }
         return vec4(reflectedTone*opacity,opacity);
       }
       return vec4(surface(p,normalize(v),ray,noise),1.);
@@ -297,6 +356,13 @@ export const DICE_FRAGMENT = `#version 300 es
       vec2 pixel = gl_FragCoord.xy / pixelsPerUnit;
       vec2 xy = vec2(pixel.x,resolution.y-pixel.y);
       if (zoom!=1.) xy = (xy-resolution*.5)/zoom + resolution*.5;
+      if (pass == 3 && dark) {
+        vec4 reflection = sampleScene(xy+vec2(-5.4,-3.0)) + sampleScene(xy+vec2(3.0,-5.4))
+          + sampleScene(xy+vec2(5.4,3.0)) + sampleScene(xy+vec2(-3.0,5.4));
+        if (reflection.a == 0.) discard;
+        color = vec4(reflection.rgb/reflection.a,reflection.a*.25);
+        return;
+      }
       if (pass == 3) {
         vec4 reflection = sampleScene(xy+vec2(-2.8,-1.3)) + sampleScene(xy+vec2(1.3,-2.8))
           + sampleScene(xy+vec2(2.8,1.3)) + sampleScene(xy+vec2(-1.3,2.8));
