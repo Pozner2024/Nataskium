@@ -107,7 +107,7 @@ ${buildConstants()}
 const float FAR = 60.;
 const float PRISM_TOP = 1.55;
 const float LENS_TOP = 1.5;
-const float BEVEL = .026;
+const float BEVEL = .032;
 const float MIRROR_R = .74;
 const float MIRROR_RIM = .07;
 const float MIRROR_DEPTH = .13;
@@ -223,7 +223,7 @@ vec3 beams(vec3 ro, vec3 rd, float tmax, float blur) {
   return vec3(.91, .965, 1.) * white + (front > AT_PRISMIN ? fan(ro, rd, tmax, blur) : vec3(0.));
 }
 
-// Студия: почти чёрная комната и мягкие прямоугольные светильники, их отражения рисуют грани стекла
+// Студийный свет: прямоугольные источники формируют блики на гранях стекла
 float panel(vec3 rd, vec3 at, vec3 side, vec2 size, float soft) {
   vec3 up = cross(at, side);
   float z = dot(rd, at);
@@ -416,7 +416,48 @@ float spot(vec2 p, float y) {
   return gauss(length(vec2(dot(q, vec2(-OUT_DIR.y, OUT_DIR.x)), y - BEAM_Y)) / radius) / (1. + radius * radius * .4) * lit(AT_BALL + s);
 }
 
-// Края стены растворяются в темноте комнаты: сквозь них видно то, что за ней. К концу интро стена сплошная
+// Ледяное стекло: холодное освещение, мягкая сетка окна в отражениях и узор каустики на столе.
+float windowStripe(float x, float edge) {
+  return smoothstep(0., edge, abs(fract(x) - .5));
+}
+
+vec3 skyTone(float y) {
+  return mix(vec3(1.16, 1.44, 1.62), vec3(.15, .55, 1.18), smoothstep(-.15, .85, y));
+}
+
+vec3 dayStudio(vec3 d) {
+  vec2 uv = vec2(atan(d.x, d.z), d.y);
+  float panes = windowStripe(uv.x * 2.7 + .29, .035) * windowStripe(uv.y * 1.95 + .21, .07);
+  float facing = pow(abs(dot(d, normalize(vec3(.77, .15, -.6)))), 3.);
+  vec3 high = skyTone(d.y);
+  return studio(d) * 1.8 + high * (.07 + .79 * facing * panes + .16 * smoothstep(.18, .69, d.y));
+}
+
+vec3 baseWall(vec3 p) {
+  return mix(vec3(.37, .63, .86), vec3(.75, 1.03, 1.5), smoothstep(-.1, 5., p.y));
+}
+
+vec3 environment(vec3 rd) {
+  vec3 sky = skyTone(rd.y);
+  float panes = windowStripe(atan(rd.x, rd.z) * 2.1, .07) * windowStripe(rd.y * 2.4, .08);
+  return sky * (.92 + .07 * sin(rd.z * 7.)) * (.86 + .14 * panes);
+}
+
+vec3 litDesk(vec2 p) {
+  vec2 q = mat2(.84, -.5426, .5426, .84) * p;
+  float fade = smoothstep(7., 24., length(p));
+  float skylight = windowStripe(q.x * .246 + .1, .097) * windowStripe(q.y * .17 - .23, .074);
+  float stripes = smoothstep(-.62, .82, sin(q.x * 1.37 + .7));
+  float glass = exp(-abs(p.y - .38) * .6);
+  float caustic = sin(p.x * 3.1 + sin(p.y * 2.7)) + cos(p.y * 3.9 + cos(p.x * 1.5)) + .5 * sin(p.x * 1.9 - p.y * 2.);
+  float shimmer = gauss((abs(caustic) - .8) * 5.) * .17 * (1. - glass);
+  vec3 c = mix(vec3(.058, .17, .34), vec3(.33, .69, 1.04), .23 + .6 * stripes);
+  c += vec3(.37, .44, .49) * (skylight * (.17 + .71 * stripes) + shimmer);
+  c += vec3(.095, .135, .18) * smoothstep(0., 3.2, abs(p.y));
+  return mix(c, skyTone(0.) * .83, fade);
+}
+
+// Края стены растворяются в окружении. К концу интро стена сплошная
 float solid(vec3 p) {
   float side = abs(dot(p.xz - SCREEN_AT, vec2(-OUT_DIR.y, OUT_DIR.x)));
   return mix((1. - smoothstep(.8, 6.5, side)) * (1. - smoothstep(1.2, 5.6, p.y)), 1., min(1., glow * 2.));
@@ -427,7 +468,7 @@ vec3 screen(vec3 p) {
   float wide = gauss(across / mix(.7, 3.2, glow));
   float level = .012 + spot(p.xz, p.y) * .12 * (1. - glow) + glow * (.5 + .6 * wide);
   vec3 wall = vec3(.965, .98, 1.) * level * lit(AT_SCREEN - 1.) + .006;
-  return wall;
+  return wall + baseWall(p) * (1. - glow);
 }
 
 // 1 у стены, 0 вдали: доля, на которую стол к концу интро становится стеной
@@ -437,13 +478,20 @@ float cove(vec3 p) {
 }
 
 vec3 table(vec3 p, float shade) {
-  vec3 soft = beams(vec3(p.x, 8., p.z), vec3(0., -1., 0.), FAR, .42);
-  float key = .5 + .5 * gauss(length(p.xz - vec2(-1., -1.5)) / 7.);
-  vec3 light = vec3(.003, .006, .012) * key * shade + soft * .26;
-  light += spot(p.xz, 0.) * .3;
-  light += glow * .3 * shade * vec3(.97, .985, 1.);
+  vec2 xz = p.xz;
+  vec3 base = litDesk(xz);
+  vec2 delta = vec2(.67, .42);
+  float castShadow = .48 * grounded(xz - delta * .35) + .32 * grounded(xz - delta * .76) + .20 * grounded(xz - delta);
+  float contact = mix(.115, 1., shade) * (.4 + .60 * castShadow);
+  vec3 soft = beams(vec3(p.x, 8., p.z), vec3(0., -1., 0.), FAR, .345);
+  float depth = smoothstep(.75, 2.9, abs(p.z + .5));
+  vec3 light = base * contact * (.80 + .20 * depth) + soft * .68;
+  vec2 q = vec2(abs(p.x) - 4.96, p.z + .48);
+  float pool = gauss(length((q - vec2(.65, .28)) * vec2(.86, 1.56)));
+  light += vec3(.12, .22, .33) * pool * (.16 + 1.15 * gauss((q.x - .55 + q.y * .38) * 7.));
+  light += spot(xz, 0.) * .65;
   if (front < AT_BALL) return light;
-  // Стол плавно переходит в стену, как циклорама в студии: линии стыка нет
+  // Стол плавно переходит в стену без видимого стыка.
   return mix(light, screen(vec3(p.x, max(p.y, .02), p.z)), cove(p));
 }
 
@@ -471,7 +519,10 @@ void main() {
     }
     vec3 light = beams(ro, rd, t, blur);
     if (inside == SKY && front > AT_BALL) light += cone(ro, rd, t);
-    total += through * light;
+    // Луч должен оставаться читаемым в ярком окружении, а не теряться за бликом светлого фона.
+    float peak = max(light.r, max(light.g, light.b));
+    total += through * light * mix(1.56, 2.62, smoothstep(.45, 1., peak));
+    through *= 1. - .94 * smoothstep(.002, .36, peak);
     if (i == 0) {
       // Луч висит в воздухе ближе стола: резкость берём по нему, а не по фону за ним
       float flat_ = (BEAM_Y - ro.y) / min(rd.y, -1e-3);
@@ -480,12 +531,15 @@ void main() {
     }
     vec3 p = ro + rd * t;
 
-    if (id == SKY) { total += through * studio(rd) * (i == 0 ? 0. : room); break; }
+    if (id == SKY) {
+      total += through * ((i == 0 || (room > .86 && blur == 0.)) ? environment(rd) : dayStudio(rd) * room);
+      break;
+    }
     if (id == TABLE) {
       float shade = grounded(p.xz);
       float fade = exp(-.009 * dot(p.xz - vec2(0., -2.), p.xz - vec2(0., -2.)));
-      total += through * table(p, shade) * mix(fade, 1., max(glow * .8, cove(p)));
-      through *= schlick(-rd.y, .075) * mix(.4, 1., shade) * fade * (1. - cove(p));
+      total += through * table(p, shade);
+      through *= schlick(-rd.y, .054) * mix(.42, .65, shade) * fade * (1. - cove(p));
       blur = .03 + .02 * float(i);
       room = min(room, .3);
       rd = reflect(rd, vec3(0., 1., 0.));
@@ -495,16 +549,20 @@ void main() {
       // Едва заметное рассеяние на полировке: пятно там, куда падает луч
       float sheen = smoothstep(-.5, .75, dot(p - mirrorSpot, vec3(-.35, .93, 0.)));
       total += through * (.002 + .075 * sheen * sheen * sheen + .5 * gauss(distance(p, mirrorSpot) / .06) * lit(AT_MIRROR - .2));
-      through *= .93;
+      vec2 glassUV = vec2(dot(p - mirrorSpot, vec3(MIRROR_N.y, 0., -MIRROR_N.x)), p.y - BEAM_Y);
+      float strip = glassUV.x + glassUV.y * .44;
+      float sheenLine = gauss((strip + .34) / .075) + .38 * gauss((strip + .19) / .025);
+      total += through * (vec3(.033, .064, .10) + vec3(.114, .129, .15) * sheenLine + .14 * sheen * sheen);
+      through *= vec3(.22, .31, .39);
       ro = p + rd * 1e-3;
     } else if (id == METAL) {
-      total += through * (studio(reflect(rd, n)) * .8 + .03);
+      total += through * (dayStudio(reflect(rd, n)) * .82 + .018);
       break;
     } else if (id == SCREEN) {
       float cover = solid(p);
       total += through * screen(p) * cover;
       through *= 1. - cover;
-      if (blur == 0.) room = 0.;
+      if (blur == 0.) room = .88;
       ro = p + rd * 2e-3;
     } else {
       float index = id == LENS_GLASS ? 1.52 : 1.62;
@@ -512,10 +570,11 @@ void main() {
         float cosine = -dot(rd, n);
         float mirror = schlick(cosine, square((index - 1.) / (index + 1.)));
         vec3 bounce = reflect(rd, n);
-        total += through * mirror * (studio(bounce) + beams(p + n * 2e-3, bounce, FAR, 0.));
+        total += through * mirror * (dayStudio(bounce) + beams(p + n * 2e-3, bounce, FAR, 0.));
         float bevel = edges(n, p, id);
-        vec3 rim = vec3(.025, .049, .082) + .64 * studio(normalize(bounce + vec3(0., .6, 0.)));
+        vec3 rim = vec3(.21, .32, .42) + .92 * dayStudio(normalize(bounce + vec3(0., .6, 0.)));
         total += through * bevel * rim;
+        through *= 1. - bevel * .33;
         // Цветной отблеск на стекле появляется при прохождении фронта света.
         if (id == PRISM_A || id == LENS_GLASS || id == PRISM_B) {
           float arrival = id == PRISM_A ? AT_PRISMOUT : (id == LENS_GLASS ? AT_LENSIN : AT_SECONDIN);
@@ -525,20 +584,20 @@ void main() {
           total += through * spill * pulse * gauss(height) * (.054 + .7 * bevel);
         }
         through *= 1. - mirror;
-        // Светильники сквозь стекло вдвое тише, чем в блике на грани: иначе внутри видна светлая плоскость
-        room = min(room, .45);
+        // Свет сквозь стекло приглушён, чтобы внутренние грани не становились сплошной плашкой
+        room = min(room, .75);
         rd = refract(rd, n, 1. / index);
         ro = p + rd * 2e-3;
         inside = id;
       } else {
-        through *= exp(-t * vec3(.13, .085, .075));
+        through *= exp(-t * vec3(.17, .082, .046));
         // Дно у оптических призм шлифованное: полированное отражало бы светильник яркой плашкой
         if (n.y < -.9) {
-          through *= .55;
-          room = .05;
+          through *= .86;
+          room = .32;
           blur = max(blur, .05);
         }
-        total += through * edges(n, p, id) * .012;
+        total += through * edges(n, p, id) * .16;
         vec3 next = refract(rd, -n, index);
         if (dot(next, next) < .1) {
           rd = reflect(rd, n);
@@ -632,12 +691,17 @@ void main() {
   vec3 halo = textureLod(scene, uv, 4.).rgb * .55 + textureLod(scene, uv, 5.5).rgb * .45;
   light += tone(halo * .05) * tone(halo * .05) * (1. - light);
   vec2 edge = uv - .5;
-  light *= 1. - dot(edge, edge) * .45 * (1. - glow);
-  // Последний кадр — точь-в-точь CSS-фон игры, поэтому холст убирается незаметно
-  if (settle > 0.) light = mix(light, mix(vec3(.894, .898, .902), vec3(.882, .886, .890), min(1., length(edge) * 1.414)), settle);
+  light *= 1. - dot(edge, edge) * .22 * (1. - glow);
+  // Последний кадр повторяет градиенты CSS-фона игры в NatureOfLightScene.vue.
+  if (settle > 0.) {
+    vec3 ice = mix(vec3(234., 245., 251.) / 255., vec3(174., 205., 221.) / 255., clamp(length(edge) / .7071, 0., 1.));
+    ice = mix(ice, vec3(1.), .34 * max(0., 1. - length((uv - vec2(.86, .13)) / vec2(.45, .28))));
+    ice = mix(ice, vec3(1.), .52 * max(0., 1. - length((uv - vec2(.15, .89)) / vec2(.52, .25))));
+    light = mix(light, ice, settle);
+  }
   // Зерно меняется от кадра к кадру: гасит полосы в тёмных градиентах и переживает сжатие
   vec3 q = fract(vec3(gl_FragCoord.xyx + seed * vec3(5.588, 11.13, 7.77)) * .1031);
   q += dot(q, q.yzx + 33.33);
   float a1 = fract((q.x + q.y) * q.z), a2 = fract((q.x + q.z) * q.y);
-  colour = vec4(light + (a1 + a2 - 1.) * mix(2.2, 1., glow) / 255., 1.);
+  colour = vec4(light + (a1 + a2 - 1.) * mix(2.2, 1., glow) * (1. - settle) / 255., 1.);
 }`

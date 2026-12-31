@@ -28,7 +28,7 @@ const rainbow = useTemplateRef<InstanceType<typeof RainbowLayer>>('rainbow')
 const rendered = ref(false)
 // WebGL нет или движение выключено: до начала игры вместо сцены готовый кадр
 const still = ref(false)
-// До конца интро фон тёмный, после — светлый с радугой: он совпадает с последним кадром, поэтому холст можно убрать
+// Ледяной фон с радугой совпадает с последним кадром, поэтому холст можно убрать
 const lit = ref(false)
 const rainbowPart = ref(0)
 
@@ -198,11 +198,14 @@ defineExpose({ play, skip, advance })
   overflow: hidden;
   pointer-events: none;
   container-type: size;
-  background: #0b0c0e;
+  background: #a8c7d9;
 
   // Как последний кадр сцены (стена в FINISH_FRAGMENT, shaders.ts): холст снимается незаметно
   &--lit {
-    background: radial-gradient(ellipse at center, #e4e5e6 0%, #e1e2e3 100%);
+    background:
+      radial-gradient(ellipse 52% 25% at 15% 11%, rgb(255 255 255 / 0.52), rgb(255 255 255 / 0)),
+      radial-gradient(ellipse 45% 28% at 86% 87%, rgb(255 255 255 / 0.34), rgb(255 255 255 / 0)),
+      radial-gradient(ellipse 70.71% 70.71% at center, #eaf5fb, #aecddd);
   }
 }
 

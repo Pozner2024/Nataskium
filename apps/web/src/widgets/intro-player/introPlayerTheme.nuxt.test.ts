@@ -141,6 +141,21 @@ describe('IntroPlayer: тема кодом', () => {
     expect(wrapper.find('.intro-player').classes()).toContain('intro-player--light')
   })
 
+  it('«Природа света» сохраняет светлую палитру обложки, интро и задания', async () => {
+    const wrapper = await mountPlayer('nature-of-light')
+    const player = wrapper.get('.intro-player')
+    expect(player.classes()).toContain('intro-player--light')
+
+    await clickStart(wrapper)
+    expect(scene.play).toHaveBeenCalledTimes(1)
+    expect(player.classes()).toContain('intro-player--light')
+
+    await wrapper.get('.intro-player__skip').trigger('click')
+    await flushPromises()
+    expect(player.classes()).toContain('intro-player--light')
+    expect(wrapper.find('.game').exists()).toBe(true)
+  })
+
   it('во время интро темы есть кнопка звука: выключает и включает звук', async () => {
     const wrapper = await mountPlayer('nataskium-night')
     await clickStart(wrapper)

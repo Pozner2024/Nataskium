@@ -292,11 +292,9 @@ const actionColors = computed(() => {
   const { button, buttonText } = findCoverPalette(props.introTheme)
   return { '--g-action': button, '--g-action-text': buttonText }
 })
-const isLight = computed(() => {
-  // «Природа света» светлеет только к концу интро: до этого кнопки и карточка в тёмной палитре
-  if (props.introTheme === 'nature-of-light') return phase.value === 'done'
-  return props.introTheme ? findTheme(props.introTheme).tone === 'light' : props.theme === 'light'
-})
+const isLight = computed(() => (
+  props.introTheme ? findTheme(props.introTheme).tone === 'light' : props.theme === 'light'
+))
 // Без темы кадр за «Пропустить» и кнопками заранее не известен (ролик), поэтому подложка для контраста есть всегда
 const hasStartScrim = computed(() => (props.introTheme ? findTheme(props.introTheme).startScrim : true))
 const rootRef = ref<HTMLElement | null>(null)
@@ -1764,16 +1762,37 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
   }
 }
 
-// До конца интро — тёмная палитра, дальше светлая: фон в игре уже залит светом, скрим не нужен
+// «Ледяное стекло»: единая светлая палитра обложки, интро и игры, радуга видна вокруг карточки
 .intro-player--nature-of-light {
-  --glass: 255 255 255;
-  --g-card-scrim: rgb(18 20 23 / 0.82);
-  --g-accent: var(--color-white);
+  --glass: 243 251 255;
+  --glass-density: 0.84;
+  --g-text: #163149;
+  --g-muted: #3a566c;
+  --g-surface: rgb(243 251 255 / 0.9);
+  --g-surface-hover: #dcedf7;
+  --g-chip: #eaf5fb;
+  --g-line: #55778d;
+  --g-divider: rgb(45 86 113 / 0.24);
+  --g-accent: #285878;
+  --g-on-accent: var(--color-white);
+  --g-accent-soft: rgb(40 88 120 / 0.15);
+  --g-accent-ring: rgb(40 88 120 / 0.3);
+  --g-focus: #163149;
+  --g-timer-track: rgb(40 88 120 / 0.14);
+  --g-timer-fill: #285878;
+  --g-timer-fill-rgb: 40 88 120;
+  --g-timer-text: #163149;
+  --g-timer-tick: #285878;
+  --g-card-scrim: #f8f9fa;
+  --g-sticky: #eaf5fb;
+  --g-more: rgb(234 245 251 / 0.92);
   --entrance-bleed: 0px;
+  --entrance-bg: rgb(243 251 255 / 0.84);
   --entrance-padding: 14px 14px 22px;
   --entrance-radius: var(--radius-l);
+  --entrance-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.95), 0 18px 44px rgb(39 79 109 / 0.16);
 
-  background: #0b0c0e;
+  background: #a8c7d9;
 
   @include tablet {
     --entrance-padding: 20px 24px 28px;
@@ -1784,31 +1803,18 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
     background: none;
   }
 
-  &.intro-player--light {
-    --g-text: #17191d;
-    --g-muted: #4a4e57;
-    --g-surface: var(--color-white);
-    --g-surface-hover: #f1f2f4;
-    --g-line: #a9adb5;
-    --g-divider: rgb(23 25 29 / 0.14);
-    --g-accent: #17191d;
-    --g-on-accent: var(--color-white);
-    // Белая кнопка на почти белой карточке видна только с обводкой
-    --g-action-border: 2px solid var(--g-text);
-    --g-accent-soft: rgb(23 25 29 / 0.1);
-    --g-accent-ring: rgb(23 25 29 / 0.24);
-    --g-focus: #17191d;
-    --g-timer-track: rgb(23 25 29 / 0.12);
-    --g-timer-fill: #17191d;
-    --g-timer-fill-rgb: 23 25 29;
-    --g-timer-text: #17191d;
-    --g-timer-tick: #17191d;
-    --g-card-scrim: #f8f9fa;
-    --g-sticky: var(--g-card-scrim);
-    --entrance-bg: var(--g-card-scrim);
-    --entrance-shadow: 0 1px 0 var(--color-white) inset, 0 18px 44px rgb(23 25 29 / 0.12);
+  // Элементы управления остаются читаемыми и поверх цветных лучей
+  .intro-player__skip,
+  .intro-player__control {
+    background: var(--g-surface);
+  }
 
-    background: #e1e2e3;
+  .intro-player__timer :deep(.play-timer__dial) {
+    @include tablet-or-phone-landscape {
+      border-radius: var(--radius-pill);
+      background: var(--g-card-scrim);
+      box-shadow: 0 0 0 8px var(--g-card-scrim);
+    }
   }
 }
 
