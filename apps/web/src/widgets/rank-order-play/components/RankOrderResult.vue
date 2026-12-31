@@ -290,7 +290,8 @@ onMounted(() => focusInPlace(heading.value))
   }
 
   &--wrong {
-    background: var(--color-orange-dark);
+    background: var(--g-bad);
+    color: var(--g-on-bad);
   }
 }
 

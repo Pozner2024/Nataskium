@@ -1039,7 +1039,7 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
   --g-surface-hover: rgb(38 50 80 / 0.9);
   --g-scrim-top: rgb(4 9 23 / 0.06);
   --g-scrim-bottom: rgb(4 9 23 / 0.18);
-  --g-card-scrim: rgb(7 14 32 / 0.88);
+  --g-card-scrim: rgb(7 14 32 / 0.7);
   --g-sticky: #070e20;
 }
 
@@ -1211,6 +1211,14 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
   }
 }
 
+.intro-player--butterfly {
+  :deep(:is(.group-sort-board__check, .anagram-board__action):disabled) {
+    background: #e3d3c0;
+    color: #5a4636;
+    opacity: 1;
+  }
+}
+
 .intro-player--sunny-desk {
   --glass: 240 245 255;
   --glass-density: 0.72;
@@ -1376,7 +1384,7 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
 }
 
 .intro-player--sands-of-time {
-  --glass: 5 17 33;
+  --glass: 40 32 26;
   --sands-bar: #{$bar-height};
   --g-text: #f6eedf;
   --g-muted: rgb(246 238 223 / 0.8);
@@ -1388,8 +1396,8 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
   --g-divider: rgb(214 178 122 / 0.24);
   --g-card-scrim: rgb(30 26 23 / 0.93);
   --g-sticky: #1e1a17;
-  --g-surface: rgb(5 17 33 / 0.94);
-  --g-surface-hover: rgb(26 43 63 / 0.96);
+  --g-surface: rgb(54 44 35 / 0.94);
+  --g-surface-hover: rgb(76 62 48 / 0.96);
   --g-scrim-top: transparent;
   --g-scrim-bottom: transparent;
   --g-more: rgb(20 18 16 / 0.75);
@@ -1420,7 +1428,7 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
     margin: auto;
     padding: 16px 0;
     text-align: center;
-    text-shadow: 0 1px 5px #031329;
+    text-shadow: 0 1px 5px #1a120b;
 
     @include tablet {
       width: 68%;
@@ -1546,8 +1554,9 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
   }
 }
 
-// Кристаллы, галактика и летящие буквы: на них теряются подсказки над сеткой, условие и подписи карточек
+// Кристаллы, галактика, цифры и летящие буквы: на них теряются подсказки над сеткой, условие и подписи карточек
 .intro-player--crystallization,
+.intro-player--cube,
 .intro-player--universe,
 .intro-player--beyond-the-page {
   --entrance-bleed: 0px;
@@ -1558,6 +1567,28 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
 
   @include tablet {
     --entrance-padding: 20px 24px 26px;
+  }
+}
+
+// На вертикальном телефоне кубики лежат по краям и тексту не мешают
+.intro-player--probability {
+  @include tablet-or-phone-landscape {
+    --entrance-bleed: 0px;
+    --entrance-bg: var(--g-card-scrim);
+    --entrance-padding: 20px 24px 26px;
+    --entrance-radius: var(--radius-l);
+    --entrance-shadow: inset 0 0 0 1px var(--g-divider);
+  }
+}
+
+.intro-player--probability,
+.intro-player--cube {
+  .intro-player__timer :deep(.play-timer__dial) {
+    @include tablet-or-phone-landscape {
+      border-radius: var(--radius-pill);
+      background: var(--g-card-scrim);
+      box-shadow: 0 0 0 8px var(--g-card-scrim);
+    }
   }
 }
 

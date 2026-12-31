@@ -534,9 +534,9 @@ function cellAriaLabel(cell: GridCell): string {
 }
 
 .crossword-board__cell--wrong {
-  border-color: var(--color-orange-dark);
+  border-color: var(--color-red);
   background:
-    linear-gradient(rgb(var(--rgb-orange) / 0.28), rgb(var(--rgb-orange) / 0.28)),
+    linear-gradient(rgb(var(--rgb-red) / 0.24), rgb(var(--rgb-red) / 0.24)),
     var(--color-white);
   animation: crossword-wrong-shake 0.36s ease;
 }

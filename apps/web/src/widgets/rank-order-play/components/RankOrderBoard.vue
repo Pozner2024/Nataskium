@@ -377,8 +377,8 @@ onBeforeUnmount(cleanupDragListeners)
   }
 
   &--wrong {
-    border-color: var(--color-orange-dark);
-    background: rgb(var(--rgb-orange) / 0.14);
+    border-color: var(--g-bad);
+    background: var(--g-bad-soft);
   }
 
   @include tablet {
@@ -438,7 +438,8 @@ onBeforeUnmount(cleanupDragListeners)
   }
 
   &--wrong {
-    background: var(--color-orange-dark);
+    background: var(--g-bad);
+    color: var(--g-on-bad);
   }
 }
 
