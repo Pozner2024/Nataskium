@@ -41,6 +41,7 @@ import beyondThePageThumb from './beyond-the-page/thumb.webp'
 import blossomThumb from './blossom/preview.webp'
 import butterflyThumb from './butterfly/preview.webp'
 import { findTheme, isNataskiumTheme } from './catalog'
+import chalkboardThumb from './chalkboard/preview.webp'
 import { findCoverPalette } from './coverPalette'
 import crystallizationThumb from './crystallization/thumb.webp'
 import cubeThumb from './cube/thumb.webp'
@@ -76,6 +77,7 @@ const THUMBS: Record<IntroThemeKey, string> = {
   'sunny-desk': sunnyDeskThumb,
   blossom: blossomThumb,
   'knowledge-engine': knowledgeEngineThumb,
+  chalkboard: chalkboardThumb,
 }
 
 const { themeKey = null, compact = false, selected = false } = defineProps<{
@@ -148,6 +150,22 @@ $preview-tile-size: 120px;
 
   &:has(.intro-theme-preview__question) .intro-theme-preview__card {
     display: none;
+  }
+}
+
+.intro-theme-preview--chalkboard {
+  --slate: 16 43 37;
+  --preview-line: #82948a;
+  --preview-surface: #183d32;
+  --preview-text: #f2f0e8;
+  --preview-muted: #d7ddd5;
+  --preview-accent: #f2f0e8;
+
+  background: #102b25;
+
+  .intro-theme-preview__card {
+    border: 1px solid var(--preview-line);
+    background: rgb(var(--slate) / 0.94);
   }
 }
 

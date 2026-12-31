@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 const TOKEN = 'AAAAAAAAAAAAAAAAAAAAAA'
 const TIMEOUT = 45_000
-const THEMES = ['cube', 'matrix', 'universe', 'sands-of-time', 'crystallization', 'beyond-the-page', 'knowledge-engine'] as const
+const THEMES = ['cube', 'matrix', 'universe', 'sands-of-time', 'crystallization', 'beyond-the-page', 'knowledge-engine', 'chalkboard'] as const
 const LIMIT = 60
 
 async function openGame(page: Page, theme: typeof THEMES[number]) {
@@ -26,6 +26,7 @@ async function openGame(page: Page, theme: typeof THEMES[number]) {
   await page.goto(`/play/${TOKEN}`)
   await page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
   if (theme === 'knowledge-engine') await expect(page.locator('.knowledge-engine-scene')).toBeAttached({ timeout: TIMEOUT })
+  if (theme === 'chalkboard') await expect(page.locator('.chalkboard-scene')).toBeAttached({ timeout: TIMEOUT })
   return errors
 }
 
@@ -88,6 +89,16 @@ test('knowledge-engine: без WebGL сразу доступно задание 
   await page.locator('.intro-player__start-button').click()
   await expect(page.locator('.play-question__text')).toBeVisible()
   await expectPlayable(page, 'knowledge-engine')
+  expect(errors).toEqual([])
+})
+
+test('chalkboard: без WebGL сразу доступно задание с полным временем', async ({ page }) => {
+  await disableWebGL(page)
+  const errors = await openGame(page, 'chalkboard')
+  await expect(page.locator('.chalkboard-scene__canvas')).toHaveCount(0)
+  await page.locator('.intro-player__start-button').click()
+  await expect(page.locator('.play-question__text')).toBeVisible()
+  await expectPlayable(page, 'chalkboard')
   expect(errors).toEqual([])
 })
 
