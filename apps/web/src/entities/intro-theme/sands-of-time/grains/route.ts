@@ -99,7 +99,8 @@ export function planRoute(from: Shot, to: Shot, count: number, seed: number): Ar
     const spread = [random.normal(), random.normal(), random.normal(), random.normal()]
     const delay = 1.2 * Math.sin(x * 3.1 + y * 0.8) + 1.4 * Math.sin(x * 14 + 0.63 * y + z * 0.52)
     const birth = clamp(19.8 - 1.63 * z - 0.45 * x - 0.24 * y + 0.57 * delay + 1.6 * spread[0]! - 4 * chance ** 7, 0, 23)
-    const end = clamp(42 + 1.72 * tz - 0.38 * tx - 0.14 * ty + 1.65 * spread[1]! + 0.88 * Math.sin(tx * 6 + ty), 39, 62)
+    // Низ новой постройки встаёт, пока осыпается низ прежней: пустыня не остаётся пустой
+    const end = clamp(29 + 3 * tz - 0.38 * tx - 0.14 * ty + 1.65 * spread[1]! + 0.88 * Math.sin(tx * 6 + ty), 27, 62)
     const at = (n * GRAIN_STRIDE) / 2
     shorts[at] = x * position
     shorts[at + 1] = y * position

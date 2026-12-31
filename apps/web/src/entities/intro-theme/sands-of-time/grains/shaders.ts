@@ -1,6 +1,6 @@
 // Движение и сборка кадра повторяют Fall.py, PyramidRain.py и Finale.py: числа взяты оттуда
 import { POSITION_RANGE, SPREAD_RANGE, TIME_RANGE } from './route'
-import { WAVE_FROM } from './score'
+import { DRIVE, SMOKE, WAVE_FROM } from './score'
 import { TONE_GLSL } from './tone'
 
 const float = (value: number) => (Number.isInteger(value) ? `${value}.0` : String(value))
@@ -15,22 +15,57 @@ vec4 project(vec3 p) {
   return vec4((q.x - lens.w * q.z) / lens.x, (q.y - lens.z * q.z) / lens.y, q.z * (far + near) / (far - near) - 2.0 * far * near / (far - near), q.z);
 }`
 
-export const GRAIN_VERTEX = `#version 300 es
+// Солнце слева, как в light.ts, но чуть дальше от камеры: иначе вся тень постройки пряталась бы за гребнем дюны.
+// Карта тени — вид от солнца на место постройки
+const SUN_VIEW = `
+const vec3 SUN = vec3(-0.9441, 0.2970, 0.1424), SUN_RIGHT = vec3(-0.3001, -0.9539, 0.0), SUN_UP = vec3(0.1358, -0.0427, 0.9898);
+const vec3 SHADE_CENTER = vec3(0.5, 3.5, 5.0);
+const vec2 SHADE_REACH = vec2(10.0, 7.5), WHIRL = vec2(0.5, 3.5);
+vec2 underSun(vec3 p) { return vec2(dot(p - SHADE_CENTER, SUN_RIGHT), dot(p - SHADE_CENTER, SUN_UP)) / SHADE_REACH; }`
+
+const grainVertex = (place: string) => `#version 300 es
 precision highp float;
 layout(location=0) in vec4 aFrom;
 layout(location=1) in vec4 aTo;
 layout(location=2) in vec4 aColor;
 layout(location=3) in vec4 aTarget;
 layout(location=4) in vec4 aSpread;
-uniform float frame, start, rise, top, radius, gain;
+uniform float frame, start, rise, top, radius, gain, drive;
+uniform highp sampler2D dunes;
 ${PROJECT}
+${SUN_VIEW}
 out vec3 vColor;
 out vec2 vWeight;
 float ease(float k) { k = clamp(k, 0.0, 1.0); return k * k * (3.0 - 2.0 * k); }
 
+// Колёса паровоза из shapes.ts: место по x, высота оси, радиус
+const vec3 WHEELS[6] = vec3[6](vec3(-7.8, 1.71, 0.79), vec3(-6.02, 1.71, 0.79), vec3(-3.58, 2.43, 1.51), vec3(-0.34, 2.43, 1.51), vec3(2.9, 2.43, 1.51), vec3(5.87, 1.92, 1.0));
+// Снята только видимая камере сторона колеса, полный оборот открыл бы дыры. Спиц шестнадцать: поворот на один шаг
+// и возврат выглядят как непрерывное вращение
+const float SPOKE = 0.3927;
+vec3 roll(vec3 t) {
+  // Рельсы остаются на месте
+  if (drive <= 0.0 || t.z < 0.935) return t;
+  float aside = t.y < 3.0 ? t.y - 1.35 : t.y - 4.65, turned = drive / 1.51;
+  bool isRod = aside < -0.19 && aside > -0.45 && t.z > 1.9 && t.z < 3.1 && t.x < 3.3;
+  for (int i = 0; i < 6; i++) {
+    vec2 arm = t.xz - WHEELS[i].xy;
+    float far = length(arm);
+    if (abs(aside) > 0.3 || far > WHEELS[i].z + 0.04 || (isRod && far > 0.34)) continue;
+    float a = SPOKE * (fract(drive / WHEELS[i].z / SPOKE + 0.5) - 0.5);
+    t.xz = WHEELS[i].xy + vec2(arm.x * cos(a) - arm.y * sin(a), arm.x * sin(a) + arm.y * cos(a));
+    isRod = false;
+    break;
+  }
+  if (isRod) t.xz += 0.07 * vec2(-sin(turned), cos(turned) - 1.0);
+  t.x -= drive;
+  return t;
+}
+
 void main() {
   vec3 s = aFrom.xyz * ${float(POSITION_RANGE)};
-  vec3 t = aTo.xyz * ${float(POSITION_RANGE)};
+  // built — место до отъезда: по нему волна делит песок надвое, иначе песчинки перескакивали бы на ходу
+  vec3 built = aTo.xyz * ${float(POSITION_RANGE)}, t = roll(built);
   vec4 r = aSpread * ${float(SPREAD_RANGE)};
   vec3 p = s, color = aColor.rgb;
   float release, opacity;
@@ -54,31 +89,38 @@ void main() {
     float elapsed = frame - start, mass = aColor.a;
     release = ease((frame - birth) / 4.3) * ease((end - frame) / 4.6);
     float land = start + min(33.0, birth - start + 6.0 + 1.8 * s.z + 1.3 * r.z);
-    float takeoff = start + max(35.0, end - start - 6.0 - 1.65 * t.z + 1.12 * r.y);
+    float takeoff = start + max(20.0, end - start - 6.0 - 1.65 * t.z + 1.12 * r.y);
     float falling = clamp((frame - birth) / max(3.0, land - birth), 0.0, 1.0);
     float rising = clamp((frame - takeoff) / max(3.0, end - takeoff), 0.0, 1.0);
     float part = 0.5 * ease(falling) + 0.5 * ease(rising);
     float gust = (1.0 - mass) * (0.55 + 0.45 * cos(1.7 * s.z + 0.42 * s.y));
-    float wind = ease((frame - birth) / 11.0) * ease((end - frame) / 10.0) * (1.08 + gust * 4.85 + 0.44 * r.x + 0.064 * (elapsed - 31.0));
+    float wind = ease((frame - birth) / 11.0) * ease((end - frame) / 10.0) * (0.4 + gust * 1.9 + 0.44 * r.x);
     p.x = s.x + (t.x - s.x) * part + wind + release * (0.29 * r.y + 0.11 * sin(12.0 * s.x + 3.0 * s.y));
-    p.y = s.y + (t.y - s.y) * part - release * (1.6 + 0.58 * r.y);
+    p.y = s.y + (t.y - s.y) * part - release * (0.5 + 0.58 * r.y);
+    // Полный оборот вихря: песчинка возвращается туда, откуда начала поворот
+    float turn = 6.2832 * ease((frame - birth) / (end - birth));
+    vec2 arm = (p.xy - WHIRL) * (1.0 + release * (0.12 + 0.22 * r.x));
+    p.xy = WHIRL + vec2(arm.x * cos(turn) - arm.y * sin(turn), arm.x * sin(turn) + arm.y * cos(turn));
     float ground = 0.52 + 0.19 * sin(p.x * 0.84 + p.y * 0.44) + 0.12 * r.w + 0.25 * exp(-0.4 * (p.x - 1.0) * (p.x - 1.0));
+    float hover = ground + 0.35 * s.z + 0.3 * t.z + 0.6 * abs(r.w);
     float drop = falling * falling * (1.65 - 0.65 * falling);
     float build = 1.0 - (1.0 - rising) * (1.0 - rising);
     float lift = sin(1.14 * s.z + 0.19 * s.y + 0.46 * wind) + 0.68 * sin(2.83 * s.z + 0.21 * s.x - 0.31 * wind);
-    p.z = s.z + (ground - s.z) * drop + (t.z - ground) * build;
+    p.z = s.z + (hover - s.z) * drop + (t.z - hover) * build;
     p.z += release * (0.13 + 0.14 * r.z + gust * (1.28 + 0.58 * lift + 0.5 * r.w + 0.29 * sin(0.29 * elapsed + 0.63 * p.x)));
     float hit = release * (1.0 - ease(abs(p.z - ground) / 1.2));
     p.z = max(p.z, 0.04);
-    opacity = (1.0 - 0.88 * release) * exp(-1.55 * hit);
+    // Песок летит лентами: между ними видно небо
+    float ribbon = 0.5 + 0.5 * sin(1.9 * p.z + atan(p.y - WHIRL.y, p.x - WHIRL.x) * 2.0 + 0.8 * r.z);
+    opacity = (1.0 - release * (0.96 - 0.17 * ribbon * ribbon)) * exp(-1.55 * hit);
 
     if (frame > ${float(WAVE_FROM)}) {
       float w = (frame - ${float(WAVE_FROM)}) / 53.0;
       float phase = ease((w - 0.05 * r.y - 0.13 * t.z / 10.0) / 0.68);
       float parting = ease((w - 0.48 - 0.08 * r.x) / 0.48);
-      float side = t.x + 0.38 * t.y - 1.0 + 0.35 * r.z < 0.0 ? -1.0 : 1.0;
-      float crest = 6.9 + 2.55 * sin(0.39 * (0.86 * t.x + 0.32 * t.y - 1.0) - 3.0 * w) + 1.08 * r.y;
-      p.x += phase * (0.42 * r.x + 0.65 * sin(2.0 * t.z + 4.0 * w)) + side * parting * (12.0 + 3.0 * r.y);
+      float side = built.x + 0.38 * t.y - 1.0 + 0.35 * r.z < 0.0 ? -1.0 : 1.0;
+      float crest = 6.9 + 2.55 * sin(0.39 * (0.86 * built.x + 0.32 * t.y - 1.0) - 3.0 * w) + 1.08 * r.y;
+      p.x += phase * (0.42 * r.x + 0.65 * sin(2.0 * t.z + 4.0 * w)) + parting * (drive + side * (12.0 + 3.0 * r.y));
       p.y -= phase * (8.0 + 0.91 * r.z);
       p.z = (1.0 - phase) * t.z + phase * (0.26 + crest * clamp((t.z + 0.8) / 9.0 + 0.18 * r.w, 0.0, 1.3));
       p.z *= 1.0 - 0.66 * parting;
@@ -89,13 +131,51 @@ void main() {
     color += (vec3(0.81, 0.51, 0.23) + vec3(0.11, 0.13, 0.1) * r.w - color) * release * 0.81;
   }
 
-  gl_Position = project(p);
+${place}
   // Летящий песок размыт движением
   float size = 1.0 + (frame > ${float(WAVE_FROM)} ? 1.7 : 0.8) * release;
   gl_PointSize = radius * 2.0 * size;
   vColor = color;
   vWeight = vec2(opacity, opacity * release) * gain / (size * size);
 }`
+
+// Паровоз сдвигается с места съёмки, и гребень дюны должен закрывать его заново
+export const GRAIN_VERTEX = grainVertex(`  gl_Position = project(p);
+  if (drive > 0.0) {
+    vec3 spot = gl_Position.xyz / gl_Position.w * 0.5 + 0.5;
+    if (texture(dunes, spot.xy).r < spot.z - 0.000003) opacity *= release;
+  }`)
+export const SHADE_VERTEX = grainVertex('  gl_Position = vec4(underSun(p), 0.0, 1.0);')
+
+// Песочный дым из трубы паровоза: клубы вылетают по одному и остаются позади
+export const PUFF_GRAINS = 1800
+export const SMOKE_VERTEX = `#version 300 es
+precision highp float;
+uniform float seconds, radius, gain;
+${PROJECT}
+out vec3 vColor;
+out vec2 vWeight;
+float random(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
+void main() {
+  float id = float(gl_VertexID), puff = mod(id, ${float(SMOKE.puffs)});
+  float born = ${float(SMOKE.from)} + puff * ${float(SMOKE.every)} + random(id + 3.0) * 0.05, age = seconds - born;
+  float driven = 0.5 * ${float(DRIVE.acceleration)} * pow(born - ${float(DRIVE.from)}, 2.0);
+  float a = random(id + 11.0) * 6.2832, z = random(id + 23.0) * 2.0 - 1.0, r = pow(random(id + 37.0), 0.45) * (0.4 + 1.5 * age);
+  vec3 way = vec3(sqrt(1.0 - z * z) * vec2(cos(a), sin(a)), z);
+  vec3 p = vec3(-6.5 - driven, 3.0, 10.3) + vec3(1.2 * age, 0.0, 4.6 * age - 2.0 * age * age) + way * r;
+  p += 0.16 * age * vec3(sin(p.z * 4.0 + puff), 0.0, cos(p.x * 4.0 + puff));
+  float opacity = age <= 0.0 ? 0.0 : 0.2 * pow(max(0.0, 1.0 - age / 0.95), 1.5);
+  gl_Position = opacity > 0.0 ? project(p) : vec4(2.0, 2.0, 2.0, 1.0);
+  gl_PointSize = radius * 3.2;
+  vColor = mix(vec3(0.72, 0.47, 0.24), vec3(0.98, 0.76, 0.5), 0.5 + 0.5 * dot(way, normalize(vec3(-1.0, -0.4, 0.5))));
+  vWeight = vec2(opacity) * gain / 2.56;
+}`
+export const SHADE_FRAGMENT = `#version 300 es
+precision highp float;
+in vec3 vColor;
+in vec2 vWeight;
+out vec4 color;
+void main() { color = vec4(vWeight.x); }`
 
 export const GRAIN_FRAGMENT = `#version 300 es
 precision highp float;
@@ -147,11 +227,11 @@ vec3 inShot(int i, vec3 d) {
 }`
 const BLEND_SHOTS = `
 uniform sampler2D plate, nextPlate;
-uniform float next;
+uniform float next, feather;
 vec4 blendShots(vec3 first, vec3 second) {
   vec3 color = texture(plate, first.xy / first.z).rgb;
   if (next <= 0.0 || second.z <= 0.0) return vec4(color, 1.0);
-  vec2 at = second.xy / second.z, edge = 1.0 - smoothstep(vec2(0.4999 - 0.12 * (1.0 - next)), vec2(0.5), abs(at - 0.5));
+  vec2 at = second.xy / second.z, edge = 1.0 - smoothstep(vec2(0.4999 - feather), vec2(0.5), abs(at - 0.5));
   return vec4(mix(color, texture(nextPlate, at).rgb, next * edge.x * edge.y), 1.0);
 }`
 
@@ -160,8 +240,9 @@ precision highp float;
 layout(location=0) in vec3 aPosition;
 ${SHOTS}
 ${PROJECT}
-out vec3 vFirst, vSecond;
+out vec3 vFirst, vSecond, vPosition;
 void main() {
+  vPosition = aPosition;
   vFirst = inShot(0, aPosition - shotEye[0]);
   vSecond = inShot(1, aPosition - shotEye[1]);
   gl_Position = project(aPosition);
@@ -169,10 +250,42 @@ void main() {
 
 export const TERRAIN_FRAGMENT = `#version 300 es
 precision highp float;
-in vec3 vFirst, vSecond;
+in vec3 vFirst, vSecond, vPosition;
 out vec4 color;
+uniform highp sampler2D shade;
+uniform float shaded, seconds, wind;
 ${BLEND_SHOTS}
-void main() { color = blendShots(vFirst, vSecond); }`
+${SUN_VIEW}
+float hash(vec2 p) { p = fract(p * vec2(0.1031, 0.1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.0); }
+float noise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+}
+// Позёмка: тонкие струи песка бегут по дюнам вправо, на гребнях гуще
+float drift(vec3 p) {
+  vec2 q = vec2(0.97 * p.x + 0.24 * p.y, 0.97 * p.y - 0.24 * p.x);
+  q.y += 0.10 * sin(q.x * 0.9 - seconds * 1.3) + 0.03 * sin(q.x * 2.7);
+  float strand = noise(vec2(q.x * 0.55 - seconds * 3.0, q.y * 9.0)) * 0.55 + noise(vec2(q.x * 1.1 - seconds * 6.0, q.y * 21.0)) * 0.45;
+  float gust = noise(vec2(q.x * 0.16 - seconds * 1.1, q.y * 0.3));
+  return smoothstep(0.5, 0.85, strand) * smoothstep(0.42, 0.75, gust) * (0.45 + 0.55 * smoothstep(0.2, 1.1, p.z)) * smoothstep(-20.0, -9.0, p.y);
+}
+void main() {
+  color = blendShots(vFirst, vSecond);
+  if (shaded <= 0.0) return;
+  float lightness = dot(color.rgb, vec3(0.3, 0.6, 0.1));
+  if (wind > 0.0) color.rgb += drift(vPosition) * wind * 0.30 * (0.1 + lightness) * vec3(1.0, 0.78, 0.52);
+  // Чем дальше от постройки, тем мягче край тени и тем она бледнее
+  float along = dot(vPosition - SHADE_CENTER, SUN), away = max(0.0, 4.0 - along);
+  vec2 at = underSun(vPosition) * 0.5 + 0.5, soft = (0.06 + 0.022 * away) / (2.0 * SHADE_REACH);
+  float density = texture(shade, at).r * 0.28;
+  for (int i = 0; i < 4; i++) density += texture(shade, at + soft * (i == 0 ? vec2(1.0, 0.4) : i == 1 ? vec2(-0.4, 1.0) : i == 2 ? vec2(-1.0, -0.4) : vec2(0.4, -1.0))).r * 0.18;
+  vec2 inside = 1.0 - smoothstep(vec2(0.46), vec2(0.5), abs(at - 0.5));
+  float shadow = (1.0 - exp(-density)) * inside.x * inside.y * (1.0 - smoothstep(0.0, 4.0, along)) * exp(-away / 45.0);
+  // Снимок уже с тенями дюн: темнеет только освещённый песок
+  float lit = smoothstep(0.16, 0.5, lightness);
+  color.rgb *= mix(vec3(1.0), vec3(0.44, 0.42, 0.50), shadow * lit);
+}`
 
 export const SKY_FRAGMENT = `#version 300 es
 precision highp float;

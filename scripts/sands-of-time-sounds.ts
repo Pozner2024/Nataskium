@@ -1,6 +1,7 @@
 // Звук интро «Пески времени»: синтез без чужих записей. Запуск: npx tsx scripts/sands-of-time-sounds.ts <файл.wav>
 // Моменты берутся из timing.ts; как получить MP3 — sands-of-time/SOURCES.md
 import { writeFileSync } from 'node:fs'
+import { SMOKE } from '../apps/web/src/entities/intro-theme/sands-of-time/grains/score'
 import { DURATION, HANDOFF_SECONDS, MORPHS, PARTING, smooth } from '../apps/web/src/entities/intro-theme/sands-of-time/grains/timing'
 
 const OUTPUT = process.argv[2]
@@ -38,7 +39,7 @@ const bell = (time: number, frequency: number, decay: number) => (time < 0 ? 0 :
 function channel(seed: number, detune: number): Float64Array {
   const noise = createNoise(seed)
   const spark = createNoise(seed + 77)
-  const [bright, softer, low, body, deep, grain] = Array.from({ length: 6 }, lowpass) as [ReturnType<typeof lowpass>, ReturnType<typeof lowpass>, ReturnType<typeof lowpass>, ReturnType<typeof lowpass>, ReturnType<typeof lowpass>, ReturnType<typeof lowpass>]
+  const [bright, softer, low, body, deep, grain, steam] = Array.from({ length: 7 }, lowpass) as [ReturnType<typeof lowpass>, ReturnType<typeof lowpass>, ReturnType<typeof lowpass>, ReturnType<typeof lowpass>, ReturnType<typeof lowpass>, ReturnType<typeof lowpass>, ReturnType<typeof lowpass>]
   const out = new Float64Array(LENGTH)
   let tick = 0
   for (let i = 0; i < LENGTH; i++) {
@@ -68,7 +69,10 @@ function channel(seed: number, detune: number): Float64Array {
       + Math.sin(TAU * (220.2 + detune) * t) * 0.14 * smooth(4, 6.6, t), 900) * hold
     const accents = ACCENTS.reduce((sum, frequency, era) => sum + bell(t - (MORPHS[era]!.until - 0.3), frequency + detune, 0.75), 0)
     const final = FINAL.reduce((sum, frequency, k) => sum + bell(t - HANDOFF_SECONDS + 0.05 - k * 0.07, frequency + detune, 0.24) / (1 + k * 0.6), 0)
-    out[i] = sand * 0.85 + breath * 0.9 + drone * 0.17 + accents * 0.2 + final * 0.13
+    // Паровоз тихо пыхтит в такт клубам дыма
+    const chuff = steam(white, 850) * Array.from({ length: SMOKE.puffs }, (_, k) => t - SMOKE.from - k * SMOKE.every)
+      .reduce((sum, since) => sum + (since < 0 ? 0 : smooth(0, 0.03, since) * Math.exp(-since / 0.055)), 0)
+    out[i] = chuff * 0.5 + sand * 0.85 + breath * 0.9 + drone * 0.17 + accents * 0.2 + final * 0.13
   }
   return out
 }

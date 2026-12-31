@@ -38,6 +38,12 @@ describe('«Пески времени» кодом: маршрут песка', 
     expect(mean(7, 6, true)).toBeGreaterThan(mean(7, 6, false))
   })
 
+  it('пока осыпается низ прежней постройки, низ новой уже стоит: пустой пустыни нет', () => {
+    const OLD_IS_GONE = 30
+    const landed = Array.from({ length: COUNT }, (_, i) => at(i, 7)).filter((end) => end <= OLD_IS_GONE)
+    expect(landed.length / COUNT).toBeGreaterThan(0.02)
+  })
+
   it('начало буфера — вся постройка, а не её кусок: слабому устройству хватает части песчинок', () => {
     const heights = Array.from({ length: COUNT / 10 }, (_, i) => at(i, 2))
     expect(Math.min(...heights)).toBeLessThan(1)

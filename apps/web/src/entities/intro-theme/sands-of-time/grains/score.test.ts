@@ -22,6 +22,17 @@ describe('«Пески времени» кодом: монтаж', () => {
     expect(dolly).toBe(1)
   })
 
+  it('паровоз трогается, когда уже собирается, и только набирает ход', () => {
+    expect(momentAt(6).drive).toBe(0)
+    expect(momentAt(7.2).drive).toBeGreaterThan(momentAt(6.8).drive)
+    expect(momentAt(7.3).route).toBe(ROUTE_STARTS.length - 1)
+  })
+
+  it('ветер стихает к карточке: последний кадр совпадает с фоном игры', () => {
+    expect(momentAt(4).wind).toBe(1)
+    expect(momentAt(HANDOFF_SECONDS).wind).toBe(0)
+  })
+
   it('к концу интро песка в кадре нет, остаётся фон игры', () => {
     expect(momentAt(HANDOFF_SECONDS - 0.5).isEmpty).toBe(false)
     expect(momentAt(DURATION).isEmpty).toBe(true)
