@@ -8,7 +8,12 @@ const MAX_PIXELS = 1_320_000
 // Плотность экрана (Retina) сверх предела точек ничего не добавляет: холст 1920x1080 и полный экран рисуются одинаково
 const MAX_DENSITY = 2
 // Качество — доля точек по стороне. Быстрая видеокарта получает больше предела, медленная меньше
-const MAX_QUALITY = 1.25
+const MAX_QUALITY = 1.6
+// Прибавка сверх этого — только пока хватает скорости: ею жертвуем раньше, чем плавностью
+const SPARE_QUALITY = 1.25
+// Обычному экрану хватает небольшого запаса точек, плотному — его собственных, но не больше 2,5
+const MIN_DENSITY_LIMIT = 1.25
+const MAX_DENSITY_LIMIT = 2.5
 const MIN_QUALITY = 0.3
 // Быстрые устройства — 60 к/с, остальные — ровные 30. Пороги чуть ниже: на 60, 120 и 144 Гц пропускается одинаковое число кадров
 const FAST_FRAME_MS = 1000 / 60
@@ -147,8 +152,8 @@ export async function createNatureOfLightRenderer(canvas: HTMLCanvasElement, fir
     pending = null
   }
 
-  // Как в «Механике»: прогрев, среднее по нескольким кадрам, ступени. Сначала 60 к/с сменяются на ровные 30 —
-  // картинка при этом та же, — и только потом падает плотность. Назад не возвращаемся: метания заметнее
+  // Как в «Механике»: прогрев, среднее по нескольким кадрам, ступени. Сначала уходит прибавка плотности
+  // сверх SPARE_QUALITY, затем 60 к/с сменяются на ровные 30, и только потом картинка становится грубее. Назад не возвращаемся: метания заметнее
   function checkSpeed(interval: number, time: number) {
     if (warmUp > 0) {
       warmUp--
@@ -161,6 +166,11 @@ export async function createNatureOfLightRenderer(canvas: HTMLCanvasElement, fir
     const slack = time < EVENTS.prismOut ? SLOW_BEFORE_SPECTRUM : SLOW_DURING_SPECTRUM
     if (average < (isFast ? FAST_FRAME_MS : CALM_FRAME_MS) * slack) return
     warmUp = WARM_UP_FRAMES
+    if (quality > SPARE_QUALITY) {
+      quality = SPARE_QUALITY
+      allocate()
+      return
+    }
     if (isFast) {
       isFast = false
       if (average < CALM_FRAME_MS * slack) return
@@ -238,7 +248,9 @@ export async function createNatureOfLightRenderer(canvas: HTMLCanvasElement, fir
     if (disposed || gl.isContextLost()) return false
     const { width, height } = canvas.getBoundingClientRect()
     if (!width || !height) return false
-    const density = Math.min(window.devicePixelRatio || 1, MAX_DENSITY, Math.sqrt(MAX_PIXELS / (width * height))) * quality
+    const screen = window.devicePixelRatio || 1
+    const limit = Math.min(MAX_DENSITY_LIMIT, Math.max(MIN_DENSITY_LIMIT, screen))
+    const density = Math.min(limit, Math.min(screen, MAX_DENSITY, Math.sqrt(MAX_PIXELS / (width * height))) * quality)
     const columns = Math.max(1, Math.round(width * density))
     const rows = Math.max(1, Math.round(height * density))
     if (canvas.width === columns && canvas.height === rows && ratio) return false

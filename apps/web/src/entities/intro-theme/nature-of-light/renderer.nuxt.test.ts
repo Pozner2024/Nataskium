@@ -50,4 +50,26 @@ describe('рендерер «Природы света»', () => {
     expect(Math.abs(drawnIn(5, 1) - expected)).toBeLessThanOrEqual(1)
     renderer.dispose()
   })
+
+  it('не успевает: сначала снижается лишняя плотность, 60 к/с остаются', async () => {
+    vi.stubGlobal('devicePixelRatio', 2)
+    const { canvas, gpu } = mockCanvas()
+    const renderer = (await createNatureOfLightRenderer(canvas))!
+    const sharp = canvas.width
+    let second = 0
+    const play = (frames: number, interval: number) => {
+      const before = gpu.draws
+      for (let index = 0; index < frames; index++) {
+        vi.advanceTimersByTime(interval)
+        second += interval / 1000
+        renderer.render(second)
+      }
+      return (gpu.draws - before) / PASSES_PER_FRAME
+    }
+    play(8, 30)
+    expect(canvas.width).toBeLessThan(sharp)
+    expect(play(60, 1000 / 60)).toBeGreaterThanOrEqual(58)
+    renderer.dispose()
+    vi.unstubAllGlobals()
+  })
 })
