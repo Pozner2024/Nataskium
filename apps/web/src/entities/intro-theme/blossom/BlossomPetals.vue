@@ -4,7 +4,7 @@
 
 <script setup lang="ts">
 import { useTemplateRef } from 'vue'
-import { createDrop, drawPetal, drawRipple, DROP_S, moveDrop, type Drop } from './petals'
+import { createDrop, drawPetal, DROP_S, moveDrop, type Drop } from './petals'
 import { usePetalCanvas } from './usePetalCanvas'
 
 // Быстрые ответы подряд не засыпают экран
@@ -17,9 +17,7 @@ let last: Drop | undefined
 const { start } = usePetalCanvas(canvas, ({ ctx, sprites, size, now }) => {
   for (const item of falling) {
     item.start ??= now
-    const { petal, ripples } = moveDrop(item.drop, (now - item.start) / 1000, size)
-    for (const ripple of ripples) drawRipple(ctx, ripple)
-    drawPetal(ctx, sprites, petal)
+    drawPetal(ctx, sprites, moveDrop(item.drop, (now - item.start) / 1000, size))
   }
   falling = falling.filter((item) => now - item.start! < DROP_S * 1000)
   return falling.length > 0

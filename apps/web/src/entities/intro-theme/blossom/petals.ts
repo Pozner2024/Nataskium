@@ -1,12 +1,11 @@
-// Лепестки на фоне задания: один падает на воду после ответа, облако проносится перед результатом
+// Лепестки на фоне задания: один падает с ветки через весь экран после ответа, облако проносится перед результатом
 import { CROP } from './crop'
 
 export type Petal = { x: number; y: number; size: number; angle: number; squash: number; alpha: number; isPink: boolean }
-// Круг на воде вокруг упавшего лепестка
-export type Ripple = { x: number; y: number; radius: number; alpha: number }
 type Point = readonly [x: number, y: number]
 type Size = { width: number; height: number }
-export type Drop = { from: Point; to: Point; sway: number; turn: number; phase: number }
+// from — в долях картинки, drift — снос вбок до нижнего края в тех же долях
+export type Drop = { from: Point; drift: number; sway: number; turn: number; phase: number }
 export type GustPetal = {
   delay: number
   seconds: number
@@ -29,17 +28,12 @@ const clamp = (x: number) => max(0, min(1, x))
 const mix = (a: number, b: number, u: number) => a + (b - a) * u
 const smooth = (u: number) => clamp(u) ** 2 * (3 - 2 * clamp(u))
 
-// Дальше всё в долях картинки dusk: цветы, от которых отрывается лепесток, и вода, на которую он ложится
+// Цветы, от которых отрывается лепесток: доли картинки dusk
 const FLOWERS: readonly Point[] = [[0.47, 0.2], [0.53, 0.23], [0.42, 0.19], [0.25, 0.27], [0.88, 0.42], [0.1, 0.24], [0.94, 0.41], [0.83, 0.31]]
-const WATER = { left: 0.36, right: 0.95, top: 0.8, bottom: 0.84 }
-const EDGE = 0.03
+const EDGE = 0.04
 
 const DROP_SIZE = 0.052
-const FALL_S = 3.4
-const FLOAT_S = 2.6
-const RIPPLE_S = 1.9
-const RIPPLE_DELAYS = [0, 0.38]
-export const DROP_S = FALL_S + FLOAT_S
+export const DROP_S = 4.6
 
 export const GUST_S = 3.8
 const GUST_COUNT = 110
@@ -65,41 +59,31 @@ export function createDrop(size: Size, last: Drop | undefined, random = Math.ran
   const fresh = seen.filter((flower) => flower !== last?.from)
   const flowers = fresh.length ? fresh : FLOWERS.slice(0, 1)
   const from = flowers[Math.floor(random() * flowers.length)]!
-  const drift = mix(-0.09, 0.09, random())
-  const x = max(max(WATER.left, start), min(min(WATER.right, end), from[0] + drift))
   return {
     from,
-    to: [x, mix(WATER.top, WATER.bottom, random())],
+    drift: max(start, min(end, from[0] + mix(-0.09, 0.09, random()))) - from[0],
     sway: mix(0.018, 0.034, random()) * (random() < 0.5 ? -1 : 1),
     turn: mix(2, 3.6, random()) * (random() < 0.5 ? -1 : 1),
     phase: random() * PI,
   }
 }
 
-export function moveDrop({ from, to, sway, turn, phase }: Drop, seconds: number, size: Size): { petal: Petal; ripples: Ripple[] } {
+export function moveDrop({ from, drift, sway, turn, phase }: Drop, seconds: number, size: Size): Petal {
   const { left, top, wide, tall } = placePicture(size)
-  const u = clamp(seconds / FALL_S)
-  const drop = u * u * (1.9 - 0.9 * u)
-  // У самой воды качание стихает, и лепесток ложится плашмя
-  const free = smooth(u / 0.2) * (1 - smooth((u - 0.8) / 0.2))
-  const afloat = max(0, seconds - FALL_S)
-  const x = left + wide * (mix(from[0], to[0], smooth(u)) + sway * free * sin(9 * u + phase) + 0.0035 * afloat)
-  const y = top + tall * (mix(from[1], to[1], drop) + 0.012 * free * sin(15 * u))
-  const isRipple = (delay: number) => afloat > delay && afloat < delay + RIPPLE_S
+  const petalSize = tall * DROP_SIZE
+  const u = clamp(seconds / DROP_S)
+  // Отрывается медленно, дальше падает ровно и уходит за нижний край
+  const fall = u * u * (1.9 - 0.9 * u)
+  const free = smooth(u / 0.2)
+  const start = top + tall * from[1]
   return {
-    petal: {
-      x,
-      y,
-      size: tall * DROP_SIZE * mix(1, 0.62, drop),
-      angle: phase + turn * smooth(u),
-      squash: mix(1, mix(0.34, 0.3 + 0.7 * Math.abs(cos(8 * u + phase)), free), smooth(u / 0.12)),
-      alpha: smooth(u / 0.05) * (1 - smooth((afloat - 1) / (FLOAT_S - 1))),
-      isPink: false,
-    },
-    ripples: RIPPLE_DELAYS.filter(isRipple).map((delay) => {
-      const age = (afloat - delay) / RIPPLE_S
-      return { x, y, radius: tall * mix(0.012, 0.075, 1 - (1 - age) ** 2), alpha: 0.55 * (1 - age) ** 1.5 }
-    }),
+    x: left + wide * (from[0] + drift * smooth(u) + sway * free * sin(9 * u + phase)),
+    y: mix(start, size.height + petalSize, fall) + tall * 0.012 * free * sin(15 * u) * (1 - u),
+    size: petalSize,
+    angle: phase + turn * u,
+    squash: mix(1, 0.3 + 0.7 * Math.abs(cos(8 * u + phase)), smooth(u / 0.12)),
+    alpha: smooth(u / 0.05),
+    isPink: false,
   }
 }
 
@@ -180,14 +164,4 @@ export function drawPetal(ctx: CanvasRenderingContext2D, sprites: Sprites, { x, 
   ctx.rotate(angle)
   ctx.drawImage(isPink ? sprites.pink : sprites.pale, -size / 2, -size / 2, size, size)
   ctx.restore()
-}
-
-const RIPPLE_FLATNESS = 0.24
-
-export function drawRipple(ctx: CanvasRenderingContext2D, { x, y, radius, alpha }: Ripple) {
-  ctx.beginPath()
-  ctx.ellipse(x, y, radius, radius * RIPPLE_FLATNESS, 0, 0, 2 * PI)
-  ctx.lineWidth = 1.5
-  ctx.strokeStyle = `rgb(255 244 236 / ${alpha})`
-  ctx.stroke()
 }

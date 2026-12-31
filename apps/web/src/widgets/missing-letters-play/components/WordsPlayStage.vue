@@ -411,7 +411,7 @@ defineExpose({ focus })
 .words-play-stage__input {
   min-width: 48px;
   height: 46px;
-  margin-inline: 3px;
+  margin-inline: 8px;
   padding: 4px 8px;
   border: 2px solid var(--g-accent);
   border-radius: var(--radius-s);
@@ -431,7 +431,7 @@ defineExpose({ focus })
   @include desktop {
     min-width: 68px;
     height: 64px;
-    margin-inline: 5px;
+    margin-inline: 10px;
     border-radius: var(--radius-m);
     font-size: var(--text-5xl);
   }
@@ -452,7 +452,7 @@ defineExpose({ focus })
   justify-content: center;
   min-width: 44px;
   min-height: 46px;
-  margin-inline: 3px;
+  margin-inline: 8px;
   padding: 4px 10px;
   border: 2px dashed var(--g-accent);
   border-radius: var(--radius-s);
@@ -477,7 +477,7 @@ defineExpose({ focus })
   @include desktop {
     min-width: 64px;
     min-height: 64px;
-    margin-inline: 5px;
+    margin-inline: 10px;
     padding: 6px 14px;
     border-radius: var(--radius-m);
     font-size: var(--text-5xl);
@@ -511,7 +511,7 @@ defineExpose({ focus })
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin-inline: 3px;
+  margin-inline: 8px;
   padding: 4px 10px;
   border-radius: var(--radius-s);
   font-family: var(--font-display);
@@ -524,7 +524,7 @@ defineExpose({ focus })
   }
 
   @include desktop {
-    margin-inline: 5px;
+    margin-inline: 10px;
     padding: 6px 14px;
     border-radius: var(--radius-m);
     font-size: var(--text-5xl);

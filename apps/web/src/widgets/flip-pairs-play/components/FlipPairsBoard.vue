@@ -288,6 +288,10 @@ function cardAriaLabel(index: number, text: string, hasImage: boolean): string {
   white-space: nowrap;
 }
 
+.flip-pairs-board :deep(.entrance-card__dots) {
+  margin-bottom: 12px;
+}
+
 .flip-pairs-board__grid {
   display: grid;
   grid-template-columns: repeat(var(--cols-mobile), minmax(0, 1fr));
@@ -305,8 +309,8 @@ function cardAriaLabel(index: number, text: string, hasImage: boolean): string {
   @include tablet {
     grid-template-columns: repeat(var(--cols-desktop), minmax(0, 1fr));
     gap: 10px;
-    // 280px — рамка карточки и одинаковые отступы сверху и снизу; ниже 300px слова на карточках не читаются
-    max-width: min(100%, calc(max(300px, var(--player-slot-height, 100dvh) - 280px) * var(--cols-desktop) / var(--rows-desktop)));
+    // 292px — рамка карточки и одинаковые отступы сверху и снизу; ниже 300px слова на карточках не читаются
+    max-width: min(100%, calc(max(300px, var(--player-slot-height, 100dvh) - 292px) * var(--cols-desktop) / var(--rows-desktop)));
   }
 
   // Карточек в ряду — сколько помещается, лишние ряды листаются: в высоту экрана слова не влезли бы

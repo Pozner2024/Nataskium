@@ -211,7 +211,7 @@ void main(){
   float speck=noise(micro*13.)-.5;
   float distanceToLens=dot(world-eye,forward);
   float macro=1.-smoothstep(1.45,3.25,time);
-  float blur=clamp((1.12+1.86*macro)*abs(focusDistance/max(1.,distanceToLens)-1.)-.083,0.,1.);
+  float blur=clamp((1.12+.5*macro)*abs(focusDistance/max(1.,distanceToLens)-1.)-.083,0.,1.);
   float alpha=pass==2?1.:blur;
   float roughness=4.2;
   int m=surface;

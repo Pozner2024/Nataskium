@@ -807,7 +807,7 @@ defineExpose({
   width: 100%;
   min-height: 52px;
   padding: 12px 24px;
-  border: 0;
+  border: var(--g-action-border, 0);
   border-radius: var(--radius-pill);
   background: var(--g-action);
   color: var(--g-action-text);

@@ -28,6 +28,7 @@
       'intro-player--done': phase === 'done',
       'intro-player--timer': timerCount > 0,
     }"
+    :style="actionColors"
   >
     <div v-if="!introTheme" class="intro-player__pcb" />
     <!-- Сцена темы кодом лежит там же, где статичная плата и ролик: позади скрима и содержимого -->
@@ -215,7 +216,7 @@ import { useAnswerReaction } from './useAnswerReaction'
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue'
 import { AppDialog } from '@/shared'
 import { PLAYER_ENTRANCE_KEY, PLAYER_MOVE_KEY, PLAYER_PAUSE_KEY, PLAYER_RESULT_KEY, PLAYER_SCROLL_KEY, PLAYER_SCROLL_RELEASE_KEY, PLAYER_SOUND_KEY, PLAYER_TIMER_SLOT_KEY } from '@/features/play-session'
-import { BlossomGust, BlossomPetals, IntroTheme, IntroThemeAmbience, createIntroEntrance, createIntroSound, createQuestionSwap, findTheme, isNataskiumTheme, isProbabilityTheme, stereometryPosterPortraitUrl, stereometryPosterUrl, type GameSoundName, type IntroSound, type QuestionSwap } from '@/entities/intro-theme'
+import { BlossomGust, BlossomPetals, IntroTheme, IntroThemeAmbience, createIntroEntrance, createIntroSound, createQuestionSwap, findCoverPalette, findTheme, isNataskiumTheme, isProbabilityTheme, stereometryPosterPortraitUrl, stereometryPosterUrl, type GameSoundName, type IntroSound, type QuestionSwap } from '@/entities/intro-theme'
 
 const props = withDefaults(
   defineProps<{
@@ -286,6 +287,11 @@ const coverBackdropStyle = computed(() => (
       }
     : undefined
 ))
+// Кнопки действий в задании и «Пройти ещё раз» — того же цвета, что «Начать» на обложке (ADR 0033)
+const actionColors = computed(() => {
+  const { button, buttonText } = findCoverPalette(props.introTheme)
+  return { '--g-action': button, '--g-action-text': buttonText }
+})
 const isLight = computed(() => {
   // «Природа света» светлеет только к концу интро: до этого кнопки и карточка в тёмной палитре
   if (props.introTheme === 'nature-of-light') return phase.value === 'done'
@@ -726,8 +732,7 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
   --g-bad: #ff9b9b;
   --g-bad-soft: rgb(255 155 155 / 0.2);
   --g-on-bad: var(--color-night);
-  --g-action: var(--color-orange);
-  --g-action-text: var(--color-text);
+  --g-action-ring: color-mix(in srgb, var(--g-action) 35%, transparent);
   --g-hand: var(--color-blue-dark);
   --g-timer-track: rgb(var(--rgb-white) / 0.12);
   --g-timer-fill: var(--color-white);
@@ -880,6 +885,7 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
 }
 
 .intro-player--stereometry {
+  --glass: 255 255 255;
   --g-text: #242744;
   --g-muted: #60617d;
   --g-line: #b5b3ca;
@@ -947,7 +953,7 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
     padding: 10px 24px;
     border: 0;
     border-radius: var(--radius-m);
-    background: #bfe6cf;
+    background: var(--g-action);
     box-shadow: none;
     color: var(--g-text);
     font-family: var(--font-body);
@@ -956,13 +962,13 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
 
     @media (hover: hover) {
       &:hover:not(:disabled) {
-        background: #bfe6cf;
+        background: var(--g-action);
         box-shadow: inset 0 0 0 100vmax rgb(0 0 0 / 0.06);
       }
     }
 
     &:active:not(:disabled) {
-      background: #bfe6cf;
+      background: var(--g-action);
       box-shadow: inset 0 0 0 100vmax rgb(0 0 0 / 0.12);
       transform: scale(0.99);
     }
@@ -990,9 +996,6 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
   --g-on-accent: #141518;
   --g-accent-soft: rgb(var(--rgb-white) / 0.18);
   --g-accent-ring: rgb(var(--rgb-white) / 0.28);
-  --g-action: var(--color-white);
-  --g-action-text: #141518;
-  --g-action-ring: rgb(var(--rgb-white) / 0.35);
   --g-timer-track: rgb(var(--rgb-white) / 0.14);
   --g-timer-fill: var(--color-white);
   --g-timer-fill-rgb: var(--rgb-white);
@@ -1016,9 +1019,6 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
     --g-on-accent: var(--color-white);
     --g-accent-soft: rgb(20 21 24 / 0.1);
     --g-accent-ring: rgb(20 21 24 / 0.22);
-    --g-action: #141518;
-    --g-action-text: var(--color-white);
-    --g-action-ring: rgb(20 21 24 / 0.24);
     --g-focus: #141518;
     --g-timer-track: rgb(20 21 24 / 0.12);
     --g-timer-fill: #141518;
@@ -1035,17 +1035,20 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
 }
 
 .intro-player--universe {
+  --glass: 20 28 48;
+  --g-surface-hover: rgb(38 50 80 / 0.9);
   --g-scrim-top: rgb(4 9 23 / 0.06);
   --g-scrim-bottom: rgb(4 9 23 / 0.18);
-  --g-card-scrim: rgb(7 14 32 / 0.88);
+  --g-card-scrim: rgb(7 14 32 / 0.7);
+  --g-sticky: #070e20;
 }
 
 .intro-player--beyond-the-page {
+  --glass: 24 34 50;
+  --g-surface-hover: rgb(45 58 78 / 0.9);
   --g-accent: #ead2ab;
   --g-accent-soft: rgb(234 210 171 / 0.14);
   --g-accent-ring: rgb(234 210 171 / 0.5);
-  --g-action: #f5e8d1;
-  --g-action-text: #0c1625;
   --g-line: rgb(234 210 171 / 0.54);
   --g-card-scrim: rgb(12 22 37 / 0.94);
   --g-sticky: var(--g-card-scrim);
@@ -1068,6 +1071,8 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
 .intro-player--butterfly,
 .intro-player--sunny-desk,
 .intro-player--blossom {
+  --glass: 255 253 246;
+  --glass-density: 0.8;
   --g-text: #243e30;
   --g-muted: #5c5a49;
   --g-surface: #fffdf6;
@@ -1163,24 +1168,6 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
     }
   }
 
-  // Итог, разбор и сообщения — на такой же карточке: на рисунке текст не читается.
-  // У «Открой пары» итог уже на своей карточке
-  .intro-player__content > :deep(* > [class*='-result']:not([class*='__'], .flip-pairs-result)),
-  .intro-player__content > :deep(* > :is([class$='__status'], [class$='__loading'], .puzzle-play__problem, .puzzle-play__result)) {
-    padding: 22px 18px;
-    border-radius: var(--entrance-radius);
-    background: var(--entrance-bg);
-    box-shadow: var(--entrance-shadow);
-  }
-
-  // Подписи над карточкой стоят прямо на рисунке
-  :deep(:is(.crossword-board__progress, .anagram-board__progress, .anagram-board__top .play-timer)) {
-    padding: 4px 10px;
-    border-radius: var(--radius-pill);
-    background: var(--g-surface);
-    color: var(--g-text);
-  }
-
   // Сначала бабочки взлетают, потом появляется итог. Без холста взлёта нет — ждать нечего
   &:has(:deep(.butterfly-scene__canvas)) .intro-player__content > :deep(* > :is([class*='-result']:not([class*='__']), .puzzle-play__result)) {
     animation: butterfly-result 1.16s cubic-bezier(0.22, 0.61, 0.36, 1) 1.41s backwards;
@@ -1224,7 +1211,17 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
   }
 }
 
+.intro-player--butterfly {
+  :deep(:is(.group-sort-board__check, .anagram-board__action):disabled) {
+    background: #e3d3c0;
+    color: #5a4636;
+    opacity: 1;
+  }
+}
+
 .intro-player--sunny-desk {
+  --glass: 240 245 255;
+  --glass-density: 0.72;
   --g-text: #242a40;
   --g-muted: #3b4263;
   --g-surface: #f0f5ff;
@@ -1252,6 +1249,8 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
 }
 
 .intro-player--blossom {
+  --glass: 255 241 242;
+  --glass-density: 0.72;
   --g-text: #3b2430;
   --g-muted: #5f4050;
   --g-surface: #fff1f2;
@@ -1293,7 +1292,7 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
 
   // Эти кнопки стоят прямо на картинке: полупрозрачная надпись на ней теряется
   :deep(:is(.group-sort-board__check, .anagram-board__action):disabled) {
-    background: #f5cfa6;
+    background: var(--g-accent-soft);
     color: var(--g-muted);
     opacity: 1;
   }
@@ -1327,6 +1326,8 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
 }
 
 .intro-player--knowledge-engine {
+  --glass: 41 45 50;
+  --glass-density: 0.76;
   --engine-graphite: 16 18 22;
   --engine-gold: 198 166 107;
   --g-text: #e2e5e8;
@@ -1341,9 +1342,6 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
   --g-on-accent: #101216;
   --g-accent-soft: rgb(var(--engine-gold) / 0.16);
   --g-accent-ring: rgb(var(--engine-gold) / 0.36);
-  --g-action: var(--g-accent);
-  --g-action-text: var(--g-on-accent);
-  --g-action-ring: var(--g-accent-ring);
   --g-timer-fill: var(--g-accent);
   --g-timer-fill-rgb: var(--engine-gold);
   --g-timer-tick: var(--g-sticky);
@@ -1369,10 +1367,8 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
 }
 
 .intro-player--cube {
+  --glass: 32 42 59;
   --g-accent: #ffc65c;
-  --g-action: #ffc65c;
-  --g-action-text: #131927;
-  --g-action-ring: rgb(255 198 92 / 0.34);
   --g-accent-soft: rgb(255 198 92 / 0.14);
   --g-line: rgb(216 184 125 / 0.78);
   --g-card-scrim: rgb(13 17 28 / 0.94);
@@ -1388,6 +1384,7 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
 }
 
 .intro-player--sands-of-time {
+  --glass: 40 32 26;
   --sands-bar: #{$bar-height};
   --g-text: #f6eedf;
   --g-muted: rgb(246 238 223 / 0.8);
@@ -1395,15 +1392,12 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
   --g-on-accent: #231b13;
   --g-accent-soft: rgb(230 196 140 / 0.16);
   --g-accent-ring: rgb(230 196 140 / 0.36);
-  --g-action: #e6c48c;
-  --g-action-text: #231b13;
-  --g-action-ring: rgb(230 196 140 / 0.34);
   --g-line: rgb(214 178 122 / 0.58);
   --g-divider: rgb(214 178 122 / 0.24);
   --g-card-scrim: rgb(30 26 23 / 0.93);
   --g-sticky: #1e1a17;
-  --g-surface: rgb(5 17 33 / 0.94);
-  --g-surface-hover: rgb(26 43 63 / 0.96);
+  --g-surface: rgb(54 44 35 / 0.94);
+  --g-surface-hover: rgb(76 62 48 / 0.96);
   --g-scrim-top: transparent;
   --g-scrim-bottom: transparent;
   --g-more: rgb(20 18 16 / 0.75);
@@ -1434,7 +1428,7 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
     margin: auto;
     padding: 16px 0;
     text-align: center;
-    text-shadow: 0 1px 5px #031329;
+    text-shadow: 0 1px 5px #1a120b;
 
     @include tablet {
       width: 68%;
@@ -1472,15 +1466,13 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
 }
 
 .intro-player--crystallization {
+  --glass: 34 46 72;
   --g-text: #eaf1fc;
   --g-muted: rgb(234 241 252 / 0.8);
   --g-accent: #b9d3f7;
   --g-on-accent: #0f1a2e;
   --g-accent-soft: rgb(185 211 247 / 0.16);
   --g-accent-ring: rgb(185 211 247 / 0.36);
-  --g-action: #b9d3f7;
-  --g-action-text: #0f1a2e;
-  --g-action-ring: rgb(185 211 247 / 0.34);
   --g-line: rgb(168 194 232 / 0.58);
   --g-divider: rgb(168 194 232 / 0.24);
   --g-card-scrim: rgb(13 19 34 / 0.93);
@@ -1520,6 +1512,126 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
   }
 }
 
+// Итог, разбор и сообщения — на карточке: прямо на картинке текст не читается (местами контраст ниже 2:1).
+// У Nataskium, «Матрицы» и «Двигателя знаний» фон спокойный, там текст читается и так
+// У «Открой пары» итог уже на своей карточке
+.intro-player--stereometry,
+.intro-player--probability,
+.intro-player--mechanics,
+.intro-player--nature-of-light,
+.intro-player--cube,
+.intro-player--sands-of-time,
+.intro-player--crystallization,
+.intro-player--universe,
+.intro-player--beyond-the-page,
+.intro-player--butterfly,
+.intro-player--sunny-desk,
+.intro-player--blossom {
+  .intro-player__content > :deep(* > [class*='-result']:not([class*='__'], .flip-pairs-result)),
+  .intro-player__content > :deep(* > :is([class$='__status'], [class$='__state'], [class$='__loading'], .puzzle-play__problem, .puzzle-play__result)) {
+    padding: 22px 18px;
+    border-radius: var(--radius-l);
+    background: var(--g-card-scrim);
+    box-shadow: var(--entrance-shadow, inset 0 0 0 1px var(--g-divider));
+  }
+
+  :deep(.flip-pairs-result__summary) {
+    background: var(--g-card-scrim);
+  }
+
+  // Сообщения растянуты на всю высоту: карточка нужна по размеру текста
+  .intro-player__content > :deep(* > [class$='__state']) {
+    flex: none;
+    margin-block: auto;
+  }
+
+  // Подписи над карточкой стоят прямо на картинке
+  :deep(:is(.crossword-board__progress, .anagram-board__progress, .anagram-board__top .play-timer)) {
+    padding: 4px 10px;
+    border-radius: var(--radius-pill);
+    background: var(--g-card-scrim);
+    color: var(--g-text);
+  }
+}
+
+// Кристаллы, галактика, цифры и летящие буквы: на них теряются подсказки над сеткой, условие и подписи карточек
+.intro-player--crystallization,
+.intro-player--cube,
+.intro-player--universe,
+.intro-player--beyond-the-page {
+  --entrance-bleed: 0px;
+  --entrance-bg: var(--g-card-scrim);
+  --entrance-padding: 14px 14px 18px;
+  --entrance-radius: var(--radius-l);
+  --entrance-shadow: inset 0 0 0 1px var(--g-divider);
+
+  @include tablet {
+    --entrance-padding: 20px 24px 26px;
+  }
+}
+
+// На вертикальном телефоне кубики лежат по краям и тексту не мешают
+.intro-player--probability {
+  @include tablet-or-phone-landscape {
+    --entrance-bleed: 0px;
+    --entrance-bg: var(--g-card-scrim);
+    --entrance-padding: 20px 24px 26px;
+    --entrance-radius: var(--radius-l);
+    --entrance-shadow: inset 0 0 0 1px var(--g-divider);
+  }
+}
+
+.intro-player--probability,
+.intro-player--cube {
+  .intro-player__timer :deep(.play-timer__dial) {
+    @include tablet-or-phone-landscape {
+      border-radius: var(--radius-pill);
+      background: var(--g-card-scrim);
+      box-shadow: 0 0 0 8px var(--g-card-scrim);
+    }
+  }
+}
+
+.intro-player--crystallization .intro-player__skip {
+  background: var(--g-card-scrim);
+}
+
+// «Да/нет»: карточки полупрозрачные, картинка видна. Плотности хватает на контраст 4.5:1 над любым местом картинки
+.intro-player--stereometry,
+.intro-player--nature-of-light,
+.intro-player--butterfly,
+.intro-player--sunny-desk,
+.intro-player--blossom,
+.intro-player--cube,
+.intro-player--sands-of-time,
+.intro-player--crystallization,
+.intro-player--universe,
+.intro-player--beyond-the-page,
+.intro-player--knowledge-engine {
+  :deep(.true-false-play__screen) {
+    --g-surface: rgb(var(--glass) / var(--glass-density, 0.72));
+    --g-accent-soft: color-mix(in srgb, var(--g-accent) 20%, rgb(var(--glass) / 0.85));
+    --g-ok-soft: color-mix(in srgb, var(--g-ok) 20%, rgb(var(--glass) / 0.85));
+    --g-bad-soft: color-mix(in srgb, var(--g-bad) 20%, rgb(var(--glass) / 0.85));
+    --entrance-bg: transparent;
+    --entrance-shadow: none;
+    --entrance-padding: 0;
+  }
+
+  :deep(:is(.statement-card, .answer-buttons__button, .true-false-play__hint)) {
+    backdrop-filter: blur(3px);
+  }
+
+  :deep(.true-false-play__hint) {
+    width: fit-content;
+    margin-inline: auto;
+    padding: 4px 14px;
+    border-radius: var(--radius-pill);
+    background: var(--g-surface);
+    color: var(--g-text);
+  }
+}
+
 // Результат проступает, когда порыв лепестков (BlossomGust) доходит до середины
 .intro-player--blossom-result .intro-player__content {
   @media (prefers-reduced-motion: no-preference) {
@@ -1545,9 +1657,6 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
 .intro-player--universe-result {
   --g-accent: #d3ecff;
   --g-accent-soft: rgb(145 187 239 / 0.18);
-  --g-action: #d3ecff;
-  --g-action-text: #101d32;
-  --g-action-ring: rgb(145 187 239 / 0.38);
   --g-line: rgb(160 195 240 / 0.48);
   --g-surface: rgb(7 14 32 / 0.76);
 
@@ -1559,9 +1668,6 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
 .intro-player--matrix-result {
   --g-accent: #9ff8cb;
   --g-accent-soft: rgb(70 207 151 / 0.18);
-  --g-action: #c3ffe5;
-  --g-action-text: #04291f;
-  --g-action-ring: rgb(142 243 199 / 0.36);
   --g-line: rgb(142 243 199 / 0.48);
   --g-surface: rgb(5 29 23 / 0.88);
   --g-ok: #95edb9;
@@ -1595,8 +1701,6 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
   --g-on-accent: #17181b;
   --g-accent-soft: rgb(255 214 163 / 0.2);
   --g-accent-ring: rgb(255 214 163 / 0.4);
-  --g-action: #ffd6a3;
-  --g-action-text: #17181b;
   --g-card-scrim: rgb(20 21 24 / 0.9);
   --g-more: rgb(20 21 24 / 0.75);
   --entrance-bleed: 0px;
@@ -1627,7 +1731,7 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
   }
 
   // Счётчик и стрелки игр стоят под карточкой, прямо на блестящих шарах: фон непрозрачный
-  .intro-player__content :deep([class*='__counter']) {
+  .intro-player__content :deep(:is([class*='__counter'], .crossword-board__finish, .ws-board__finish)) {
     --g-surface: #26272a;
     --g-surface-hover: #36373b;
   }
@@ -1641,6 +1745,7 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
 
 // До конца интро — тёмная палитра, дальше светлая: фон в игре уже залит светом, скрим не нужен
 .intro-player--nature-of-light {
+  --glass: 255 255 255;
   --g-card-scrim: rgb(18 20 23 / 0.82);
   --g-accent: var(--color-white);
   --entrance-bleed: 0px;
@@ -1667,6 +1772,8 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
     --g-divider: rgb(23 25 29 / 0.14);
     --g-accent: #17191d;
     --g-on-accent: var(--color-white);
+    // Белая кнопка на почти белой карточке видна только с обводкой
+    --g-action-border: 2px solid var(--g-text);
     --g-accent-soft: rgb(23 25 29 / 0.1);
     --g-accent-ring: rgb(23 25 29 / 0.24);
     --g-focus: #17191d;
@@ -1681,15 +1788,6 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
     --entrance-shadow: 0 1px 0 var(--color-white) inset, 0 18px 44px rgb(23 25 29 / 0.12);
 
     background: #e1e2e3;
-  }
-
-  // Итог и разбор ответов — на такой же карточке, что и вопрос: на радуге серый текст и цвета «верно / неверно» не читаются.
-  // У «Открой пары» разбора нет, а итог уже на своей карточке
-  .intro-player__content > :deep(* > [class*='-result']:not([class*='__'], .flip-pairs-result)) {
-    padding: var(--entrance-padding);
-    border-radius: var(--entrance-radius);
-    background: var(--entrance-bg);
-    box-shadow: var(--entrance-shadow);
   }
 }
 
