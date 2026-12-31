@@ -22,14 +22,13 @@ describe('«Цветение»: загрузка картинок', () => {
   })
   afterEach(() => vi.unstubAllGlobals())
 
-  it('загружает четыре картинки нужного размера', async () => {
+  it('загружает все картинки нужного размера', async () => {
     const art = await loadArt('small', new AbortController().signal)
-    expect(Object.keys(art).sort()).toEqual(['canopy', 'coast', 'dusk', 'petals'])
-    // Лепестки и крона: один файл на оба размера
-    const { petals, canopy, ...pictures } = art
-    expect(petals.src).toContain('petals.webp')
-    expect(canopy.src).toContain('canopy.webp')
-    for (const [name, image] of Object.entries(pictures)) expect(image.src).toContain(`${name}-small`)
+    expect(Object.keys(art).sort()).toEqual(['bark', 'coast', 'dusk', 'marble', 'petals', 'plaster'])
+    // Размер меняется только у моря и заката, остальное — один файл
+    const { coast, dusk, ...shared } = art
+    for (const [name, image] of Object.entries({ coast, dusk })) expect(image.src).toContain(`${name}-small`)
+    for (const [name, image] of Object.entries(shared)) expect(image.src).toContain(`${name}.webp`)
   })
 
   it('отмена обрывает загрузку всех картинок', async () => {
