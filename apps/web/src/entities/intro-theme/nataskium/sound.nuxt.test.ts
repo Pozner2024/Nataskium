@@ -50,7 +50,10 @@ describe('звуки темы Nataskium', () => {
     vi.stubGlobal('fetch', fetchMock)
   })
 
-  afterEach(() => vi.unstubAllGlobals())
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  })
 
   it('до «Начать» (unlock) звук не играет и аудио не создаётся', () => {
     const sound = createNataskiumSound()
@@ -146,6 +149,34 @@ describe('звуки темы Nataskium', () => {
     expect(audio.decode).toHaveBeenCalledOnce()
     expect(audio.started).toHaveLength(2)
     sound.dispose()
+  })
+
+  it('опоздавший звук интро догоняет сцену, а если она уже кончилась — не звучит', async () => {
+    const start = vi.fn()
+    const create = audio.FakeAudioContext.prototype.createBufferSource
+    vi.spyOn(audio.FakeAudioContext.prototype, 'createBufferSource').mockImplementation(function (this: InstanceType<typeof audio.FakeAudioContext>) {
+      return Object.assign(create.call(this), { start })
+    })
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(1000)
+    async function playLate(seconds: number) {
+      let finish: (buffer: object) => void = () => {}
+      audio.decode.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve }))
+      const sound = createThemeSound({}, '/intro.mp3')
+      sound.unlock()
+      clock.mockReturnValue(1000)
+      sound.playIntro?.()
+      await flushPromises()
+      clock.mockReturnValue(1000 + seconds * 1000)
+      finish({ duration: 8 })
+      await flushPromises()
+      sound.dispose()
+    }
+    await playLate(1.5)
+    expect(start).toHaveBeenLastCalledWith(0, 1.5)
+    await playLate(0.01)
+    expect(start).toHaveBeenLastCalledWith(0, 0)
+    await playLate(9)
+    expect(start).toHaveBeenCalledTimes(2)
   })
 
   it('после ошибки декодера следующая попытка интро снова декодирует звук', async () => {

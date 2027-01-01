@@ -32,6 +32,8 @@ const SOUNDS: Partial<Record<IntroSoundName, SoundCue>> = {
   wrong: { url: wrongUrl, volume: 0.5 },
 }
 
+const MIN_LATE_SECONDS = 0.03
+
 // Первый пришедший звук; null — не удалось получить ни одним способом
 function firstReady(sources: Promise<ArrayBuffer | null>[]): Promise<ArrayBuffer | null> {
   return new Promise((resolve) => {
@@ -195,16 +197,20 @@ export function createThemeSound(cues: Partial<Record<IntroSoundName, SoundCue>>
     if (!introUrl || !enabled || !audio || !output) return
     const path = introUrl
     const request = ++introRequest
+    const calledAt = performance.now()
     const begin = async () => {
       if (!buffers.has(path)) await load(path, audio)
       const buffer = buffers.get(path)
       if (!buffer || request !== introRequest || audio !== context) return
+      // Сцена звука не ждёт: опоздавший звук догоняет её, иначе стук пойдёт мимо касаний
+      const late = (performance.now() - calledAt) / 1000
+      if (late >= buffer.duration) return
       const source = audio.createBufferSource()
       source.buffer = buffer
       source.connect(output)
       source.onended = () => playing.delete(source)
       playing.add(source)
-      source.start()
+      source.start(0, late < MIN_LATE_SECONDS ? 0 : late)
     }
     void begin().catch(() => {})
   }
