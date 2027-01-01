@@ -3,12 +3,15 @@ import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { IntroSound } from '../types'
 import { createConductor, type Scene } from './conductor'
 import { hasGraphics } from './device'
+import { isWeakView } from './weakGraphics'
 
 export type IntroScene = Scene & { view: HTMLCanvasElement; dispose: () => void }
 type IntroStage = { scene: IntroScene; conductor: ReturnType<typeof createConductor> }
 
 type Options = {
   duration: number
+  // Сцена тяжела для недорогих телефонов: там она сразу начинается в лёгком виде
+  isHeavy?: boolean
   sound: () => IntroSound | null
   active: () => boolean
   load: (signal: AbortSignal) => Promise<IntroScene>
@@ -25,7 +28,7 @@ function isReducedMotion() {
   return matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
-export function useIntroStage({ duration, sound, active, load, onClean }: Options) {
+export function useIntroStage({ duration, isHeavy = false, sound, active, load, onClean }: Options) {
   const phase = ref<'cover' | 'playing' | 'still'>('cover')
   const isAnimated = ref(false)
   // Первый кадр уже на холсте: обложка может уйти, не дожидаясь «Начать»
@@ -46,7 +49,7 @@ export function useIntroStage({ duration, sound, active, load, onClean }: Option
       scene.dispose()
       preparation.signal.throwIfAborted()
     }
-    stage = { scene, conductor: createConductor(scene, scene.view) }
+    stage = { scene, conductor: createConductor(scene, scene.view, 0, isHeavy && isWeakView(scene.view)) }
     stage.conductor.draw(0)
     isReady.value = true
     observeSize(stage)

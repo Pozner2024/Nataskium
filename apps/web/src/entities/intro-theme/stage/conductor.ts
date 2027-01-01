@@ -7,6 +7,8 @@ export type Scene = {
 }
 
 const FULL_FPS = 60
+// Слабой видеокарте ровные 30 кадров: так ей хватает сил на более чёткую картинку
+const WEAK_FPS = 30
 // Ниже — рывки. Ровные 30 кадров бывают и сами, в режиме энергосбережения
 const SLOW_FPS = 27
 const SLOW_SAMPLES = 2
@@ -22,8 +24,8 @@ function median(values: number[]): number {
 }
 
 // До watchFrom (секунды показа) рывки чёткость не снижают: тяжёлая сцена ещё не началась
-export function createConductor(scene: Scene, view: HTMLElement, watchFrom = 0) {
-  let scale = 1
+export function createConductor(scene: Scene, view: HTMLElement, watchFrom = 0, isWeak = false) {
+  let scale = isWeak ? REDUCED_SCALE : 1
   let isStale = true
   let frame = 0
   let isRunning = false
@@ -47,7 +49,7 @@ export function createConductor(scene: Scene, view: HTMLElement, watchFrom = 0) 
   // onFail — устройство не справляется или отрисовка сломалась: сцену дальше не показывать
   function run(duration: number, onTick: (seconds: number) => void, onEnd: () => void, onFail: () => void) {
     isRunning = true
-    const interval = 1000 / FULL_FPS
+    const interval = 1000 / (isWeak ? WEAK_FPS : FULL_FPS)
     const started = performance.now()
     let last = started - interval
     let sampleStart = started

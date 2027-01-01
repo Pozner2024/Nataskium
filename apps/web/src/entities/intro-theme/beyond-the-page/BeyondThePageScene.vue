@@ -29,6 +29,7 @@ async function load(signal: AbortSignal): Promise<IntroScene> {
 }
 
 const { phase, isAnimated, isReady, endsAt, play, skip, onContextLost } = useIntroStage({
+  isHeavy: true,
   duration: motion.duration,
   sound: () => sound,
   active: () => active,

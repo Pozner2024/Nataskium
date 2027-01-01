@@ -11,6 +11,7 @@
 import { nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import type { createConductor } from '../stage/conductor'
 import { hasGraphics, isLightDevice } from '../stage/device'
+import { isWeakView } from '../stage/weakGraphics'
 import type { IntroSound } from '../types'
 import type { Film } from './film'
 import { motion } from './motion'
@@ -70,7 +71,7 @@ async function loadStage(): Promise<Stage> {
   if (!film) throw new Error('Сцена бабочки не создана')
   const { sprites } = art
   try {
-    stage = { film, conductor: createConductor(film, film.view, motion.playbackFlight), reactions: createReactions(film, sprites, cardBox) }
+    stage = { film, conductor: createConductor(film, film.view, motion.playbackFlight, isWeakView(film.view)), reactions: createReactions(film, sprites, cardBox) }
   } catch (error) {
     film.dispose()
     throw error

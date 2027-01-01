@@ -65,6 +65,15 @@ describe('createConductor', () => {
     expect(scene.draw.mock.calls.length).toBeLessThanOrEqual(62)
   })
 
+  it('слабой видеокарте сразу даёт лёгкий вид и ровные 30 кадров', () => {
+    const scene = createScene()
+    createConductor(scene, { clientWidth: 390, clientHeight: 844 } as HTMLElement, 0, true).run(DURATION, vi.fn(), vi.fn(), vi.fn())
+    play(240, 1000 / 60)
+    expect(scene.draw.mock.calls.length).toBeGreaterThanOrEqual(118)
+    expect(scene.draw.mock.calls.length).toBeLessThanOrEqual(122)
+    expect(scene.resize.mock.calls).toEqual([[390, 844, 0.75, false]])
+  })
+
   it('когда кадров мало, убирает размытие и снижает чёткость, но не ниже половины', () => {
     const scene = createScene()
     conduct(scene).run(DURATION, vi.fn(), vi.fn(), vi.fn())
