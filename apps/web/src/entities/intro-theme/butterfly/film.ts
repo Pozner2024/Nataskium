@@ -1,5 +1,7 @@
 // Показ целиком: рисунок карандашом поверх сцены, затем полёт. Холсты лежат друг на друге
+import { createConductor } from '../stage/conductor'
 import { GRAPHICS_OPTIONS, isLightDevice, isSoftware } from '../stage/device'
+import { isWeakGraphics } from '../stage/weakGraphics'
 import type { Art } from './art'
 import { createFlight, FULL_REVEAL, type Flight, type Framing } from './flight'
 import { createIllustration } from './ink'
@@ -32,7 +34,7 @@ const DRAWING_HEIGHT = 490
 const COVERED_RADIUS = 358
 const SAME_MOMENT = 0.0005
 const WARMUP_SIZE = { width: 320, height: 180 }
-// Полёт над классом с размытием
+// Полёт над классом
 const CLASSROOM = { time: 6.08, playbackTime: 4.9 }
 // Взлёт со страницы: тень крыльев, размытия ещё нет
 const TAKEOFF = { time: 3.6, playbackTime: 2.9 }
@@ -58,15 +60,16 @@ export function createFilm(scene: HTMLCanvasElement, pencil: HTMLCanvasElement, 
     gl?.getExtension('WEBGL_lose_context')?.loseContext()
     return null
   }
+  const isWeak = isWeakGraphics(gl)
   const flight = createFlight(gl, room, art, isLightDevice())
   let film: Film | undefined
   try {
-    if (warmUp(gl, flight) > SLOWEST_PROBE_MS) {
+    if (warmUp(gl, flight, !isWeak) > SLOWEST_PROBE_MS) {
       flight.dispose()
       return null
     }
     film = buildFilm(gl, ctx, flight)
-    if (rehearse(film)) return film
+    if (rehearse(film, isWeak)) return film
     film.dispose()
     return null
   } catch (error) {
@@ -77,11 +80,11 @@ export function createFilm(scene: HTMLCanvasElement, pencil: HTMLCanvasElement, 
 
 // Сколько рисуется маленький кадр. Первые два не считаются: видеокарта собирает шейдеры отдельно для каждого
 // способа смешивания и холста, и без прогрева делала бы это посреди показа
-function warmUp(gl: WebGL2RenderingContext, flight: Flight): number {
+function warmUp(gl: WebGL2RenderingContext, flight: Flight, hasBlur: boolean): number {
   gl.canvas.width = WARMUP_SIZE.width
   gl.canvas.height = WARMUP_SIZE.height
   const drawFrame = (moment: typeof CLASSROOM, isWarmUp: boolean) => {
-    flight.render({ ...WARMUP_SIZE, ...moment, reveal: FULL_REVEAL, isWarmUp })
+    flight.render({ ...WARMUP_SIZE, ...moment, reveal: FULL_REVEAL, isWarmUp, hasBlur })
     waitForGraphics(gl)
   }
   drawFrame(TAKEOFF, true)
@@ -93,12 +96,12 @@ function warmUp(gl: WebGL2RenderingContext, flight: Flight): number {
 
 // Те же размеры и состояния, что в показе: всё, что видеокарта готовит при первой встрече, она готовит под обложкой.
 // false — не уложилась в предел
-function rehearse({ gl, view, resize, draw }: Film): boolean {
+function rehearse(film: Film, isWeak: boolean): boolean {
+  const { draw } = createConductor(film, film.view, motion.playbackFlight, isWeak)
   const started = performance.now()
-  resize(view.clientWidth, view.clientHeight, 1)
   return REHEARSAL.every((seconds) => {
     draw(seconds)
-    waitForGraphics(gl)
+    waitForGraphics(film.gl)
     return performance.now() - started <= LONGEST_REHEARSAL_MS
   })
 }
