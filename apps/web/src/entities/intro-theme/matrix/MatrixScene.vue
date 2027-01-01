@@ -6,7 +6,14 @@
       :class="{ 'matrix-scene__game-backdrop--visible': backgroundVisible }"
     />
     <div v-if="!playing && !ended" class="matrix-scene__cover" />
-    <canvas v-if="!ended" ref="canvas" class="matrix-scene__canvas" @webglcontextlost="finish()" />
+    <canvas
+      v-if="!ended"
+      :key="attempt"
+      ref="canvas"
+      class="matrix-scene__canvas"
+      :class="{ 'matrix-scene__canvas--waiting': !playing }"
+      @webglcontextlost="onContextLost"
+    />
     <div
       v-if="ended && !finished"
       class="matrix-scene__traces"
@@ -53,6 +60,11 @@ const BACKDROP_REVEAL_SECONDS = 6.05
 const MOBILE_FRAME_MS = 1000 / 30
 const DESKTOP_FRAME_MS = 1000 / 45
 const COMPACT_WIDTH_PX = 600
+// Новый холст взамен того, чей контекст потерян
+const attempt = ref(0)
+type Module = typeof import('./renderer')
+type Loaded = { element: HTMLCanvasElement; city: NonNullable<ReturnType<Module['createRenderer']>>; seconds: number }
+let loading: Promise<Loaded | null> | undefined
 let settle: (() => void) | undefined
 let dispose: (() => void) | undefined
 let observer: ResizeObserver | undefined
@@ -80,17 +92,47 @@ function finish(natural = false) {
   emit('clean')
 }
 
-async function begin(element: HTMLCanvasElement) {
+async function load(): Promise<Loaded | null> {
+  const { createRenderer, DURATION } = await import('./renderer')
+  const element = canvas.value
+  if (ended.value || !element) return null
+  const city = createRenderer(element)
+  if (!city) return null
+  dispose = city.dispose
+  if (typeof ResizeObserver !== 'undefined') {
+    observer = new ResizeObserver(city.resize)
+    observer.observe(element)
+  }
+  city.rehearse()
+  return { element, city, seconds: DURATION }
+}
+
+function prepare(): Promise<Loaded | null> {
+  loading ??= load().catch((error: unknown) => {
+    loading = undefined
+    throw error
+  })
+  return loading
+}
+
+// Телефон забрал видеокарту, пока открыт стартовый экран: обложка остаётся, play() подготовит сцену заново
+function onContextLost({ target }: Event) {
+  if (target !== canvas.value) return
+  if (settle || playing.value) return finish()
+  observer?.disconnect()
+  observer = undefined
+  dispose?.()
+  dispose = undefined
+  loading = undefined
+  attempt.value++
+}
+
+async function begin() {
   try {
-    const { createRenderer, DURATION } = await import('./renderer')
+    const loaded = await prepare()
     if (ended.value) return
-    const city = createRenderer(element)
-    if (!city) return finish()
-    dispose = city.dispose
-    if (typeof ResizeObserver !== 'undefined') {
-      observer = new ResizeObserver(city.resize)
-      observer.observe(element)
-    }
+    if (!loaded) return finish()
+    const { element, city, seconds } = loaded
     city.draw(0)
     playing.value = true
     sound?.playIntro?.()
@@ -99,21 +141,21 @@ async function begin(element: HTMLCanvasElement) {
       ? MOBILE_FRAME_MS
       : DESKTOP_FRAME_MS
     let last = start - frameMs
-    const duration = DURATION * 1000
+    const duration = seconds * 1000
     clearTimeout(timeout)
     timeout = window.setTimeout(() => finish(true), duration)
     function tick(now: number) {
       const elapsed = (now - start) / 1000
-      if (elapsed >= DURATION) return finish(true)
+      if (elapsed >= seconds) return finish(true)
       if (elapsed >= BACKDROP_REVEAL_SECONDS) backgroundVisible.value = true
       if (elapsed >= HANDOFF_SECONDS) {
         handoff()
-        element.style.opacity = String(Math.max(0, (DURATION - elapsed) / (DURATION - HANDOFF_SECONDS)))
+        element.style.opacity = String(Math.max(0, (seconds - elapsed) / (seconds - HANDOFF_SECONDS)))
       }
       if (now - last >= frameMs - 1) {
         last = now
         try {
-          city?.draw(elapsed)
+          city.draw(elapsed)
         } catch {
           return finish()
         }
@@ -127,13 +169,12 @@ async function begin(element: HTMLCanvasElement) {
 }
 
 function play() {
-  const element = canvas.value
-  if (!element || ended.value || playing.value || settle) return
+  if (!canvas.value || ended.value || playing.value || settle) return
   if (document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return finish()
   return new Promise<void>((resolve) => {
     settle = resolve
     timeout = window.setTimeout(finish, LOAD_TIMEOUT_MS)
-    void begin(element)
+    void begin()
   })
 }
 
@@ -144,7 +185,12 @@ function skipIfHidden() {
 watch(() => active, (ready) => {
   if (ready && !playing.value) finish()
 }, { immediate: true })
-onMounted(() => document.addEventListener('visibilitychange', skipIfHidden))
+onMounted(() => {
+  document.addEventListener('visibilitychange', skipIfHidden)
+  if (ended.value || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  // Не вышло заранее — play() попробует ещё раз
+  prepare().catch(() => {})
+})
 onBeforeUnmount(() => {
   document.removeEventListener('visibilitychange', skipIfHidden)
   finish()
@@ -175,6 +221,11 @@ defineExpose({ play, skip: () => finish() })
     inset: 0;
     width: 100%;
     height: 100%;
+  }
+
+  // Сцена готовится под обложкой, но лежит над ней
+  &__canvas--waiting {
+    visibility: hidden;
   }
 
   &__game-backdrop {

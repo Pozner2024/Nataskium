@@ -1,7 +1,7 @@
 <template>
   <div class="crystallization-scene" aria-hidden="true">
     <div v-if="starting || ended" class="crystallization-scene__game-backdrop" />
-    <canvas v-if="starting && !ended" ref="canvas" class="crystallization-scene__canvas" @webglcontextlost="finish()" />
+    <canvas v-if="!ended && isSupported" :key="attempt" ref="canvas" class="crystallization-scene__canvas" @webglcontextlost="onContextLost" />
     <div v-if="!ended" class="crystallization-scene__cover" :class="{ 'crystallization-scene__cover--away': playing }" />
   </div>
 </template>
@@ -17,6 +17,9 @@ const canvas = useTemplateRef<HTMLCanvasElement>('canvas')
 const starting = ref(false)
 const playing = ref(false)
 const ended = ref(false)
+const isSupported = ref(true)
+// Новый холст взамен того, чей контекст потерян
+const attempt = ref(0)
 // Картинки или шейдеры ещё не готовы — ждём не дольше, затем задание начинается без интро
 const LOAD_MS = 4500
 const FULL_FPS = 60
@@ -34,13 +37,14 @@ const END_TOLERANCE_MS = 100
 type Module = typeof import('./renderer')
 type Prepared = { module: Module; pictures: Pictures }
 type Renderer = NonNullable<Awaited<ReturnType<Module['createRenderer']>>>
+type Ready = { module: Module; renderer: Renderer; tier: keyof typeof SLOW_FPS; element: HTMLCanvasElement }
 
 const loading = new AbortController()
 let prepared: Promise<Prepared | null> | undefined
 let settle: (() => void) | undefined
 let dispose: (() => void) | undefined
 let observer: ResizeObserver | undefined
-let isSupported = true
+let ready: Promise<Ready | null> | undefined
 let frame = 0
 let timeout = 0
 
@@ -85,7 +89,7 @@ function finish() {
   emit('clean')
 }
 
-function run({ DURATION, HANDOFF_SECONDS }: Module, renderer: Renderer, tier: keyof typeof SLOW_FPS, element: HTMLCanvasElement) {
+function run({ module: { DURATION, HANDOFF_SECONDS }, renderer, tier, element }: Ready) {
   if (typeof ResizeObserver !== 'undefined') {
     observer = new ResizeObserver(renderer.resize)
     observer.observe(element)
@@ -133,22 +137,42 @@ function run({ DURATION, HANDOFF_SECONDS }: Module, renderer: Renderer, tier: ke
   frame = requestAnimationFrame(tick)
 }
 
+// Вся сцена готовится под обложкой. null — устройство её не потянет
+async function build(): Promise<Ready | null> {
+  prepared ??= prepare()
+  const [loaded] = await Promise.all([prepared, nextTick()])
+  const element = canvas.value
+  if (ended.value || !loaded || !element) return null
+  const { module, pictures } = loaded
+  const tier = module.deviceTier(Math.min(window.innerWidth, window.innerHeight))
+  const renderer = await module.createRenderer(element, pictures, tier, loading.signal)
+  // Пропуск или потеря контекста, пока собирались шейдеры
+  if (ended.value || canvas.value !== element) {
+    renderer?.dispose()
+    return null
+  }
+  if (!renderer) return null
+  dispose = renderer.dispose
+  return await renderer.warmUp() ? { module, renderer, tier, element } : null
+}
+
+// Телефон забрал видеокарту, пока открыт стартовый экран: обложка остаётся, play() подготовит сцену заново
+function onContextLost({ target }: Event) {
+  if (target !== canvas.value) return
+  if (starting.value) return finish()
+  dispose?.()
+  dispose = undefined
+  ready = undefined
+  attempt.value++
+}
+
 async function begin() {
   try {
-    const [ready] = await Promise.all([prepared, nextTick()])
+    ready ??= build()
+    const scene = await ready
     if (ended.value) return
-    const element = canvas.value
-    if (!ready || !element || document.hidden) return finish()
-    const tier = ready.module.deviceTier(Math.min(window.innerWidth, window.innerHeight))
-    const renderer = await ready.module.createRenderer(element, ready.pictures, tier, loading.signal)
-    // Пропуск, пока собирались шейдеры
-    if (ended.value) return renderer?.dispose()
-    if (!renderer) return finish()
-    dispose = renderer.dispose
-    const isFast = await renderer.warmUp()
-    if (ended.value) return
-    if (!isFast) return finish()
-    run(ready.module, renderer, tier, element)
+    if (!scene || document.hidden) return finish()
+    run(scene)
   } catch {
     finish()
   }
@@ -156,12 +180,11 @@ async function begin() {
 
 function play() {
   if (ended.value || starting.value) return
-  if (document.hidden || isReducedMotion() || !isSupported) return finish()
+  if (document.hidden || isReducedMotion() || !isSupported.value) return finish()
   return new Promise<void>((resolve) => {
     settle = resolve
     starting.value = true
     timeout = window.setTimeout(finish, LOAD_MS)
-    prepared ??= prepare()
     void begin()
   })
 }
@@ -176,8 +199,11 @@ watch(() => active, (ready) => {
 onMounted(() => {
   document.addEventListener('visibilitychange', skipIfHidden)
   if (ended.value || isReducedMotion()) return
-  isSupported = hasWebGL2()
-  if (isSupported) prepared = prepare()
+  isSupported.value = hasWebGL2()
+  if (!isSupported.value) return
+  ready = build()
+  // Ошибку увидит begin
+  ready.catch(() => {})
 })
 onBeforeUnmount(() => {
   document.removeEventListener('visibilitychange', skipIfHidden)

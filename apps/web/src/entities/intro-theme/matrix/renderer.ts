@@ -1,4 +1,5 @@
 import { VERTEX, FRAGMENT } from './shaders'
+import { isWeakGraphics } from '../stage/weakGraphics'
 
 export const DURATION = 7.2
 const MAX_PIXELS = 1_160_000
@@ -6,6 +7,8 @@ const COMPACT_PIXELS = 560_000
 const LOW_PIXELS = 300_000
 const SLOW_FRAME_MS = 48
 const SLOW_FRAME_LIMIT = 4
+// Полёт и взгляд сверху
+const REHEARSAL = [3, 6, 0]
 const ROWS = 31
 const ROW_DEPTH = 8.5
 const CORRIDOR = 5.2
@@ -139,12 +142,19 @@ export function createRenderer(canvas: HTMLCanvasElement) {
   }
 
   let disposed = false
-  let pixelBudget = compact ? COMPACT_PIXELS : MAX_PIXELS
+  let pixelBudget = isWeakGraphics(gl) ? LOW_PIXELS : compact ? COMPACT_PIXELS : MAX_PIXELS
   let lastTime = 0
   let slowFrames = 0
 
+  let isStale = false
+
+  // Смена размера стирает холст, поэтому ждёт отрисовки: иначе мелькает пустой кадр
   function resize() {
-    if (disposed || gl.isContextLost()) return
+    isStale = true
+  }
+
+  function fit() {
+    isStale = false
     const width = Math.max(1, canvas.clientWidth)
     const height = Math.max(1, canvas.clientHeight)
     const ratio = Math.min(window.devicePixelRatio || 1, 1.5, Math.sqrt(pixelBudget / (width * height)))
@@ -160,13 +170,15 @@ export function createRenderer(canvas: HTMLCanvasElement) {
 
   function draw(t: number) {
     if (disposed || gl.isContextLost()) return
-    slowFrames = (t - lastTime) * 1000 > SLOW_FRAME_MS ? slowFrames + 1 : 0
+    // Панель браузера выезжает и меняет размер холста: эти кадры медленные не из-за видеокарты
+    slowFrames = !isStale && (t - lastTime) * 1000 > SLOW_FRAME_MS ? slowFrames + 1 : 0
     lastTime = t
     if (slowFrames >= SLOW_FRAME_LIMIT && pixelBudget > LOW_PIXELS) {
       pixelBudget = pixelBudget > COMPACT_PIXELS ? COMPACT_PIXELS : LOW_PIXELS
       slowFrames = 0
-      resize()
+      isStale = true
     }
+    if (isStale) fit()
     const rise = smooth(3.35, 5.62, t)
     const flight = smooth(1.05, 5.92, t)
     const z = -6 + 91 * flight
@@ -192,6 +204,14 @@ export function createRenderer(canvas: HTMLCanvasElement) {
     gl.drawArrays(gl.TRIANGLES, 0, 6)
   }
 
+  // Чтение точки ждёт, пока видеокарта подготовит кадр, иначе она займётся этим после «Начать»
+  function rehearse() {
+    for (const seconds of REHEARSAL) {
+      draw(seconds)
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
+    }
+  }
+
   function dispose() {
     if (disposed) return
     disposed = true
@@ -202,6 +222,6 @@ export function createRenderer(canvas: HTMLCanvasElement) {
     if (!gl.isContextLost()) gl.getExtension('WEBGL_lose_context')?.loseContext()
   }
 
-  resize()
-  return { resize, draw, dispose }
+  fit()
+  return { resize, draw, rehearse, dispose }
 }

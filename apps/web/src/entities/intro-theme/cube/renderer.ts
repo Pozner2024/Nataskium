@@ -239,7 +239,7 @@ export function createRenderer(canvas: HTMLCanvasElement) {
     gl!.uniform2f(res, w, h)
   }
   resize()
-  return {
+  const renderer = {
     resize,
     reduceResolution() {
       if (quality <= 0.75) return
@@ -259,4 +259,8 @@ export function createRenderer(canvas: HTMLCanvasElement) {
     },
     dispose,
   }
+  // Репетиция под обложкой: чтение точки ждёт, пока видеокарта подготовит всё для первого кадра
+  renderer.draw(0)
+  gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
+  return renderer
 }

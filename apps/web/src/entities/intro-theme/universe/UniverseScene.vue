@@ -6,7 +6,7 @@
       :class="{ 'universe-scene__galaxy--active': ended && active }"
     />
     <div v-if="!ended && !started" class="universe-scene__cover" />
-    <canvas v-if="!ended" ref="canvas" class="universe-scene__canvas" @webglcontextlost="finish" />
+    <canvas v-if="!ended" :key="attempt" ref="canvas" class="universe-scene__canvas" @webglcontextlost="onContextLost" />
     <div v-if="ended && active" ref="starField" class="universe-scene__stars">
       <i
         v-for="([x, y], i) in stars"
@@ -57,6 +57,11 @@ onBeforeUnmount(() => answerPulse?.cancel())
 
 const LOAD_TIMEOUT = 3000
 const COVER_FADE = 0.32
+// Новый холст взамен того, чей контекст потерян
+const attempt = ref(0)
+type Module = typeof import('./renderer')
+type Loaded = { element: HTMLCanvasElement; scene: NonNullable<ReturnType<Module['createRenderer']>>; duration: number; freezeAt: number }
+let loading: Promise<Loaded | null> | undefined
 let dispose: (() => void) | undefined
 const FRAME_MS = 1000 / 60
 let frame = 0
@@ -83,18 +88,47 @@ function finish() {
   emit('clean')
 }
 
-async function begin(element: HTMLCanvasElement) {
+async function load(): Promise<Loaded | null> {
+  const { createRenderer, DURATION, FREEZE_AT } = await import('./renderer')
+  const element = canvas.value
+  if (ended.value || !element) return null
+  const scene = createRenderer(element)
+  if (!scene) return null
+  dispose = scene.dispose
+  await scene.ready
+  if (ended.value || canvas.value !== element) return null
+  scene.resize()
+  scene.rehearse()
+  return { element, scene, duration: DURATION, freezeAt: FREEZE_AT }
+}
+
+function prepare(): Promise<Loaded | null> {
+  loading ??= load().catch((error: unknown) => {
+    loading = undefined
+    throw error
+  })
+  return loading
+}
+
+// Телефон забрал видеокарту, пока открыт стартовый экран: обложка остаётся, play() подготовит сцену заново
+function onContextLost({ target }: Event) {
+  if (target !== canvas.value) return
+  if (resolvePlay) return finish()
+  dispose?.()
+  dispose = undefined
+  loading = undefined
+  attempt.value++
+}
+
+async function begin() {
   try {
-    const { createRenderer, DURATION, FREEZE_AT } = await import('./renderer')
+    const loaded = await prepare()
     if (ended.value) return
-    const scene = createRenderer(element)
-    if (!scene) return finish()
-    dispose = scene.dispose
-    await scene.ready
-    if (ended.value) return
+    if (!loaded) return finish()
+    const { element, scene, duration, freezeAt } = loaded
     started.value = true
     clearTimeout(timeout)
-    timeout = window.setTimeout(finish, DURATION * 1000 + 500)
+    timeout = window.setTimeout(finish, duration * 1000 + 500)
     scene.resize()
     if (typeof ResizeObserver !== 'undefined') {
       observer = new ResizeObserver(scene.resize)
@@ -105,18 +139,18 @@ async function begin(element: HTMLCanvasElement) {
     let last = start - FRAME_MS
     function tick(now: number) {
       const elapsed = (now - start) / 1000
-      if (elapsed >= FREEZE_AT) {
+      if (elapsed >= freezeAt) {
         clearTimeout(timeout)
-        timeout = window.setTimeout(finish, Math.max(0, DURATION - elapsed) * 1000)
+        timeout = window.setTimeout(finish, Math.max(0, duration - elapsed) * 1000)
         observer?.disconnect()
-        element.style.transition = 'opacity ' + (DURATION - FREEZE_AT) + 's ease'
+        element.style.transition = 'opacity ' + (duration - freezeAt) + 's ease'
         element.style.opacity = '0'
         return
       }
       if (now - last >= FRAME_MS - 1) {
         last = now
         try {
-          scene?.draw(elapsed)
+          scene.draw(elapsed)
         } catch {
           return finish()
         }
@@ -131,12 +165,11 @@ async function begin(element: HTMLCanvasElement) {
 }
 
 function play() {
-  const element = canvas.value
-  if (!element || ended.value || resolvePlay) return
+  if (!canvas.value || ended.value || resolvePlay) return
   return new Promise<void>((resolve) => {
     resolvePlay = resolve
     timeout = window.setTimeout(finish, LOAD_TIMEOUT)
-    void begin(element)
+    void begin()
   })
 }
 
@@ -147,7 +180,12 @@ function skipIfHidden() {
 watch(() => active, (playing) => {
   if (playing) finish()
 }, { immediate: true })
-onMounted(() => document.addEventListener('visibilitychange', skipIfHidden))
+onMounted(() => {
+  document.addEventListener('visibilitychange', skipIfHidden)
+  if (ended.value || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  // Не вышло заранее — play() попробует ещё раз
+  prepare().catch(() => {})
+})
 onBeforeUnmount(() => {
   document.removeEventListener('visibilitychange', skipIfHidden)
   finish()

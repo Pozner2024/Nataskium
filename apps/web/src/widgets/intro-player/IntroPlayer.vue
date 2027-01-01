@@ -34,7 +34,7 @@
     <div v-if="!introTheme" class="intro-player__pcb" />
     <!-- Сцена темы кодом лежит там же, где статичная плата и ролик: позади скрима и содержимого -->
     <IntroTheme
-      v-if="introTheme && (introTheme !== 'stereometry' || phase !== 'start')"
+      v-if="introTheme"
       ref="themeSceneRef"
       :theme-key="introTheme"
       :sound="themeSound"

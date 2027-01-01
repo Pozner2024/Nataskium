@@ -1,5 +1,6 @@
 import { CONTACT_MAP_HEIGHT, CONTACT_MAP_WIDTH, bakeContactMap } from './contactMap'
 import { CITY_FRAGMENT, CITY_VERTEX } from './shaders'
+import { isWeakGraphics } from '../stage/weakGraphics'
 
 export const CITY_INTRO_SECONDS = 8.5
 export const CITY_ADVANCE_START = 20.25
@@ -10,6 +11,10 @@ export const CITY_IDLE_DELAY = 5
 export const CITY_IDLE_END = 9.9
 
 const MAX_PIXELS = 925_000
+const MAX_PIXEL_RATIO = 1.5
+const WEAK_PIXEL_RATIO = 1.15
+// Линии, линии с заливкой, заливка
+const REHEARSAL = [0.5, 4, 6]
 const REF_RATIO = 16/9
 
 type Pair = [number, number]
@@ -421,11 +426,12 @@ export function createStereometryRenderer(canvas: HTMLCanvasElement) {
       gl.depthFunc(gl.LESS)
     }
   }
+  const maxPixelRatio = isWeakGraphics(gl) ? WEAK_PIXEL_RATIO : MAX_PIXEL_RATIO
   function resize() {
     if (disposed || gl.isContextLost()) return
     const { width, height } = canvas.getBoundingClientRect()
     if (!width || !height) return
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5, Math.sqrt(MAX_PIXELS/(width*height)))
+    const dpr = Math.min(window.devicePixelRatio || 1, maxPixelRatio, Math.sqrt(MAX_PIXELS/(width*height)))
     const bufferWidth = Math.max(1, Math.round(width*dpr))
     const bufferHeight = Math.max(1, Math.round(height*dpr))
     if (canvas.width === bufferWidth && canvas.height === bufferHeight && previous >= 0) return
@@ -455,6 +461,14 @@ export function createStereometryRenderer(canvas: HTMLCanvasElement) {
     }
   }
 
+  // Все стадии интро под обложкой: чтение точки ждёт, пока видеокарта их подготовит, иначе она займётся этим после «Начать»
+  function rehearse() {
+    for (const seconds of REHEARSAL) {
+      render(seconds)
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
+    }
+  }
+
   resize()
-  return { render, resize, dispose }
+  return { render, rehearse, resize, dispose }
 }

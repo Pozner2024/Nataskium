@@ -9,13 +9,17 @@ import mistUrl from './mist.webp'
 import { uploadParticles } from './particles'
 import { ramp } from './optics'
 import { GRAPHICS_OPTIONS, isLightDevice, isSoftware } from '../stage/device'
+import { isWeakGraphics } from '../stage/weakGraphics'
 
 export const DURATION = 9.6
 export const FREEZE_AT = 8.85
 const MAX_PIXELS = 1_450_000
 const COMPACT_PIXELS = 620_000
+const WEAK_PIXELS = 360_000
 const SLOW_FRAME_MS = 29
 const SLOW_FRAMES = 6
+// Частицы, Земля и галактика
+const REHEARSAL = [1, 5, 0]
 const MATTER_END = 3.6
 const TEXTURES = { world: earthUrl, cloud: mistUrl, spiral: galaxyUrl }
 
@@ -102,6 +106,7 @@ export function createRenderer(canvas: HTMLCanvasElement) {
   let disposed = false
   const initiallyCompact = isLightDevice()
   let compact = initiallyCompact
+  const compactPixels = isWeakGraphics(gl) ? WEAK_PIXELS : COMPACT_PIXELS
   let slowFrames = 0
   let previous = 0
 
@@ -113,7 +118,7 @@ export function createRenderer(canvas: HTMLCanvasElement) {
   function resize() {
     const w = Math.max(1, canvas.clientWidth)
     const h = Math.max(1, canvas.clientHeight)
-    const pixels = compact ? COMPACT_PIXELS : MAX_PIXELS
+    const pixels = compact ? compactPixels : MAX_PIXELS
     const ratio = Math.min(window.devicePixelRatio, 2, Math.sqrt(pixels / (w * h)))
     const width = Math.max(1, Math.round(w * ratio))
     const height = Math.max(1, Math.round(h * ratio))
@@ -174,5 +179,13 @@ export function createRenderer(canvas: HTMLCanvasElement) {
     gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, compact && !initiallyCompact ? Math.ceil(count * 0.56) : count)
   }
 
-  return { draw, resize, dispose, ready: Promise.all(Object.entries(TEXTURES).map(load)) }
+  // Чтение точки ждёт, пока видеокарта подготовит кадр, иначе она займётся этим после «Начать»
+  function rehearse() {
+    for (const seconds of REHEARSAL) {
+      draw(seconds)
+      gl!.readPixels(0, 0, 1, 1, gl!.RGBA, gl!.UNSIGNED_BYTE, new Uint8Array(4))
+    }
+  }
+
+  return { draw, rehearse, resize, dispose, ready: Promise.all(Object.entries(TEXTURES).map(load)) }
 }

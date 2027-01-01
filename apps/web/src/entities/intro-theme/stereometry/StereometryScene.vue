@@ -1,6 +1,12 @@
 <template>
   <div class="stereometry-scene" aria-hidden="true">
-    <canvas ref="canvas" class="stereometry-scene__canvas" :class="{ 'stereometry-scene__canvas--ready': rendered }" />
+    <canvas
+      :key="attempt"
+      ref="canvas"
+      class="stereometry-scene__canvas"
+      :class="{ 'stereometry-scene__canvas--ready': rendered }"
+      @webglcontextlost="onContextLost"
+    />
   </div>
 </template>
 
@@ -23,6 +29,8 @@ const { state = 'clean', sound = null, active = false, finished = false, totalSt
 const emit = defineEmits<{ clean: [] }>()
 const canvas = useTemplateRef<HTMLCanvasElement>('canvas')
 const rendered = ref(false)
+// Новый холст взамен того, чей контекст потерян
+const attempt = ref(0)
 
 const FRAME_INTERVAL = 1000 / 30
 const IDLE_REPEAT_MS = 18_000
@@ -42,6 +50,9 @@ let idleTimer: ReturnType<typeof setTimeout> | null = null
 let run: Promise<void> | null = null
 let settle: (() => void) | null = null
 let disposed = false
+// Сцена готова и ждёт под обложкой на первом кадре
+let isWaiting = false
+let isLost = false
 let ascending = false
 let question = 0
 let streetPosition = 0
@@ -106,6 +117,7 @@ function animate(duration: number, draw: (elapsed: number) => void, finish: () =
 }
 
 function skip() {
+  isWaiting = false
   cancelFrame()
   clearIdle()
   if (city) render(city.CITY_INTRO_SECONDS)
@@ -118,6 +130,7 @@ function skip() {
 
 function skipIfHidden() {
   if (!document.hidden) {
+    if (isWaiting) return
     if (finished && ascending && city) renderAscent(city.CITY_ASCENT_END)
     else {
       renderStreet()
@@ -138,19 +151,35 @@ function skipIfHidden() {
 
 function onContextLost(event: Event) {
   event.preventDefault()
+  if (disposed || event.target !== canvas.value) return
   renderer?.dispose()
   renderer = null
   rendered.value = false
   clearIdle()
   cancelFrame()
+  if (isWaiting) {
+    // Телефон забрал видеокарту, пока открыт стартовый экран: сцена соберётся заново к началу интро
+    observer?.disconnect()
+    observer = null
+    isLost = true
+    attempt.value++
+    return
+  }
   if (run) {
     sound?.stop()
     skip()
   }
 }
 
+function prepare() {
+  if (!isLost) return setup
+  isLost = false
+  setup = build()
+  return setup
+}
+
 async function start() {
-  await setup
+  await prepare()
   if (!run || disposed) return
   if (!renderer || !city || motion?.matches || document.hidden) {
     skip()
@@ -165,6 +194,7 @@ async function start() {
 function play(): Promise<void> {
   if (run) return run
   run = new Promise<void>((resolve) => (settle = resolve))
+  isWaiting = false
   void start()
   return run
 }
@@ -220,7 +250,7 @@ function advance(index?: number) {
 }
 
 async function ascend() {
-  await setup
+  await prepare()
   if (disposed || !finished || !city || !renderer || ascending) return
   ascending = true
   clearIdle()
@@ -238,8 +268,12 @@ async function ascend() {
 
 watch(() => active, async (enabled) => {
   if (enabled) {
-    await setup
+    await prepare()
     if (disposed || !active) return
+    if (isWaiting) {
+      isWaiting = false
+      renderStreet()
+    }
     scheduleIdle()
     return
   }
@@ -264,37 +298,41 @@ watch(() => finished, (result) => {
   scheduleIdle()
 })
 
+async function build() {
+  try {
+    city = await withTimeout(import('./renderer'))
+    const element = canvas.value
+    if (disposed || !element) return
+    renderer = city.createStereometryRenderer(element)
+    if (!renderer) return
+    if (finished) {
+      ascending = true
+      renderAscent(city.CITY_ASCENT_END)
+    } else {
+      isWaiting = state === 'clean' && !active && !run
+      const isBeforeIntro = isWaiting || run !== null
+      if (isBeforeIntro) renderer.rehearse()
+      // Последний кадр мелькнул бы перед началом интро
+      render(state === 'assembled' || isBeforeIntro ? 0 : city.CITY_INTRO_SECONDS)
+    }
+    rendered.value = true
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(() => renderer?.resize())
+      observer.observe(element)
+    }
+    scheduleIdle()
+  } catch {
+    renderer?.dispose()
+    renderer = null
+    rendered.value = false
+  }
+}
+
 onMounted(() => {
-  const element = canvas.value
-  if (!element) return
   motion = window.matchMedia('(prefers-reduced-motion: reduce)')
   if (motion.matches) return
-  element.addEventListener('webglcontextlost', onContextLost)
   document.addEventListener('visibilitychange', skipIfHidden)
-  setup = (async () => {
-    try {
-      city = await withTimeout(import('./renderer'))
-      if (disposed) return
-      renderer = city.createStereometryRenderer(element)
-      if (!renderer) return
-      if (finished) {
-        ascending = true
-        renderAscent(city.CITY_ASCENT_END)
-      } else {
-        render(state === 'assembled' ? 0 : city.CITY_INTRO_SECONDS)
-      }
-      rendered.value = true
-      if (typeof ResizeObserver !== 'undefined') {
-        observer = new ResizeObserver(() => renderer?.resize())
-        observer.observe(element)
-      }
-      scheduleIdle()
-    } catch {
-      renderer?.dispose()
-      renderer = null
-      rendered.value = false
-    }
-  })()
+  setup = build()
 })
 
 onBeforeUnmount(() => {
@@ -304,7 +342,6 @@ onBeforeUnmount(() => {
   clearIdle()
   observer?.disconnect()
   document.removeEventListener('visibilitychange', skipIfHidden)
-  canvas.value?.removeEventListener('webglcontextlost', onContextLost)
   renderer?.dispose()
   settle?.()
 })
