@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { pretendHardware } from './helpers/graphics'
 
 const TOKEN = 'AAAAAAAAAAAAAAAAAAAAAA'
 // Интро идёт 7,5 с; без видеокарты кадры медленные, поэтому запас большой
@@ -14,6 +15,7 @@ const QUESTIONS = ['Capital of France?', 'Capital of Italy?', 'Capital of Spain?
 async function openGame(page: Page, seconds = LIMIT_SECONDS) {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
+  await page.addInitScript(pretendHardware)
   await page.route('**/api/play/**', async (route) => {
     if (new URL(route.request().url()).pathname.endsWith('/check')) return route.fulfill({ json: { correct: [0] } })
     return route.fulfill({
@@ -104,7 +106,7 @@ test.describe('Интро темы «Природа света»', () => {
       expect(errors).toEqual([])
     })
 
-    test('разбор ответов лежит на непрозрачной карточке, а не на радуге', async ({ page }) => {
+    test('разбор ответов лежит на полупрозрачной карточке, а не прямо на радуге', async ({ page }) => {
       await page.route('**/api/play/**', (route) => {
         const path = new URL(route.request().url()).pathname
         if (path.endsWith('/check')) return route.fulfill({ json: { correct: true } })
@@ -124,7 +126,7 @@ test.describe('Интро темы «Природа света»', () => {
       await page.locator('.answer-buttons__button').first().click()
       const result = page.locator('.true-false-result')
       await expect(result).toContainText('Paris is the capital of France')
-      await expect(result).toHaveCSS('background-color', 'rgb(248, 249, 250)')
+      await expect(result).toHaveCSS('background-color', 'rgba(248, 249, 250, 0.78)')
     })
   })
 })

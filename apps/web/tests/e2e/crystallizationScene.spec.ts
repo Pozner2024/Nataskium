@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url'
 import { expect, test } from '@playwright/test'
 import { build } from 'esbuild'
+import { pretendHardware } from './helpers/graphics'
 
 const RENDERER = fileURLToPath(new URL('../../src/entities/intro-theme/crystallization/renderer.ts', import.meta.url))
 // Капля, рост, пролёт между кристаллами, грань на весь экран, фон задания
@@ -34,6 +35,7 @@ for (const tier of ['desktop', 'mobile', 'weak']) {
       bundle: true, write: false, format: 'iife', loader: { '.webp': 'dataurl' },
     })
     await page.setContent('<canvas style="display: block; width: 160px; height: 90px"></canvas>')
+    await page.evaluate(pretendHardware)
     await page.addScriptTag({ content: outputFiles[0]!.text })
     const frames = await page.evaluate((moments) => (globalThis as unknown as Scene).check(moments), MOMENTS)
     for (const { error, colors } of frames) {

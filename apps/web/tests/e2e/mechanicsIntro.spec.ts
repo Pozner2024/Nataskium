@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { pretendHardware } from './helpers/graphics'
 
 const TOKEN = 'AAAAAAAAAAAAAAAAAAAAAA'
 // Интро идёт 7,3 с; без видеокарты кадры медленные, поэтому запас большой
@@ -17,6 +18,7 @@ const QUESTIONS = ['Capital of France?', 'Capital of Italy?', 'Capital of Spain?
 async function openGame(page: Page, limitSeconds = LIMIT_SECONDS) {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
+  await page.addInitScript(pretendHardware)
   await page.route('**/api/play/**', async (route) => {
     if (new URL(route.request().url()).pathname.endsWith('/check')) return route.fulfill({ json: { correct: [0] } })
     return route.fulfill({
