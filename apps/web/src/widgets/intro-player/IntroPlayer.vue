@@ -27,6 +27,7 @@
       'intro-player--universe-result': introTheme === 'universe' && finished,
       'intro-player--matrix-result': introTheme === 'matrix' && finished,
       'intro-player--done': phase === 'done',
+      'intro-player--result': finished,
       'intro-player--timer': timerCount > 0,
     }"
     :style="actionColors"
@@ -746,7 +747,15 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
   --g-scrim-top: rgb(var(--rgb-footer-night) / 0.65);
   --g-scrim-bottom: rgb(var(--rgb-footer-night) / 0.85);
   --g-more: rgb(var(--rgb-footer-night) / 0.75);
-  --g-card-scrim: rgb(var(--rgb-footer-night) / 0.85);
+  --g-card-scrim-rgb: var(--rgb-footer-night);
+  --g-card-scrim: rgb(var(--g-card-scrim-rgb) / 0.85);
+  // Каналы RGB общие с карточкой темы: плотность результата не зависит от поддержки color-mix.
+  --g-result-scrim: rgb(var(--g-card-scrim-rgb) / 0.78);
+  --g-result-detail: rgb(var(--g-card-scrim-rgb) / 0.32);
+
+  @supports (color: color-mix(in srgb, red 38%, transparent)) {
+    --g-result-detail: color-mix(in srgb, var(--g-surface) 38%, transparent);
+  }
 
   --player-rail-width: 0px;
 
@@ -830,7 +839,8 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
   --g-scrim-top: rgb(var(--rgb-white) / 0.45);
   --g-scrim-bottom: rgb(var(--rgb-white) / 0.72);
   --g-more: rgb(var(--rgb-white) / 0.8);
-  --g-card-scrim: rgb(var(--rgb-white) / 0.9);
+  --g-card-scrim-rgb: var(--rgb-white);
+  --g-card-scrim: rgb(var(--g-card-scrim-rgb) / 0.9);
 }
 
 // Колонка с таймером на широком экране лежит поверх левого поля слота
@@ -900,7 +910,8 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
   --g-timer-fill-rgb: 104 87 133;
   --g-timer-text: #242744;
   --g-timer-tick: #685785;
-  --g-card-scrim: #fffaf3;
+  --g-card-scrim-rgb: 255 250 243;
+  --g-card-scrim: rgb(var(--g-card-scrim-rgb));
   --g-sticky: var(--g-card-scrim);
   --entrance-bleed: 0px;
   --entrance-bg: var(--g-card-scrim);
@@ -1002,7 +1013,8 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
   --g-timer-fill-rgb: var(--rgb-white);
   --g-timer-text: var(--color-white);
   --g-timer-tick: #141518;
-  --g-card-scrim: rgb(16 17 20 / 0.86);
+  --g-card-scrim-rgb: 16 17 20;
+  --g-card-scrim: rgb(var(--g-card-scrim-rgb) / 0.86);
   --g-more: rgb(16 17 20 / 0.75);
 
   &.intro-player--light {
@@ -1026,7 +1038,8 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
     --g-timer-fill-rgb: 20 21 24;
     --g-timer-text: #141518;
     --g-timer-tick: #141518;
-    --g-card-scrim: rgb(255 255 255 / 0.88);
+    --g-card-scrim-rgb: 255 255 255;
+    --g-card-scrim: rgb(var(--g-card-scrim-rgb) / 0.88);
     --g-more: rgb(var(--rgb-white) / 0.8);
   }
 
@@ -1047,7 +1060,8 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
   --g-accent-soft: rgb(145 187 239 / 0.18);
   --g-scrim-top: rgb(4 9 23 / 0.06);
   --g-scrim-bottom: rgb(4 9 23 / 0.18);
-  --g-card-scrim: rgb(7 14 32 / 0.78);
+  --g-card-scrim-rgb: 7 14 32;
+  --g-card-scrim: rgb(var(--g-card-scrim-rgb) / 0.78);
   --g-sticky: #0b1425;
   --entrance-bg: var(--g-card-scrim);
   --entrance-bleed: 0px;
@@ -1073,7 +1087,8 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
   --g-accent-soft: rgb(234 210 171 / 0.14);
   --g-accent-ring: rgb(234 210 171 / 0.5);
   --g-line: rgb(234 210 171 / 0.54);
-  --g-card-scrim: rgb(12 22 37 / 0.94);
+  --g-card-scrim-rgb: 12 22 37;
+  --g-card-scrim: rgb(var(--g-card-scrim-rgb) / 0.94);
   --g-sticky: var(--g-card-scrim);
   --g-scrim-top: transparent;
   --g-scrim-bottom: transparent;
@@ -1112,7 +1127,8 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
   --g-timer-fill-rgb: 138 75 31;
   --g-timer-text: #243e30;
   --g-timer-tick: #8a4b1f;
-  --g-card-scrim: rgb(255 251 242 / 0.95);
+  --g-card-scrim-rgb: 255 251 242;
+  --g-card-scrim: rgb(var(--g-card-scrim-rgb) / 0.95);
   --g-sticky: #fffbf2;
   --g-more: rgb(255 251 242 / 0.8);
   --g-scrim-top: transparent;
@@ -1263,7 +1279,8 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
   --g-timer-fill-rgb: 37 73 197;
   --g-timer-text: #242a40;
   --g-timer-tick: #2549c5;
-  --g-card-scrim: rgb(255 254 250 / 0.94);
+  --g-card-scrim-rgb: 255 254 250;
+  --g-card-scrim: rgb(var(--g-card-scrim-rgb) / 0.94);
   --g-sticky: #fffefa;
   --g-more: rgb(255 254 250 / 0.8);
   --entrance-shadow: 0 0 0 1px #ffffff, 0 12px 32px rgb(51 37 33 / 0.17);
@@ -1292,7 +1309,8 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
   --g-timer-fill-rgb: 163 48 92;
   --g-timer-text: #3b2430;
   --g-timer-tick: #a3305c;
-  --g-card-scrim: rgb(255 252 250 / 0.94);
+  --g-card-scrim-rgb: 255 252 250;
+  --g-card-scrim: rgb(var(--g-card-scrim-rgb) / 0.94);
   --g-sticky: #fffcfa;
   --g-more: rgb(255 252 250 / 0.8);
   --entrance-shadow: 0 0 0 1px #ffffff, 0 12px 32px rgb(70 28 44 / 0.17);
@@ -1368,7 +1386,8 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
   --g-timer-fill: var(--g-accent);
   --g-timer-fill-rgb: var(--engine-gold);
   --g-timer-tick: var(--g-sticky);
-  --g-card-scrim: rgb(var(--engine-graphite) / 0.94);
+  --g-card-scrim-rgb: var(--engine-graphite);
+  --g-card-scrim: rgb(var(--g-card-scrim-rgb) / 0.94);
   --g-more: rgb(var(--engine-graphite) / 0.85);
   --g-scrim-top: transparent;
   --g-scrim-bottom: transparent;
@@ -1395,7 +1414,8 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
   --g-timer-fill: var(--g-text);
   --g-timer-fill-rgb: var(--chalk);
   --g-timer-tick: var(--g-sticky);
-  --g-card-scrim: rgb(var(--slate) / 0.93);
+  --g-card-scrim-rgb: var(--slate);
+  --g-card-scrim: rgb(var(--g-card-scrim-rgb) / 0.93);
   --g-more: rgb(var(--slate) / 0.89);
   --g-scrim-top: transparent;
   --g-scrim-bottom: transparent;
@@ -1513,7 +1533,8 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
   --g-accent: #ffc65c;
   --g-accent-soft: rgb(255 198 92 / 0.14);
   --g-line: rgb(216 184 125 / 0.78);
-  --g-card-scrim: rgb(13 17 28 / 0.94);
+  --g-card-scrim-rgb: 13 17 28;
+  --g-card-scrim: rgb(var(--g-card-scrim-rgb) / 0.94);
   --g-sticky: var(--g-card-scrim);
   --g-surface: rgb(32 42 59 / 0.96);
   --g-surface-hover: rgb(53 67 84 / 0.96);
@@ -1536,7 +1557,8 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
   --g-accent-ring: rgb(230 196 140 / 0.36);
   --g-line: rgb(214 178 122 / 0.58);
   --g-divider: rgb(214 178 122 / 0.24);
-  --g-card-scrim: rgb(30 26 23 / 0.93);
+  --g-card-scrim-rgb: 30 26 23;
+  --g-card-scrim: rgb(var(--g-card-scrim-rgb) / 0.93);
   --g-sticky: #1e1a17;
   --g-surface: rgb(54 44 35 / 0.94);
   --g-surface-hover: rgb(76 62 48 / 0.96);
@@ -1621,7 +1643,8 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
   --g-accent-ring: rgb(185 211 247 / 0.36);
   --g-line: rgb(168 194 232 / 0.58);
   --g-divider: rgb(168 194 232 / 0.24);
-  --g-card-scrim: rgb(13 19 34 / 0.93);
+  --g-card-scrim-rgb: 13 19 34;
+  --g-card-scrim: rgb(var(--g-card-scrim-rgb) / 0.93);
   --g-sticky: #0d1322;
   --g-surface: rgb(34 46 72 / 0.94);
   --g-surface-hover: rgb(48 64 98 / 0.94);
@@ -1640,7 +1663,8 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
   --g-accent: #8ef3c7;
   --g-accent-soft: rgb(70 207 151 / 0.14);
   --g-line: rgb(142 243 199 / 0.36);
-  --g-card-scrim: rgb(2 19 15 / 0.88);
+  --g-card-scrim-rgb: 2 19 15;
+  --g-card-scrim: rgb(var(--g-card-scrim-rgb) / 0.88);
   --g-sticky: var(--g-card-scrim);
   --g-scrim-top: rgb(1 10 8 / 0.10);
   --g-scrim-bottom: rgb(1 10 8 / 0.32);
@@ -1658,9 +1682,7 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
   }
 }
 
-// Итог, разбор и сообщения — на карточке: прямо на картинке текст не читается (местами контраст ниже 2:1).
-// У Nataskium, «Матрицы» и «Двигателя знаний» фон спокойный, там текст читается и так
-// У «Открой пары» итог уже на своей карточке
+// Сообщения во время игры — на карточке: прямо на картинке текст не читается.
 .intro-player--stereometry,
 .intro-player--probability,
 .intro-player--mechanics,
@@ -1673,17 +1695,13 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
 .intro-player--butterfly,
 .intro-player--sunny-desk,
 .intro-player--blossom {
-  .intro-player__content > :deep(* > [class*='-result']:not([class*='__'], .flip-pairs-result)),
-  .intro-player__content > :deep(* > :is([class$='__status'], [class$='__state'], [class$='__loading'], .puzzle-play__problem, .puzzle-play__result)) {
+  .intro-player__content > :deep(* > :is([class$='__status'], [class$='__state'], [class$='__loading'], .puzzle-play__problem)) {
     padding: 22px 18px;
     border-radius: var(--radius-l);
     background: var(--g-card-scrim);
     box-shadow: var(--entrance-shadow, inset 0 0 0 1px var(--g-divider));
   }
 
-  :deep(.flip-pairs-result__summary) {
-    background: var(--g-card-scrim);
-  }
 
   // Сообщения растянуты на всю высоту: карточка нужна по размеру текста
   .intro-player__content > :deep(* > [class$='__state']) {
@@ -1808,9 +1826,6 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
   --g-line: rgb(160 195 240 / 0.48);
   --g-surface: rgb(7 14 32 / 0.76);
 
-  .intro-player__scrim {
-    background: radial-gradient(ellipse at center, rgb(4 9 23 / 0.66), rgb(4 9 23 / 0.14) 78%);
-  }
 }
 
 .intro-player--matrix-result {
@@ -1821,9 +1836,6 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
   --g-ok: #95edb9;
   --g-ok-soft: rgb(70 207 151 / 0.22);
 
-  .intro-player__scrim {
-    background: radial-gradient(ellipse at center, rgb(1 10 8 / 0.90) 27%, rgb(1 10 8 / 0.46) 100%);
-  }
 }
 
 .intro-player--universe-result,
@@ -1849,7 +1861,8 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
   --g-on-accent: #17181b;
   --g-accent-soft: rgb(255 214 163 / 0.2);
   --g-accent-ring: rgb(255 214 163 / 0.4);
-  --g-card-scrim: rgb(20 21 24 / 0.9);
+  --g-card-scrim-rgb: 20 21 24;
+  --g-card-scrim: rgb(var(--g-card-scrim-rgb) / 0.9);
   --g-more: rgb(20 21 24 / 0.75);
   --entrance-bleed: 0px;
   --entrance-bg: var(--g-card-scrim);
@@ -1912,7 +1925,8 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
   --g-timer-fill-rgb: 40 88 120;
   --g-timer-text: #163149;
   --g-timer-tick: #285878;
-  --g-card-scrim: #f8f9fa;
+  --g-card-scrim-rgb: 248 249 250;
+  --g-card-scrim: rgb(var(--g-card-scrim-rgb));
   --g-sticky: #eaf5fb;
   --g-more: rgb(234 245 251 / 0.92);
   --entrance-bleed: 0px;
@@ -1944,6 +1958,48 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
       background: var(--g-card-scrim);
       box-shadow: 0 0 0 8px var(--g-card-scrim);
     }
+  }
+}
+
+// Одинаковая плотность полупрозрачной карточки результата для всех тем и типов заданий.
+// Сводка и разбор используют оттенок темы, текст и кнопки не теряют непрозрачность.
+.intro-player__content > :deep(* > :is(
+  .play-result,
+  .true-false-result,
+  .short-answer-result,
+  .combo-result,
+  .matching-result,
+  .fill-blanks-result,
+  .group-sort-result,
+  .anagram-result,
+  .missing-letters-result,
+  .rank-order-result,
+  .crossword-result,
+  .ws-result,
+  .puzzle-play__result,
+  .intro-result-preview-result
+)) {
+  --g-surface: var(--g-result-detail);
+
+  padding: 22px 18px;
+  border-radius: var(--radius-l);
+  background: var(--g-result-scrim);
+  box-shadow: var(--entrance-shadow, inset 0 0 0 1px var(--g-divider));
+}
+
+// «Открой пары»: у сводки уже собственная карточка, второй слой только закрыл бы картинку.
+.intro-player__content :deep(.flip-pairs-result__summary) {
+  background: var(--g-result-scrim);
+}
+
+// В итогах не наслаиваем плотное затемнение на карточку: фон темы виден и за её пределами.
+.intro-player--result .intro-player__scrim {
+  background: linear-gradient(transparent, rgb(var(--g-card-scrim-rgb) / 0.10));
+  opacity: 1;
+  animation: none;
+
+  @supports (color: color-mix(in srgb, red 12%, transparent)) {
+    background: linear-gradient(transparent, color-mix(in srgb, var(--g-card-scrim) 12%, transparent));
   }
 }
 

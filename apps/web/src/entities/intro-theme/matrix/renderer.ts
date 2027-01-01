@@ -1,3 +1,4 @@
+import { GRAPHICS_OPTIONS, isSoftware } from '../stage/device'
 import { VERTEX, FRAGMENT } from './shaders'
 import { isWeakGraphics } from '../stage/weakGraphics'
 
@@ -114,9 +115,14 @@ function link(gl: WebGL2RenderingContext) {
 }
 
 export function createRenderer(canvas: HTMLCanvasElement) {
-  const device = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'low-power' })
+  const device = canvas.getContext('webgl2', { ...GRAPHICS_OPTIONS, alpha: false, antialias: false, powerPreference: 'low-power' })
   if (!device) return null
   const gl = device
+  if (isSoftware(gl)) {
+    gl.getExtension('WEBGL_lose_context')?.loseContext()
+    return null
+  }
+  const weak = isWeakGraphics(gl)
   const program = link(gl)
   const atlas = createAtlas(gl)
   const buffer = gl.createBuffer()
@@ -131,7 +137,7 @@ export function createRenderer(canvas: HTMLCanvasElement) {
   const angles = location('angles')
   const time = location('time')
   const layer = location('layer')
-  const compact = navigator.hardwareConcurrency <= 4 || canvas.clientWidth < 600
+  const compact = weak || navigator.hardwareConcurrency <= 4 || canvas.clientWidth < 600
   const blocks = geometry(compact)
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
   gl.bufferData(gl.ARRAY_BUFFER, blocks, gl.STATIC_DRAW)
@@ -142,7 +148,7 @@ export function createRenderer(canvas: HTMLCanvasElement) {
   }
 
   let disposed = false
-  let pixelBudget = isWeakGraphics(gl) ? LOW_PIXELS : compact ? COMPACT_PIXELS : MAX_PIXELS
+  let pixelBudget = weak ? LOW_PIXELS : compact ? COMPACT_PIXELS : MAX_PIXELS
   let lastTime = 0
   let slowFrames = 0
 
@@ -168,10 +174,10 @@ export function createRenderer(canvas: HTMLCanvasElement) {
     gl.uniform2f(resolution, w, h)
   }
 
-  function draw(t: number) {
+  function draw(t: number, measure = true) {
     if (disposed || gl.isContextLost()) return
     // Панель браузера выезжает и меняет размер холста: эти кадры медленные не из-за видеокарты
-    slowFrames = !isStale && (t - lastTime) * 1000 > SLOW_FRAME_MS ? slowFrames + 1 : 0
+    slowFrames = measure && !isStale && (t - lastTime) * 1000 > SLOW_FRAME_MS ? slowFrames + 1 : 0
     lastTime = t
     if (slowFrames >= SLOW_FRAME_LIMIT && pixelBudget > LOW_PIXELS) {
       pixelBudget = pixelBudget > COMPACT_PIXELS ? COMPACT_PIXELS : LOW_PIXELS
@@ -204,12 +210,10 @@ export function createRenderer(canvas: HTMLCanvasElement) {
     gl.drawArrays(gl.TRIANGLES, 0, 6)
   }
 
-  // Чтение точки ждёт, пока видеокарта подготовит кадр, иначе она займётся этим после «Начать»
+  // Одно чтение после всей очереди прогрева: не блокируем CPU между последовательными кадрами
   function rehearse() {
-    for (const seconds of REHEARSAL) {
-      draw(seconds)
-      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
-    }
+    for (const seconds of REHEARSAL) draw(seconds, false)
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
   }
 
   function dispose() {
@@ -223,5 +227,5 @@ export function createRenderer(canvas: HTMLCanvasElement) {
   }
 
   fit()
-  return { resize, draw, rehearse, dispose }
+  return { resize, draw, rehearse, dispose, weak }
 }

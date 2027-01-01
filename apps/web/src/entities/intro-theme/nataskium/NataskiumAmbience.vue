@@ -34,7 +34,8 @@ function onVisibilityChange() {
 function measure() {
   if (!root.value) return
   const { width, height } = root.value.getBoundingClientRect()
-  size.value = width > 0 && height > 0 ? { width, height } : null
+  const next = width > 0 && height > 0 ? { width, height } : null
+  if (next?.width !== size.value?.width || next?.height !== size.value?.height) size.value = next
 }
 
 onMounted(() => {

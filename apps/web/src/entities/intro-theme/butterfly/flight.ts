@@ -137,7 +137,7 @@ function frameFromAbove(pose: Pose, height: number, { scale, offsetX, offsetY }:
   ]
 }
 
-export function createFlight(gl: WebGL2RenderingContext, { vertices, indices, groups }: Room, art: Art, isLight: boolean): Flight {
+export function createFlight(gl: WebGL2RenderingContext, { vertices, indices, groups }: Room, art: Art, isLight: boolean, canBlur = true): Flight {
   const gpu = createGpu(gl)
   try {
     return { ...buildFlight({ vertices, indices }, groups, art), dispose: gpu.dispose }
@@ -178,7 +178,8 @@ export function createFlight(gl: WebGL2RenderingContext, { vertices, indices, gr
     gl.enable(gl.DEPTH_TEST)
     bakeSunShadow(solid, roomMesh, shadowSize)
     const contact = createContactShadow(cutout, insect)
-    const lens = createLens(gl, gpu, UNIT.camera)
+    // Слабой видеокарте проводник не включает размытие: не создаём и не компилируем его вообще.
+    const lens = canBlur ? createLens(gl, gpu, UNIT.camera) : null
     const parts = groups.map((group): Part => ({ ...group, away: 0 }))
     const planes = Array.from({ length: 5 }, (): Vector => [0, 0, 0])
     // Списки живут между кадрами: новые в каждом кадре — работа для сборщика мусора
@@ -223,7 +224,7 @@ export function createFlight(gl: WebGL2RenderingContext, { vertices, indices, gr
       const rows = gl.drawingBufferHeight
       const isBlurred = hasBlur && time < BLUR_END
       if (isBlurred) lens?.prepare(columns, rows)
-      if (!hasBlur) lens?.release()
+      if (!isBlurred) lens?.release()
       const focus = dot(forward, bug) - dot(forward, eye)
       const aperture = lens && isBlurred ? motion.ramp(time, 4.52, 6.12) * (1 - motion.ramp(time, motion.sourceDuration - 3.1, BLUR_END)) : 0
       const look = { time, width, height, reveal, focus, mask }

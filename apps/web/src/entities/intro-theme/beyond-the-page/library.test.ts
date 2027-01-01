@@ -115,6 +115,12 @@ describe('«За пределами страницы»: подготовка с�
     expect(loseContext).toHaveBeenCalledOnce()
   })
 
+  it('на слабом GPU репетиция сразу рисуется в режиме показа (0.75)', () => {
+    const { library } = open(8, 'Adreno (TM) 610')
+    const { view } = library!
+    expect((view.width * view.height) / (960 * 480)).toBeCloseTo(0.75 ** 2, 2)
+  })
+
   it('репетиция встречает все состояния видеокарты, которые будут в показе', () => {
     const { library, states } = open()
     const rehearsed = new Set(states)

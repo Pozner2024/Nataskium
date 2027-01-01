@@ -1,3 +1,4 @@
+import { GRAPHICS_OPTIONS, isSoftware } from '../stage/device'
 import { isPhoneScreen } from '../stage/phone'
 import { isWeakGraphics } from '../stage/weakGraphics'
 import { createMotion, EVENTS, type Vec3 } from './motion'
@@ -72,15 +73,16 @@ function link(gl: WebGL2RenderingContext, fragmentSource: string): WebGLProgram 
 }
 
 // Большой шейдер собирается до нескольких секунд. Где браузер умеет делать это в фоне, ждём, не замораживая страницу
-async function isLinked(gl: WebGL2RenderingContext, program: WebGLProgram | null): Promise<boolean> {
+async function isLinked(gl: WebGL2RenderingContext, program: WebGLProgram | null, deadline: number, signal?: AbortSignal): Promise<boolean> {
   if (!program) return false
   const parallel = gl.getExtension('KHR_parallel_shader_compile')
-  const deadline = performance.now() + COMPILE_TIMEOUT_MS
-  while (parallel && !gl.isContextLost() && !gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR)) {
-    if (performance.now() > deadline) return false
+  while (!signal?.aborted && !gl.isContextLost() && performance.now() < deadline) {
+    if (!parallel || gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR)) {
+      return Boolean(gl.getProgramParameter(program, gl.LINK_STATUS))
+    }
     await new Promise((resolve) => setTimeout(resolve, COMPILE_POLL_MS))
   }
-  return Boolean(gl.getProgramParameter(program, gl.LINK_STATUS))
+  return false
 }
 
 const minus = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
@@ -92,21 +94,28 @@ function normalize(v: Vec3): Vec3 {
 }
 
 // firstSecond — кадр, который виден до начала интро
-export async function createNatureOfLightRenderer(canvas: HTMLCanvasElement, firstSecond = 0) {
-  const device = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false })
+export async function createNatureOfLightRenderer(canvas: HTMLCanvasElement, firstSecond = 0, signal?: AbortSignal) {
+  if (signal?.aborted) return null
+  const device = canvas.getContext('webgl2', { ...GRAPHICS_OPTIONS, antialias: false, alpha: false, depth: false })
   if (!device) return null
   const gl = device
   // Свет складывается из тусклых слагаемых: восьми бит на канал не хватает
-  if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) return null
-  const isLight = isPhoneScreen() || isWeakGraphics(gl)
+  if (isSoftware(gl) || (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float'))) {
+    gl.getExtension('WEBGL_lose_context')?.loseContext()
+    return null
+  }
+  const isWeak = isWeakGraphics(gl)
+  const isLight = isPhoneScreen() || isWeak
   const minQuality = isLight ? MIN_LIGHT_QUALITY : MIN_QUALITY
+  const deadline = performance.now() + COMPILE_TIMEOUT_MS
   const scene = link(gl, isLight ? SCENE_FRAGMENT.replace('#version 300 es\n', '#version 300 es\n#define LIGHT_DEVICE\n') : SCENE_FRAGMENT)
   const stretch = link(gl, STRETCH_FRAGMENT)
   const finish = link(gl, FINISH_FRAGMENT)
-  if (!(await isLinked(gl, scene)) || !(await isLinked(gl, stretch)) || !(await isLinked(gl, finish)) || !scene || !stretch || !finish) {
+  if (!(await isLinked(gl, scene, deadline, signal)) || !(await isLinked(gl, stretch, deadline, signal)) || !(await isLinked(gl, finish, deadline, signal)) || !scene || !stretch || !finish || signal?.aborted) {
     gl.deleteProgram(scene)
     gl.deleteProgram(stretch)
     gl.deleteProgram(finish)
+    if (!gl.isContextLost()) gl.getExtension('WEBGL_lose_context')?.loseContext()
     return null
   }
 
@@ -315,31 +324,44 @@ export async function createNatureOfLightRenderer(canvas: HTMLCanvasElement, fir
   // Их время складывается: один кадр быстрой видеокарты короче точности таймера
   async function probe() {
     quality = PROBE_QUALITY
-    if (!allocate()) return
-    // В первом кадре — сборка шейдеров: о скорости он не говорит
-    await timeFrames(PROBE_SECONDS.slice(0, 1))
-    const single = await timeFrames(PROBE_SECONDS.slice(0, 1))
-    const spent = single > IDLE_GAP_MS ? single : (await timeFrames(PROBE_SECONDS)) / PROBE_SECONDS.length
+    if (!allocate()) return !disposed && !signal?.aborted && !gl.isContextLost()
+    const deadline = performance.now() + PROBE_TIMEOUT_MS
+    // Первый кадр прогревает шейдеры. Слабой GPU не нужно очередь из четырёх кадров:
+    // на тяжёлом участке с линзой измеряем второй кадр и сразу выбираем спокойные 30 к/с.
+    const sample = isWeak ? [5.4] : PROBE_SECONDS.slice(0, 1)
+    if (await timeFrames(sample, deadline) === null) return false
+    const single = await timeFrames(sample, deadline)
+    if (single === null) return false
+    let spent = single
+    if (!isWeak && single <= IDLE_GAP_MS) {
+      const total = await timeFrames(PROBE_SECONDS, deadline)
+      if (total === null) return false
+      spent = total / PROBE_SECONDS.length
+    }
     const fits = (budget: number) => PROBE_QUALITY * Math.sqrt(budget / Math.max(spent, 0.5))
-    isFast = fits(FAST_BUDGET_MS) >= FAST_MIN_QUALITY
+    isFast = !isWeak && fits(FAST_BUDGET_MS) >= FAST_MIN_QUALITY
     quality = isFast ? Math.min(MAX_QUALITY, fits(FAST_BUDGET_MS)) : Math.min(1, Math.max(minQuality, fits(CALM_BUDGET_MS)))
     shown = firstSecond
     allocate()
     dropPending()
+    if (signal?.aborted || disposed || gl.isContextLost()) return false
     draw()
+    return true
   }
 
-  async function timeFrames(seconds: readonly number[]): Promise<number> {
+  async function timeFrames(seconds: readonly number[], deadline: number): Promise<number | null> {
     const started = performance.now()
     for (const time of seconds) {
+      if (signal?.aborted || disposed || gl.isContextLost() || performance.now() >= deadline) return null
       dropPending()
       shown = time
       draw()
     }
-    while (takeFinished() === null && !disposed && !gl.isContextLost() && performance.now() - started < PROBE_TIMEOUT_MS) {
+    while (!signal?.aborted && !disposed && !gl.isContextLost() && performance.now() < deadline) {
+      if (takeFinished() !== null) return performance.now() - started
       await new Promise((resolve) => setTimeout(resolve, PROBE_POLL_MS))
     }
-    return performance.now() - started
+    return null
   }
 
   function dispose() {
@@ -360,10 +382,18 @@ export async function createNatureOfLightRenderer(canvas: HTMLCanvasElement, fir
     if (!gl.isContextLost()) gl.getExtension('WEBGL_lose_context')?.loseContext()
   }
 
-  await probe()
-  if (gl.isContextLost()) {
+  // Пропуск или уход со страницы отменяет ещё не готовую сцену, не дожидаясь пробного кадра.
+  signal?.addEventListener('abort', dispose, { once: true })
+  try {
+    if (!(await probe()) || signal?.aborted || gl.isContextLost()) {
+      dispose()
+      return null
+    }
+    return { render, resize, dispose }
+  } catch (error) {
     dispose()
-    return null
+    throw error
+  } finally {
+    signal?.removeEventListener('abort', dispose)
   }
-  return { render, resize, dispose }
 }

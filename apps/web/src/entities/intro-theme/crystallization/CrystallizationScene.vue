@@ -10,6 +10,7 @@
 import { nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import type { IntroSound } from '../types'
 import type { Pictures } from './renderer'
+import { hasGraphics } from '../stage/device'
 
 const { sound, active } = defineProps<{ sound: IntroSound | null; active: boolean }>()
 const emit = defineEmits<{ clean: [] }>()
@@ -52,12 +53,6 @@ function isReducedMotion() {
   return matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
-function hasWebGL2() {
-  const context = document.createElement('canvas').getContext('webgl2')
-  context?.getExtension('WEBGL_lose_context')?.loseContext()
-  return !!context
-}
-
 async function prepare(): Promise<Prepared | null> {
   try {
     const module = await import('./renderer')
@@ -76,7 +71,7 @@ function finish() {
   if (ended.value) return
   ended.value = true
   loading.abort()
-  prepared = undefined
+  prepared = ready = undefined
   clearTimeout(timeout)
   cancelAnimationFrame(frame)
   observer?.disconnect()
@@ -153,7 +148,9 @@ async function build(): Promise<Ready | null> {
   }
   if (!renderer) return null
   dispose = renderer.dispose
-  return await renderer.warmUp() ? { module, renderer, tier, element } : null
+  const warmed = await renderer.warmUp()
+  if (!warmed || ended.value || canvas.value !== element) return null
+  return { module, renderer, tier: renderer.tier, element }
 }
 
 // Телефон забрал видеокарту, пока открыт стартовый экран: обложка остаётся, play() подготовит сцену заново
@@ -199,7 +196,7 @@ watch(() => active, (ready) => {
 onMounted(() => {
   document.addEventListener('visibilitychange', skipIfHidden)
   if (ended.value || isReducedMotion()) return
-  isSupported.value = hasWebGL2()
+  isSupported.value = hasGraphics()
   if (!isSupported.value) return
   ready = build()
   // Ошибку увидит begin

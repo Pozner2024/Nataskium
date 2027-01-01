@@ -79,7 +79,7 @@ void main() {
 
 // Маски выделяют материал колеса, а не всю фотографию в его прямоугольнике.
 // Запас в несколько пикселей вокруг контура сохраняет форму зубьев и спиц при повороте.
-function makeApertures(width: number, height: number, plate: HTMLImageElement) {
+export function makeApertures(width: number, height: number, plate: HTMLImageElement) {
   const mask = document.createElement('canvas')
   mask.width = Math.ceil(width / 2)
   mask.height = Math.ceil(height / 2)
@@ -101,18 +101,21 @@ function makeApertures(width: number, height: number, plate: HTMLImageElement) {
     ctx.lineWidth = 8
     ctx.stroke(path)
     ctx.restore()
-    const aperture = ctx.getImageData(0, 0, w, h).data
     const [left, top, spanX, spanY] = wheel.bounds as [number, number, number, number]
     const x0 = Math.max(0, Math.floor(left / 2) - 6)
     const y0 = Math.max(0, Math.floor(top / 2) - 6)
     const x1 = Math.min(w, Math.ceil((left + spanX) / 2) + 6)
     const y1 = Math.min(h, Math.ceil((top + spanY) / 2) + 6)
+    // Маска нужна только внутри окна колеса, не копируем весь холст при каждом чтении.
+    const apertureWidth = x1 - x0
+    const aperture = ctx.getImageData(x0, y0, apertureWidth, y1 - y0).data
     material.fill(0)
     padded.fill(0)
     for (let y = y0; y < y1; y++) {
       for (let x = x0; x < x1; x++) {
         const i = y * w + x, j = i * 4
-        if (aperture[j + 3]! < 100) continue
+        const local = ((y - y0) * apertureWidth + x - x0) * 4
+        if (aperture[local + 3]! < 100) continue
         if (channel === 1) {
           const distance = Math.hypot((x + 0.5) * width / w - wheel.x, (y + 0.5) * height / h - wheel.y)
           if (distance < 66 || distance > 154) continue
@@ -206,7 +209,7 @@ export function createClockwork(canvas: HTMLCanvasElement, plate: HTMLImageEleme
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
   const angles = new Float32Array(wheels.length)
   const positions = wheels.map(() => 0)
-  const renderer = createRenderer(canvas, plate)
+  const renderer = reduced.matches ? null : createRenderer(canvas, plate)
   let next = 0
   let frame = 0
   let lost = false

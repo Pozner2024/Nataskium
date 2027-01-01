@@ -1,4 +1,6 @@
-import { CONTACT_MAP_HEIGHT, CONTACT_MAP_WIDTH, bakeContactMap } from './contactMap'
+import { CONTACT_MAP_HEIGHT, CONTACT_MAP_WIDTH } from './contactMap'
+import { prepareContactMaps } from './prepareContacts'
+import { GRAPHICS_OPTIONS, isSoftware } from '../stage/device'
 import { CITY_FRAGMENT, CITY_VERTEX } from './shaders'
 import { isWeakGraphics } from '../stage/weakGraphics'
 
@@ -11,6 +13,7 @@ export const CITY_IDLE_DELAY = 5
 export const CITY_IDLE_END = 9.9
 
 const MAX_PIXELS = 925_000
+const WEAK_PIXELS = 560_000
 const MAX_PIXEL_RATIO = 1.5
 const WEAK_PIXEL_RATIO = 1.15
 // Линии, линии с заливкой, заливка
@@ -27,15 +30,18 @@ function shader(gl: WebGL2RenderingContext, type: number, source: string): WebGL
   if (!part) return null
   gl.shaderSource(part, source)
   gl.compileShader(part)
-  if (gl.getShaderParameter(part, gl.COMPILE_STATUS)) return part
-  gl.deleteShader(part)
-  return null
+  return part
 }
 
 export function createStereometryRenderer(canvas: HTMLCanvasElement) {
-  const device = canvas.getContext('webgl2', { antialias: true, alpha: false })
+  const device = canvas.getContext('webgl2', { ...GRAPHICS_OPTIONS, antialias: true, alpha: false })
   if (!device) return null
   const gl = device
+  if (isSoftware(gl)) {
+    gl.getExtension('WEBGL_lose_context')?.loseContext()
+    return null
+  }
+  const weak = isWeakGraphics(gl)
   const program = gl.createProgram()
   if (!program) return null
   const vertex = shader(gl, gl.VERTEX_SHADER, CITY_VERTEX)
@@ -61,6 +67,7 @@ export function createStereometryRenderer(canvas: HTMLCanvasElement) {
   const pivot = uniform('pivot')
   const resolution = uniform('resolution')
   const projection = uniform('projectionScale')
+  gl.uniform1i(uniform('weakGraphics'), weak ? 1 : 0)
   const BOX = 0, CYLINDER = 1, PYRAMID = 2
   const ROSE = 0, SAGE = 1, LILAC = 2, PEACH = 3, BLUE = 4, BLUSH = 5
   const pigments = [ROSE,SAGE,LILAC,PEACH,BLUE,BLUSH]
@@ -274,16 +281,13 @@ export function createStereometryRenderer(canvas: HTMLCanvasElement) {
     return map
   }
 
-  // Bake the narrow contact shadows once in ground coordinates.
-  function contactTexture(bodies: Building[]) {
-    const map = texture(1,'contactMap')
-    const data = bakeContactMap(bodies.map(([kind,x,z,width,length]) => ({ round: kind===CYLINDER, x, z, width, length })))
-    gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,CONTACT_MAP_WIDTH,CONTACT_MAP_HEIGHT,0,gl.RED,gl.UNSIGNED_BYTE,data)
-    return map
-  }
-  // Both maps are ready before the first frame: moving between questions only switches the texture.
-  const streetContacts = contactTexture(buildings.slice(0,outlines.length))
-  const cityContacts = contactTexture(buildings)
+  // Обе карты рассчитываются вне главного потока; при смене вопросов только переключается текстура.
+  const shapes = buildings.map(([kind,x,z,width,length]) => ({ round: kind===CYLINDER, x, z, width, length }))
+  const contactController = new AbortController()
+  const maps = prepareContactMaps(shapes.slice(0,outlines.length), shapes, contactController.signal)
+  const streetContacts = texture(1,'contactMap')
+  const cityContacts = texture(1,'contactMap')
+  let contactsReady = false
   function useContacts(wide: boolean) {
     gl.activeTexture(gl.TEXTURE1)
     gl.bindTexture(gl.TEXTURE_2D,wide ? cityContacts : streetContacts)
@@ -297,7 +301,7 @@ export function createStereometryRenderer(canvas: HTMLCanvasElement) {
   const sunMap = texture(0,'shadowMap')
   const sunBuffer = gl.createFramebuffer()
   function bakeSun(count: number) {
-    const size = 2048
+    const size = weak ? 1024 : 2048
     gl.activeTexture(gl.TEXTURE0)
     gl.bindTexture(gl.TEXTURE_2D,sunMap)
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE)
@@ -374,7 +378,7 @@ export function createStereometryRenderer(canvas: HTMLCanvasElement) {
   let lastStrength = 1
   let lastDolly = 0
   function render(t: number, waiting = 0, strength = 1, dollyOffset = 0) {
-    if (disposed || gl.isContextLost()) return
+    if (disposed || gl.isContextLost() || !contactsReady) return
     lastTime = t
     lastWaiting = waiting
     lastStrength = strength
@@ -426,12 +430,12 @@ export function createStereometryRenderer(canvas: HTMLCanvasElement) {
       gl.depthFunc(gl.LESS)
     }
   }
-  const maxPixelRatio = isWeakGraphics(gl) ? WEAK_PIXEL_RATIO : MAX_PIXEL_RATIO
+  const maxPixelRatio = weak ? WEAK_PIXEL_RATIO : MAX_PIXEL_RATIO
   function resize() {
     if (disposed || gl.isContextLost()) return
     const { width, height } = canvas.getBoundingClientRect()
     if (!width || !height) return
-    const dpr = Math.min(window.devicePixelRatio || 1, maxPixelRatio, Math.sqrt(MAX_PIXELS/(width*height)))
+    const dpr = Math.min(window.devicePixelRatio || 1, maxPixelRatio, Math.sqrt((weak ? WEAK_PIXELS : MAX_PIXELS)/(width*height)))
     const bufferWidth = Math.max(1, Math.round(width*dpr))
     const bufferHeight = Math.max(1, Math.round(height*dpr))
     if (canvas.width === bufferWidth && canvas.height === bufferHeight && previous >= 0) return
@@ -448,6 +452,7 @@ export function createStereometryRenderer(canvas: HTMLCanvasElement) {
   function dispose() {
     if (disposed) return
     disposed = true
+    contactController.abort()
     gl.deleteTexture(streetContacts)
     gl.deleteTexture(cityContacts)
     gl.deleteTexture(sunMap)
@@ -461,14 +466,22 @@ export function createStereometryRenderer(canvas: HTMLCanvasElement) {
     }
   }
 
-  // Все стадии интро под обложкой: чтение точки ждёт, пока видеокарта их подготовит, иначе она займётся этим после «Начать»
+  // Все стадии под обложкой; чтение ждёт всю очередь, а не каждый кадр отдельно.
   function rehearse() {
-    for (const seconds of REHEARSAL) {
-      render(seconds)
-      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
-    }
+    for (const seconds of REHEARSAL) render(seconds)
+    render(0)
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
   }
 
-  resize()
-  return { render, rehearse, resize, dispose }
+  const ready = maps.then(({ street, city }) => {
+    if (disposed || gl.isContextLost()) return
+    gl.activeTexture(gl.TEXTURE1)
+    gl.bindTexture(gl.TEXTURE_2D,streetContacts)
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,CONTACT_MAP_WIDTH,CONTACT_MAP_HEIGHT,0,gl.RED,gl.UNSIGNED_BYTE,street)
+    gl.bindTexture(gl.TEXTURE_2D,cityContacts)
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,CONTACT_MAP_WIDTH,CONTACT_MAP_HEIGHT,0,gl.RED,gl.UNSIGNED_BYTE,city)
+    contactsReady = true
+    resize()
+  })
+  return { render, rehearse, resize, dispose, ready }
 }

@@ -61,7 +61,7 @@ export function createFilm(scene: HTMLCanvasElement, pencil: HTMLCanvasElement, 
     return null
   }
   const isWeak = isWeakGraphics(gl)
-  const flight = createFlight(gl, room, art, isLightDevice())
+  const flight = createFlight(gl, room, art, isLightDevice(), !isWeak)
   let film: Film | undefined
   try {
     if (warmUp(gl, flight, !isWeak) > SLOWEST_PROBE_MS) {

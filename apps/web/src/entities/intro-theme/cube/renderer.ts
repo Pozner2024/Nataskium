@@ -1,3 +1,6 @@
+import { GRAPHICS_OPTIONS, isSoftware } from '../stage/device'
+import { isWeakGraphics } from '../stage/weakGraphics'
+
 // 1536 инстансов цифр, один атлас и один draw call на кадр. Прототип number-cube/quiet10a.
 export const DURATION = 10
 export const HANDOFF_SECONDS = 9.08
@@ -5,8 +8,12 @@ const ORBIT_START = 3.5
 const ORBIT_END = 7.45
 const PROTOTYPE_ORBIT_SECONDS = 4.95
 const MOBILE_WIDTH = 600
-const MOBILE_PIXELS = 560_000
-const DESKTOP_PIXELS = 1_200_000
+const LOW_CORE_COUNT = 4
+const QUALITY = {
+  desktop: { pixels: 1_200_000, dpr: 1.65, fps: 60 },
+  mobile: { pixels: 560_000, dpr: 1.5, fps: 30 },
+  weak: { pixels: 350_000, dpr: 1.25, fps: 30 },
+}
 const ATLAS_CELL = 128
 const FACE_SIZE = 16
 const FINAL_TIME = 10.87
@@ -173,9 +180,21 @@ function compile(gl: WebGL2RenderingContext, type: number, source: string) {
   return null
 }
 
+export function pickQuality(width: number, height: number, cores: number, isWeak: boolean) {
+  if (isWeak) return QUALITY.weak
+  return Math.min(width, height) < MOBILE_WIDTH || cores <= LOW_CORE_COUNT ? QUALITY.mobile : QUALITY.desktop
+}
+
 export function createRenderer(canvas: HTMLCanvasElement) {
-  const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, preserveDrawingBuffer: false, powerPreference: 'low-power' })
+  const gl = canvas.getContext('webgl2', { ...GRAPHICS_OPTIONS, alpha: false, antialias: false, depth: false, preserveDrawingBuffer: false, powerPreference: 'low-power' })
   if (!gl) return null
+  if (isSoftware(gl)) {
+    gl.getExtension('WEBGL_lose_context')?.loseContext()
+    return null
+  }
+  const isWeak = isWeakGraphics(gl)
+  const cores = navigator.hardwareConcurrency || LOW_CORE_COUNT
+  let profile = pickQuality(canvas.clientWidth, canvas.clientHeight, cores, isWeak)
   const program = gl.createProgram()
   const vs = compile(gl, gl.VERTEX_SHADER, vertex)
   const fs = compile(gl, gl.FRAGMENT_SHADER, fragment)
@@ -227,9 +246,8 @@ export function createRenderer(canvas: HTMLCanvasElement) {
   function resize() {
     if (disposed) return
     const w = Math.max(1, canvas.clientWidth), h = Math.max(1, canvas.clientHeight)
-    const mobile = w < MOBILE_WIDTH
-    const budget = mobile ? MOBILE_PIXELS : DESKTOP_PIXELS
-    const ratio = Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 1.65, Math.sqrt(budget / (w * h))) * quality
+    profile = pickQuality(w, h, cores, isWeak)
+    const ratio = Math.min(window.devicePixelRatio || 1, profile.dpr, Math.sqrt(profile.pixels / (w * h))) * quality
     const pw = Math.max(1, Math.round(w * ratio)), ph = Math.max(1, Math.round(h * ratio))
     if (canvas.width !== pw || canvas.height !== ph) {
       canvas.width = pw
@@ -241,6 +259,7 @@ export function createRenderer(canvas: HTMLCanvasElement) {
   resize()
   const renderer = {
     resize,
+    get targetFps() { return profile.fps },
     reduceResolution() {
       if (quality <= 0.75) return
       quality = Math.max(0.75, quality * 0.86)

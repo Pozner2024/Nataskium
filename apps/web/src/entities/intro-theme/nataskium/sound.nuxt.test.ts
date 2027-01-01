@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
-import { createNataskiumSound } from './sound'
+import { createNataskiumSound, createThemeSound } from './sound'
 
 // 12 звуков темы, dot и correct используют один и тот же файл
 const UNIQUE_SOUNDS_COUNT = 10
@@ -127,6 +127,39 @@ describe('звуки темы Nataskium', () => {
     expect(audio.decode).toHaveBeenCalledTimes(UNIQUE_SOUNDS_COUNT)
     sound.play('head')
     expect(audio.started).toHaveLength(1)
+  })
+
+  it('unlock и playIntro декодируют ещё не готовый звук интро только один раз', async () => {
+    const sound = createThemeSound({}, '/intro.mp3')
+    sound.preload?.()
+    sound.unlock()
+    sound.playIntro?.()
+    await flushPromises()
+
+    expect(fetchMock).toHaveBeenCalledOnce()
+    expect(audio.decode).toHaveBeenCalledOnce()
+    expect(audio.started).toHaveLength(1)
+    sound.preload?.()
+    sound.playIntro?.()
+    await flushPromises()
+    expect(fetchMock).toHaveBeenCalledOnce()
+    expect(audio.decode).toHaveBeenCalledOnce()
+    expect(audio.started).toHaveLength(2)
+    sound.dispose()
+  })
+
+  it('после ошибки декодера следующая попытка интро снова декодирует звук', async () => {
+    const sound = createThemeSound({}, '/intro.mp3')
+    audio.decode.mockRejectedValueOnce(new Error('decode'))
+    sound.unlock()
+    await flushPromises()
+    expect(audio.started).toHaveLength(0)
+    sound.playIntro?.()
+    await flushPromises()
+    expect(audio.decode).toHaveBeenCalledTimes(2)
+    expect(fetchMock).toHaveBeenCalledOnce()
+    expect(audio.started).toHaveLength(1)
+    sound.dispose()
   })
 
   it('при сбое fetch (ok: false или reject) кэш для URL очищается и unlock() повторяет запрос', async () => {

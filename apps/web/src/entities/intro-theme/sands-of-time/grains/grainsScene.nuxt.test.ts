@@ -63,6 +63,51 @@ describe('GrainsScene', () => {
     await played
   })
 
+  it('при старте не проверяет WebGL2 снова, если сцена уже подготовлена', async () => {
+    const { sound, scene } = await mountScene()
+    await vi.waitFor(() => expect(createStage).toHaveBeenCalledOnce())
+    const played = scene.play()
+    await vi.waitFor(() => expect(sound.playIntro).toHaveBeenCalledOnce())
+    expect(vi.mocked(HTMLCanvasElement.prototype.getContext).mock.calls.filter(([kind]) => kind === 'webgl2')).toHaveLength(1)
+    scene.skip()
+    await played
+  })
+
+  it.each([
+    ['контекст временно недоступен', null],
+    ['временный контекст уже потерян', { isContextLost: () => true, getExtension: () => null }],
+  ])('%s: при «Начать» повторная проба может восстановить интро', async (_name, firstContext) => {
+    vi.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValueOnce(firstContext as never)
+    const { sound, scene } = await mountScene()
+    await flushPromises()
+    expect(prepareRoutes).not.toHaveBeenCalled()
+    const played = scene.play()
+    await vi.waitFor(() => expect(sound.playIntro).toHaveBeenCalledOnce())
+    expect(prepareRoutes).toHaveBeenCalledOnce()
+    expect(vi.mocked(HTMLCanvasElement.prototype.getContext).mock.calls.filter(([kind]) => kind === 'webgl2')).toHaveLength(2)
+    scene.skip()
+    await played
+  })
+
+  it('потеря контекста при подготовке не запускает два построения и повторную пробу', async () => {
+    let deliver: (route: ArrayBuffer) => void = () => {}
+    prepareRoutes.mockReturnValue([new Promise((resolve) => { deliver = resolve }), pending(), pending()])
+    const { wrapper, sound, scene } = await mountScene()
+    await vi.waitFor(() => expect(prepareRoutes).toHaveBeenCalledOnce())
+    const old = wrapper.get('canvas').element
+    old.dispatchEvent(new Event('webglcontextlost'))
+    await flushPromises()
+    expect(wrapper.get('canvas').element).not.toBe(old)
+    const played = scene.play()
+    deliver(new ArrayBuffer(8))
+    await vi.waitFor(() => expect(sound.playIntro).toHaveBeenCalledOnce())
+    expect(createStage).toHaveBeenCalledExactlyOnceWith(wrapper.get('canvas').element, expect.anything(), expect.anything(), 'mobile')
+    expect(prepareRoutes).toHaveBeenCalledOnce()
+    expect(vi.mocked(HTMLCanvasElement.prototype.getContext).mock.calls.filter(([kind]) => kind === 'webgl2')).toHaveLength(1)
+    scene.skip()
+    await played
+  })
+
   it('пропуск освобождает видеокарту, обрывает звук и отменяет расчёт', async () => {
     const { wrapper, sound, scene } = await mountScene()
     const played = scene.play()

@@ -44,15 +44,25 @@ let plates: { isTall: boolean; images: Promise<Plates> } | undefined
 let settle: (() => void) | undefined
 let stop: (() => void) | undefined
 let timeout = 0
+let webGL2Supported = false
 
 function isReducedMotion() {
   return matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
+// Успешная проба нужна один раз. Временную недоступность проверяем снова при «Начать».
 function hasWebGL2() {
-  const context = document.createElement('canvas').getContext('webgl2')
-  context?.getExtension('WEBGL_lose_context')?.loseContext()
-  return !!context
+  if (webGL2Supported) return true
+  try {
+    const context = document.createElement('canvas').getContext('webgl2')
+    if (!context) return false
+    const supported = !context.isContextLost?.()
+    context.getExtension('WEBGL_lose_context')?.loseContext()
+    webGL2Supported = supported
+    return supported
+  } catch {
+    return false
+  }
 }
 
 async function loadSand(): Promise<Sand> {
@@ -101,6 +111,7 @@ function finish() {
   if (ended.value) return
   ended.value = true
   preparation.abort()
+  ready = undefined
   sand = undefined
   plates = undefined
   clearTimeout(timeout)
@@ -119,12 +130,13 @@ function reveal(element: HTMLElement, seconds: number) {
 
 // Вся сцена готовится под обложкой. null — видеокарта не подошла
 async function build(): Promise<Ready | null> {
+  const buildAttempt = attempt.value
   const { modules, tier, routes } = await prepare()
-  if (ended.value) return null
+  if (ended.value || attempt.value !== buildAttempt) return null
   const { isTall, images } = loadPlates()
   const [first, shots] = await Promise.all([routes[0]!, images, nextTick()])
   const element = canvas.value
-  if (ended.value || !element) return null
+  if (ended.value || attempt.value !== buildAttempt || !element) return null
   const framing: Framing = isTall ? modules.stage.PORTRAIT : modules.stage.LANDSCAPE
   const stage = modules.stage.createStage(element, shots, framing, tier)
   if (!stage) return null

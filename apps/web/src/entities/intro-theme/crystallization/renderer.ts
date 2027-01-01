@@ -1,4 +1,6 @@
 // Режиссура: что в кадре в каждый момент интро. Часов здесь нет — время приходит снаружи
+import { GRAPHICS_OPTIONS, isSoftware } from '../stage/device'
+import { isWeakGraphics } from '../stage/weakGraphics'
 import aroundUrl from './around.webp'
 import plateUrl from './plate.webp'
 import { cameraAt } from './camera'
@@ -81,17 +83,18 @@ export function frameAt(seconds: number, aspect: number, hero: Crystal): Frame {
 
 // null — видеокарта не умеет дробные форматы: без них кристаллы рисуются с зубцами, лучше сразу начать задание
 export async function createRenderer(canvas: HTMLCanvasElement, { plate, around }: Pictures, tier: Tier, signal: AbortSignal) {
-  const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, powerPreference: 'high-performance' })
+  const gl = canvas.getContext('webgl2', { ...GRAPHICS_OPTIONS, alpha: false, antialias: false, depth: false, powerPreference: 'high-performance' })
   if (!gl) return null
   // Потеря контекста отдаёт всю его видеопамять сразу, не дожидаясь сборщика мусора
   const dispose = () => gl.getExtension('WEBGL_lose_context')?.loseContext()
-  if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) {
+  if (isSoftware(gl) || (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float'))) {
     dispose()
     return null
   }
+  const actualTier: Tier = isWeakGraphics(gl) ? 'weak' : tier
   let stage: Stage
   try {
-    stage = await createStage(gl, plate, around, QUALITY[tier], signal)
+    stage = await createStage(gl, plate, around, QUALITY[actualTier], signal)
   } catch (error) {
     dispose()
     throw error
@@ -104,7 +107,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, { plate, around 
     isStale = false
     const width = Math.max(1, canvas.clientWidth)
     const height = Math.max(1, canvas.clientHeight)
-    const ratio = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO, Math.sqrt(PIXELS[tier] / (width * height))) * scale
+    const ratio = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO, Math.sqrt(PIXELS[actualTier] / (width * height))) * scale
     const [w, h] = [Math.max(1, Math.round(width * ratio)), Math.max(1, Math.round(height * ratio))]
     if (fitted === `${w}×${h}`) return
     fitted = `${w}×${h}`
@@ -135,6 +138,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, { plate, around 
   }
 
   return {
+    tier: actualTier,
     draw,
     // Крошечный кадр собирает шейдеры, два таких же отсеивают безнадёжные устройства, полный показывает скорость.
     // Между кадрами страница успевает ответить на «Пропустить». false — задание лучше начать без интро

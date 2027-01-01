@@ -31,6 +31,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useTemplateRef } from 'vue'
 import { isLightDevice } from '../stage/device'
+import { hasWeakGraphics } from '../stage/weakGraphics'
 import { isPhoneScreen } from '../stage/phone'
 import { loadImage } from '../stage/loadImage'
 import { useIntroStage } from '../stage/useIntroStage'
@@ -116,11 +117,12 @@ async function load(signal: AbortSignal) {
   ])
   signal.throwIfAborted()
   if (!canvas.value) throw new Error('Холст доски недоступен')
-  return createChalkboard(canvas.value, null, grain, model, isLightDevice(), drawStars)
+  return createChalkboard(canvas.value, null, grain, model, isLightDevice() || hasWeakGraphics(), drawStars)
 }
 
 const { phase, isAnimated, isReady, endsAt, play, skip, onContextLost } = useIntroStage({
   duration: DURATION,
+  isHeavy: true,
   sound: () => sound,
   active: () => active,
   load,

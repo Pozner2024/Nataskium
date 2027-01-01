@@ -1,3 +1,5 @@
+import { recordHardwareProbe, rendererName } from './rendererInfo'
+
 // Слабые и узкие экраны получают лёгкие текстуры и карту теней: памяти там мало
 const SMALL_SIDE = 768
 const WEAK_CORES = 4
@@ -13,15 +15,21 @@ export function isLightDevice(): boolean {
 }
 
 export function isSoftware(gl: WebGL2RenderingContext): boolean {
-  const info = gl.getExtension('WEBGL_debug_renderer_info')
-  return SOFTWARE_RENDERER.test(String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)))
+  return SOFTWARE_RENDERER.test(rendererName(gl))
 }
 
 // Есть ли WebGL 2 на настоящей видеокарте: спрашиваем до загрузки сцены, чтобы не качать её зря
 export function hasGraphics(): boolean {
+  // Проверку наличия ускорения не кэшируем: временная потеря контекста не должна отключать следующее интро.
+  recordHardwareProbe()
   const gl = document.createElement('canvas').getContext('webgl2', GRAPHICS_OPTIONS)
   if (!gl) return false
-  const isReal = !isSoftware(gl)
-  gl.getExtension('WEBGL_lose_context')?.loseContext()
-  return isReal
+  try {
+    const name = rendererName(gl)
+    if (gl.isContextLost?.() || SOFTWARE_RENDERER.test(name)) return false
+    recordHardwareProbe(name)
+    return true
+  } finally {
+    gl.getExtension('WEBGL_lose_context')?.loseContext()
+  }
 }

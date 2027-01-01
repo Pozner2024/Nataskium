@@ -12,7 +12,7 @@ async function mountReady() {
 }
 
 beforeEach(() => {
-  createRenderer.mockReturnValue({ draw, dispose, resize: vi.fn(), reduceResolution: vi.fn() })
+  createRenderer.mockReturnValue({ draw, dispose, resize: vi.fn(), reduceResolution: vi.fn(), targetFps: 30 })
   vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() } as unknown as MediaQueryList)
   vi.stubGlobal('requestAnimationFrame', vi.fn(() => 1))
 })

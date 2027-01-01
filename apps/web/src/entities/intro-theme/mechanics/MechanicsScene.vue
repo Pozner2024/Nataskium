@@ -247,8 +247,8 @@ onMounted(() => {
       if (active || state === 'assembled') drawSettled()
       else {
         // Кадр с горящей лампой вхолостую: иначе драйвер готовил бы её шейдеры посреди интро. На экран попадает только следующий
-        renderer.renderMoving(scene.MECHANICS_SETTLED_SECONDS, scene.stateAt(scene.MECHANICS_SETTLED_SECONDS))
-        renderer.renderMoving(0, scene.stateAt(0))
+        renderer.renderMoving(scene.MECHANICS_SETTLED_SECONDS, scene.stateAt(scene.MECHANICS_SETTLED_SECONDS), true)
+        renderer.renderMoving(0, scene.stateAt(0), true)
       }
       rendered.value = true
       if (typeof ResizeObserver === 'undefined') return

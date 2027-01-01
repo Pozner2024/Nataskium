@@ -24,14 +24,14 @@ vi.mock('./sands-of-time/grains/prepare', async (original) => ({
 function createScene() {
   return {
     draw, dispose, render: draw, resize: vi.fn(), rehearse: vi.fn(), reduceResolution: vi.fn(), reduceQuality: vi.fn(),
-    setRoute: vi.fn(), wait: vi.fn(), warmUp: async () => true, ready: Promise.resolve(),
+    setRoute: vi.fn(), wait: vi.fn(), warmUp: async () => true, ready: Promise.resolve(), tier: 'mobile', targetFps: 30,
   }
 }
 
 beforeEach(() => {
   create.mockImplementation(createScene)
   HTMLImageElement.prototype.decode = vi.fn().mockResolvedValue(undefined)
-  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ getExtension: () => null } as never)
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ getExtension: () => null, getParameter: () => 'Apple GPU' } as never)
   vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() } as unknown as MediaQueryList)
 })
 afterEach(() => {

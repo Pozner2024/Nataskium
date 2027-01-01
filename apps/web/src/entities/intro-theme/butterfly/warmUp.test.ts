@@ -22,15 +22,16 @@ const room: Room = {
 }
 
 // Видеокарта, которая только запоминает, в каких состояниях её просили рисовать
-function createRecorder() {
+function createRecorder(renderer = 'Apple GPU') {
   const states = new Set<string>()
   const names = new Map<unknown, string>()
   const switches: Record<string, boolean> = {}
   const chosen: Record<string, string> = {}
   let created = 0
+  const lensCalls = { probe: 0, allocate: 0 }
   const nameOf = (value: unknown) => names.get(value) ?? String(value)
   const answers: Record<string, unknown> = {
-    getParameter: 'Apple GPU',
+    getParameter: renderer,
     getInternalformatParameter: [2, 4],
     getProgramParameter: true,
     checkFramebufferStatus: 'FRAMEBUFFER_COMPLETE',
@@ -38,6 +39,8 @@ function createRecorder() {
   }
 
   function call(method: string, args: unknown[]): unknown {
+    if (method === 'getInternalformatParameter') lensCalls.probe++
+    if (method === 'renderbufferStorageMultisample') lensCalls.allocate++
     if (method === 'enable' || method === 'disable') switches[String(args[0])] = method === 'enable'
     if (/^(useProgram|bindVertexArray|bindFramebuffer|blendEquation|blendFunc)/.test(method)) {
       chosen[method.replace('Separate', '')] = args.map(nameOf).join()
@@ -59,7 +62,7 @@ function createRecorder() {
       return (...args: unknown[]) => call(name, args)
     },
   })
-  return { gl, states }
+  return { gl, states, lensCalls }
 }
 
 function createCanvas(context: Record<string, unknown>) {
@@ -70,6 +73,21 @@ function createCanvas(context: Record<string, unknown>) {
 
 beforeEach(() => { vi.stubGlobal('window', { devicePixelRatio: 3 }) })
 afterEach(() => { vi.unstubAllGlobals() })
+
+it('слабая видеокарта не выделяет буферы размытия, быстрая сохраняет их', () => {
+  const pencil = { save: vi.fn(), restore: vi.fn(), setTransform: vi.fn(), clearRect: vi.fn() }
+  const weak = createRecorder('Adreno (TM) 510')
+  const full = createRecorder()
+  for (const { gl } of [weak, full]) {
+    const film = createFilm(createCanvas(gl), createCanvas(pencil), room, {} as Art)!
+    film.resize(390, 844, 1)
+    film.draw(4.9)
+    film.dispose()
+  }
+  expect(weak.lensCalls).toEqual({ probe: 0, allocate: 0 })
+  expect(full.lensCalls.probe).toBe(2)
+  expect(full.lensCalls.allocate).toBeGreaterThan(0)
+})
 
 it('прогрев встречает все состояния видеокарты, которые будут в показе', () => {
   const { gl, states } = createRecorder()

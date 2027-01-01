@@ -58,8 +58,19 @@ export function useIntroStage({ duration, isHeavy = false, sound, active, load, 
 
   function observeSize({ scene, conductor }: IntroStage) {
     if (typeof ResizeObserver === 'undefined') return
-    observer = new ResizeObserver(() => {
+    let width = scene.view.clientWidth
+    let height = scene.view.clientHeight
+    let dpr = window.devicePixelRatio
+    observer = new ResizeObserver((entries) => {
       try {
+        const nextWidth = scene.view.clientWidth
+        const nextHeight = scene.view.clientHeight
+        const nextDpr = window.devicePixelRatio
+        // Первая нотификация наблюдателя может повторять только что нарисованный размер.
+        if (entries?.some(entry => entry.target === scene.view) && nextWidth === width && nextHeight === height && nextDpr === dpr) return
+        width = nextWidth
+        height = nextHeight
+        dpr = nextDpr
         conductor.resize()
         if (phase.value === 'cover') conductor.draw(0)
       } catch {

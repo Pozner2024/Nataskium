@@ -1,3 +1,5 @@
+import { GRAPHICS_OPTIONS, isSoftware } from '../stage/device'
+import { isWeakGraphics } from '../stage/weakGraphics'
 import { loadImage } from '../stage/loadImage'
 import { withTimeout } from '../withTimeout'
 import backdropUrl from './lab.webp'
@@ -73,39 +75,62 @@ function lampMatrix(): number[] {
   return cameraMatrix({ eye, forward, right, up, tangent: [1.5, 1.5] })
 }
 
-function createProgram(gl: WebGL2RenderingContext, vertex: string, fragment: string): WebGLProgram {
-  const program = gl.createProgram()
-  for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]] as const) {
-    const shader = gl.createShader(type)
-    if (!shader) throw new Error('Shader is unavailable')
-    gl.shaderSource(shader, source)
-    gl.compileShader(shader)
-    gl.attachShader(program, shader)
-    gl.deleteShader(shader)
+function createPrograms(gl: WebGL2RenderingContext) {
+  const sources = {
+    room: [SCREEN_VERTEX, ROOM_FRAGMENT],
+    scene: [SCENE_VERTEX, SCENE_FRAGMENT],
+    glass: [SCENE_VERTEX, GLASS_FRAGMENT],
+    depth: [SCENE_VERTEX, DEPTH_FRAGMENT],
+    glow: [SCREEN_VERTEX, GLOW_FRAGMENT],
+  } as const
+  const names = Object.keys(sources) as (keyof typeof sources)[]
+  const programs = {} as Record<keyof typeof sources, WebGLProgram>
+  const shaders: WebGLShader[] = []
+  try {
+    // Сначала отправляем всю очередь компиляции и линковки, затем читаем результат.
+    for (const name of names) {
+      const program = gl.createProgram()
+      if (!program) throw new Error('Mechanics program is unavailable')
+      programs[name] = program
+      const [vertex, fragment] = sources[name]
+      for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]] as const) {
+        const shader = gl.createShader(type)
+        if (!shader) throw new Error('Mechanics shader is unavailable')
+        shaders.push(shader)
+        gl.shaderSource(shader, source)
+        gl.compileShader(shader)
+        gl.attachShader(program, shader)
+      }
+      gl.linkProgram(program)
+    }
+    for (const name of names) {
+      const program = programs[name]
+      if (gl.getProgramParameter(program, gl.LINK_STATUS)) continue
+      const reason = [gl.getProgramInfoLog(program), ...gl.getAttachedShaders(program)?.map((shader) => gl.getShaderInfoLog(shader)) ?? []].join('\n')
+      throw new Error(`Mechanics shader failed (${name}): ${reason}`)
+    }
+    return programs
+  } catch (error) {
+    for (const program of Object.values(programs)) gl.deleteProgram(program)
+    throw error
+  } finally {
+    for (const shader of shaders) gl.deleteShader(shader)
   }
-  gl.linkProgram(program)
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    const reason = gl.getAttachedShaders(program)?.map((shader) => gl.getShaderInfoLog(shader)).join('\n')
-    gl.deleteProgram(program)
-    throw new Error(`Mechanics shader failed: ${reason}`)
-  }
-  return program
 }
 
 type Uniforms = (name: string) => WebGLUniformLocation | null
 
 export function createMechanicsRenderer(canvas: HTMLCanvasElement) {
-  const context = canvas.getContext('webgl2', { antialias: true, alpha: false })
+  const context = canvas.getContext('webgl2', { ...GRAPHICS_OPTIONS, antialias: true, alpha: false })
   if (!context) return null
   const gl = context
-
-  const programs = {
-    room: createProgram(gl, SCREEN_VERTEX, ROOM_FRAGMENT),
-    scene: createProgram(gl, SCENE_VERTEX, SCENE_FRAGMENT),
-    glass: createProgram(gl, SCENE_VERTEX, GLASS_FRAGMENT),
-    depth: createProgram(gl, SCENE_VERTEX, DEPTH_FRAGMENT),
-    glow: createProgram(gl, SCREEN_VERTEX, GLOW_FRAGMENT),
+  if (isSoftware(gl)) {
+    gl.getExtension('WEBGL_lose_context')?.loseContext()
+    return null
   }
+  const weak = isWeakGraphics(gl)
+
+  const programs = createPrograms(gl)
   const locations = new Map<string, WebGLUniformLocation | null>()
   let current: keyof typeof programs = 'room'
   const uniform: Uniforms = (name) => {
@@ -175,9 +200,10 @@ export function createMechanicsRenderer(canvas: HTMLCanvasElement) {
   const lampView = lampMatrix()
   const strip = [SWITCH_Y, LAMP_BASE_Y - 0.08] as const
 
-  let quality = 0
+  const settledQuality = weak ? 1 : 0
+  let quality = settledQuality
   // Уровень, найденный во время интро: на нём же идут ходы маятника
-  let movingQuality = 0
+  let movingQuality = settledQuality
   let shadowSize = 0
   let disposed = false
   let lastTime = MECHANICS_SETTLED_SECONDS
@@ -206,6 +232,7 @@ export function createMechanicsRenderer(canvas: HTMLCanvasElement) {
   function sizeShadows(size: number) {
     if (size === shadowSize) return
     shadowSize = size
+    isOddFrame = false
     for (const target of [keyTarget, lampTarget]) {
       gl.activeTexture(gl.TEXTURE0 + target.unit)
       gl.bindTexture(gl.TEXTURE_2D, target.texture)
@@ -305,7 +332,7 @@ export function createMechanicsRenderer(canvas: HTMLCanvasElement) {
   }
 
   // Время задаёт камеру, состояние — положение механизмов
-  function render(time: number, state: MechanicsState) {
+  function render(time: number, state: MechanicsState, forceMaps = false) {
     if (disposed || gl.isContextLost()) return
     lastTime = time
     lastState = state
@@ -323,7 +350,7 @@ export function createMechanicsRenderer(canvas: HTMLCanvasElement) {
     gl.depthMask(true)
     // На слабом устройстве тени и отражение в полу обновляются через кадр
     isOddFrame = !isOddFrame
-    if (quality === 0 || isOddFrame) renderMaps(scene, view, eye, tangent[1])
+    if (forceMaps || quality === 0 || isOddFrame) renderMaps(scene, view, eye, tangent[1])
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
     gl.viewport(0, 0, width, height)
@@ -406,15 +433,15 @@ export function createMechanicsRenderer(canvas: HTMLCanvasElement) {
     setQuality(movingQuality)
   }
 
-  function renderMoving(time: number, state: MechanicsState) {
+  function renderMoving(time: number, state: MechanicsState, forceMaps = false) {
     setQuality(movingQuality)
-    render(time, state)
+    render(time, state, forceMaps)
   }
 
-  // Неподвижный кадр стоит весь вопрос, поэтому рисуется в полном качестве
+  // Неподвижный кадр: максимально доступное качество, все карты соответствуют новому положению
   function renderSettled(state: MechanicsState) {
-    setQuality(0)
-    render(MECHANICS_SETTLED_SECONDS, state)
+    setQuality(settledQuality)
+    render(MECHANICS_SETTLED_SECONDS, state, true)
   }
 
   function dispose() {

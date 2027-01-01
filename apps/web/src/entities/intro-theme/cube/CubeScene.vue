@@ -19,10 +19,6 @@ const ended = ref(false)
 // Новый холст взамен того, чей контекст потерян
 const attempt = ref(0)
 const LOAD_MS = 3500
-const MOBILE_WIDTH = 600
-const MOBILE_FPS = 30
-const DESKTOP_FPS = 60
-const LOW_CORE_COUNT = 4
 const BACKDROP_FADE_SECONDS = 0.22
 const SAMPLE_MS = 900
 type Loaded = { element: HTMLCanvasElement; cube: NonNullable<ReturnType<CubeModule['createRenderer']>>; duration: number; handoffSeconds: number }
@@ -49,6 +45,7 @@ function finish() {
   if (canvas.value) delete canvas.value.dataset.cubeEnd
   dispose?.()
   dispose = undefined
+  loading = undefined
   if (playing.value) sound?.stop()
   handoff()
   emit('clean')
@@ -99,7 +96,7 @@ async function begin() {
     playing.value = true
     sound?.playIntro?.()
     const started = performance.now()
-    const targetFps = element.clientWidth < MOBILE_WIDTH || navigator.hardwareConcurrency <= LOW_CORE_COUNT ? MOBILE_FPS : DESKTOP_FPS
+    const targetFps = cube.targetFps
     const interval = 1000 / targetFps
     let last = started - interval
     let sampleStart = started

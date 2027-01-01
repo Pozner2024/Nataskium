@@ -1,5 +1,6 @@
 // Показ «За пределами страницы»: проверка видеокарты, репетиция под обложкой и размеры холста
 import { GRAPHICS_OPTIONS, isLightDevice, isSoftware } from '../stage/device'
+import { isWeakGraphics } from '../stage/weakGraphics'
 import type { IntroScene } from '../stage/useIntroStage'
 import type { Art } from './art'
 import { motion } from './motion'
@@ -23,12 +24,13 @@ export function createLibrary(view: HTMLCanvasElement, art: Art): IntroScene | n
     gl?.getExtension('WEBGL_lose_context')?.loseContext()
     return null
   }
-  const isLight = isLightDevice()
+  const isWeak = isWeakGraphics(gl)
+  const isLight = isWeak || isLightDevice()
   const renderer = createRenderer(gl, art, isLight)
   try {
-    if (probe(gl, renderer) <= SLOWEST_PROBE_MS) {
+    if (probe(gl, renderer, !isWeak) <= SLOWEST_PROBE_MS) {
       const library = buildLibrary(view, renderer, isLight)
-      if (rehearse(gl, library)) return library
+      if (rehearse(gl, library, isWeak)) return library
     }
     renderer.dispose()
     return null
@@ -44,23 +46,23 @@ function waitForGraphics(gl: WebGL2RenderingContext) {
 }
 
 // Сколько рисуется маленький кадр. Первый не считается: видеокарта ещё собирает шейдеры
-function probe(gl: WebGL2RenderingContext, renderer: Renderer): number {
+function probe(gl: WebGL2RenderingContext, renderer: Renderer, hasBlur: boolean): number {
   gl.canvas.width = PROBE.width
   gl.canvas.height = PROBE.height
   gl.viewport(0, 0, PROBE.width, PROBE.height)
   renderer.resize(PROBE.width, PROBE.height)
-  renderer.render(PROBE.seconds, true)
+  renderer.render(PROBE.seconds, hasBlur)
   waitForGraphics(gl)
   const started = performance.now()
-  renderer.render(PROBE.seconds, true)
+  renderer.render(PROBE.seconds, hasBlur)
   waitForGraphics(gl)
   return performance.now() - started
 }
 
 // Всё, что видеокарта готовит при первой встрече, она готовит под обложкой. false — не уложилась в предел
-function rehearse(gl: WebGL2RenderingContext, { view, resize, draw }: IntroScene): boolean {
+function rehearse(gl: WebGL2RenderingContext, { view, resize, draw }: IntroScene, isWeak: boolean): boolean {
   const started = performance.now()
-  resize(view.clientWidth, view.clientHeight, 1)
+  resize(view.clientWidth, view.clientHeight, isWeak ? 0.75 : 1, !isWeak)
   return REHEARSAL.every((seconds) => {
     draw(seconds)
     waitForGraphics(gl)

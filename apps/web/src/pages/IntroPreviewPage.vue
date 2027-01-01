@@ -5,9 +5,10 @@
   <IntroPlayer
     v-else
     v-slot="{ playSound }"
-    :key="runKey"
+    :key="showResult ? `result-${runKey}` : runKey"
     v-bind="isChalkboard ? { muted } : {}"
     :src="videoSrc"
+    :intro="!showResult"
     :intro-theme="themeKey"
     :skippable="isInteractivePreview"
     :total-stops="isStereometry ? STEREOMETRY_PREVIEW_STOPS : 1"
@@ -27,7 +28,8 @@
     :rules-close-label="isInteractivePreview ? 'Понятно' : ''"
     @update:muted="muted = $event"
   >
-    <StereometryPreview v-if="isStereometry" @restart="runKey++" />
+    <IntroResultPreview v-if="showResult" :title="previewTitle" @restart="restartFromResult" />
+    <StereometryPreview v-else-if="isStereometry" @restart="runKey++" />
     <MechanicsPreview v-else-if="themeKey === 'mechanics'" @restart="runKey++" />
     <NatureOfLightPreview v-else-if="themeKey === 'nature-of-light'" @restart="runKey++" />
     <main
@@ -96,6 +98,7 @@ import { computed, onMounted, ref, useTemplateRef } from 'vue'
 import { useRoute, useSeoMeta } from '#imports'
 import { EntranceCard } from '@/features/play-session'
 import { IntroPlayer } from '@/widgets/intro-player'
+import { IntroResultPreview } from '@/widgets/intro-result-preview'
 import { MechanicsPreview } from '@/widgets/mechanics-preview'
 import { NatureOfLightPreview } from '@/widgets/nature-of-light-preview'
 import { StereometryPreview, STEREOMETRY_PREVIEW_STOPS } from '@/widgets/stereometry-preview'
@@ -173,6 +176,16 @@ const INTROS = {
 
 const route = useRoute()
 const runKey = ref(0)
+const resultDismissed = ref(false)
+const clientReady = ref(false)
+// Сцены без интро начинают работу с игровым кадром; запускаем это только после гидрации.
+const showResult = computed(() => clientReady.value && route.query.result === '1' && !resultDismissed.value)
+
+function restartFromResult() {
+  resultDismissed.value = true
+  runKey.value++
+}
+
 const muted = ref(false)
 
 // Только локальные пути из безопасных символов: схемы, хосты и выход из папки отбрасываются
@@ -244,6 +257,7 @@ function restartUniversePreview(): void {
 }
 
 onMounted(() => {
+  clientReady.value = true
   if (route.query.frame === 'intro') themePreview.value?.play()
 })
 

@@ -189,7 +189,7 @@ function createLayers(gl: WebGL2RenderingContext, tone: IntroThemeTone, isWeak: 
   const passes = tone === 'dark' ? [FLOOR, REFLECTION, SHADOW, DICE] as const : [FLOOR, SHADOW, DICE] as const
   const programs = passes.map((pass) => {
     const program = gl.createProgram()
-    const defines = [`PASS ${pass}`, ...flags].map((flag) => `#define ${flag}\n`).join('')
+    const defines = [`PASS ${pass}`, `DARK_THEME ${tone === 'dark' ? 1 : 0}`, ...flags].map((flag) => `#define ${flag}\n`).join('')
     const shaders = ([[gl.VERTEX_SHADER, DICE_VERTEX], [gl.FRAGMENT_SHADER, DICE_FRAGMENT]] as const).map(([type, source]) => {
       const shader = gl.createShader(type)
       if (!shader || !program) return shader
@@ -228,7 +228,7 @@ function createLayers(gl: WebGL2RenderingContext, tone: IntroThemeTone, isWeak: 
 }
 
 export function createProbabilityRenderer(canvas: HTMLCanvasElement, tone: IntroThemeTone): ProbabilityRenderer | null {
-  const context = canvas.getContext('webgl2', { alpha: false, antialias: false })
+  const context = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false })
   if (!context) {
     console.warn(`[probability-${tone}] WebGL2 unavailable`)
     return null
@@ -254,7 +254,6 @@ export function createProbabilityRenderer(canvas: HTMLCanvasElement, tone: Intro
   let disposed = false
 
   eachLayer(({ at }) => {
-    gl.uniform1i(at('dark'), tone === 'dark' ? 1 : 0)
     if (stoneTexture) gl.uniform1i(at('stoneAtlas'), 0)
   })
   gl.enable(gl.BLEND)

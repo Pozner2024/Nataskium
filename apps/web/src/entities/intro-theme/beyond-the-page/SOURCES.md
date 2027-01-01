@@ -3,7 +3,7 @@
 Сцена рисуется в браузере (WebGL2) по одним и тем же секундам из `motion.ts`. Прототип с исходниками — `.claude/design/beyond-the-page-code/`.
 
 - **Кодом:** книга и листы (`book.ts`), ближний шкаф (`shelf.ts`), камера (`camera.ts`), полёт букв (`letters.ts`), свет и обработка кадра (`shaders.ts`, `renderer.ts`).
-- **`art/around.webp`, `art/front.webp`** — своя комната-библиотека, снятая в Blender вокруг стола.
+- **`art/around.webp`, `art/front.webp`** — своя комната-библиотека, снятая в Blender вокруг стола. На распознанном слабом GPU загружаются `around-phone.webp` и `front-phone.webp` (768×384 и 1280×720, вместе 46 906 Б вместо 217 634 Б). Печать, геометрия, тиснение, материалы и версии для остальных устройств прежние.
 - **`art/wood.webp`, `art/cloth.webp`, `art/weave.webp`** — материалы Poly Haven (CC0): `wood_table_001`, `book_pattern`, `rough_linen`.
 - **`art/print.webp`, `art/stamp.webp`, `art/titles.webp`, `art/letters.bin`** — страницы, тиснение, названия на корешках и объёмные буквы шрифтом EB Garamond (SIL Open Font License). Сам шрифт браузеру не нужен.
 - **`layout.json`** — путь камеры, места букв на странице и узор вокруг задания.

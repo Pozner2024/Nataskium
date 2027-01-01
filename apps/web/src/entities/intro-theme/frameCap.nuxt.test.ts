@@ -5,22 +5,28 @@ import CubeScene from './cube/CubeScene.vue'
 import type { IntroSound } from './types'
 
 const { draw, lighten, deviceTier } = vi.hoisted(() => ({ draw: vi.fn(), lighten: vi.fn(), deviceTier: vi.fn() }))
-vi.mock('./cube/renderer', () => ({
-  DURATION: 16,
-  HANDOFF_SECONDS: 15,
-  createRenderer: () => ({ draw, dispose: vi.fn(), resize: vi.fn(), reduceResolution: lighten }),
-}))
+vi.mock('./cube/renderer', async (original) => {
+  const { pickQuality } = await original<typeof import('./cube/renderer')>()
+  return {
+    DURATION: 16,
+    HANDOFF_SECONDS: 15,
+    createRenderer: (canvas: HTMLCanvasElement) => ({
+      draw, dispose: vi.fn(), resize: vi.fn(), reduceResolution: lighten,
+      targetFps: pickQuality(canvas.clientWidth, canvas.clientHeight, navigator.hardwareConcurrency, deviceTier() === 'weak').fps,
+    }),
+  }
+})
 vi.mock('./crystallization/renderer', () => ({
   DURATION: 16,
   HANDOFF_SECONDS: 15,
   deviceTier,
   loadPictures: async () => ({}),
-  createRenderer: async () => ({ draw, dispose: vi.fn(), resize: vi.fn(), warmUp: async () => true, reduceQuality: lighten }),
+  createRenderer: async () => ({ draw, dispose: vi.fn(), resize: vi.fn(), warmUp: async () => true, reduceQuality: lighten, tier: deviceTier() }),
 }))
 
 const SECONDS = 4
-const DESKTOP = { width: 1280, cores: 8, tier: 'desktop' }
-const WEAK = { width: 390, cores: 4, tier: 'weak' }
+const DESKTOP = { width: 1280, height: 720, cores: 8, tier: 'desktop' }
+const WEAK = { width: 390, height: 844, cores: 4, tier: 'weak' }
 let now = 0
 let queue: FrameRequestCallback[] = []
 
@@ -30,6 +36,7 @@ function createSound() {
 
 async function start(scene: typeof CubeScene | typeof CrystallizationScene, device: typeof DESKTOP) {
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(device.width)
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(device.height)
   vi.spyOn(navigator, 'hardwareConcurrency', 'get').mockReturnValue(device.cores)
   deviceTier.mockReturnValue(device.tier)
   const sound = createSound()
@@ -55,7 +62,7 @@ beforeEach(() => {
   queue = []
   lighten.mockReturnValue(true)
   vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() } as unknown as MediaQueryList)
-  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ getExtension: () => null } as never)
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ getExtension: () => null, getParameter: () => 'Apple GPU' } as never)
 })
 afterEach(() => {
   vi.unstubAllGlobals()

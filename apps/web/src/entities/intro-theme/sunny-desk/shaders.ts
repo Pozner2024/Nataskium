@@ -355,6 +355,7 @@ void main(){
   vec2 uv=screen*.5+.5;
   vec4 center=texture(camera,uv);
   vec3 rgb=center.rgb;
+#ifndef NO_BLUR
   if(center.a*strength>.065){
     vec2 spread=vec2(4.3*center.a)/vec2(textureSize(camera,0));
     vec2 offset=vec2(1.,0.);
@@ -370,6 +371,7 @@ void main(){
     }
     rgb=sqrt(linear/sum);
   }
+#endif
   float fade=1.-smoothstep(8.7,10.48,time);
   float vignette=dot(screen,screen);
   rgb*=1.-.058*fade*vignette*vignette;

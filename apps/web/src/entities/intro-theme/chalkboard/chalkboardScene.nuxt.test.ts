@@ -8,6 +8,7 @@ const board = vi.hoisted(() => ({ resize: vi.fn(), draw: vi.fn(), dispose: vi.fn
 vi.mock('./renderer', () => ({ createChalkboard: (view: HTMLCanvasElement) => ({ ...board, view }) }))
 vi.mock('../stage/device', () => ({ hasGraphics: () => true, isLightDevice: () => true }))
 vi.mock('../stage/loadImage', () => ({ loadImage: async () => new Image() }))
+vi.mock('../stage/weakGraphics', () => ({ isWeakView: () => false, hasWeakGraphics: () => false }))
 
 const REVEAL_MS = DURATION * 1000 - 400
 const AFTER_END_MS = 1000

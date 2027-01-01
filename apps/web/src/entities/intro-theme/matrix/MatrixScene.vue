@@ -137,7 +137,7 @@ async function begin() {
     playing.value = true
     sound?.playIntro?.()
     const start = performance.now()
-    const frameMs = element.clientWidth < COMPACT_WIDTH_PX || navigator.hardwareConcurrency <= 4
+    const frameMs = city.weak || element.clientWidth < COMPACT_WIDTH_PX || navigator.hardwareConcurrency <= 4
       ? MOBILE_FRAME_MS
       : DESKTOP_FRAME_MS
     let last = start - frameMs

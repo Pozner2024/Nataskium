@@ -34,7 +34,7 @@ export function createDesk(scene: HTMLCanvasElement, steamCanvas: HTMLCanvasElem
     return null
   }
   const isWeak = isWeakGraphics(gl)
-  const renderer = createRenderer(gl, mesh, art, isLightDevice())
+  const renderer = createRenderer(gl, mesh, art, isWeak || isLightDevice(), !isWeak)
   let desk: Desk | undefined
   try {
     if (probe(gl, renderer, !isWeak) <= SLOWEST_PROBE_MS) {

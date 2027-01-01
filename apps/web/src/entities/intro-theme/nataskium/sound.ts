@@ -69,13 +69,14 @@ export function createThemeSound(cues: Partial<Record<IntroSoundName, SoundCue>>
   let introRequest = 0
   let synthesized: Synthesis | null | undefined
   const buffers = new Map<string, AudioBuffer>()
+  const decoding = new Map<string, Promise<void>>()
   const rawBuffers = new Map<string, Promise<ArrayBuffer | null>>()
   const files = new Map<string, Promise<ArrayBuffer | null>>()
   const playing = new Set<AudioBufferSourceNode>()
 
   function uniqueUrls(): string[] {
     const urls = Object.values(cues).map(sound => sound.url)
-    if (introUrl) urls.push(introUrl)
+    if (introUrl) urls.unshift(introUrl)
     return [...new Set(urls)]
   }
 
@@ -122,10 +123,24 @@ export function createThemeSound(cues: Partial<Record<IntroSoundName, SoundCue>>
 
   function preload(): void {
     if (!enabled) return
-    for (const url of uniqueUrls()) void fetchRaw(url)
+    for (const url of uniqueUrls()) {
+      if (!buffers.has(url)) void fetchRaw(url)
+    }
   }
 
-  async function load(url: string, audio: AudioContext): Promise<void> {
+  function load(url: string, audio: AudioContext): Promise<void> {
+    if (buffers.has(url)) return Promise.resolve()
+    const existing = decoding.get(url)
+    if (existing) return existing
+    // unlock() и playIntro() могут ждать один и тот же незавершённый декодер.
+    const pending = decode(url, audio).finally(() => {
+      if (decoding.get(url) === pending) decoding.delete(url)
+    })
+    decoding.set(url, pending)
+    return pending
+  }
+
+  async function decode(url: string, audio: AudioContext): Promise<void> {
     try {
       const pending = fetchRaw(url)
       // «Начать» нажали раньше, чем расчёт закончился: что придёт первым, расчёт или файл
@@ -134,6 +149,8 @@ export function createThemeSound(cues: Partial<Record<IntroSoundName, SoundCue>>
       const decoded = await decodeAudio(audio, raw.slice(0))
       if (!enabled || context !== audio) return
       buffers.set(url, decoded)
+      // Готовый AudioBuffer уже содержит звук: сжатая копия больше не нужна.
+      forget(url)
     } catch {
       // Звук не загрузился — интро идёт без него
     }
@@ -218,6 +235,7 @@ export function createThemeSound(cues: Partial<Record<IntroSoundName, SoundCue>>
     files.clear()
     rawBuffers.clear()
     buffers.clear()
+    decoding.clear()
     void context?.close().catch(() => {})
     context = null
     master = null

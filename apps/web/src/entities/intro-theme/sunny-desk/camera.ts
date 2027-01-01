@@ -12,7 +12,7 @@ export type Camera = {
 const SAMPLES = [2, 4]
 
 // null — видеокарта не сглаживает такой кадр: сцена рисуется прямо на холст
-export function createCamera(gl: WebGL2RenderingContext, gpu: Gpu, unit: number): Camera | null {
+export function createCamera(gl: WebGL2RenderingContext, gpu: Gpu, unit: number, canBlur = true): Camera | null {
   const formats = [gl.RGBA8, gl.DEPTH_COMPONENT24]
   const supported = formats.map((format) => [...gl.getInternalformatParameter(gl.RENDERBUFFER, format, gl.SAMPLES) as Int32Array])
   const samples = SAMPLES.find((count) => supported.every((counts) => counts.includes(count)))
@@ -22,7 +22,7 @@ export function createCamera(gl: WebGL2RenderingContext, gpu: Gpu, unit: number)
   const color = gpu.renderbuffer()
   const depth = gpu.renderbuffer()
   const image = gpu.texture()
-  const { program, at, setFloat } = gpu.program(SCREEN_VERTEX, LENS_FRAGMENT)
+  const { program, at, setFloat } = gpu.program(SCREEN_VERTEX, LENS_FRAGMENT, canBlur ? '' : '#define NO_BLUR')
   gl.useProgram(program)
   gl.uniform1i(at('camera'), unit)
   let width = 0
@@ -60,6 +60,15 @@ export function createCamera(gl: WebGL2RenderingContext, gpu: Gpu, unit: number)
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, scene)
     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, resolve)
     gl.blitFramebuffer(0, 0, width, height, 0, 0, width, height, gl.COLOR_BUFFER_BIT, gl.NEAREST)
+    // После угасания виньетки не читаем текстуру сглаженного кадра в шейдере второй раз.
+    // Источник уже однослойный: blit в непрозрачный холст не требует совпадения форматов MSAA.
+    if ((!canBlur || strength === 0) && time >= 10.48) {
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, resolve)
+      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null)
+      gl.blitFramebuffer(0, 0, width, height, 0, 0, width, height, gl.COLOR_BUFFER_BIT, gl.NEAREST)
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+      return
+    }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
     gl.disable(gl.DEPTH_TEST)
     gl.useProgram(program)

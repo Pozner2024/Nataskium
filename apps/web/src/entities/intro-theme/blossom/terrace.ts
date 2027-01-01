@@ -82,12 +82,16 @@ function rehearse(gl: WebGL2RenderingContext, terrace: Terrace, isWeak: boolean)
 function buildTerrace(view: HTMLCanvasElement, renderer: Renderer, steam: Steam): Terrace {
   let size = { width: 1, height: 1, scale: 1, hasBlur: true }
   let isStill = false
+  let lastDrawn = -1
   let isDisposed = false
 
   function resize(width: number, height: number, scale: number, hasBlur = true) {
     const density = Math.min(window.devicePixelRatio || 1, LONGEST_SIDE / Math.max(width, height, 1))
-    size = { width: Math.max(1, Math.floor(width * density)), height: Math.max(1, Math.floor(height * density)), scale, hasBlur }
+    const next = { width: Math.max(1, Math.floor(width * density)), height: Math.max(1, Math.floor(height * density)), scale, hasBlur }
+    if (next.width === size.width && next.height === size.height && next.scale === size.scale && next.hasBlur === size.hasBlur) return
+    size = next
     isStill = false
+    lastDrawn = -1
   }
 
   function fitView(scale: number) {
@@ -108,14 +112,19 @@ function buildTerrace(view: HTMLCanvasElement, renderer: Renderer, steam: Steam)
   }
 
   function draw(seconds: number) {
-    if (isDisposed) return
+    if (isDisposed || seconds === lastDrawn) return
     const aspect = size.width / size.height
-    if (seconds >= motion.stillFrom) return drawStill(aspect)
+    if (seconds >= motion.stillFrom) {
+      drawStill(aspect)
+      lastDrawn = seconds
+      return
+    }
     isStill = false
     fitView(Math.min(1, Math.sqrt(SCENE_PIXELS / (size.width * size.height))) * size.scale)
     const pose = motion.frame(seconds, aspect)
     renderer.render(pose, size.hasBlur)
     steam.draw(pose, view.width, view.height)
+    lastDrawn = seconds
   }
 
   function dispose() {

@@ -107,9 +107,9 @@ export function createRenderer(canvas: HTMLCanvasElement) {
     return null
   }
   let disposed = false
-  const initiallyCompact = isLightDevice()
-  let compact = initiallyCompact
   const isWeak = isWeakGraphics(gl)
+  const initiallyCompact = isWeak || isLightDevice()
+  let compact = initiallyCompact
   const compactPixels = isWeak ? WEAK_PIXELS : COMPACT_PIXELS
   let slowFrames = 0
   let previous = 0

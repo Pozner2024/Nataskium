@@ -122,6 +122,27 @@ describe('«Цветение»: подготовка сцены', () => {
 })
 
 describe('«Цветение»: показ', () => {
+  it('первый кадр не перерисовывается при том же размере и качестве, но меняется при повороте или снижении чёткости', () => {
+    const { terrace, draws } = open()
+    terrace!.resize(390, 844, 1)
+    terrace!.draw(0)
+    draws.count = 0
+    terrace!.resize(390, 844, 1)
+    terrace!.draw(0)
+    expect(draws.count).toBe(0)
+    terrace!.resize(844, 390, 1)
+    terrace!.draw(0)
+    expect(draws.count).toBeGreaterThan(0)
+    draws.count = 0
+    terrace!.resize(844, 390, 0.75, false)
+    terrace!.draw(0)
+    expect(draws.count).toBeGreaterThan(0)
+    terrace!.draw(motion.duration)
+    draws.count = 0
+    terrace!.draw(0)
+    expect(draws.count).toBeGreaterThan(0)
+  })
+
   it('последний кадр рисуется один раз в полном размере, пока размер не изменится', () => {
     const { terrace, draws } = open()
     terrace!.resize(390, 844, 1)

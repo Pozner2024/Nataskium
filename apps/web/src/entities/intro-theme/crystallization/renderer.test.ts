@@ -11,9 +11,9 @@ vi.mock('./stage', () => ({ DROP_AT: [0, 0], createStage }))
 
 const loseContext = vi.fn()
 
-function createCanvas(extensions = ['EXT_color_buffer_float']) {
+function createCanvas(extensions = ['EXT_color_buffer_float'], renderer = 'Apple GPU') {
   const getExtension = (name: string) => name === 'WEBGL_lose_context' ? { loseContext } : extensions.includes(name) ? {} : null
-  return { clientWidth: 600, clientHeight: 400, width: 0, height: 0, getContext: () => ({ getExtension, readPixels: vi.fn() }) } as unknown as HTMLCanvasElement
+  return { clientWidth: 600, clientHeight: 400, width: 0, height: 0, getContext: () => ({ getExtension, getParameter: () => renderer, readPixels: vi.fn() }) } as unknown as HTMLCanvasElement
 }
 
 function create(canvas: HTMLCanvasElement) {
@@ -77,6 +77,18 @@ describe('«Кристаллизация»: качество', () => {
   it('ошибка шейдера не оставляет занятой видеопамяти', async () => {
     createStage.mockRejectedValue(new Error('shader'))
     await expect(create(createCanvas())).rejects.toThrow('shader')
+    expect(loseContext).toHaveBeenCalledOnce()
+  })
+
+  it('слабый GPU выбирает слабое качество даже на быстром по CPU устройстве', async () => {
+    const renderer = await create(createCanvas(['EXT_color_buffer_float'], 'Adreno (TM) 610'))
+    expect(renderer?.tier).toBe('weak')
+    expect(createStage.mock.lastCall![3]).toEqual({ octaves: 2, taps: 8, copies: 1, isLight: true })
+  })
+
+  it('не собирает шейдеры на программном рендерере', async () => {
+    expect(await create(createCanvas(['EXT_color_buffer_float'], 'SwiftShader'))).toBeNull()
+    expect(createStage).not.toHaveBeenCalled()
     expect(loseContext).toHaveBeenCalledOnce()
   })
 

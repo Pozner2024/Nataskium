@@ -2,15 +2,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createNatureOfLightRenderer } from './renderer'
 
 // Видеокарта понарошку: любой вызов удаётся, кадр готов сразу. Считаются только проходы рисования
-function mockCanvas(loseAfterDraws = Infinity) {
-  const gpu = { draws: 0 }
+function mockCanvas(loseAfterDraws = Infinity, name = 'Hardware renderer', complete = true) {
+  const gpu = { draws: 0, release: vi.fn(), deleteProgram: vi.fn() }
   const isLost = () => gpu.draws >= loseAfterDraws
   const methods: Record<string, (...args: never[]) => unknown> = {
     isContextLost: isLost,
     drawArrays: () => gpu.draws++,
+    getParameter: () => name,
     getProgramParameter: () => true,
-    getSyncParameter: () => 'SIGNALED',
-    getExtension: (name: string) => (name === 'KHR_parallel_shader_compile' ? null : { loseContext: () => {} }),
+    getSyncParameter: () => complete ? 'SIGNALED' : 'PENDING',
+    getExtension: (extension: string) => (extension === 'KHR_parallel_shader_compile' ? null : { loseContext: gpu.release }),
+    deleteProgram: gpu.deleteProgram,
   }
   const gl = new Proxy({}, { get: (_target, key: string) => (key === 'SIGNALED' ? 'SIGNALED' : methods[key] ?? (/^[A-Z]/.test(key) ? key : () => ({}))) })
   const canvas = document.createElement('canvas')
@@ -33,6 +35,38 @@ describe('рендерер «Природы света»', () => {
   it('контекст потерян на пробных кадрах: рендерера нет, сцена покажет готовый кадр', async () => {
     const { canvas } = mockCanvas(PASSES_PER_FRAME)
     expect(await createNatureOfLightRenderer(canvas)).toBeNull()
+  })
+
+  it('слабый Adreno: только две пробы и первый кадр, затем 30 к/с', async () => {
+    const { canvas, gpu } = mockCanvas(Infinity, 'Adreno (TM) 610')
+    const renderer = (await createNatureOfLightRenderer(canvas))!
+    expect(gpu.draws).toBe(3 * PASSES_PER_FRAME)
+    const before = gpu.draws
+    for (let index = 0; index < 60; index++) {
+      vi.advanceTimersByTime(1000 / 60)
+      renderer.render(index / 60)
+    }
+    expect(Math.abs((gpu.draws - before) / PASSES_PER_FRAME - 30)).toBeLessThanOrEqual(1)
+    renderer.dispose()
+  })
+
+  it('программный WebGL не компилирует сцену и освобождает контекст', async () => {
+    const { canvas, gpu } = mockCanvas(Infinity, 'SwiftShader')
+    expect(await createNatureOfLightRenderer(canvas)).toBeNull()
+    expect(gpu.draws).toBe(0)
+    expect(gpu.release).toHaveBeenCalledOnce()
+  })
+
+  it('пропуск во время пробного кадра сразу освобождает ресурсы, второй пробы нет', async () => {
+    const { canvas, gpu } = mockCanvas(Infinity, 'Adreno (TM) 610', false)
+    const controller = new AbortController()
+    const loading = createNatureOfLightRenderer(canvas, 0, controller.signal)
+    await vi.waitFor(() => expect(gpu.draws).toBe(PASSES_PER_FRAME))
+    controller.abort()
+    expect(gpu.release).toHaveBeenCalledOnce()
+    expect(await loading).toBeNull()
+    expect(gpu.draws).toBe(PASSES_PER_FRAME)
+    expect(gpu.deleteProgram).toHaveBeenCalledTimes(3)
   })
 
   it('долгая сборка шейдеров в первом кадре не снижает чёткость', async () => {

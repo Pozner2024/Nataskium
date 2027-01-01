@@ -299,12 +299,17 @@ watch(() => finished, (result) => {
 })
 
 async function build() {
+  let candidate: Renderer | null = null
   try {
     city = await withTimeout(import('./renderer'))
     const element = canvas.value
     if (disposed || !element) return
-    renderer = city.createStereometryRenderer(element)
-    if (!renderer) return
+    isWaiting = state === 'clean' && !active && !run
+    candidate = city.createStereometryRenderer(element)
+    renderer = candidate
+    if (!candidate) return
+    await withTimeout(candidate.ready)
+    if (disposed || renderer !== candidate || element !== canvas.value) return
     if (finished) {
       ascending = true
       renderAscent(city.CITY_ASCENT_END)
@@ -322,6 +327,7 @@ async function build() {
     }
     scheduleIdle()
   } catch {
+    if (candidate !== renderer) return
     renderer?.dispose()
     renderer = null
     rendered.value = false

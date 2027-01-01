@@ -22,7 +22,7 @@ function reduceMotion(matches: boolean) {
 }
 
 function supportWebGL2(isSupported: boolean) {
-  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue((isSupported ? { getExtension: () => null } : null) as never)
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue((isSupported ? { getExtension: () => null, getParameter: () => 'Apple GPU' } : null) as never)
 }
 
 async function mountScene(sound = createSound()) {
@@ -37,7 +37,7 @@ describe('CrystallizationScene', () => {
     loadPictures.mockResolvedValue({})
     reduceQuality.mockReturnValue(true)
     warmUp.mockResolvedValue(true)
-    createRenderer.mockResolvedValue({ draw, dispose, warmUp, resize: vi.fn(), reduceQuality })
+    createRenderer.mockResolvedValue({ draw, dispose, warmUp, resize: vi.fn(), reduceQuality, tier: 'mobile' })
   })
 
   afterEach(() => {
@@ -154,7 +154,7 @@ describe('CrystallizationScene', () => {
     scene.skip()
     await played
     expect((createRenderer.mock.lastCall![3] as AbortSignal).aborted).toBe(true)
-    deliver({ draw, dispose, warmUp, resize: vi.fn(), reduceQuality })
+    deliver({ draw, dispose, warmUp, resize: vi.fn(), reduceQuality, tier: 'mobile' })
     await flushPromises()
 
     expect(dispose).toHaveBeenCalledOnce()

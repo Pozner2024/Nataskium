@@ -40,7 +40,7 @@ function sortByDistance(groups: Group[], { items, eye }: Pose): Group[] {
   return [...groups].sort((a, b) => distance(a) - distance(b))
 }
 
-export function createRenderer(gl: WebGL2RenderingContext, mesh: Mesh, art: Art, isLight: boolean): Renderer {
+export function createRenderer(gl: WebGL2RenderingContext, mesh: Mesh, art: Art, isLight: boolean, canBlur = true): Renderer {
   const gpu = createGpu(gl)
   try {
     return { ...build(mesh, art), dispose: gpu.dispose }
@@ -59,7 +59,7 @@ export function createRenderer(gl: WebGL2RenderingContext, mesh: Mesh, art: Art,
     uploadPicture(UNIT.room, room)
     uploadPicture(UNIT.atlas, createAtlas(leaves, isLight))
     uploadPicture(UNIT.wallpaper, createWallpaper(lake))
-    const camera = createCamera(gl, gpu, UNIT.camera)
+    const camera = createCamera(gl, gpu, UNIT.camera, canBlur)
     const sun = createShadowMap()
     const mirror = createMirror(mirrorSize)
     gl.useProgram(backdrop.program)

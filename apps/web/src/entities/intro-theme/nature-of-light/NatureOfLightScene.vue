@@ -1,7 +1,9 @@
 <template>
   <div class="nature-of-light-scene" :class="{ 'nature-of-light-scene--lit': lit }" aria-hidden="true">
-    <div v-if="still && !lit" class="nature-of-light-scene__poster" />
     <canvas ref="canvas" class="nature-of-light-scene__canvas" :class="{ 'nature-of-light-scene__canvas--visible': rendered && !lit }" />
+    <Transition name="nature-of-light-cover">
+      <div v-if="!introStarted && !lit" class="nature-of-light-scene__poster" />
+    </Transition>
     <RainbowLayer ref="rainbow" class="nature-of-light-scene__rainbow" :style="{ opacity: lit ? 1 : rainbowPart }" />
   </div>
 </template>
@@ -26,8 +28,8 @@ const emit = defineEmits<{ clean: [] }>()
 const canvas = useTemplateRef<HTMLCanvasElement>('canvas')
 const rainbow = useTemplateRef<InstanceType<typeof RainbowLayer>>('rainbow')
 const rendered = ref(false)
-// WebGL нет или движение выключено: до начала игры вместо сцены готовый кадр
-const still = ref(false)
+// На стартовом экране тот же спектральный кадр, что в каталоге; WebGL готовится под ним.
+const introStarted = ref(false)
 // Ледяной фон с радугой совпадает с последним кадром, поэтому холст можно убрать
 const lit = ref(false)
 const rainbowPart = ref(0)
@@ -45,6 +47,7 @@ let settle: (() => void) | null = null
 let releaseTimer: ReturnType<typeof setTimeout> | undefined
 let frame = 0
 let isDisposed = false
+const preparation = new AbortController()
 
 const isReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -60,6 +63,7 @@ function release() {
 function light() {
   if (lit.value) return
   lit.value = true
+  preparation.abort()
   releaseTimer = setTimeout(release, RELEASE_DELAY_MS)
 }
 
@@ -80,8 +84,8 @@ function skip() {
 
 function onContextLost(event: Event) {
   event.preventDefault()
+  preparation.abort()
   release()
-  still.value = true
   if (run) skip()
 }
 
@@ -98,6 +102,7 @@ async function start() {
     skip()
     return
   }
+  introStarted.value = true
   const { EVENTS, NATURE_OF_LIGHT_SECONDS } = scene
   const cues: [number, IntroSoundName][] = [
     [EVENTS.beam, 'lightBeam'], [EVENTS.mirror, 'lightMirror'], [EVENTS.prismIn, 'lightPrism'],
@@ -146,39 +151,33 @@ watch(() => active, (enabled) => {
 onMounted(() => {
   const element = canvas.value
   if (!element || lit.value) return
-  if (isReducedMotion()) {
-    still.value = true
-    return
-  }
+  if (isReducedMotion()) return
   element.addEventListener('webglcontextlost', onContextLost)
   document.addEventListener('visibilitychange', skipIfHidden)
   setup = (async () => {
     try {
       scene = await withTimeout(import('./renderer'))
       if (isDisposed || lit.value) return
-      const created = await scene.createNatureOfLightRenderer(element, state === 'assembled' ? SPECTRUM_SECONDS : 0)
+      const created = await scene.createNatureOfLightRenderer(element, state === 'assembled' ? SPECTRUM_SECONDS : 0, preparation.signal)
       if (isDisposed || lit.value) {
         created?.dispose()
         return
       }
       renderer = created
-      if (!renderer) {
-        still.value = true
-        return
-      }
+      if (!renderer) return
       rendered.value = true
       if (typeof ResizeObserver === 'undefined') return
       resizeObserver = new ResizeObserver(() => renderer?.resize())
       resizeObserver.observe(element)
     } catch {
       release()
-      still.value = true
     }
   })()
 })
 
 onBeforeUnmount(() => {
   isDisposed = true
+  preparation.abort()
   if (run) sound?.stop()
   cancelAnimationFrame(frame)
   clearTimeout(releaseTimer)
@@ -218,6 +217,19 @@ defineExpose({ play, skip, advance })
   @container (orientation: portrait) {
     background-image: url('./poster-portrait.webp');
   }
+}
+
+// Обложка растворяется поверх подготовленного вступительного кадра, а не прогружается после нажатия.
+.nature-of-light-cover-leave-active {
+  transition: opacity .18s ease;
+}
+
+.nature-of-light-cover-leave-to {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nature-of-light-cover-leave-active { transition: none; }
 }
 
 .nature-of-light-scene__canvas {

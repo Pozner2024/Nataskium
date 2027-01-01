@@ -28,9 +28,13 @@ function createGraphics(frameMs: number, renderer: string, rehearsalMs: number[]
   const switches: Record<string, boolean> = {}
   const chosen: Record<string, string> = {}
   const draws = { count: 0 }
+  const blits = { count: 0 }
+  const sources: string[] = []
   let created = 0
   let reads = 0
   const own: Record<string, unknown> = {
+    shaderSource: (_shader: unknown, source: string) => sources.push(source),
+    blitFramebuffer: () => { blits.count++ },
     getParameter: () => renderer,
     getInternalformatParameter: () => [2, 4],
     getProgramParameter: () => true,
@@ -62,7 +66,7 @@ function createGraphics(frameMs: number, renderer: string, rehearsalMs: number[]
       return (...args: unknown[]) => call(name, args)
     },
   })
-  return { gl, states, draws }
+  return { gl, states, draws, blits, sources }
 }
 
 function createView(context: Record<string, unknown>) {
@@ -120,6 +124,29 @@ describe('«Солнечный стол»: подготовка сцены', () 
 })
 
 describe('«Солнечный стол»: показ', () => {
+  it('слабая видеокарта не собирает размытие, но сохраняет сглаживание и виньетку', () => {
+    const { desk, sources, blits } = open(8, 'Adreno (TM) 610')
+    expect(sources.some((source) => source.includes('#define NO_BLUR'))).toBe(true)
+    desk!.resize(390, 844, 0.75, false)
+    blits.count = 0
+    desk!.draw(5)
+    expect(blits.count).toBe(1)
+    blits.count = 0
+    desk!.draw(10.55)
+    expect(blits.count).toBe(2)
+    desk!.dispose()
+  })
+
+  it('обычная видеокарта сохраняет размытие даже после угасания виньетки', () => {
+    const { desk, sources, blits } = open()
+    expect(sources.some((source) => source.includes('#define NO_BLUR'))).toBe(false)
+    desk!.resize(390, 844, 1, true)
+    blits.count = 0
+    desk!.draw(10.55)
+    expect(blits.count).toBe(1)
+    desk!.dispose()
+  })
+
   it('последний кадр рисуется один раз в полном размере, пока размер не изменится', () => {
     const { desk, draws } = open()
     desk!.resize(390, 844, 1)

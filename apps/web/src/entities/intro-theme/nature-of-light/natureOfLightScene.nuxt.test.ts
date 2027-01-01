@@ -74,6 +74,20 @@ afterEach(() => {
 })
 
 describe('«Природа света»: интро', () => {
+  it('спектральная обложка остаётся над готовым WebGL-кадром до нажатия «Начать»', async () => {
+    const mounted = await mountScene()
+    const poster = () => mounted.wrapper.find('.nature-of-light-scene__poster')
+    expect(poster().exists()).toBe(true)
+    await vi.waitFor(() => expect(mounted.wrapper.find('.nature-of-light-scene__canvas--visible').exists()).toBe(true))
+    expect(poster().exists()).toBe(true)
+    await startIntro(mounted)
+    await vi.advanceTimersByTimeAsync(300)
+    await mounted.wrapper.vm.$nextTick()
+    expect(poster().exists()).toBe(false)
+    expect(mounted.isLit()).toBe(false)
+    mounted.wrapper.unmount()
+  })
+
   it('идёт до конца со звуками по порядку, затем светлый фон, видеокарта свободна, последний звук не обрывается', async () => {
     const mounted = await mountScene()
     const finished = await startIntro(mounted)
@@ -155,6 +169,7 @@ describe('«Природа света»: интро', () => {
     await vi.advanceTimersByTimeAsync(LOAD_TIMEOUT_MS)
     expect(finished).toHaveBeenCalled()
     expect(isLit()).toBe(true)
+    expect((create.mock.calls[0]![2] as AbortSignal).aborted).toBe(true)
     finishSetup(renderer)
     await vi.waitFor(() => expect(renderer.dispose).toHaveBeenCalled())
     wrapper.unmount()
@@ -168,6 +183,7 @@ describe('«Природа света»: интро', () => {
     const finished = vi.fn()
     void scene.play().then(finished)
     wrapper.unmount()
+    expect((create.mock.calls[0]![2] as AbortSignal).aborted).toBe(true)
     finishSetup(renderer)
     await vi.waitFor(() => expect(renderer.dispose).toHaveBeenCalled())
     expect(finished).toHaveBeenCalled()

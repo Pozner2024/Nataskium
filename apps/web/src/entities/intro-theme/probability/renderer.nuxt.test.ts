@@ -13,14 +13,24 @@ function mockCanvas(renderer = 'Apple GPU') {
   }
   const gl = new Proxy({}, { get: (_target, key: string) => methods[key] ?? (/^[A-Z]/.test(key) ? key : () => ({})) })
   const canvas = document.createElement('canvas')
-  canvas.getContext = (() => gl) as unknown as typeof canvas.getContext
+  const getContext = vi.fn(() => gl)
+  canvas.getContext = getContext as unknown as typeof canvas.getContext
   canvas.getBoundingClientRect = () => ({ width: 390, height: 700 }) as DOMRect
-  return { canvas, sources }
+  return { canvas, sources, getContext }
 }
 
 afterEach(() => vi.unstubAllGlobals())
 
 describe('рендерер «Теории вероятностей»', () => {
+  it('палитра фиксирована при сборке программ, буфер глубины для плоских слоёв не нужен', () => {
+    const { canvas, sources, getContext } = mockCanvas()
+    const renderer = createProbabilityRenderer(canvas, 'light')!
+    expect(getContext).toHaveBeenCalledWith('webgl2', { alpha: false, antialias: false, depth: false })
+    expect(sources).toHaveLength(6)
+    expect(sources.every((source) => source.includes('#define DARK_THEME 0'))).toBe(true)
+    renderer.dispose()
+  })
+
   it('медленные кадры снижают чёткость до половины, последний кадр снова чёткий', () => {
     const { canvas } = mockCanvas()
     const renderer = createProbabilityRenderer(canvas, 'light')!

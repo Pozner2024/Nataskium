@@ -2,7 +2,7 @@
   <div class="knowledge-engine-scene" :data-knowledge-engine-end="endsAt" aria-hidden="true">
     <div class="knowledge-engine-scene__backdrop">
       <div class="knowledge-engine-scene__plate">
-        <img ref="plate" class="knowledge-engine-scene__base" src="./clockwork.webp" alt="">
+        <img ref="plate" class="knowledge-engine-scene__base" src="./clockwork.webp" alt="" @load="scheduleClockwork">
         <canvas ref="gearCanvas" width="1672" height="941" class="knowledge-engine-scene__wheels" />
       </div>
     </div>
@@ -18,8 +18,9 @@
 </template>
 
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, useTemplateRef, watch } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue'
 import { isLightDevice } from '../stage/device'
+import { hasWeakGraphics } from '../stage/weakGraphics'
 import { useIntroStage } from '../stage/useIntroStage'
 import type { IntroSound } from '../types'
 import { createClockwork } from './clockwork'
@@ -32,9 +33,10 @@ const canvas = useTemplateRef<HTMLCanvasElement>('canvas')
 const plate = useTemplateRef<HTMLImageElement>('plate')
 const gearCanvas = useTemplateRef<HTMLCanvasElement>('gearCanvas')
 let clockwork: ReturnType<typeof createClockwork> | undefined
+let cancelPreparation: (() => void) | undefined
 
 async function load(signal: AbortSignal) {
-  const light = isLightDevice()
+  const light = isLightDevice() || hasWeakGraphics()
   const [{ createEngine }, model] = await Promise.all([import('./renderer'), prepareWatch(light, signal), nextTick()])
   signal.throwIfAborted()
   if (!canvas.value) throw new Error('Холст часов недоступен')
@@ -43,22 +45,53 @@ async function load(signal: AbortSignal) {
 
 const { phase, isAnimated, endsAt, play, skip, onContextLost } = useIntroStage({
   duration: DURATION,
+  isHeavy: true,
   sound: () => sound,
   active: () => active,
   load,
   onClean: () => emit('clean'),
 })
 
-function answer() {
+function prepareClockwork() {
   if (!active || phase.value !== 'still' || !gearCanvas.value || !plate.value?.naturalWidth) return
+  if (document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return
   clockwork ??= createClockwork(gearCanvas.value, plate.value)
-  clockwork.answer()
+  return clockwork
 }
+
+// Маски и шейдер колёс готовятся уже после освобождения сцены интро, в свободный момент до первого ответа.
+function scheduleClockwork() {
+  if (clockwork || cancelPreparation || !active || phase.value !== 'still' || !plate.value?.naturalWidth) return
+  if (document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const prepare = () => {
+    cancelPreparation = undefined
+    prepareClockwork()
+  }
+  if (typeof window.requestIdleCallback === 'function' && typeof window.cancelIdleCallback === 'function') {
+    const idle = window.requestIdleCallback(prepare, { timeout: 1000 })
+    cancelPreparation = () => window.cancelIdleCallback(idle)
+  } else {
+    const timer = window.setTimeout(prepare, 100)
+    cancelPreparation = () => window.clearTimeout(timer)
+  }
+}
+
+function answer() {
+  cancelPreparation?.()
+  cancelPreparation = undefined
+  prepareClockwork()?.answer()
+}
+
+onMounted(scheduleClockwork)
+watch([phase, () => active], scheduleClockwork, { flush: 'post' })
 
 watch(() => finished, done => {
   if (!done) clockwork?.reset()
 })
-onBeforeUnmount(() => clockwork?.dispose())
+onBeforeUnmount(() => {
+  cancelPreparation?.()
+  clockwork?.dispose()
+})
 defineExpose({ play, skip, answer })
 </script>
 

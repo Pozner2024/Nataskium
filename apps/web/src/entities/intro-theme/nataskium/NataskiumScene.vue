@@ -176,9 +176,10 @@ function measure() {
   const { width, height } = element.getBoundingClientRect()
   const next = width > 0 && height > 0 ? { width, height } : null
   const changed = next?.width !== size.value?.width || next?.height !== size.value?.height
+  if (!changed) return
   size.value = next
   // Раскладка интро считается один раз на старте: смена размера посреди интро (полный экран, поворот) — как пропуск
-  if (changed && phase.value === 'playing' && context) skip()
+  if (phase.value === 'playing' && context) skip()
 }
 
 onMounted(() => {

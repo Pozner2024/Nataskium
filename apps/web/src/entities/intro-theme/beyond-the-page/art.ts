@@ -1,8 +1,11 @@
 // Картинки и сетки букв. Страницы и тиснение отпечатаны заранее: шрифт браузеру не нужен
 import { loadImage } from '../stage/loadImage'
+import { hasWeakGraphics } from '../stage/weakGraphics'
 import around from './art/around.webp'
+import aroundPhone from './art/around-phone.webp'
 import cloth from './art/cloth.webp'
 import front from './art/front.webp'
+import frontPhone from './art/front-phone.webp'
 import lettersUrl from './art/letters.bin?url'
 import print from './art/print.webp'
 import stamp from './art/stamp.webp'
@@ -50,7 +53,8 @@ async function loadLetters(signal: AbortSignal) {
 
 export async function loadArt(signal: AbortSignal): Promise<Art> {
   signal.throwIfAborted()
-  const names = Object.keys(PICTURES) as PictureName[]
-  const [letters, ...images] = await Promise.all([loadLetters(signal), ...names.map((name) => loadImage(PICTURES[name], signal))])
+  const pictures = hasWeakGraphics() ? { ...PICTURES, around: aroundPhone, front: frontPhone } : PICTURES
+  const names = Object.keys(pictures) as PictureName[]
+  const [letters, ...images] = await Promise.all([loadLetters(signal), ...names.map((name) => loadImage(pictures[name], signal))])
   return { letters, pictures: Object.fromEntries(names.map((name, i) => [name, images[i]])) as Art['pictures'] }
 }

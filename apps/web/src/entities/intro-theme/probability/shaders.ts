@@ -9,7 +9,7 @@ export const DICE_VERTEX = `#version 300 es
     uniform float lift;
     uniform vec3 die;
     const int pass = PASS;
-    uniform bool dark;
+    const bool dark = DARK_THEME == 1;
     void main() {
       vec2 uv = vec2(gl_VertexID & 1, gl_VertexID >> 1);
       vec2 xy = pass == 0 ? uv * resolution :
@@ -31,7 +31,7 @@ export const DICE_FRAGMENT = `#version 300 es
     uniform float zoom;
     uniform vec3 die;
     uniform bool central;
-    uniform bool dark;
+    const bool dark = DARK_THEME == 1;
     uniform bool flipping;
     uniform float lean;
     uniform vec2 anchor;
@@ -56,12 +56,15 @@ export const DICE_FRAGMENT = `#version 300 es
     const float spacing = .229;
     const float dotRadius = .102;
 
+#if PASS != 1
     float grain(vec2 xy) {
       vec3 p = fract(vec3(xy.xyx) * .1031);
       p += dot(p, p.yzx + 33.33);
       return fract((p.x + p.y) * p.z) - .5;
     }
 
+#endif
+#if PASS == 0
     // Smoothed value noise gives the stone shallow mineral variation, not pixel speckle.
     float stoneNoise(vec2 p) {
       vec2 cell = floor(p);
@@ -71,7 +74,9 @@ export const DICE_FRAGMENT = `#version 300 es
                  mix(grain(cell+vec2(0.,1.)),grain(cell+vec2(1.)),f.x),f.y);
     }
 
+#endif
     float gaussian(float a) { return exp(-a*a); }
+#if PASS == 1
     float squareDistance(vec2 p, float r) {
       vec2 q = abs(p) - (.5 - r);
       return length(max(q,0.)) + min(max(q.x,q.y),0.) - r;
@@ -129,6 +134,8 @@ export const DICE_FRAGMENT = `#version 300 es
       float taper = 1.-smoothstep(1.07,1.58,length(castPoint));
       return (nearShade+spread)*taper*(1.-smoothstep(1.45,2.15,gap));
     }
+#endif
+#if PASS >= 2
     // Local coordinates of the nearest marking on each of the six faces.
     vec2 nearestPip(vec2 p, int count) {
       vec2 corner = p - spacing * sign(p);
@@ -275,11 +282,11 @@ export const DICE_FRAGMENT = `#version 300 es
     }
 
     float paper(vec2 xy) { return grain(xy) + .5*grain(floor(xy/3.)); }
+#endif
 
 #if PASS < 2
     vec4 sampleScene(vec2 xy) {
-      float noise = paper(xy);
-      if (pass==0) {
+#if PASS == 0
         float light = 3.*cos(xy.y*.003)-2.*cos(xy.x*.007);
         float mineral = stoneNoise(xy*vec2(.075,.17));
         float fine = stoneNoise(xy*.34);
@@ -306,13 +313,14 @@ export const DICE_FRAGMENT = `#version 300 es
         // Limestone has fine pinholes in compact grain, rather than a cloudy pattern.
         float pores = -10.*smoothstep(.24,.48,-fine) - 6.*smoothstep(.36,.49,-speck);
         return vec4((vec3(235.,231.,224.) + light + 4.*mineral + 10.*fine + pores + 4.*speck)/255.,1.);
-      }
+#else
       vec2 offset = (xy-die.xy)/die.z;
       vec2 slope = (xy-resolution*.5)/lens;
       vec3 point = right*offset.x + down*offset.y + vec3(0.,.5,0.);
       vec3 dir = normalize(right*slope.x + down*slope.y - eye);
       vec3 floorPoint = point + dir*((-.5-point.y)/dir.y);
       return vec4(0.,0.,0.,dark ? shadow(floorPoint.xz) : lightShadow(floorPoint.xz));
+#endif
     }
 #else
     // Точка кубика, в которую попал луч: p — место, v — направление наружу

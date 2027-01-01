@@ -59,3 +59,8 @@ await writeFile(to('layout.json'), JSON.stringify({
 for (const name of ['print', 'stamp', 'titles'] as const) await sharp(decode(dump[name])).greyscale().webp(TEXT_WEBP).toFile(to(`art/${name}.webp`))
 for (const [name, width] of Object.entries(TILES)) await sharp(from(`art/${name}.webp`)).resize(width).webp(TILE_WEBP).toFile(to(`art/${name}.webp`))
 for (const name of ['around', 'front']) await writeFile(to(`art/${name}.webp`), await readFile(from(`art/${name}.webp`)))
+
+// Лёгкие фоновые карты: печать, тиснение, дерево и геометрия остаются прежними.
+for (const [name, width] of [['around', 768], ['front', 1280]] as const) {
+  await sharp(to(`art/${name}.webp`)).resize(width).webp(TILE_WEBP).toFile(to(`art/${name}-phone.webp`))
+}

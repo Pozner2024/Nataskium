@@ -48,6 +48,12 @@ describe('проба видеокарты', () => {
     expect(flight.dispose).not.toHaveBeenCalled()
   })
 
+  it('слабая видеокарта не создаёт размытие и не включает его в пробе или репетиции', () => {
+    expect(film(8, 'Adreno (TM) 510')).not.toBeNull()
+    expect(createFlight).toHaveBeenCalledExactlyOnceWith(expect.anything(), {}, {}, false, false)
+    expect(flight.render.mock.calls.every(([shot]) => shot.hasBlur === false)).toBe(true)
+  })
+
   it('после пробы репетирует кадры показа в полном размере, а показ начинается с первого кадра', () => {
     const ready = film(8)!
     const rehearsed = flight.render.mock.calls.map(([shot]) => shot).filter(({ width }) => width === 640)

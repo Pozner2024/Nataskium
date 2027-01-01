@@ -74,6 +74,7 @@ export const CITY_FRAGMENT = `#version 300 es
     uniform vec4 turn;
     uniform vec2 pivot;
     uniform int pass;
+    uniform bool weakGraphics;
     uniform sampler2DShadow shadowMap;
     uniform sampler2D contactMap;
     uniform highp sampler2D fibres;
@@ -101,6 +102,7 @@ export const CITY_FRAGMENT = `#version 300 es
       float r = .055+.009*max(0.,p.x+5.);
       if (pass == 0) r += .24*(1.-smoothstep(1.,6.,abs(p.x)));
       int samples = pass == 0 ? 24 : 12;
+      if (weakGraphics) samples /= 2;
       for(int i=0;i<samples;i++){
         float a = float(i)*2.39996;
         vec2 offset = vec2(cos(a),sin(a))*r*sqrt((float(i)+.5)/float(samples));
