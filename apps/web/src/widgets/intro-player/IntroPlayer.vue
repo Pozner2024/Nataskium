@@ -1476,6 +1476,20 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
       --player-controls-room: var(--player-pad-end);
     }
   }
+
+  @include phone-landscape {
+    .intro-player__top {
+      padding-inline-end: $game-corner-gap;
+    }
+
+    .intro-player__timer {
+      left: var(--chalkboard-control-inset);
+    }
+
+    .intro-player__content {
+      --player-pad-start: calc(var(--chalkboard-control-inset) + var(--player-rail-width));
+    }
+  }
 }
 
 .intro-player--chalkboard,
