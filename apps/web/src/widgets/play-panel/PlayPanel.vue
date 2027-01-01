@@ -120,7 +120,7 @@
       </fieldset>
     </div>
 
-    <fieldset class="play-panel__styles">
+    <fieldset ref="styleList" class="play-panel__styles">
       <legend class="play-panel__legend">{{ t('playPanel.style') }}</legend>
       <label v-for="style in styles" :key="style.key" class="play-panel__style">
         <input
@@ -132,7 +132,7 @@
           @change="introTheme = style.key"
         >
         <span class="play-panel__style-card">
-          <IntroThemePreview :tone="style.tone" :theme-key="style.key" :selected="introTheme === style.key" />
+          <IntroThemePreview :tone="style.tone" :theme-key="style.key" :selected="introTheme === style.key" :pictured="wasNear" />
           <span class="play-panel__style-name">{{ t(style.nameKey) }}</span>
         </span>
       </label>
@@ -173,7 +173,7 @@ import { ActivityTypeIcon } from '@/entities/activity'
 import { IntroThemePreview, findTheme } from '@/entities/intro-theme'
 import { libraryApi } from '@/entities/library'
 import { playUrl, quizApi } from '@/entities/quiz'
-import { ApiError, AppButton, AppDialog, AUTH_PATHS, focusInPlace, type PlaySource, TEACHER_PATHS } from '@/shared'
+import { ApiError, AppButton, AppDialog, AUTH_PATHS, focusInPlace, type PlaySource, TEACHER_PATHS, useOffscreenPause } from '@/shared'
 
 const UNAUTHORIZED_STATUS = 401
 const CONFLICT_STATUS = 409
@@ -219,6 +219,9 @@ const settings = useTemplateRef<HTMLElement>('settings')
 const settingsButton = useTemplateRef<HTMLButtonElement>('settingsButton')
 const switcher = useTemplateRef<HTMLElement>('switcher')
 const isSettingsOpen = ref(false)
+// loading="lazy" качает образцы сразу, вместе с обложкой задания, и на медленной сети она приходит позже.
+// Запаса нет: на телефоне список начинается сразу под экраном
+const { wasNear } = useOffscreenPause(useTemplateRef<HTMLElement>('styleList'), '0px')
 const isShareOpen = ref(false)
 const currentShareUrl = ref('')
 const isLoginOpen = ref(false)

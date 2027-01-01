@@ -9,7 +9,7 @@
     aria-hidden="true"
   >
     <!-- loading раньше src: иначе картинка начнёт загружаться сразу -->
-    <img class="intro-theme-preview__image" loading="lazy" decoding="async" width="402" height="302" :src="THUMBS[theme]" alt="">
+    <img v-if="pictured" class="intro-theme-preview__image" loading="lazy" decoding="async" width="402" height="302" :src="THUMBS[theme]" alt="">
     <span class="intro-theme-preview__cover">
       <i class="intro-theme-preview__cover-badge" />
       <i class="intro-theme-preview__cover-title" />
@@ -80,11 +80,13 @@ const THUMBS: Record<IntroThemeKey, string> = {
   chalkboard: chalkboardThumb,
 }
 
-const { themeKey = null, compact = false, selected = false } = defineProps<{
+const { themeKey = null, compact = false, selected = false, pictured = true } = defineProps<{
   tone: IntroThemeTone
   themeKey?: string | null
   compact?: boolean
   selected?: boolean
+  // false — картинка образца пока не нужна, место занимает цвет темы
+  pictured?: boolean
 }>()
 
 const theme = computed(() => findTheme(themeKey).key)

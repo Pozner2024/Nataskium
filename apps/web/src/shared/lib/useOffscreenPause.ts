@@ -3,7 +3,7 @@ import { onMounted, onUnmounted, ref, type Ref } from 'vue'
 // С запасом: скрытое за экраном должно вернуться раньше, чем до него докрутят
 const OFFSCREEN_MARGIN = '50%'
 
-export function useOffscreenPause(target: Readonly<Ref<Element | null>>) {
+export function useOffscreenPause(target: Readonly<Ref<Element | null>>, margin = OFFSCREEN_MARGIN) {
   const isPaused = ref(false)
   // Тяжёлое содержимое можно не создавать, пока до него не докрутили
   const wasNear = ref(false)
@@ -17,7 +17,7 @@ export function useOffscreenPause(target: Readonly<Ref<Element | null>>) {
       if (!entry) return
       isPaused.value = !entry.isIntersecting
       if (entry.isIntersecting) wasNear.value = true
-    }, { rootMargin: OFFSCREEN_MARGIN })
+    }, { rootMargin: margin })
     observer.observe(target.value)
   })
 

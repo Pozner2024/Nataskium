@@ -21,6 +21,8 @@ const TOKEN = 'abcdefghijklmnopqrstuv'
 const SOURCE = { kind: 'share', token: TOKEN } as const
 const TEACHER = { id: 't1', email: 'qa-anna@example.test', displayName: 'Анна', hasPassword: true, hasGoogle: false }
 const mounted: { unmount: () => void }[] = []
+let showStyles: () => void = () => {}
+let isStylesNear = true
 
 async function mountPanel(introTheme: IntroThemeKey = 'nataskium-night') {
   const wrapper = await mountSuspended(PlayPanel, { props: { title: 'Столицы', source: SOURCE, introTheme }, attachTo: document.body })
@@ -46,12 +48,27 @@ const gear = (wrapper: Wrapper) => wrapper.get('[aria-label="Настройки"
 
 beforeEach(() => {
   navigateToMock.mockReset()
+  vi.stubGlobal('IntersectionObserver', class {
+    constructor(notify: (entries: Partial<IntersectionObserverEntry>[]) => void) {
+      this.show = () => notify([{ isIntersecting: true }])
+    }
+    show: () => void
+    observe(target: Element) {
+      if (!target.matches('.play-panel__styles')) return
+      showStyles = this.show
+      if (isStylesNear) showStyles()
+    }
+    unobserve() {}
+    disconnect() {}
+  })
   vi.mocked(restoreSession).mockResolvedValue(undefined)
 })
 
 afterEach(() => {
   for (const wrapper of mounted.splice(0)) wrapper.unmount()
   useAuthStore().clearSession()
+  isStylesNear = true
+  vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })
 
@@ -562,5 +579,17 @@ describe('PlayPanel: смена шаблона', () => {
     await libWrapper.get('.play-panel__button--create').trigger('click')
     await flushPromises()
     expect(navigateToMock).toHaveBeenCalledWith('/teacher/short-answer/88888888-8888-4888-8888-888888888888')
+  })
+})
+
+describe('PlayPanel: образцы стилей', () => {
+  it('картинки появляются, только когда до стилей докрутили: на медленной сети они не мешают обложке', async () => {
+    isStylesNear = false
+    const wrapper = await mountPanel()
+    expect(wrapper.findAll('.play-panel__style').length).toBeGreaterThan(0)
+    expect(wrapper.findAll('.intro-theme-preview__image')).toHaveLength(0)
+    showStyles()
+    await flushPromises()
+    expect(wrapper.findAll('.intro-theme-preview__image')).toHaveLength(wrapper.findAll('.play-panel__style').length)
   })
 })
