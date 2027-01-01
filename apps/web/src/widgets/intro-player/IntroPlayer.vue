@@ -17,6 +17,7 @@
       'intro-player--blossom': introTheme === 'blossom',
       'intro-player--blossom-result': introTheme === 'blossom' && finished,
       'intro-player--knowledge-engine': introTheme === 'knowledge-engine',
+      'intro-player--chalkboard': introTheme === 'chalkboard',
       'intro-player--scrollable': isScrollable,
       'intro-player--cube': introTheme === 'cube',
       'intro-player--sands-of-time': introTheme === 'sands-of-time',
@@ -303,6 +304,7 @@ const blossomPetals = ref<InstanceType<typeof BlossomPetals> | null>(null)
 const scrollRef = ref<HTMLElement | null>(null)
 const timerRef = ref<HTMLElement | null>(null)
 const phase = ref<Phase>(props.intro ? 'start' : 'done')
+const waitsForLastFrame = computed(() => props.introTheme === 'knowledge-engine' || props.introTheme === 'chalkboard')
 const canFullscreen = ref(false)
 const isFullscreen = ref(false)
 const hasMore = ref(false)
@@ -420,7 +422,7 @@ watch(finished, (done) => {
 })
 function reactToAnswer(): void {
   if (isReducedMotion()) return
-  if (props.introTheme === 'butterfly' || props.introTheme === 'knowledge-engine' || props.introTheme === 'universe') themeSceneRef.value?.answer()
+  if (props.introTheme === 'butterfly' || props.introTheme === 'knowledge-engine' || props.introTheme === 'chalkboard' || props.introTheme === 'universe') themeSceneRef.value?.answer()
   blossomPetals.value?.drop()
 }
 const answerReaction = useAnswerReaction(reactToAnswer)
@@ -452,7 +454,7 @@ function finish() {
 }
 
 function onSceneClean() {
-  if (unmounted || props.introTheme !== 'knowledge-engine') return
+  if (unmounted || !waitsForLastFrame.value) return
   if (phase.value === 'playing' || phase.value === 'revealing') finish()
 }
 
@@ -482,10 +484,11 @@ async function playThemeIntro() {
   await nextFrame()
   await nextFrame()
   if (unmounted || phase.value !== 'playing') return
+  const playingTheme = props.introTheme
   await themeSceneRef.value?.play()
   if (unmounted) return
-  // В проёме уже видно задание. До последнего кадра диафрагмы доступны только кнопки интро.
-  if (props.introTheme === 'knowledge-engine' && phase.value === 'playing') {
+  // Пока проявляется задание, доступны только кнопки интро. Таймер ждёт события clean.
+  if (waitsForLastFrame.value && playingTheme === props.introTheme && phase.value === 'playing') {
     phase.value = 'revealing'
     return
   }
@@ -1371,7 +1374,126 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
   --g-scrim-bottom: transparent;
 
   background: #101216;
+}
 
+.intro-player--chalkboard {
+  --glass: 24 61 50;
+  --slate: 16 43 37;
+  --chalk: 242 240 232;
+  --g-text: #f2f0e8;
+  --g-muted: #d7ddd5;
+  --g-surface: rgb(var(--chalk) / 0.09);
+  --g-surface-hover: rgb(var(--chalk) / 0.17);
+  --g-chip: #244b3e;
+  --g-line: rgb(var(--chalk) / 0.59);
+  --g-divider: rgb(var(--chalk) / 0.26);
+  --g-sticky: #102b25;
+  --g-accent: var(--g-text);
+  --g-on-accent: var(--g-sticky);
+  --g-accent-soft: rgb(var(--chalk) / 0.21);
+  --g-accent-ring: rgb(var(--chalk) / 0.37);
+  --g-timer-fill: var(--g-text);
+  --g-timer-fill-rgb: var(--chalk);
+  --g-timer-tick: var(--g-sticky);
+  --g-card-scrim: rgb(var(--slate) / 0.93);
+  --g-more: rgb(var(--slate) / 0.89);
+  --g-scrim-top: transparent;
+  --g-scrim-bottom: transparent;
+
+  background: #183d32;
+
+  .intro-player__skip,
+  .intro-player__control {
+    background-color: var(--g-card-scrim);
+  }
+
+  .intro-player__top {
+    min-height: $bar-height;
+    padding: $bar-pad $game-corner-gap 0 calc(2 * #{$control-size-bar} + #{$control-gap-bar} + 2 * #{$game-corner-gap});
+  }
+
+  .intro-player__skip {
+    min-height: $control-size-bar;
+    padding-inline: 12px;
+    max-width: 100%;
+    white-space: normal;
+  }
+
+  .intro-player__content {
+    --player-pad-start: max(calc(8px + var(--player-rail-width)), 6%);
+    --player-pad-end: 6%;
+  }
+
+  .intro-player__controls:not(.intro-player__controls--bar) {
+    top: $bar-pad;
+    right: auto;
+    bottom: auto;
+    left: $game-corner-gap;
+    gap: $control-gap-bar;
+
+    .intro-player__control {
+      width: $control-size-bar;
+      height: $control-size-bar;
+    }
+
+    .intro-player__icon {
+      width: $control-icon-bar;
+      height: $control-icon-bar;
+    }
+  }
+
+  @include tablet-or-phone-landscape {
+    --chalkboard-control-inset: 6.5%;
+
+    .intro-player__top {
+      padding-inline: $game-corner-gap var(--chalkboard-control-inset);
+    }
+
+    .intro-player__controls,
+    .intro-player__controls:not(.intro-player__controls--bar) {
+      top: 50%;
+      right: var(--chalkboard-control-inset);
+      bottom: auto;
+      left: auto;
+      flex-direction: column;
+      gap: $game-corner-gap;
+      transform: translateY(-50%);
+
+      .intro-player__control {
+        width: $control-size-wide;
+        height: $control-size-wide;
+      }
+
+      .intro-player__icon {
+        width: 26px;
+        height: 26px;
+      }
+    }
+
+    .intro-player__content {
+      --player-pad-start: max(calc(var(--chalkboard-control-inset) + #{$control-size-wide + $game-corner-gap}), calc(#{$rail-gap} + var(--player-rail-width)));
+      --player-pad-end: var(--player-pad-start);
+      --player-controls-room: var(--player-pad-end);
+    }
+  }
+
+  @include phone-landscape {
+    .intro-player__top {
+      padding-inline-end: $game-corner-gap;
+    }
+
+    .intro-player__timer {
+      left: var(--chalkboard-control-inset);
+    }
+
+    .intro-player__content {
+      --player-pad-start: calc(var(--chalkboard-control-inset) + var(--player-rail-width));
+    }
+  }
+}
+
+.intro-player--chalkboard,
+.intro-player--knowledge-engine {
   .intro-player__top {
     z-index: var(--z-player-controls);
 
@@ -1443,12 +1565,16 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
 
   :deep(.quiz-play:has(.play-question)) {
     flex: none;
-    width: 70%;
+    width: 88%;
     min-height: auto;
     margin: auto;
     padding: 16px 0;
     text-align: center;
     text-shadow: 0 1px 5px #1a120b;
+
+    @include phone-landscape {
+      width: 70%;
+    }
 
     @include tablet {
       width: 68%;
@@ -1601,7 +1727,9 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
 }
 
 .intro-player--probability,
-.intro-player--cube {
+.intro-player--cube,
+.intro-player--beyond-the-page,
+.intro-player--chalkboard {
   .intro-player__timer :deep(.play-timer__dial) {
     @include tablet-or-phone-landscape {
       border-radius: var(--radius-pill);
@@ -1626,6 +1754,7 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
 .intro-player--crystallization,
 .intro-player--universe,
 .intro-player--beyond-the-page,
+.intro-player--chalkboard,
 .intro-player--knowledge-engine {
   :deep(.true-false-play__screen) {
     --g-surface: rgb(var(--glass) / var(--glass-density, 0.72));

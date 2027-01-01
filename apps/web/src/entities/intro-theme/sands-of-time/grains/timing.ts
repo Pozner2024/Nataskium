@@ -8,9 +8,9 @@ export const PARTING = { from: 8.05, until: 8.95 } as const
 export const MORPHS = [
   { to: 'pyramid', from: 1.18, until: 2.28 },
   { to: 'temple', from: 2.44, until: 4 },
-  { to: 'castle', from: 4.19, until: 5.68 },
-  { to: 'locomotive', from: 5.86, until: 7.18 },
-  { to: 'wave', from: 7.35, until: 8.2 },
+  { to: 'castle', from: 4.15, until: 5.52 },
+  { to: 'locomotive', from: 5.68, until: 7.02 },
+  { to: 'wave', from: 7.42, until: 8.24 },
 ] as const
 
 export function smooth(from: number, to: number, value: number): number {

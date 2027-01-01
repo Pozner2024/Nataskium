@@ -422,6 +422,7 @@ const messages: Messages = {
         sunnyDesk: 'Sonniger Schreibtisch',
         blossom: 'Blütezeit',
         knowledgeEngine: 'Uhrwerk des Wissens',
+        chalkboard: 'Kreidetafel',
       },
     },
     rules: {

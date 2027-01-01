@@ -1,5 +1,5 @@
 import { createMotion, EVENTS, type Vec3 } from './motion'
-import { FINISH_FRAGMENT, FULLSCREEN_VERTEX, SCENE_FRAGMENT } from './shaders'
+import { COARSE_CELL, FINISH_FRAGMENT, FULLSCREEN_VERTEX, SCENE_FRAGMENT, STRETCH_FRAGMENT } from './shaders'
 import { SPECTRUM_HEIGHT, SPECTRUM_WIDTH, bakeSpectrum } from './spectrum'
 
 export { EVENTS, NATURE_OF_LIGHT_SECONDS } from './motion'
@@ -8,7 +8,12 @@ const MAX_PIXELS = 1_320_000
 // Плотность экрана (Retina) сверх предела точек ничего не добавляет: холст 1920x1080 и полный экран рисуются одинаково
 const MAX_DENSITY = 2
 // Качество — доля точек по стороне. Быстрая видеокарта получает больше предела, медленная меньше
-const MAX_QUALITY = 1.25
+const MAX_QUALITY = 1.6
+// Прибавка сверх этого — только пока хватает скорости: ею жертвуем раньше, чем плавностью
+const SPARE_QUALITY = 1.25
+// Обычному экрану хватает небольшого запаса точек, плотному — его собственных, но не больше 2,5
+const MIN_DENSITY_LIMIT = 1.25
+const MAX_DENSITY_LIMIT = 2.5
 const MIN_QUALITY = 0.3
 // Быстрые устройства — 60 к/с, остальные — ровные 30. Пороги чуть ниже: на 60, 120 и 144 Гц пропускается одинаковое число кадров
 const FAST_FRAME_MS = 1000 / 60
@@ -90,9 +95,11 @@ export async function createNatureOfLightRenderer(canvas: HTMLCanvasElement, fir
   // Свет складывается из тусклых слагаемых: восьми бит на канал не хватает
   if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) return null
   const scene = link(gl, SCENE_FRAGMENT)
+  const stretch = link(gl, STRETCH_FRAGMENT)
   const finish = link(gl, FINISH_FRAGMENT)
-  if (!(await isLinked(gl, scene)) || !(await isLinked(gl, finish)) || !scene || !finish) {
+  if (!(await isLinked(gl, scene)) || !(await isLinked(gl, stretch)) || !(await isLinked(gl, finish)) || !scene || !stretch || !finish) {
     gl.deleteProgram(scene)
+    gl.deleteProgram(stretch)
     gl.deleteProgram(finish)
     return null
   }
@@ -101,7 +108,9 @@ export async function createNatureOfLightRenderer(canvas: HTMLCanvasElement, fir
   const sceneAt = {
     resolution: at(scene, 'resolution'), eye: at(scene, 'eye'), view: at(scene, 'view'), lens: at(scene, 'lens'), front: at(scene, 'front'),
     glow: at(scene, 'glow'), aperture: at(scene, 'aperture'), focus: at(scene, 'focus'), spectrum: at(scene, 'spectrum'), bounces: at(scene, 'bounces'),
+    cell: at(scene, 'cell'),
   }
+  const stretchAt = { coarse: at(stretch, 'coarse') }
   const finishAt = { scene: at(finish, 'scene'), resolution: at(finish, 'resolution'), glow: at(finish, 'glow'), seed: at(finish, 'seed'), taps: at(finish, 'taps'), settle: at(finish, 'settle') }
 
   function texture(unit: number, min: number) {
@@ -119,11 +128,15 @@ export async function createNatureOfLightRenderer(canvas: HTMLCanvasElement, fir
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, SPECTRUM_WIDTH, SPECTRUM_HEIGHT, 0, gl.RGBA, gl.FLOAT, bakeSpectrum())
   const lightMap = texture(0, gl.LINEAR_MIPMAP_LINEAR)
   const lightBuffer = gl.createFramebuffer()
+  const coarseMap = texture(2, gl.LINEAR)
+  const coarseBuffer = gl.createFramebuffer()
+  const depth = gl.createRenderbuffer()
   const vertices = gl.createVertexArray()
   gl.bindVertexArray(vertices)
 
   let motion = createMotion(1)
   let ratio = 0
+  let coarse = { width: 1, height: 1 }
   let quality = 1
   let disposed = false
   let shown = 0
@@ -147,8 +160,8 @@ export async function createNatureOfLightRenderer(canvas: HTMLCanvasElement, fir
     pending = null
   }
 
-  // Как в «Механике»: прогрев, среднее по нескольким кадрам, ступени. Сначала 60 к/с сменяются на ровные 30 —
-  // картинка при этом та же, — и только потом падает плотность. Назад не возвращаемся: метания заметнее
+  // Как в «Механике»: прогрев, среднее по нескольким кадрам, ступени. Сначала уходит прибавка плотности
+  // сверх SPARE_QUALITY, затем 60 к/с сменяются на ровные 30, и только потом картинка становится грубее. Назад не возвращаемся: метания заметнее
   function checkSpeed(interval: number, time: number) {
     if (warmUp > 0) {
       warmUp--
@@ -161,6 +174,11 @@ export async function createNatureOfLightRenderer(canvas: HTMLCanvasElement, fir
     const slack = time < EVENTS.prismOut ? SLOW_BEFORE_SPECTRUM : SLOW_DURING_SPECTRUM
     if (average < (isFast ? FAST_FRAME_MS : CALM_FRAME_MS) * slack) return
     warmUp = WARM_UP_FRAMES
+    if (quality > SPARE_QUALITY) {
+      quality = SPARE_QUALITY
+      allocate()
+      return
+    }
     if (isFast) {
       isFast = false
       if (average < CALM_FRAME_MS * slack) return
@@ -201,7 +219,6 @@ export async function createNatureOfLightRenderer(canvas: HTMLCanvasElement, fir
     const up = cross(right, forward)
 
     gl.useProgram(scene)
-    gl.bindFramebuffer(gl.FRAMEBUFFER, lightBuffer)
     gl.uniform2f(sceneAt.resolution, canvas.width, canvas.height)
     gl.uniform3fv(sceneAt.eye, frame.position)
     gl.uniformMatrix3fv(sceneAt.view, false, [...right, ...up, ...forward])
@@ -212,7 +229,24 @@ export async function createNatureOfLightRenderer(canvas: HTMLCanvasElement, fir
     gl.uniform1f(sceneAt.focus, Math.hypot(...toTarget))
     gl.uniform1i(sceneAt.spectrum, 1)
     gl.uniform1i(sceneAt.bounces, detail.bounces)
+    // Сначала весь кадр редкими точками, затем подробно — только края и прожилки
+    gl.bindFramebuffer(gl.FRAMEBUFFER, coarseBuffer)
+    gl.viewport(0, 0, coarse.width, coarse.height)
+    gl.uniform1f(sceneAt.cell, COARSE_CELL)
     gl.drawArrays(gl.TRIANGLES, 0, 3)
+    gl.bindFramebuffer(gl.FRAMEBUFFER, lightBuffer)
+    gl.viewport(0, 0, canvas.width, canvas.height)
+    gl.enable(gl.DEPTH_TEST)
+    // Очистка избавляет телефон от загрузки прошлого кадра в память плиток
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
+    gl.useProgram(stretch)
+    gl.uniform1i(stretchAt.coarse, 2)
+    gl.drawArrays(gl.TRIANGLES, 0, 3)
+    gl.useProgram(scene)
+    gl.uniform1f(sceneAt.cell, 1)
+    gl.drawArrays(gl.TRIANGLES, 0, 3)
+    gl.disable(gl.DEPTH_TEST)
+    gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.DEPTH_ATTACHMENT])
 
     gl.useProgram(finish)
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
@@ -234,11 +268,20 @@ export async function createNatureOfLightRenderer(canvas: HTMLCanvasElement, fir
     gl.flush()
   }
 
+  function attach(unit: number, buffer: WebGLFramebuffer | null, map: WebGLTexture | null, width: number, height: number) {
+    gl.activeTexture(gl.TEXTURE0 + unit)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, width, height, 0, gl.RGBA, gl.HALF_FLOAT, null)
+    gl.bindFramebuffer(gl.FRAMEBUFFER, buffer)
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, map, 0)
+  }
+
   function allocate(): boolean {
     if (disposed || gl.isContextLost()) return false
     const { width, height } = canvas.getBoundingClientRect()
     if (!width || !height) return false
-    const density = Math.min(window.devicePixelRatio || 1, MAX_DENSITY, Math.sqrt(MAX_PIXELS / (width * height))) * quality
+    const screen = window.devicePixelRatio || 1
+    const limit = Math.min(MAX_DENSITY_LIMIT, Math.max(MIN_DENSITY_LIMIT, screen))
+    const density = Math.min(limit, Math.min(screen, MAX_DENSITY, Math.sqrt(MAX_PIXELS / (width * height))) * quality)
     const columns = Math.max(1, Math.round(width * density))
     const rows = Math.max(1, Math.round(height * density))
     if (canvas.width === columns && canvas.height === rows && ratio) return false
@@ -246,11 +289,12 @@ export async function createNatureOfLightRenderer(canvas: HTMLCanvasElement, fir
     canvas.height = rows
     ratio = width / height
     motion = createMotion(ratio)
-    gl.viewport(0, 0, columns, rows)
-    gl.activeTexture(gl.TEXTURE0)
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, columns, rows, 0, gl.RGBA, gl.HALF_FLOAT, null)
-    gl.bindFramebuffer(gl.FRAMEBUFFER, lightBuffer)
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, lightMap, 0)
+    coarse = { width: Math.ceil(columns / COARSE_CELL), height: Math.ceil(rows / COARSE_CELL) }
+    attach(0, lightBuffer, lightMap, columns, rows)
+    gl.bindRenderbuffer(gl.RENDERBUFFER, depth)
+    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, columns, rows)
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depth)
+    attach(2, coarseBuffer, coarseMap, coarse.width, coarse.height)
     return true
   }
 
@@ -297,9 +341,13 @@ export async function createNatureOfLightRenderer(canvas: HTMLCanvasElement, fir
     gl.deleteTexture(spectrumMap)
     gl.deleteTexture(lightMap)
     gl.deleteFramebuffer(lightBuffer)
+    gl.deleteTexture(coarseMap)
+    gl.deleteFramebuffer(coarseBuffer)
+    gl.deleteRenderbuffer(depth)
     gl.deleteVertexArray(vertices)
     gl.useProgram(null)
     gl.deleteProgram(scene)
+    gl.deleteProgram(stretch)
     gl.deleteProgram(finish)
     if (!gl.isContextLost()) gl.getExtension('WEBGL_lose_context')?.loseContext()
   }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DURATION, HANDOFF_SECONDS, MORPHS, PARTING } from './timing'
-import { HOURGLASS_UNTIL, momentAt, RISE_FROM, ROUTE_STARTS } from './score'
+import { HOURGLASS_UNTIL, momentAt, RISE_FROM, ROUTE_STARTS, SMOKE, WAVE_FROM } from './score'
 import { coverLens, LANDSCAPE, PORTRAIT } from './stage'
 
 describe('«Пески времени» кодом: монтаж', () => {
@@ -20,6 +20,18 @@ describe('«Пески времени» кодом: монтаж', () => {
     }
     expect(route).toBe(ROUTE_STARTS.length - 1)
     expect(dolly).toBe(1)
+  })
+
+  it('паровоз собран до волны, и дым идёт, пока он ещё стоит', () => {
+    const built = momentAt(7)
+    expect(built.route).toBe(ROUTE_STARTS.length - 1)
+    expect(built.frame).toBe(WAVE_FROM)
+    expect(momentAt(SMOKE.from).frame).toBeLessThan(WAVE_FROM)
+  })
+
+  it('ветер стихает к карточке: последний кадр совпадает с фоном игры', () => {
+    expect(momentAt(4).wind).toBe(1)
+    expect(momentAt(HANDOFF_SECONDS).wind).toBe(0)
   })
 
   it('к концу интро песка в кадре нет, остаётся фон игры', () => {

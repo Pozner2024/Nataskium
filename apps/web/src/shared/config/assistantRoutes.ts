@@ -14,7 +14,7 @@ export function stripLocalePrefix(path: string): string {
 export function isHiddenAssistantRoute(path: string): boolean {
   const normalized = stripLocalePrefix(path)
   if (normalized === '/play' || normalized.startsWith('/play/')) return true
-  if (normalized === '/intro-preview') return true
+  if (normalized === '/intro-preview' || normalized === '/chalkboard-preview') return true
   if (normalized.startsWith('/library/quiz/')) return true
   return false
 }

@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, inject } from 'vue'
 import { flushPromises } from '@vue/test-utils'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { PLAYER_ENTRANCE_KEY, type PlayerEntrance } from '@/features/play-session'
+import { IntroTheme } from '@/entities/intro-theme'
+import { PLAYER_ENTRANCE_KEY, PLAYER_PAUSE_KEY, type PlayerEntrance } from '@/features/play-session'
 import { IntroPlayer } from '@/widgets/intro-player'
 
 // Сцена темы подменена: проверяется, как проигрыватель ведёт фазы, а не сама анимация
@@ -115,6 +116,37 @@ describe('IntroPlayer: тема кодом', () => {
     await flushPromises()
     expect(wrapper.find('.game').exists()).toBe(true)
     expect(wrapper.emitted('done')).toHaveLength(1)
+  })
+
+  it('«Меловая доска»: при появлении вопроса игра на паузе и недоступна до последнего кадра', async () => {
+    const Timer = defineComponent({
+      setup() {
+        const paused = inject(PLAYER_PAUSE_KEY)
+        return () => h('p', { class: 'timer' }, paused?.value ? 'Пауза' : 'Отсчёт')
+      },
+    })
+    const wrapper = await mountSuspended(IntroPlayer, {
+      props: { ...LABELS, introTheme: 'chalkboard' },
+      slots: { default: () => h(Timer) },
+    })
+    await clickStart(wrapper)
+    expect(wrapper.find('.timer').exists()).toBe(false)
+    expect(wrapper.find('.intro-player__skip').exists()).toBe(true)
+
+    scene.finishPlay()
+    await flushPromises()
+    expect(wrapper.get('.timer').text()).toBe('Пауза')
+    expect(wrapper.get('.intro-player__body').attributes('inert')).toBeDefined()
+    expect(wrapper.find('.intro-player__skip').exists()).toBe(true)
+    expect(wrapper.emitted('done')).toBeUndefined()
+
+    wrapper.getComponent(IntroTheme).vm.$emit('clean')
+    await flushPromises()
+    expect(wrapper.get('.timer').text()).toBe('Отсчёт')
+    expect(wrapper.get('.intro-player__body').attributes('inert')).toBeUndefined()
+    expect(wrapper.find('.intro-player__skip').exists()).toBe(false)
+    expect(wrapper.emitted('done')).toHaveLength(1)
+    wrapper.unmount()
   })
 
   it('«Пропустить» во время интро сразу открывает игру', async () => {

@@ -59,6 +59,13 @@
     :active="active"
     @clean="emit('clean')"
   />
+  <ChalkboardScene
+    v-else-if="theme.key === 'chalkboard'"
+    ref="chalkboard"
+    :sound="sound"
+    :active="active"
+    @clean="emit('clean')"
+  />
   <CubeScene
     v-else-if="theme.key === 'cube'"
     ref="cube"
@@ -115,6 +122,7 @@ import StereometryScene from './stereometry/StereometryScene.vue'
 import BeyondThePageScene from './beyond-the-page/BeyondThePageScene.vue'
 import BlossomScene from './blossom/BlossomScene.vue'
 import ButterflyScene from './butterfly/ButterflyScene.vue'
+import ChalkboardScene from './chalkboard/ChalkboardScene.vue'
 import CubeScene from './cube/CubeScene.vue'
 import CrystallizationScene from './crystallization/CrystallizationScene.vue'
 import GrainsScene from './sands-of-time/grains/GrainsScene.vue'
@@ -150,7 +158,8 @@ const butterfly = useTemplateRef<InstanceType<typeof ButterflyScene>>('butterfly
 const sunnyDesk = useTemplateRef<InstanceType<typeof SunnyDeskScene>>('sunnyDesk')
 const blossom = useTemplateRef<InstanceType<typeof BlossomScene>>('blossom')
 const knowledgeEngine = useTemplateRef<InstanceType<typeof KnowledgeEngineScene>>('knowledgeEngine')
-const current = computed(() => knowledgeEngine.value ?? blossom.value ?? sunnyDesk.value ?? butterfly.value ?? book.value ?? crystallization.value ?? sandsOfTime.value ?? cube.value ?? matrix.value ?? universe.value ?? stereometry.value ?? mechanics.value ?? natureOfLight.value ?? probability.value ?? scene.value)
+const chalkboard = useTemplateRef<InstanceType<typeof ChalkboardScene>>('chalkboard')
+const current = computed(() => chalkboard.value ?? knowledgeEngine.value ?? blossom.value ?? sunnyDesk.value ?? butterfly.value ?? book.value ?? crystallization.value ?? sandsOfTime.value ?? cube.value ?? matrix.value ?? universe.value ?? stereometry.value ?? mechanics.value ?? natureOfLight.value ?? probability.value ?? scene.value)
 
 // Резолвится, когда интро дошло до чистой сцены (или пропущено)
 async function play(): Promise<void> {
@@ -174,6 +183,7 @@ function interact() {
 function answer() {
   butterfly.value?.answer()
   knowledgeEngine.value?.answer()
+  chalkboard.value?.answer()
   universe.value?.answer()
 }
 
