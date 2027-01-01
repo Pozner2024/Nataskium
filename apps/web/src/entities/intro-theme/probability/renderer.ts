@@ -23,6 +23,7 @@ const FLOOR = 0
 const SHADOW = 1
 const DICE = 2
 const REFLECTION = 3
+const LAYER_NAMES = { [FLOOR]: 'floor', [SHADOW]: 'shadow', [DICE]: 'dice', [REFLECTION]: 'reflection' }
 const NARROW_STAGE_RATIO = 0.9
 const COMPACT_STAGE_RATIO = 1.26
 
@@ -170,8 +171,22 @@ function makeDice(width: number): Die[] {
 
 type Layer = { pass: number; program: WebGLProgram; at: (name: string) => WebGLUniformLocation | null }
 
+function reportFailure(gl: WebGL2RenderingContext, program: WebGLProgram | null, tone: IntroThemeTone, layer: string) {
+  const label = `[probability-${tone}] ${layer}`
+  if (!program) return console.warn(label, 'WebGL createProgram failed')
+  const logs = [gl.getProgramInfoLog(program)]
+  for (const shader of gl.getAttachedShaders(program) ?? []) {
+    const message = gl.getShaderInfoLog(shader)
+    if (!message) continue
+    const stage = gl.getShaderParameter(shader, gl.SHADER_TYPE) === gl.VERTEX_SHADER ? 'vertex' : 'fragment'
+    logs.push(`${stage}\n${message}`)
+  }
+  console.warn(label, logs.filter(Boolean).join('\n') || 'WebGL link failed without a driver log')
+}
+
 // Сборку всех слоёв начинаем сразу, ошибки читаем потом: так видеокарта готовит их одновременно
-function createLayers(gl: WebGL2RenderingContext, passes: readonly number[], flags: readonly string[]): Layer[] | null {
+function createLayers(gl: WebGL2RenderingContext, tone: IntroThemeTone, isWeak: boolean, flags: readonly string[]): Layer[] | null {
+  const passes = tone === 'dark' ? [FLOOR, REFLECTION, SHADOW, DICE] as const : [FLOOR, SHADOW, DICE] as const
   const programs = passes.map((pass) => {
     const program = gl.createProgram()
     const defines = [`PASS ${pass}`, ...flags].map((flag) => `#define ${flag}\n`).join('')
@@ -185,32 +200,43 @@ function createLayers(gl: WebGL2RenderingContext, passes: readonly number[], fla
     })
     if (program) gl.linkProgram(program)
     shaders.forEach((shader) => gl.deleteShader(shader))
-    return program
+    return { pass, program }
   })
-  if (programs.some((program) => !program || !gl.getProgramParameter(program, gl.LINK_STATUS))) {
-    programs.forEach((program) => gl.deleteProgram(program))
-    return null
-  }
-  return programs.map((program, index) => {
+  const layers: Layer[] = []
+  let failed = false
+  for (const { pass, program } of programs) {
+    if (!program || !gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      reportFailure(gl, program, tone, LAYER_NAMES[pass])
+      gl.deleteProgram(program)
+      // Без отражений на столе кубики и их тени по-прежнему видны.
+      if (!isWeak || pass !== REFLECTION) failed = true
+      continue
+    }
     const places = new Map<string, WebGLUniformLocation | null>()
-    return {
-      pass: passes[index]!,
-      program: program!,
+    layers.push({
+      pass,
+      program,
       at(name) {
-        if (!places.has(name)) places.set(name, gl.getUniformLocation(program!, name))
+        if (!places.has(name)) places.set(name, gl.getUniformLocation(program, name))
         return places.get(name)!
       },
-    }
-  })
+    })
+  }
+  if (!failed) return layers
+  layers.forEach(({ program }) => gl.deleteProgram(program))
+  return null
 }
 
 export function createProbabilityRenderer(canvas: HTMLCanvasElement, tone: IntroThemeTone): ProbabilityRenderer | null {
   const context = canvas.getContext('webgl2', { alpha: false, antialias: false })
-  if (!context) return null
+  if (!context) {
+    console.warn(`[probability-${tone}] WebGL2 unavailable`)
+    return null
+  }
   const gl = context
   const stoneTexture = tone === 'dark' ? gl.createTexture() : null
   const isWeak = isWeakGraphics(gl)
-  const layers = createLayers(gl, tone === 'dark' ? [FLOOR, REFLECTION, SHADOW, DICE] : [FLOOR, SHADOW, DICE], [
+  const layers = createLayers(gl, tone, isWeak, [
     ...(stoneTexture ? ['STONE_ATLAS'] : []),
     ...(isWeak || isPhoneScreen() ? ['SHADE_ONCE'] : []),
   ])
