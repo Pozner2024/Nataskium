@@ -8,6 +8,8 @@ const ORBIT_START = 3.5
 const ORBIT_END = 7.45
 const PROTOTYPE_ORBIT_SECONDS = 4.95
 const MOBILE_WIDTH = 600
+// Телефон на боку. Низкое окно ноутбука выше
+const MOBILE_HEIGHT = 500
 const LOW_CORE_COUNT = 4
 const QUALITY = {
   desktop: { pixels: 1_200_000, dpr: 1.65, fps: 60 },
@@ -182,7 +184,7 @@ function compile(gl: WebGL2RenderingContext, type: number, source: string) {
 
 export function pickQuality(width: number, height: number, cores: number, isWeak: boolean) {
   if (isWeak) return QUALITY.weak
-  return Math.min(width, height) < MOBILE_WIDTH || cores <= LOW_CORE_COUNT ? QUALITY.mobile : QUALITY.desktop
+  return width < MOBILE_WIDTH || height < MOBILE_HEIGHT || cores <= LOW_CORE_COUNT ? QUALITY.mobile : QUALITY.desktop
 }
 
 export function createRenderer(canvas: HTMLCanvasElement) {
