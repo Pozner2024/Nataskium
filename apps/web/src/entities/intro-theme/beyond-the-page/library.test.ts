@@ -137,6 +137,18 @@ describe('«За пределами страницы»: показ', () => {
     expect(library!.view.width * library!.view.height).toBeLessThanOrEqual(1120 * 630 * 0.26)
   })
 
+  it.each([
+    ['телефон стоя', 390, 844, 960 * 480],
+    ['телефон на боку', 844, 390, 960 * 480],
+    ['ноутбук с невысоким окном', 1366, 650, 1120 * 630],
+  ])('%s: число точек', (_, width, height, pixels) => {
+    const { library } = open()
+    library!.resize(width, height, 1)
+    library!.draw(5)
+    const { view } = library!
+    expect((view.width * view.height) / pixels).toBeCloseTo(1, 2)
+  })
+
   it('освобождается один раз и больше не рисует', () => {
     const { library, draws } = open()
     library!.dispose()

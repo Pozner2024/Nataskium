@@ -27,13 +27,12 @@ const TILES = ['wood', 'cloth', 'weave'] as const
 const SHEETS = ['around', 'front', 'print', 'stamp', 'titles'] as const
 // Чёрно-белым картинкам хватает одного канала: вчетверо меньше памяти
 const GREY: readonly PictureName[] = ['cloth', 'print', 'stamp', 'titles']
-// Телефону — меньше проб в тенях, отражении и размытии; книга и буквы те же
+// Телефону — меньше проб в тенях, отражении, размытии и сглаживании; книга и буквы те же
 const BUDGET = {
-  full: { shadow: 2048, mirror: 2, anisotropy: 8, taps: { BLOCKERS: 8, TAPS: 18, STREAKS: 7, ROOM_TAPS: 12, LENS_TAPS: 20 } },
-  light: { shadow: 1024, mirror: 4, anisotropy: 4, taps: { BLOCKERS: 4, TAPS: 8, STREAKS: 3, ROOM_TAPS: 6, LENS_TAPS: 10 } },
+  full: { samples: 4, shadow: 2048, mirror: 2, anisotropy: 8, taps: { BLOCKERS: 8, TAPS: 18, STREAKS: 7, ROOM_TAPS: 12, LENS_TAPS: 20 } },
+  light: { samples: 2, shadow: 1024, mirror: 4, anisotropy: 4, taps: { BLOCKERS: 4, TAPS: 8, STREAKS: 3, ROOM_TAPS: 4, LENS_TAPS: 6 } },
 }
 const FLOAT_BYTES = Float32Array.BYTES_PER_ELEMENT
-const SAMPLES = 4
 // Матрица буквы, золото и яркость
 const PLACE_NUMBERS = 18
 const PLACE_LOCATION = 3
@@ -131,7 +130,7 @@ export function createRenderer(gl: WebGL2RenderingContext, art: Art, isLight: bo
       return [char, { near: createCrowd(form.near, countOf(char)), far: createCrowd(form.far, countOf(char)) }] as const
     }))
 
-    const samples = Math.min(SAMPLES, ...gl.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA16F, gl.SAMPLES).slice(0, 1))
+    const samples = Math.min(budget.samples, ...gl.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA16F, gl.SAMPLES).slice(0, 1))
     let [width, height] = [1, 1]
     let bookPose = ''
     let bookShape = ''

@@ -6,7 +6,9 @@ import { motion } from './motion'
 import { createRenderer, type Renderer } from './renderer'
 
 // Книга с буквами тяжелее соседних сцен: телефону — меньше точек
-const SCENE_PIXELS = { full: 1280 * 720, light: 1120 * 630 }
+const SCENE_PIXELS = { full: 1280 * 720, light: 1120 * 630, phone: 960 * 480 }
+// Короткая сторона холста на телефоне в точках CSS; у ноутбука и планшета она больше
+const PHONE_SIDE = 500
 const PROBE = { width: 320, height: 180, seconds: 3.4 }
 // Маленький кадр рисуется дольше — видеокарты нет или она не потянет сцену
 const SLOWEST_PROBE_MS = 100
@@ -25,7 +27,7 @@ export function createLibrary(view: HTMLCanvasElement, art: Art): IntroScene | n
   const renderer = createRenderer(gl, art, isLight)
   try {
     if (probe(gl, renderer) <= SLOWEST_PROBE_MS) {
-      const library = buildLibrary(view, renderer, isLight ? SCENE_PIXELS.light : SCENE_PIXELS.full)
+      const library = buildLibrary(view, renderer, isLight)
       if (rehearse(gl, library)) return library
     }
     renderer.dispose()
@@ -66,14 +68,19 @@ function rehearse(gl: WebGL2RenderingContext, { view, resize, draw }: IntroScene
   })
 }
 
-function buildLibrary(view: HTMLCanvasElement, renderer: Renderer, pixels: number): IntroScene {
+function buildLibrary(view: HTMLCanvasElement, renderer: Renderer, isLight: boolean): IntroScene {
   let size = { width: 1, height: 1, hasBlur: true }
   let isDisposed = false
+
+  function pixelsFor(width: number, height: number): number {
+    if (!isLight) return SCENE_PIXELS.full
+    return Math.min(width, height) < PHONE_SIDE ? SCENE_PIXELS.phone : SCENE_PIXELS.light
+  }
 
   // Холст меняется при следующей отрисовке, иначе мелькнёт пустой кадр
   function resize(width: number, height: number, scale: number, hasBlur = true) {
     const area = Math.max(1, width * height)
-    const density = Math.min(window.devicePixelRatio || 1, Math.sqrt(pixels / area)) * scale
+    const density = Math.min(window.devicePixelRatio || 1, Math.sqrt(pixelsFor(width, height) / area)) * scale
     size = { width: Math.max(1, Math.round(width * density)), height: Math.max(1, Math.round(height * density)), hasBlur }
   }
 
