@@ -1565,12 +1565,16 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
 
   :deep(.quiz-play:has(.play-question)) {
     flex: none;
-    width: 70%;
+    width: 88%;
     min-height: auto;
     margin: auto;
     padding: 16px 0;
     text-align: center;
     text-shadow: 0 1px 5px #1a120b;
+
+    @include phone-landscape {
+      width: 70%;
+    }
 
     @include tablet {
       width: 68%;
@@ -1723,7 +1727,9 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
 }
 
 .intro-player--probability,
-.intro-player--cube {
+.intro-player--cube,
+.intro-player--beyond-the-page,
+.intro-player--chalkboard {
   .intro-player__timer :deep(.play-timer__dial) {
     @include tablet-or-phone-landscape {
       border-radius: var(--radius-pill);
