@@ -905,6 +905,8 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
   --g-accent: #685785;
   --g-accent-soft: rgb(104 87 133 / 0.14);
   --g-accent-ring: rgb(104 87 133 / 0.28);
+  --g-ok: #246412;
+  --g-bad: #a22323;
   --g-timer-track: rgb(104 87 133 / 0.14);
   --g-timer-fill: #685785;
   --g-timer-fill-rgb: 104 87 133;
@@ -1032,6 +1034,8 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
     --g-on-accent: var(--color-white);
     --g-accent-soft: rgb(20 21 24 / 0.1);
     --g-accent-ring: rgb(20 21 24 / 0.22);
+    --g-ok: #246412;
+    --g-bad: #a22323;
     --g-focus: #141518;
     --g-timer-track: rgb(20 21 24 / 0.12);
     --g-timer-fill: #141518;
@@ -1251,6 +1255,9 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
 }
 
 .intro-player--butterfly {
+  --g-ok: #246412;
+  --g-bad: #a22323;
+
   :deep(:is(.group-sort-board__check, .anagram-board__action):disabled) {
     background: #e3d3c0;
     color: #5a4636;
@@ -1919,6 +1926,8 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
   --g-on-accent: var(--color-white);
   --g-accent-soft: rgb(40 88 120 / 0.15);
   --g-accent-ring: rgb(40 88 120 / 0.3);
+  --g-ok: #246412;
+  --g-bad: #a22323;
   --g-focus: #163149;
   --g-timer-track: rgb(40 88 120 / 0.14);
   --g-timer-fill: #285878;
