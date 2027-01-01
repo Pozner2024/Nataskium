@@ -144,7 +144,11 @@ float beam(vec3 ro, vec3 rd, float tmax, vec2 at, vec2 dir, float path, vec3 sta
 // Конус за шариковой линзой: чем шире, тем слабее. Камера влетает внутрь него, поэтому свет честно суммируется вдоль взгляда;
 // шаги равны по углу из вершины конуса, поэтому край ровный под любым ракурсом
 float cone(vec3 ro, vec3 rd, float tmax) {
+#ifdef LIGHT_DEVICE
+  const int STEPS = 10;
+#else
   const int STEPS = 18;
+#endif
   vec3 axis = vec3(OUT_DIR.x, 0., OUT_DIR.y);
   vec3 w = ro - vec3(BALL_AT.x, BEAM_Y, BALL_AT.y);
   float middle = -dot(rd, w);

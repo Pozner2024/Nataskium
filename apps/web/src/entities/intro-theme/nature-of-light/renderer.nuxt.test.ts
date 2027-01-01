@@ -35,6 +35,22 @@ describe('рендерер «Природы света»', () => {
     expect(await createNatureOfLightRenderer(canvas)).toBeNull()
   })
 
+  it('долгая сборка шейдеров в первом кадре не снижает чёткость', async () => {
+    const quick = mockCanvas()
+    const slow = mockCanvas()
+    const gl = slow.canvas.getContext('webgl2')!
+    const draw = gl.drawArrays
+    slow.canvas.getContext = (() => new Proxy(gl, {
+      get: (target, key: keyof WebGL2RenderingContext) => key !== 'drawArrays' ? target[key] : (...args: Parameters<typeof draw>) => {
+        if (slow.gpu.draws === 0) vi.advanceTimersByTime(900)
+        return draw(...args)
+      },
+    })) as unknown as typeof slow.canvas.getContext
+    const renderers = [await createNatureOfLightRenderer(quick.canvas), await createNatureOfLightRenderer(slow.canvas)]
+    expect(slow.canvas.width).toBe(quick.canvas.width)
+    renderers.forEach((renderer) => renderer!.dispose())
+  })
+
   it.each([[60, 60], [90, 45], [120, 60]])('быстрая видеокарта, экран %i Гц: ровно %i к/с до конца', async (rate, expected) => {
     const { canvas, gpu } = mockCanvas()
     const renderer = (await createNatureOfLightRenderer(canvas))!

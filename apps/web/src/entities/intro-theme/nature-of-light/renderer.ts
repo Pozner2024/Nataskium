@@ -1,3 +1,5 @@
+import { isPhoneScreen } from '../stage/phone'
+import { isWeakGraphics } from '../stage/weakGraphics'
 import { createMotion, EVENTS, type Vec3 } from './motion'
 import { COARSE_CELL, FINISH_FRAGMENT, FULLSCREEN_VERTEX, SCENE_FRAGMENT, STRETCH_FRAGMENT } from './shaders'
 import { SPECTRUM_HEIGHT, SPECTRUM_WIDTH, bakeSpectrum } from './spectrum'
@@ -15,6 +17,8 @@ const SPARE_QUALITY = 1.25
 const MIN_DENSITY_LIMIT = 1.25
 const MAX_DENSITY_LIMIT = 2.5
 const MIN_QUALITY = 0.3
+// Телефон рисует упрощённый кадр, зато не мельче половины своего предела: ниже картинка размыта
+const MIN_LIGHT_QUALITY = 0.5
 // Быстрые устройства — 60 к/с, остальные — ровные 30. Пороги чуть ниже: на 60, 120 и 144 Гц пропускается одинаковое число кадров
 const FAST_FRAME_MS = 1000 / 60
 const CALM_FRAME_MS = 1000 / 30
@@ -94,7 +98,9 @@ export async function createNatureOfLightRenderer(canvas: HTMLCanvasElement, fir
   const gl = device
   // Свет складывается из тусклых слагаемых: восьми бит на канал не хватает
   if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) return null
-  const scene = link(gl, SCENE_FRAGMENT)
+  const isLight = isPhoneScreen() || isWeakGraphics(gl)
+  const minQuality = isLight ? MIN_LIGHT_QUALITY : MIN_QUALITY
+  const scene = link(gl, isLight ? SCENE_FRAGMENT.replace('#version 300 es\n', '#version 300 es\n#define LIGHT_DEVICE\n') : SCENE_FRAGMENT)
   const stretch = link(gl, STRETCH_FRAGMENT)
   const finish = link(gl, FINISH_FRAGMENT)
   if (!(await isLinked(gl, scene)) || !(await isLinked(gl, stretch)) || !(await isLinked(gl, finish)) || !scene || !stretch || !finish) {
@@ -183,8 +189,8 @@ export async function createNatureOfLightRenderer(canvas: HTMLCanvasElement, fir
       isFast = false
       if (average < CALM_FRAME_MS * slack) return
     }
-    if (quality <= MIN_QUALITY) return
-    quality = Math.max(MIN_QUALITY, quality * Math.max(BIGGEST_STEP, Math.min(QUALITY_STEP, Math.sqrt(CALM_FRAME_MS / average))))
+    if (quality <= minQuality) return
+    quality = Math.max(minQuality, quality * Math.max(BIGGEST_STEP, Math.min(QUALITY_STEP, Math.sqrt(CALM_FRAME_MS / average))))
     allocate()
   }
 
@@ -211,7 +217,7 @@ export async function createNatureOfLightRenderer(canvas: HTMLCanvasElement, fir
   }
 
   function draw() {
-    const detail = quality < SIMPLE_QUALITY ? DETAIL.simple : DETAIL.full
+    const detail = isLight || quality < SIMPLE_QUALITY ? DETAIL.simple : DETAIL.full
     const frame = motion(shown)
     const toTarget = minus(frame.target, frame.position)
     const forward = normalize(toTarget)
@@ -310,11 +316,13 @@ export async function createNatureOfLightRenderer(canvas: HTMLCanvasElement, fir
   async function probe() {
     quality = PROBE_QUALITY
     if (!allocate()) return
-    const warm = await timeFrames(PROBE_SECONDS.slice(0, 1))
-    const spent = warm > IDLE_GAP_MS ? warm : (await timeFrames(PROBE_SECONDS)) / PROBE_SECONDS.length
+    // В первом кадре — сборка шейдеров: о скорости он не говорит
+    await timeFrames(PROBE_SECONDS.slice(0, 1))
+    const single = await timeFrames(PROBE_SECONDS.slice(0, 1))
+    const spent = single > IDLE_GAP_MS ? single : (await timeFrames(PROBE_SECONDS)) / PROBE_SECONDS.length
     const fits = (budget: number) => PROBE_QUALITY * Math.sqrt(budget / Math.max(spent, 0.5))
     isFast = fits(FAST_BUDGET_MS) >= FAST_MIN_QUALITY
-    quality = isFast ? Math.min(MAX_QUALITY, fits(FAST_BUDGET_MS)) : Math.min(1, Math.max(MIN_QUALITY, fits(CALM_BUDGET_MS)))
+    quality = isFast ? Math.min(MAX_QUALITY, fits(FAST_BUDGET_MS)) : Math.min(1, Math.max(minQuality, fits(CALM_BUDGET_MS)))
     shown = firstSecond
     allocate()
     dropPending()
