@@ -1,7 +1,7 @@
 <template>
   <div ref="root" class="sands-of-time-scene" aria-hidden="true">
     <div v-if="starting || ended" class="sands-of-time-scene__game-backdrop" />
-    <canvas v-if="starting && !ended" ref="canvas" class="sands-of-time-scene__canvas" @webglcontextlost="finish()" />
+    <canvas v-if="!ended" :key="attempt" ref="canvas" class="sands-of-time-scene__canvas" @webglcontextlost="onContextLost" />
     <div v-if="!ended" class="sands-of-time-scene__cover" :class="{ 'sands-of-time-scene__cover--away': playing }" />
   </div>
 </template>
@@ -26,6 +26,8 @@ const canvas = useTemplateRef<HTMLCanvasElement>('canvas')
 const starting = ref(false)
 const playing = ref(false)
 const ended = ref(false)
+// Новый холст взамен того, чей контекст потерян
+const attempt = ref(0)
 // Песок ещё не рассчитан — ждём не дольше, затем задание начинается без интро
 const LOAD_MS = 6000
 const END_TOLERANCE_MS = 100
@@ -33,7 +35,10 @@ const END_TOLERANCE_MS = 100
 type Modules = { stage: typeof import('./stage'); conductor: typeof import('./conductor') }
 type Sand = { modules: Modules; tier: Tier; routes: Promise<ArrayBuffer>[] }
 
+type Ready = { isTall: boolean; conductor: ReturnType<Modules['conductor']['createConductor']>; element: HTMLCanvasElement }
+
 const preparation = new AbortController()
+let ready: Promise<Ready | null> | undefined
 let sand: Promise<Sand> | undefined
 let plates: { isTall: boolean; images: Promise<Plates> } | undefined
 let settle: (() => void) | undefined
@@ -112,9 +117,17 @@ function reveal(element: HTMLElement, seconds: number) {
   if (seconds >= PARTING.from) element.style.opacity = String(1 - smooth(PARTING.from, DURATION, seconds))
 }
 
-function run({ modules, tier, routes }: Sand, first: ArrayBuffer, images: Plates, framing: Framing, element: HTMLCanvasElement) {
-  const stage = modules.stage.createStage(element, images, framing)
-  if (!stage) return finish()
+// Вся сцена готовится под обложкой. null — видеокарта не подошла
+async function build(): Promise<Ready | null> {
+  const { modules, tier, routes } = await prepare()
+  if (ended.value) return null
+  const { isTall, images } = loadPlates()
+  const [first, shots] = await Promise.all([routes[0]!, images, nextTick()])
+  const element = canvas.value
+  if (ended.value || !element) return null
+  const framing: Framing = isTall ? modules.stage.PORTRAIT : modules.stage.LANDSCAPE
+  const stage = modules.stage.createStage(element, shots, framing, tier)
+  if (!stage) return null
   const conductor = modules.conductor.createConductor(element, stage, tier)
   const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(conductor.resize)
   stop = () => {
@@ -126,6 +139,24 @@ function run({ modules, tier, routes }: Sand, first: ArrayBuffer, images: Plates
   stage.setRoute(0, first)
   routes.slice(1).forEach((route, i) => void addRoute(stage, i + 1, route))
   conductor.rehearse()
+  return { isTall, conductor, element }
+}
+
+function rebuild() {
+  stop?.()
+  stop = undefined
+  attempt.value++
+  ready = undefined
+}
+
+// Телефон забрал видеокарту, пока открыт стартовый экран: обложка остаётся, play() подготовит сцену заново
+function onContextLost({ target }: Event) {
+  if (target !== canvas.value) return
+  if (starting.value) return finish()
+  rebuild()
+}
+
+function run({ conductor, element }: Ready) {
   playing.value = true
   sound?.playIntro?.()
   clearTimeout(timeout)
@@ -144,13 +175,18 @@ async function addRoute(stage: { setRoute: (index: number, data: ArrayBuffer) =>
 
 async function begin() {
   try {
-    const ready = await prepare()
+    ready ??= build()
+    let scene = await ready
     if (ended.value) return
-    const { isTall, images } = loadPlates()
-    const [first, shots] = await Promise.all([ready.routes[0]!, images, nextTick()])
-    if (ended.value) return
-    if (!canvas.value || document.hidden) return finish()
-    run(ready, first, shots, isTall ? ready.modules.stage.PORTRAIT : ready.modules.stage.LANDSCAPE, canvas.value)
+    // Телефон повернули на стартовом экране: снимки дюн нужны другие
+    if (scene && scene.isTall !== loadPlates().isTall) {
+      rebuild()
+      ready = build()
+      scene = await ready
+      if (ended.value) return
+    }
+    if (!scene || document.hidden) return finish()
+    run(scene)
   } catch {
     finish()
   }
@@ -176,7 +212,10 @@ watch(() => active, (ready) => {
 }, { immediate: true })
 onMounted(() => {
   document.addEventListener('visibilitychange', skipIfHidden)
-  if (!ended.value && !isReducedMotion() && hasWebGL2()) void prepare()
+  if (ended.value || isReducedMotion() || !hasWebGL2()) return
+  ready = build()
+  // Ошибку увидит begin
+  ready.catch(() => {})
 })
 onBeforeUnmount(() => {
   document.removeEventListener('visibilitychange', skipIfHidden)

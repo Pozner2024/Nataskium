@@ -3,6 +3,7 @@ import type { Task } from './grains.worker'
 import type { FilmSize, Shot } from './film'
 import { loadPhoto } from './photo'
 import { MONUMENTS, type Monument } from './shapes'
+import { hasWeakGraphics } from '../../stage/weakGraphics'
 
 export type Tier = 'desktop' | 'mobile' | 'weak'
 type Quality = { grains: number; film: FilmSize; pixels: number; sandWidth: number }
@@ -16,7 +17,7 @@ const MAX_WORKERS = 4
 export const QUALITY: Record<Tier, Quality> = {
   desktop: { grains: 360_000, film: { width: 1152, height: 648 }, pixels: 2_100_000, sandWidth: 1200 },
   mobile: { grains: 150_000, film: { width: 896, height: 504 }, pixels: 1_000_000, sandWidth: 640 },
-  weak: { grains: 80_000, film: { width: 640, height: 360 }, pixels: 560_000, sandWidth: 520 },
+  weak: { grains: 60_000, film: { width: 640, height: 360 }, pixels: 420_000, sandWidth: 440 },
 }
 
 export function pickTier(width: number, cores: number, memory = 8): Tier {
@@ -25,6 +26,7 @@ export function pickTier(width: number, cores: number, memory = 8): Tier {
 }
 
 export function deviceTier(): Tier {
+  if (hasWeakGraphics()) return 'weak'
   const { hardwareConcurrency, deviceMemory } = navigator as Navigator & { deviceMemory?: number }
   return pickTier(Math.min(window.innerWidth, window.innerHeight), hardwareConcurrency || LOW_CORES, deviceMemory)
 }

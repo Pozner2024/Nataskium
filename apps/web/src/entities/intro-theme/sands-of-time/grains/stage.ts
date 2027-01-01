@@ -1,6 +1,7 @@
 // Сборка кадра на видеокарте: дюны, часы и песок
 import { cameraAt, HALF_WIDTH, type View } from './camera'
 import { diveCamera, HOURGLASS_STRIDE, hourglassBody, hourglassGlass, type Mesh } from './hourglass'
+import type { Tier } from './prepare'
 import { GRAIN_STRIDE } from './route'
 import { momentAt, ROUTE_STARTS, SMOKE } from './score'
 import * as shaders from './shaders'
@@ -30,12 +31,12 @@ const REFERENCE_GRAINS = 401_377
 const REFERENCE_FOCAL = 960 / (2 * HALF_WIDTH)
 const SOFT = 2
 const HAZE = 6.6
-const STREAM_GRAINS = 4600
-const SAMPLES = 4
+const STREAM_GRAINS = { full: 4600, weak: 3000 }
+const SAMPLES = { full: 4, weak: 2 }
 const SMOKE_GAIN = 6
 const LOCOMOTIVE_ROUTE = ROUTE_STARTS.length - 1
 // Для тени хватает части песчинок: карта маленькая и мягкая
-const SHADE = { width: 256, height: 192, grains: 45_000, radius: 2, density: 1.6 }
+const SHADE = { width: 256, height: 192, grains: { full: 45_000, weak: 20_000 }, radius: 2, density: 1.6 }
 
 type Program = { program: WebGLProgram; at: Record<string, WebGLUniformLocation | null> }
 type Weather = { seconds: number; wind: number }
@@ -59,7 +60,8 @@ function reveal(dolly: number): number {
   return part * part * (3 - 2 * part)
 }
 
-export function createStage(canvas: HTMLCanvasElement, plates: Plates, framing: Framing) {
+export function createStage(canvas: HTMLCanvasElement, plates: Plates, framing: Framing, tier: Tier) {
+  const detail = tier === 'weak' ? 'weak' : 'full'
   const context = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, powerPreference: 'high-performance' })
   if (!context) return null
   const gl = context
@@ -169,7 +171,7 @@ export function createStage(canvas: HTMLCanvasElement, plates: Plates, framing: 
   function createSmoothed(width: number, height: number) {
     const frame = gl.createFramebuffer()
     const [color, depth] = [gl.createRenderbuffer(), gl.createRenderbuffer()]
-    const samples = Math.min(SAMPLES, gl.getParameter(gl.MAX_SAMPLES) as number)
+    const samples = Math.min(SAMPLES[detail], gl.getParameter(gl.MAX_SAMPLES) as number)
     gl.bindFramebuffer(gl.FRAMEBUFFER, frame)
     gl.bindRenderbuffer(gl.RENDERBUFFER, color)
     gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, gl.RGBA8, width, height)
@@ -341,7 +343,7 @@ export function createStage(canvas: HTMLCanvasElement, plates: Plates, framing: 
       gl.uniform1f(parts.stream.at.clockFrame!, clock)
       gl.uniform1f(parts.stream.at.pixels!, width / (2 * lens.halfWidth))
       gl.bindVertexArray(parts.empty)
-      gl.drawArrays(gl.POINTS, 0, STREAM_GRAINS)
+      gl.drawArrays(gl.POINTS, 0, STREAM_GRAINS[detail])
       gl.useProgram(parts.solid.program)
       gl.enable(gl.BLEND)
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
@@ -402,12 +404,12 @@ export function createStage(canvas: HTMLCanvasElement, plates: Plates, framing: 
 
   function drawShade(grains: Grains, share: number) {
     const { frame, width, height } = parts.shadeMap
-    const count = Math.max(1, Math.floor(Math.min(SHADE.grains, grains.count) * share))
+    const count = Math.max(1, Math.floor(Math.min(SHADE.grains[detail], grains.count) * share))
     gl.bindFramebuffer(gl.FRAMEBUFFER, frame)
     gl.viewport(0, 0, width, height)
     gl.clearColor(0, 0, 0, 0)
     gl.clear(gl.COLOR_BUFFER_BIT)
-    pour(parts.shade, grains, count, SHADE.radius, (SHADE.density * SHADE.grains) / count)
+    pour(parts.shade, grains, count, SHADE.radius, (SHADE.density * SHADE.grains[detail]) / count)
   }
 
   function drawSmoke(seconds: number, view: View, lens: Lens, radius: number, scale: number) {
