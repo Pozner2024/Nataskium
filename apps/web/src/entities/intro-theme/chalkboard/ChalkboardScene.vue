@@ -12,7 +12,7 @@
           <image :href="grainUrl" width="36" height="36" opacity=".37" preserveAspectRatio="none" />
         </pattern>
       </defs>
-      <g v-for="star in stars" :key="star.id" class="chalkboard-star" :class="{ 'chalkboard-star--lit': lit.includes(star.id) }">
+      <g v-for="star in stars" :key="star.id" class="chalkboard-star" :class="{ 'chalkboard-star--lit': lit.includes(star.id), 'chalkboard-star--behind': isBehindText(star.x) }">
         <path class="chalkboard-star__powder" :d="star.path" :stroke-width="star.lineWidth * 1.8" pathLength="1" />
         <path class="chalkboard-star__line" :d="star.path" :stroke-width="star.lineWidth" :stroke="`url(#${chalkPattern})`" pathLength="1" />
         <path class="chalkboard-star__ochre" :d="star.path" :stroke-width="star.lineWidth * 1.12" :fill="`url(#${ochrePattern})`" :stroke="`url(#${ochrePattern})`" pathLength="1" />
@@ -55,6 +55,13 @@ const viewBox = computed(() => {
   return `${-width / 2} ${-height / 2} ${width} ${height}`
 })
 const lit = ref<number[]>([])
+// Задание стоит посередине: на широкой доске звёзды там бледнее, чтобы не спорить с текстом
+const TEXT_HALF_WIDTH = 0.36
+
+function isBehindText(x: number) {
+  return aspect.value > 1 && Math.abs(x) < camera(0, aspect.value).width * TEXT_HALF_WIDTH
+}
+
 let observer: ResizeObserver | undefined
 let lastDraw = 0
 const LIGHT_STAR_STEP = 0.03
@@ -170,10 +177,15 @@ defineExpose({ play, skip, answer })
 
     visibility: visible;
   }
+
+  &--still .chalkboard-star--behind:not(.chalkboard-star--lit) {
+    opacity: 0.4;
+  }
 }
 
 .chalkboard-star {
   visibility: hidden;
+  transition: opacity 0.32s ease;
 
   path {
     stroke-linejoin: round;
@@ -215,6 +227,7 @@ defineExpose({ play, skip, answer })
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .chalkboard-star,
   .chalkboard-star__line,
   .chalkboard-star__powder,
   .chalkboard-star__ochre { transition: none; }
