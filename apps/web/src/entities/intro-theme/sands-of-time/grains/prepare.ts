@@ -98,7 +98,7 @@ export function prepareRoutes(tier: Tier, signal: AbortSignal): Promise<ArrayBuf
   const cores = navigator.hardwareConcurrency || LOW_CORES
   if (signal.aborted) return [Promise.reject(new Error('Расчёт песка отменён'))]
   const pool = createPool(Math.min(MAX_WORKERS, Math.max(1, cores - 1)), signal)
-  const photos = MONUMENTS.map(loadPhoto)
+  const photos = MONUMENTS.map((monument) => loadPhoto(monument, film))
   photos.forEach((photo) => photo.catch(() => {}))
   const expose = async (monument: Monument, index: number) => {
     // По порядку показа, а не загрузки: интро ждёт только первую пару построек
