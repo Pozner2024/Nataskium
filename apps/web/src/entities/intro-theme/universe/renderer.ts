@@ -4,7 +4,9 @@ import space from './space.glsl?raw'
 import particles from './particles.glsl?raw'
 import light from './light.glsl?raw'
 import earthUrl from './world.jpg'
+import earthSmallUrl from './world-small.webp'
 import galaxyUrl from './galaxy.webp'
+import galaxySmallUrl from './galaxy-small.webp'
 import mistUrl from './mist.webp'
 import { uploadParticles } from './particles'
 import { ramp } from './optics'
@@ -22,6 +24,7 @@ const SLOW_FRAMES = 6
 const REHEARSAL = [1, 5, 0]
 const MATTER_END = 3.6
 const TEXTURES = { world: earthUrl, cloud: mistUrl, spiral: galaxyUrl }
+const WEAK_TEXTURES = { world: earthSmallUrl, cloud: mistUrl, spiral: galaxySmallUrl }
 
 type Key = [number, number]
 
@@ -106,7 +109,8 @@ export function createRenderer(canvas: HTMLCanvasElement) {
   let disposed = false
   const initiallyCompact = isLightDevice()
   let compact = initiallyCompact
-  const compactPixels = isWeakGraphics(gl) ? WEAK_PIXELS : COMPACT_PIXELS
+  const isWeak = isWeakGraphics(gl)
+  const compactPixels = isWeak ? WEAK_PIXELS : COMPACT_PIXELS
   let slowFrames = 0
   let previous = 0
 
@@ -187,5 +191,6 @@ export function createRenderer(canvas: HTMLCanvasElement) {
     }
   }
 
-  return { draw, rehearse, resize, dispose, ready: Promise.all(Object.entries(TEXTURES).map(load)) }
+  const textures = isWeak ? WEAK_TEXTURES : TEXTURES
+  return { draw, rehearse, resize, dispose, ready: Promise.all(Object.entries(textures).map(load)) }
 }
