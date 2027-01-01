@@ -147,6 +147,14 @@ const CRYSTALLIZATION_SYNTHESIS: SynthesisSource = {
   createWorker: () => new Worker(new URL('./crystallization/sounds.worker.ts', import.meta.url), { type: 'module' }),
   urls: { select: crystalSelectUrl, intro: crystalIntroUrl },
 }
+const SUNNY_DESK_SYNTHESIS: SynthesisSource = {
+  createWorker: () => new Worker(new URL('./sunny-desk/sounds.worker.ts', import.meta.url), { type: 'module' }),
+  urls: { intro: sunnyDeskIntroUrl },
+}
+const BLOSSOM_SYNTHESIS: SynthesisSource = {
+  createWorker: () => new Worker(new URL('./blossom/sounds.worker.ts', import.meta.url), { type: 'module' }),
+  urls: { select: blossomSelectUrl, intro: blossomIntroUrl },
+}
 const NATURE_OF_LIGHT_CARD_MS = 450
 
 // Вылет первого вопроса для темы. stage — корень проигрывателя: в нём рисуется сигнал над скримом.
@@ -230,12 +238,12 @@ export function createIntroSound(themeKey: string | null | undefined): IntroSoun
     select: { url: sunnyDeskSelectUrl, volume: 0.4 },
     correct: { url: answerDotUrl, volume: 0.6 },
     wrong: { url: answerWrongUrl, volume: 0.5 },
-  }, sunnyDeskIntroUrl)
+  }, sunnyDeskIntroUrl, SUNNY_DESK_SYNTHESIS)
   if (themeKey === 'blossom') return createThemeSound({
     select: { url: blossomSelectUrl, volume: 0.4 },
     correct: { url: answerDotUrl, volume: 0.6 },
     wrong: { url: answerWrongUrl, volume: 0.5 },
-  }, blossomIntroUrl)
+  }, blossomIntroUrl, BLOSSOM_SYNTHESIS)
   if (themeKey === 'cube') return createThemeSound({
     select: { url: cubeSelectUrl, volume: 0.4 },
     correct: { url: answerDotUrl, volume: 0.6 },

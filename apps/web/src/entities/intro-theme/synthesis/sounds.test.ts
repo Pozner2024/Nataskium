@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest'
+import { motion as blossom } from '../blossom/motion'
+import { BLOSSOM_SOUNDS } from '../blossom/sounds'
 import { CRYSTALLIZATION_SOUNDS } from '../crystallization/sounds'
 import { DURATION } from '../crystallization/timing'
 import { MECHANICS_SOUNDS } from '../mechanics/sounds/synthesis'
 import { NATURE_OF_LIGHT_SOUNDS } from '../nature-of-light/sounds/synthesis'
+import { motion as sunnyDesk } from '../sunny-desk/motion'
+import { SUNNY_DESK_SOUNDS } from '../sunny-desk/sounds'
 
 const HEADER_BYTES = 44
 const MAX_SAMPLE = 32_767
@@ -40,6 +44,17 @@ describe('синтезированные звуки повторяют утве�
     const sound = read(CRYSTALLIZATION_SOUNDS.intro())
     expect(sound.seconds).toBeCloseTo(DURATION, 2)
     expect(sound.peak).toBeCloseTo(0.5, 2)
+    expect(sound.last).toBe(0)
+  })
+
+  it.each([
+    ['«Цветение», интро', BLOSSOM_SOUNDS.intro, blossom.duration, 0.145],
+    ['«Цветение», выбор ответа', BLOSSOM_SOUNDS.select, 0.26, 0.24],
+    ['«Солнечный стол», интро', SUNNY_DESK_SOUNDS.intro, sunnyDesk.duration, 0.2],
+  ])('%s', (_name, make, seconds, peak) => {
+    const sound = read(make())
+    expect(sound.seconds).toBeCloseTo(seconds, 2)
+    expect(sound.peak).toBeCloseTo(peak, 2)
     expect(sound.last).toBe(0)
   })
 })
