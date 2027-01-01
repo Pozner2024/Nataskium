@@ -10,6 +10,8 @@ export type Camera = {
 }
 
 const SAMPLES = [2, 4]
+// Как в LENS_FRAGMENT: дальше виньетки нет
+const VIGNETTE_END = 10.48
 
 // null — видеокарта не сглаживает такой кадр: сцена рисуется прямо на холст
 export function createCamera(gl: WebGL2RenderingContext, gpu: Gpu, unit: number, canBlur = true): Camera | null {
@@ -62,7 +64,7 @@ export function createCamera(gl: WebGL2RenderingContext, gpu: Gpu, unit: number,
     gl.blitFramebuffer(0, 0, width, height, 0, 0, width, height, gl.COLOR_BUFFER_BIT, gl.NEAREST)
     // После угасания виньетки не читаем текстуру сглаженного кадра в шейдере второй раз.
     // Источник уже однослойный: blit в непрозрачный холст не требует совпадения форматов MSAA.
-    if ((!canBlur || strength === 0) && time >= 10.48) {
+    if ((!canBlur || strength === 0) && time >= VIGNETTE_END) {
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, resolve)
       gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null)
       gl.blitFramebuffer(0, 0, width, height, 0, 0, width, height, gl.COLOR_BUFFER_BIT, gl.NEAREST)
