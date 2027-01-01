@@ -27,6 +27,8 @@ let loading: Promise<Loaded | null> | undefined
 let settle: (() => void) | undefined
 let dispose: (() => void) | undefined
 let observer: ResizeObserver | undefined
+// Панель браузера меняет размер холста. Смена размера стирает кадр, поэтому ждёт отрисовки следующего
+let isStale = false
 let frame = 0
 let timeout = 0
 
@@ -71,7 +73,7 @@ async function load(): Promise<Loaded | null> {
   if (!cube) return null
   dispose = cube.dispose
   if (typeof ResizeObserver !== 'undefined') {
-    observer = new ResizeObserver(cube.resize)
+    observer = new ResizeObserver(() => { isStale = true })
     observer.observe(element)
   }
   return { element, cube, duration: DURATION, handoffSeconds: HANDOFF_SECONDS }
@@ -86,12 +88,20 @@ function prepare(): Promise<Loaded | null> {
   return loading
 }
 
+function fit(cube: Loaded['cube']): boolean {
+  if (!isStale) return false
+  isStale = false
+  cube.resize()
+  return true
+}
+
 async function begin() {
   try {
     const loaded = await prepare()
     if (ended.value) return
     if (!loaded || document.hidden) return finish()
     const { element, cube, duration, handoffSeconds } = loaded
+    fit(cube)
     cube.draw(0)
     playing.value = true
     sound?.playIntro?.()
@@ -101,6 +111,7 @@ async function begin() {
     let last = started - interval
     let sampleStart = started
     let sampleFrames = 0
+    let wasResized = false
     element.dataset.cubeEnd = String(started + duration * 1000)
     clearTimeout(timeout)
     timeout = window.setTimeout(finish, duration * 1000 + 100)
@@ -115,6 +126,7 @@ async function begin() {
       if (now - last >= interval - 1) {
         last = Math.max(last + interval, now - interval)
         try {
+          if (fit(cube)) wasResized = true
           cube.draw(t)
           sampleFrames++
         } catch {
@@ -122,10 +134,15 @@ async function begin() {
         }
       }
       if (now - sampleStart >= SAMPLE_MS) {
-        // Подстраиваем только разрешение, не меняя темп и длительность.
-        if (sampleFrames / ((now - sampleStart) / 1000) < targetFps * 0.8) cube.reduceResolution()
+        // Подстраиваем только разрешение, не меняя темп и длительность. Заминка от смены размера — не вина видеокарты
+        if (!wasResized && sampleFrames / ((now - sampleStart) / 1000) < targetFps * 0.8) {
+          cube.reduceResolution()
+          // Новый размер стирает холст: кадр рисуется заново, иначе экран мигнёт
+          cube.draw(t)
+        }
         sampleStart = now
         sampleFrames = 0
+        wasResized = false
       }
       frame = requestAnimationFrame(tick)
     }

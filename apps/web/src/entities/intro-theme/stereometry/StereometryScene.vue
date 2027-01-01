@@ -298,6 +298,12 @@ watch(() => finished, (result) => {
   scheduleIdle()
 })
 
+// Во время движения новый размер подхватит следующий кадр: лишний кадр между ними — рывок
+function onResize() {
+  renderer?.resize()
+  if (!animationFrame) renderer?.redraw()
+}
+
 async function build() {
   let candidate: Renderer | null = null
   try {
@@ -322,7 +328,7 @@ async function build() {
     }
     rendered.value = true
     if (typeof ResizeObserver !== 'undefined') {
-      observer = new ResizeObserver(() => renderer?.resize())
+      observer = new ResizeObserver(onResize)
       observer.observe(element)
     }
     scheduleIdle()

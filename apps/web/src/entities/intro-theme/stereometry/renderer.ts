@@ -373,12 +373,15 @@ export function createStereometryRenderer(canvas: HTMLCanvasElement) {
   let extended: boolean | undefined
   let previous = -1
   let disposed = false
+  let isStale = true
+  let isFitted = false
   let lastTime = 0
   let lastWaiting = 0
   let lastStrength = 1
   let lastDolly = 0
   function render(t: number, waiting = 0, strength = 1, dollyOffset = 0) {
     if (disposed || gl.isContextLost() || !contactsReady) return
+    if (isStale) fit()
     lastTime = t
     lastWaiting = waiting
     lastStrength = strength
@@ -431,14 +434,24 @@ export function createStereometryRenderer(canvas: HTMLCanvasElement) {
     }
   }
   const maxPixelRatio = weak ? WEAK_PIXEL_RATIO : MAX_PIXEL_RATIO
+  // Смена размера стирает холст, поэтому ждёт отрисовки: иначе мелькает пустой кадр
   function resize() {
-    if (disposed || gl.isContextLost()) return
+    isStale = true
+  }
+
+  function redraw() {
+    render(lastTime, lastWaiting, lastStrength, lastDolly)
+  }
+
+  function fit() {
     const { width, height } = canvas.getBoundingClientRect()
     if (!width || !height) return
+    isStale = false
     const dpr = Math.min(window.devicePixelRatio || 1, maxPixelRatio, Math.sqrt((weak ? WEAK_PIXELS : MAX_PIXELS)/(width*height)))
     const bufferWidth = Math.max(1, Math.round(width*dpr))
     const bufferHeight = Math.max(1, Math.round(height*dpr))
-    if (canvas.width === bufferWidth && canvas.height === bufferHeight && previous >= 0) return
+    if (canvas.width === bufferWidth && canvas.height === bufferHeight && isFitted) return
+    isFitted = true
     canvas.width = bufferWidth
     canvas.height = bufferHeight
     const ratio = width/height
@@ -446,7 +459,6 @@ export function createStereometryRenderer(canvas: HTMLCanvasElement) {
     gl.uniform2f(resolution, bufferWidth, bufferHeight)
     gl.uniform2f(projection, Math.min(1,REF_RATIO/ratio), Math.min(1,ratio/REF_RATIO))
     previous = -1
-    render(lastTime, lastWaiting, lastStrength, lastDolly)
   }
 
   function dispose() {
@@ -481,7 +493,7 @@ export function createStereometryRenderer(canvas: HTMLCanvasElement) {
     gl.bindTexture(gl.TEXTURE_2D,cityContacts)
     gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,CONTACT_MAP_WIDTH,CONTACT_MAP_HEIGHT,0,gl.RED,gl.UNSIGNED_BYTE,city)
     contactsReady = true
-    resize()
+    redraw()
   })
-  return { render, rehearse, resize, dispose, ready }
+  return { render, redraw, rehearse, resize, dispose, ready }
 }

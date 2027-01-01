@@ -67,6 +67,8 @@ const FRAME_MS = 1000 / 60
 let frame = 0
 let timeout = 0
 let observer: ResizeObserver | undefined
+// Панель браузера меняет размер холста. Смена размера стирает кадр, поэтому ждёт отрисовки следующего
+let isStale = false
 let resolvePlay: (() => void) | undefined
 
 function finish() {
@@ -131,7 +133,7 @@ async function begin() {
     timeout = window.setTimeout(finish, duration * 1000 + 500)
     scene.resize()
     if (typeof ResizeObserver !== 'undefined') {
-      observer = new ResizeObserver(scene.resize)
+      observer = new ResizeObserver(() => { isStale = true })
       observer.observe(element)
     }
     sound?.playIntro?.()
@@ -150,6 +152,10 @@ async function begin() {
       if (now - last >= FRAME_MS - 1) {
         last = now
         try {
+          if (isStale) {
+            isStale = false
+            scene.resize()
+          }
           scene.draw(elapsed)
         } catch {
           return finish()
