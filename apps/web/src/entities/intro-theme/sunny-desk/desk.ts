@@ -1,5 +1,7 @@
 // Показ «Солнечного стола»: сцена на видеокарте и пар над чашкой. Холсты лежат друг на друге
+import { createConductor } from '../stage/conductor'
 import { GRAPHICS_OPTIONS, isLightDevice, isSoftware } from '../stage/device'
+import { isWeakGraphics } from '../stage/weakGraphics'
 import type { Art } from './art'
 import type { Mesh } from './geometry'
 import { motion } from './motion'
@@ -31,12 +33,13 @@ export function createDesk(scene: HTMLCanvasElement, steamCanvas: HTMLCanvasElem
     gl?.getExtension('WEBGL_lose_context')?.loseContext()
     return null
   }
+  const isWeak = isWeakGraphics(gl)
   const renderer = createRenderer(gl, mesh, art, isLightDevice())
   let desk: Desk | undefined
   try {
-    if (probe(gl, renderer) <= SLOWEST_PROBE_MS) {
+    if (probe(gl, renderer, !isWeak) <= SLOWEST_PROBE_MS) {
       desk = buildDesk(scene, renderer, createSteam(ctx))
-      if (rehearse(gl, desk)) return desk
+      if (rehearse(gl, desk, isWeak)) return desk
     }
     (desk ?? renderer).dispose()
     return null
@@ -52,23 +55,23 @@ function waitForGraphics(gl: WebGL2RenderingContext) {
 }
 
 // Сколько рисуется маленький кадр. Первый не считается: видеокарта ещё собирает шейдеры
-function probe(gl: WebGL2RenderingContext, renderer: Renderer): number {
+function probe(gl: WebGL2RenderingContext, renderer: Renderer, hasBlur: boolean): number {
   gl.canvas.width = PROBE.width
   gl.canvas.height = PROBE.height
   const pose = motion.frame(PROBE.seconds, PROBE.width / PROBE.height)
-  renderer.render(pose, true)
+  renderer.render(pose, hasBlur)
   waitForGraphics(gl)
   const started = performance.now()
-  renderer.render(pose, true)
+  renderer.render(pose, hasBlur)
   waitForGraphics(gl)
   return performance.now() - started
 }
 
 // Те же размеры и состояния, что в показе: всё, что видеокарта готовит при первой встрече, она готовит под обложкой.
 // false — не уложилась в предел
-function rehearse(gl: WebGL2RenderingContext, { view, resize, draw }: Desk): boolean {
+function rehearse(gl: WebGL2RenderingContext, desk: Desk, isWeak: boolean): boolean {
+  const { draw } = createConductor(desk, desk.view, 0, isWeak)
   const started = performance.now()
-  resize(view.clientWidth, view.clientHeight, 1)
   return REHEARSAL.every((seconds) => {
     draw(seconds)
     waitForGraphics(gl)
