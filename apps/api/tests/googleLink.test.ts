@@ -409,6 +409,7 @@ describe('POST /api/auth/google/link: очистка cookie при ошибка�
       clientIp: () => '127.0.0.1',
       limiters: {
         registerPerIp: passLimiter,
+        registerPerIpDay: passLimiter,
         verifyEmailPerIp: passLimiter,
         loginPerIp: passLimiter,
         loginPerIpEmail: passLimiter,

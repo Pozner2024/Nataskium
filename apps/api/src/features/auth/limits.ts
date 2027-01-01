@@ -17,6 +17,8 @@ export type AuthLimits = {
   // Неудачи вошедшего учителя при смене пароля и удалении аккаунта; ключ — id учителя, а не email
   accountFailuresPerTeacher: RateLimit
   registerPerIp: RateLimit
+  // Ниже общего суточного потолка писем регистрации: один адрес не оставит остальных без письма
+  registerPerIpDay: RateLimit
   verifyEmailPerIp: RateLimit
   // Письма регистрации на адрес: подтверждение и «аккаунт уже есть»
   registrationEmailsPerHour: RateLimit
@@ -61,6 +63,7 @@ const LOGIN_FAILURES_PER_EMAIL = 10
 const LOGIN_FAILURES_PER_DEVICE = 10
 const ACCOUNT_FAILURES_PER_TEACHER = 10
 const REGISTER_PER_IP = 10
+const REGISTER_PER_IP_DAY = 20
 const VERIFY_EMAIL_PER_IP = 30
 const REGISTRATION_EMAILS_PER_HOUR = 3
 const REGISTRATION_EMAILS_PER_DAY = 5
@@ -90,6 +93,7 @@ export const PRODUCTION_LIMITS: AuthLimits = {
   loginFailuresPerDevice: { max: LOGIN_FAILURES_PER_DEVICE, windowMs: FIFTEEN_MINUTES_MS },
   accountFailuresPerTeacher: { max: ACCOUNT_FAILURES_PER_TEACHER, windowMs: FIFTEEN_MINUTES_MS },
   registerPerIp: { max: REGISTER_PER_IP, windowMs: MS_PER_HOUR },
+  registerPerIpDay: { max: REGISTER_PER_IP_DAY, windowMs: MS_PER_DAY },
   verifyEmailPerIp: { max: VERIFY_EMAIL_PER_IP, windowMs: FIFTEEN_MINUTES_MS },
   registrationEmailsPerHour: { max: REGISTRATION_EMAILS_PER_HOUR, windowMs: MS_PER_HOUR },
   registrationEmailsPerDay: { max: REGISTRATION_EMAILS_PER_DAY, windowMs: MS_PER_DAY },

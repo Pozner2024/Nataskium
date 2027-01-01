@@ -977,6 +977,7 @@ export function createApp({
         search: libraryLimiter(LIBRARY_LIMITS.search),
         takePerIp: libraryLimiter(LIBRARY_LIMITS.take.perIp),
         takePerTeacher: libraryLimiter(LIBRARY_LIMITS.take.perTeacher),
+        takePerTeacherDay: libraryLimiter(LIBRARY_LIMITS.take.perTeacherDay),
       },
     }),
   )

@@ -72,6 +72,7 @@ export function makeAuthLimiters(limits: AuthLimits) {
     loginPerIp: limiter(limits.loginPerIp),
     loginPerIpEmail: limiter(limits.loginPerIpEmail),
     registerPerIp: limiter(limits.registerPerIp),
+    registerPerIpDay: limiter(limits.registerPerIpDay),
     verifyEmailPerIp: limiter(limits.verifyEmailPerIp),
     sessionPerIp: limiter(limits.sessionPerIp),
     mePerIp: limiter(limits.mePerIp),

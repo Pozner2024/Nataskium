@@ -32,6 +32,7 @@ export type LibraryRouterDeps = {
     search: RateLimiter
     takePerIp: RateLimiter
     takePerTeacher: RateLimiter
+    takePerTeacherDay: RateLimiter
   }
 }
 
@@ -53,6 +54,7 @@ async function readOptionalTakeTargetType(c: Context): Promise<ActivityKind | un
 export function makeLibraryRouter(deps: LibraryRouterDeps) {
   const router = new Hono()
   const byIp = deps.clientIp
+  const byTeacher = (c: Context): string => c.get('teacherId')
   const searchLimit = deps.limiters.search.middleware(byIp)
   const limitSearch: MiddlewareHandler = (c, next) => (c.req.query('q') === undefined ? next() : searchLimit(c, next))
 
@@ -67,7 +69,8 @@ export function makeLibraryRouter(deps: LibraryRouterDeps) {
     '/:number/take',
     deps.limiters.takePerIp.middleware(byIp),
     deps.requireAuth,
-    deps.limiters.takePerTeacher.middleware((c) => c.get('teacherId')),
+    deps.limiters.takePerTeacher.middleware(byTeacher),
+    deps.limiters.takePerTeacherDay.middleware(byTeacher),
     async (c) => {
       const targetType = await readOptionalTakeTargetType(c)
       const response = await deps.takeLibraryQuiz(

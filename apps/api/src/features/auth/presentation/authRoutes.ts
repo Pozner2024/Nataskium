@@ -171,6 +171,7 @@ export type AuthRouterDeps = {
     loginPerIp: IpLimiter
     loginPerIpEmail: IpLimiter
     registerPerIp: IpLimiter
+    registerPerIpDay: IpLimiter
     verifyEmailPerIp: IpLimiter
     sessionPerIp: IpLimiter
     mePerIp: IpLimiter
@@ -233,7 +234,9 @@ export function makeAuthRouter(deps: AuthRouterDeps) {
     await next()
   }
 
-  router.post('/register', deps.limiters.registerPerIp.middleware(byIp), async (c) => {
+  // Сначала часовой лимит: отклонённые им запросы не тратят суточный
+  const registerLimits = [deps.limiters.registerPerIp.middleware(byIp), deps.limiters.registerPerIpDay.middleware(byIp)] as const
+  router.post('/register', ...registerLimits, async (c) => {
     const input = await readJsonBody(c, registerSchema)
     await deps.register(input)
     return c.json({ message: REGISTER_ACCEPTED_MESSAGE }, ACCEPTED_STATUS)
@@ -285,7 +288,6 @@ export function makeAuthRouter(deps: AuthRouterDeps) {
     return c.body(null, NO_CONTENT_STATUS)
   })
 
-  // Сначала часовой лимит: отклонённые им запросы не тратят суточный
   const forgotPasswordLimits = [deps.limiters.forgotPasswordPerIp.middleware(byIp), deps.limiters.forgotPasswordPerIpDay.middleware(byIp)] as const
   router.post('/forgot-password', ...forgotPasswordLimits, async (c) => {
     const input = await readJsonBody(c, forgotPasswordSchema)
