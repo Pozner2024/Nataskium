@@ -41,6 +41,8 @@ const IDLE_GAP_MS = 200
 // Пробные кадры — самые тяжёлые места интро, в половину стороны
 const PROBE_QUALITY = 0.5
 const PROBE_SECONDS = [1.9, 1.9, 3.3, 5.4]
+// Свет в линзе — самый тяжёлый кадр. Слабой видеокарте хватает его одного
+const WEAK_PROBE_SECONDS = [5.4]
 const PROBE_TIMEOUT_MS = 3000
 const PROBE_POLL_MS = 4
 // Ниже этой доли упрощается и сам кадр: меньше отражений в стекле и выборок размытия
@@ -325,16 +327,15 @@ export async function createNatureOfLightRenderer(canvas: HTMLCanvasElement, fir
   async function probe() {
     quality = PROBE_QUALITY
     if (!allocate()) return !disposed && !signal?.aborted && !gl.isContextLost()
-    const deadline = performance.now() + PROBE_TIMEOUT_MS
     // Первый кадр прогревает шейдеры. Слабой GPU не нужно очередь из четырёх кадров:
     // на тяжёлом участке с линзой измеряем второй кадр и сразу выбираем спокойные 30 к/с.
-    const sample = isWeak ? [5.4] : PROBE_SECONDS.slice(0, 1)
-    if (await timeFrames(sample, deadline) === null) return false
-    const single = await timeFrames(sample, deadline)
+    const sample = isWeak ? WEAK_PROBE_SECONDS : PROBE_SECONDS.slice(0, 1)
+    if (await timeFrames(sample) === null) return false
+    const single = await timeFrames(sample)
     if (single === null) return false
     let spent = single
     if (!isWeak && single <= IDLE_GAP_MS) {
-      const total = await timeFrames(PROBE_SECONDS, deadline)
+      const total = await timeFrames(PROBE_SECONDS)
       if (total === null) return false
       spent = total / PROBE_SECONDS.length
     }
@@ -349,19 +350,20 @@ export async function createNatureOfLightRenderer(canvas: HTMLCanvasElement, fir
     return true
   }
 
-  async function timeFrames(seconds: readonly number[], deadline: number): Promise<number | null> {
+  // null — показ отменён. Не уложились в предел — это просто медленная видеокарта: интро пойдёт в самом лёгком виде
+  async function timeFrames(seconds: readonly number[]): Promise<number | null> {
     const started = performance.now()
+    const isCancelled = () => signal?.aborted || disposed || gl.isContextLost()
     for (const time of seconds) {
-      if (signal?.aborted || disposed || gl.isContextLost() || performance.now() >= deadline) return null
+      if (isCancelled()) return null
       dropPending()
       shown = time
       draw()
     }
-    while (!signal?.aborted && !disposed && !gl.isContextLost() && performance.now() < deadline) {
-      if (takeFinished() !== null) return performance.now() - started
+    while (!isCancelled() && takeFinished() === null && performance.now() - started < PROBE_TIMEOUT_MS) {
       await new Promise((resolve) => setTimeout(resolve, PROBE_POLL_MS))
     }
-    return null
+    return isCancelled() ? null : performance.now() - started
   }
 
   function dispose() {

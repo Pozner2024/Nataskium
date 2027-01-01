@@ -69,6 +69,22 @@ describe('рендерер «Природы света»', () => {
     expect(gpu.deleteProgram).toHaveBeenCalledTimes(3)
   })
 
+  it('пробные кадры не уложились в предел: интро идёт в самом лёгком виде, а не пропускается', async () => {
+    const quick = mockCanvas(Infinity, 'Adreno (TM) 610')
+    const slow = mockCanvas(Infinity, 'Adreno (TM) 610')
+    const gl = slow.canvas.getContext('webgl2')!
+    slow.canvas.getContext = (() => new Proxy(gl, {
+      get: (target, key: keyof WebGL2RenderingContext) => key !== 'getSyncParameter' ? target[key] : () => {
+        vi.advanceTimersByTime(1000)
+        return 'PENDING'
+      },
+    })) as unknown as typeof slow.canvas.getContext
+    const renderers = [await createNatureOfLightRenderer(quick.canvas), await createNatureOfLightRenderer(slow.canvas)]
+    expect(renderers[1]).not.toBeNull()
+    expect(slow.canvas.width).toBeLessThan(quick.canvas.width)
+    renderers.forEach((renderer) => renderer!.dispose())
+  })
+
   it('долгая сборка шейдеров в первом кадре не снижает чёткость', async () => {
     const quick = mockCanvas()
     const slow = mockCanvas()
