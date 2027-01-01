@@ -1514,7 +1514,8 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
     }
 
     .intro-player__content {
-      --player-pad-start: calc(var(--chalkboard-control-inset) + var(--player-rail-width));
+      // Таймера на итоге нет, а кнопки справа остаются: поле не заходит под них
+      --player-pad-start: calc(var(--chalkboard-control-inset) + max(var(--player-rail-width), #{$control-size-wide + $game-corner-gap}));
     }
   }
 }
@@ -2437,6 +2438,11 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
   background: none;
   cursor: pointer;
   pointer-events: auto;
+
+  // Посередине стрелка легла бы на кнопки и текст: на боку высоты мало. Слева внизу свободно
+  @include phone-landscape {
+    left: $game-corner-gap;
+  }
 
   &::after {
     content: '';

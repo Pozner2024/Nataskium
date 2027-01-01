@@ -159,6 +159,30 @@ for (const viewport of LANDSCAPE_PHONES) {
       expect(await coveredButtons(page)).toEqual([])
     })
 
+    test('тема «Меловая доска», итог: «Пройти ещё раз» не под кнопками проигрывателя, стрелка сбоку', async ({ page }) => {
+      const statements = Array.from({ length: 4 }, (_, index) => `Утверждение ${index + 1}`)
+      const body = { type: 'truefalse', trueFalse: { ...COMMON, showAnswers: true, introTheme: 'chalkboard', shuffleQuestions: false, statements } }
+      const result = { percent: 100, grade: null, correctCount: 4, partialCount: 0, totalCount: 4 }
+      await page.route('**/api/play/**', (route) => {
+        const { pathname } = new URL(route.request().url())
+        if (pathname.endsWith('/check')) return route.fulfill({ json: { correct: true } })
+        if (pathname.endsWith('/finish')) return route.fulfill({ json: { result, review: statements.map(() => ({ correct: true, answer: true })) } })
+        return route.fulfill({ json: body })
+      })
+      await page.setViewportSize(viewport)
+      await page.goto(`/play/${TOKEN}`)
+      await page.locator('.intro-player__start-button').click()
+      for (const statement of statements) {
+        await expect(page.locator('.intro-player__content')).toContainText(statement)
+        await page.locator('.answer-buttons__button').first().click()
+      }
+      const again = page.locator('.true-false-result button').first()
+      await expect(again).toBeVisible()
+      const arrow = (await page.locator('.intro-player__more-button').boundingBox())!
+      expect(arrow.x + arrow.width).toBeLessThanOrEqual((await again.boundingBox())!.x)
+      expect(await coveredButtons(page)).toEqual([])
+    })
+
     for (const title of [COMMON.title, 'Столицы европейских государств и их достопримечательности']) {
       test(`стартовый экран «${title}»: «Начать» видна без прокрутки`, async ({ page }) => {
         await openGame(page, { type: 'quiz', quiz: { ...GAMES.quiz.quiz, title } }, viewport)
