@@ -1,4 +1,6 @@
 // Dice appearance from the approved Probability Theory HyperFrames prototype.
+// У каждого слоя своя маленькая программа (PASS): 0 — стол, 1 — тени, 2 — кубики, 3 — отражения.
+// Одну общую некоторые телефоны не собирают
 
 export const DICE_VERTEX = `#version 300 es
     precision highp float;
@@ -6,7 +8,7 @@ export const DICE_VERTEX = `#version 300 es
     uniform float zoom;
     uniform float lift;
     uniform vec3 die;
-    uniform highp int pass;
+    const int pass = PASS;
     uniform bool dark;
     void main() {
       vec2 uv = vec2(gl_VertexID & 1, gl_VertexID >> 1);
@@ -34,7 +36,7 @@ export const DICE_FRAGMENT = `#version 300 es
     uniform float lean;
     uniform vec2 anchor;
     uniform float lift;
-    uniform highp int pass;
+    const int pass = PASS;
     uniform mat3 rotation;
 #ifdef STONE_ATLAS
     uniform sampler2D stoneAtlas;
@@ -161,6 +163,15 @@ export const DICE_FRAGMENT = `#version 300 es
       }
       vec2 uv = nearestPip(face, count);
       float r = length(uv) / dotRadius;
+      float rimEnd = 1.10;
+      vec2 rimEdge = vec2(.97,1.025);
+#ifdef SHADE_ONCE
+      // Цвет берётся одним лучом, поэтому край точки сглаживается на ширину пикселя, а в отражении — на ширину размытия
+      float pixel = pass == 3 ? (dark ? 6. : 3.) : .6/(zoom*min(pixelsPerUnit.x,pixelsPerUnit.y));
+      float soft = clamp(pixel/(dotRadius*die.z),.0275,.45);
+      rimEdge = vec2(1.-soft,1.+soft);
+      rimEnd = max(rimEnd,rimEdge.y);
+#endif
       // Texture lives in the die's object coordinates so it does not crawl during the flip.
       vec2 materialUV = vec2(p.x+.68*p.z,p.y+.42*p.z);
       float texDetail = smoothstep(45.,115.,die.z*zoom*min(pixelsPerUnit.x,pixelsPerUnit.y));
@@ -226,7 +237,7 @@ export const DICE_FRAGMENT = `#version 300 es
         v += 2.*variation + 2.4*surfaceNoise + 1.9*flow;
         base = vec3(v-.5,v,v+2.7*max(0.,N.y));
       }
-      if (r < 1.10) {
+      if (r < rimEnd) {
         // Concave spherical cap cut into the planar face.
         vec2 disk = uv / dotRadius;
         vec3 tangent = top ? vec3(disk.x,0.,disk.y) :
@@ -257,14 +268,17 @@ export const DICE_FRAGMENT = `#version 300 es
         val += surfaceNoise * (ivory ? 5.:3.) + noise;
         vec3 pigment = vec3(val+1.,val,val-3.5);
         base *= .50 + .50*smoothstep(1.,1.10,r);
-        float inset = smoothstep(.97,1.025,r);
+        float inset = smoothstep(rimEdge.x,rimEdge.y,r);
         base = mix(pigment,base,inset);
       }
       return (base + noise*1.1)/255.;
     }
 
+    float paper(vec2 xy) { return grain(xy) + .5*grain(floor(xy/3.)); }
+
+#if PASS < 2
     vec4 sampleScene(vec2 xy) {
-      float noise = grain(xy) + .5*grain(floor(xy/3.));
+      float noise = paper(xy);
       if (pass==0) {
         float light = 3.*cos(xy.y*.003)-2.*cos(xy.x*.007);
         float mineral = stoneNoise(xy*vec2(.075,.17));
@@ -297,18 +311,27 @@ export const DICE_FRAGMENT = `#version 300 es
       vec2 slope = (xy-resolution*.5)/lens;
       vec3 point = right*offset.x + down*offset.y + vec3(0.,.5,0.);
       vec3 dir = normalize(right*slope.x + down*slope.y - eye);
-      if (pass==1) {
-        vec3 floorPoint = point + dir*((-.5-point.y)/dir.y);
-        return vec4(0.,0.,0.,dark ? shadow(floorPoint.xz) : lightShadow(floorPoint.xz));
-      }
-      bool reflectedPass = pass == 3;
+      vec3 floorPoint = point + dir*((-.5-point.y)/dir.y);
+      return vec4(0.,0.,0.,dark ? shadow(floorPoint.xz) : lightShadow(floorPoint.xz));
+    }
+#else
+    // Точка кубика, в которую попал луч: p — место, v — направление наружу
+    struct Hit { vec3 p; vec3 v; vec3 ray; float slant; float across; };
+    const float floorGap = .48;
+
+    bool trace(vec2 xy, out Hit hit) {
+      hit = Hit(vec3(0.),vec3(0.),vec3(0.),0.,0.);
+      vec2 offset = (xy-die.xy)/die.z;
+      vec2 slope = (xy-resolution*.5)/lens;
+      vec3 point = right*offset.x + down*offset.y + vec3(0.,.5,0.);
+      vec3 dir = normalize(right*slope.x + down*slope.y - eye);
       float floorY = -.5-lift;
-      if (reflectedPass) {
-        if (abs(offset.x)>1.05 || offset.y<-.1 || offset.y>2.23 || lift>.48) return vec4(0.);
+      if (pass == 3) {
+        if (abs(offset.x)>1.05 || offset.y<-.1 || offset.y>2.23 || lift>floorGap) return false;
         // Mirror the ray across the tabletop, keeping the existing cube geometry.
         point.y = 2.*floorY-point.y;
         dir.y = -dir.y;
-      } else if (abs(offset.x)>.95 || offset.y<-.53 || offset.y>1.39) return vec4(0.);
+      } else if (abs(offset.x)>.95 || offset.y<-.53 || offset.y>1.39) return false;
       vec3 ray = transpose(rotation)*dir;
       vec3 p = transpose(rotation)*point;
       // Bound the ray by the unrounded cube before tracing the fillets.
@@ -319,64 +342,81 @@ export const DICE_FRAGMENT = `#version 300 es
       vec3 leave = max(t0,t1);
       float near = max(max(enter.x,enter.y),enter.z);
       float far = min(min(leave.x,leave.y),leave.z);
-      if (near>far) return vec4(0.);
+      if (near>far) return false;
       p += near*ray;
-      vec3 v;
-      float distanceToShell;
+      vec3 v = vec3(0.);
+      float distanceToShell = 1.;
       for(int i=0;i<34;i++) {
         v = p - clamp(p, -core, core);
         distanceToShell = length(v) - bevel;
         if(distanceToShell < .00001) break;
-        if(distanceToShell>.16) return vec4(0.);
+        if(distanceToShell>.16) return false;
         p += ray * distanceToShell;
       }
-      if(distanceToShell>.00028) return vec4(0.);
-      if (reflectedPass) {
-        float depth = (rotation*p).y-floorY;
-        if (depth < .0) return vec4(0.);
-        // Gloss is strongest near contact and quickly dissolves into the floor.
-        float fresnel = 1.-abs(dir.y);
-        float opacity = (.21 + .15*fresnel)*(1.-smoothstep(.10,.77,depth))
-          * (1.-smoothstep(.10,.48,lift))
-          * (1.-smoothstep(.91,1.05,abs(offset.x)));
-        vec3 reflectedTone = surface(p,normalize(v),ray,noise)*vec3(.64,.68,.75);
-        if (dark) {
-          // This additional softness only applies to the dark theme's reflection pass.
-          float tone = dot(reflectedTone,vec3(.2126,.7152,.0722));
-          float colour = central != dark ? .51+.18*tone : .54*tone;
-          reflectedTone = mix(reflectedTone,vec3(colour),.58);
-          opacity *= 1.22;
-        }
-        return vec4(reflectedTone*opacity,opacity);
-      }
-      return vec4(surface(p,normalize(v),ray,noise),1.);
+      if(distanceToShell>.00028) return false;
+      if (pass == 3 && (rotation*p).y < floorY) return false;
+      hit = Hit(p,v,ray,dir.y,offset.x);
+      return true;
     }
+
+    vec4 shade(Hit hit, float noise) {
+      vec3 tone = surface(hit.p,normalize(hit.v),hit.ray,noise);
+      if (pass == 2) return vec4(tone,1.);
+      float depth = (rotation*hit.p).y+.5+lift;
+      // Gloss is strongest near contact and quickly dissolves into the floor.
+      float fresnel = 1.-abs(hit.slant);
+      float opacity = (.21 + .15*fresnel)*(1.-smoothstep(.10,.77,depth))
+        * (1.-smoothstep(.10,floorGap,lift))
+        * (1.-smoothstep(.91,1.05,abs(hit.across)));
+      vec3 reflectedTone = tone*vec3(.64,.68,.75);
+      if (dark) {
+        // This additional softness only applies to the dark theme's reflection pass.
+        float grey = dot(reflectedTone,vec3(.2126,.7152,.0722));
+        float colour = central != dark ? .51+.18*grey : .54*grey;
+        reflectedTone = mix(reflectedTone,vec3(colour),.58);
+        opacity *= 1.22;
+      }
+      return vec4(reflectedTone*opacity,opacity);
+    }
+#endif
 
     void main() {
       vec2 pixel = gl_FragCoord.xy / pixelsPerUnit;
       vec2 xy = vec2(pixel.x,resolution.y-pixel.y);
       if (zoom!=1.) xy = (xy-resolution*.5)/zoom + resolution*.5;
-      if (pass == 3 && dark) {
-        vec4 reflection = sampleScene(xy+vec2(-5.4,-3.0)) + sampleScene(xy+vec2(3.0,-5.4))
-          + sampleScene(xy+vec2(5.4,3.0)) + sampleScene(xy+vec2(-3.0,5.4));
-        if (reflection.a == 0.) discard;
-        color = vec4(reflection.rgb/reflection.a,reflection.a*.25);
-        return;
+#if PASS < 2
+      color = sampleScene(xy);
+#else
+      // Четыре луча на точку: каждый следующий — поворот предыдущего на четверть круга
+      vec2 offset = pass == 2 ? vec2(-.375,-.125) : dark ? vec2(-5.4,-3.0) : vec2(-2.8,-1.3);
+      vec2 unit = pass == 2 ? 1./pixelsPerUnit : vec2(1.);
+      vec4 sum = vec4(0.);
+      Hit hit;
+#ifdef SHADE_ONCE
+      // Телефону: края из четырёх лучей, а цвет считается один раз, в середине попаданий
+      Hit middle = Hit(vec3(0.),vec3(0.),vec3(0.),0.,0.);
+      float hits = 0.;
+      for (int i=0; i<4; i++) {
+        if (trace(xy+offset*unit,hit)) {
+          middle.p += hit.p; middle.v += hit.v; middle.ray += hit.ray;
+          middle.slant += hit.slant; middle.across += hit.across;
+          hits += 1.;
+        }
+        offset = vec2(-offset.y,offset.x);
       }
-      if (pass == 3) {
-        vec4 reflection = sampleScene(xy+vec2(-2.8,-1.3)) + sampleScene(xy+vec2(1.3,-2.8))
-          + sampleScene(xy+vec2(2.8,1.3)) + sampleScene(xy+vec2(-1.3,2.8));
-        if (reflection.a == 0.) discard;
-        color = vec4(reflection.rgb/reflection.a,reflection.a*.25);
-        return;
+      if (hits == 0.) discard;
+      middle = Hit(middle.p/hits,middle.v,normalize(middle.ray),middle.slant/hits,middle.across/hits);
+      // Среднее четырёх зёрен вдвое ровнее одного
+      sum = shade(middle,.5*paper(xy))*hits;
+#else
+      for (int i=0; i<4; i++) {
+        vec2 at = xy+offset*unit;
+        if (trace(at,hit)) sum += shade(hit,paper(at));
+        offset = vec2(-offset.y,offset.x);
       }
-      if (pass != 2) {
-        color = sampleScene(xy);
-        return;
-      }
-      vec4 sum = sampleScene(xy+vec2(-.375,-.125)/pixelsPerUnit) + sampleScene(xy+vec2(.125,-.375)/pixelsPerUnit)
-               + sampleScene(xy+vec2(.375,.125)/pixelsPerUnit) + sampleScene(xy+vec2(-.125,.375)/pixelsPerUnit);
+#endif
       if (sum.a==0.) discard;
       color = vec4(sum.rgb/sum.a,sum.a*.25);
+#endif
     }
 `

@@ -1,6 +1,8 @@
 import type { IntroThemeTone } from '../types'
 import { DICE_FRAGMENT, DICE_VERTEX } from './shaders'
 import { loadImage } from '../stage/loadImage'
+import { isPhoneScreen } from '../stage/phone'
+import { isWeakGraphics } from '../stage/weakGraphics'
 import { withTimeout } from '../withTimeout'
 import stoneAtlasUrl from './probability-stone-atlas.webp'
 
@@ -10,6 +12,17 @@ const REFERENCE_WIDTH = 2720
 const REFERENCE_HEIGHT = 1530
 const MAX_DRAW_PIXELS = 1_300_000
 const MAX_PIXEL_RATIO = 1.5
+const WEAK_PIXEL_RATIO = 1
+// Столько медленных кадров подряд — картинка становится легче. Покой между сценами — один длинный промежуток, он не считается
+const SLOW_FRAME_SECONDS = 1 / 24
+const SLOW_FRAMES = 4
+const SCALE_STEP = 0.8
+const LOWEST_SCALE = 0.5
+// Слои программы shaders.ts в порядке отрисовки; отражения есть только на тёмном столе
+const FLOOR = 0
+const SHADOW = 1
+const DICE = 2
+const REFLECTION = 3
 const NARROW_STAGE_RATIO = 0.9
 const COMPACT_STAGE_RATIO = 1.26
 
@@ -155,36 +168,40 @@ function makeDice(width: number): Die[] {
   }))
 }
 
-function compileShader(gl: WebGL2RenderingContext, type: number, source: string): WebGLShader | null {
-  const shader = gl.createShader(type)
-  if (!shader) return null
-  gl.shaderSource(shader, source)
-  gl.compileShader(shader)
-  if (gl.getShaderParameter(shader, gl.COMPILE_STATUS)) return shader
-  gl.deleteShader(shader)
-  return null
-}
+type Layer = { pass: number; program: WebGLProgram; at: (name: string) => WebGLUniformLocation | null }
 
-function createProgram(gl: WebGL2RenderingContext, stone: boolean): WebGLProgram | null {
-  const vertex = compileShader(gl, gl.VERTEX_SHADER, DICE_VERTEX)
-  if (!vertex) return null
-  const fragment = compileShader(gl, gl.FRAGMENT_SHADER, stone
-    ? DICE_FRAGMENT.replace('#version 300 es', '#version 300 es\n#define STONE_ATLAS') : DICE_FRAGMENT)
-  if (!fragment) {
-    gl.deleteShader(vertex)
+// Сборку всех слоёв начинаем сразу, ошибки читаем потом: так видеокарта готовит их одновременно
+function createLayers(gl: WebGL2RenderingContext, passes: readonly number[], flags: readonly string[]): Layer[] | null {
+  const programs = passes.map((pass) => {
+    const program = gl.createProgram()
+    const defines = [`PASS ${pass}`, ...flags].map((flag) => `#define ${flag}\n`).join('')
+    const shaders = ([[gl.VERTEX_SHADER, DICE_VERTEX], [gl.FRAGMENT_SHADER, DICE_FRAGMENT]] as const).map(([type, source]) => {
+      const shader = gl.createShader(type)
+      if (!shader || !program) return shader
+      gl.shaderSource(shader, source.replace('#version 300 es\n', `#version 300 es\n${defines}`))
+      gl.compileShader(shader)
+      gl.attachShader(program, shader)
+      return shader
+    })
+    if (program) gl.linkProgram(program)
+    shaders.forEach((shader) => gl.deleteShader(shader))
+    return program
+  })
+  if (programs.some((program) => !program || !gl.getProgramParameter(program, gl.LINK_STATUS))) {
+    programs.forEach((program) => gl.deleteProgram(program))
     return null
   }
-  const program = gl.createProgram()
-  if (program) {
-    gl.attachShader(program, vertex)
-    gl.attachShader(program, fragment)
-    gl.linkProgram(program)
-  }
-  gl.deleteShader(vertex)
-  gl.deleteShader(fragment)
-  if (program && gl.getProgramParameter(program, gl.LINK_STATUS)) return program
-  if (program) gl.deleteProgram(program)
-  return null
+  return programs.map((program, index) => {
+    const places = new Map<string, WebGLUniformLocation | null>()
+    return {
+      pass: passes[index]!,
+      program: program!,
+      at(name) {
+        if (!places.has(name)) places.set(name, gl.getUniformLocation(program!, name))
+        return places.get(name)!
+      },
+    }
+  })
 }
 
 export function createProbabilityRenderer(canvas: HTMLCanvasElement, tone: IntroThemeTone): ProbabilityRenderer | null {
@@ -192,32 +209,28 @@ export function createProbabilityRenderer(canvas: HTMLCanvasElement, tone: Intro
   if (!context) return null
   const gl = context
   const stoneTexture = tone === 'dark' ? gl.createTexture() : null
-  const result = createProgram(gl, !!stoneTexture)
-  if (!result) {
+  const isWeak = isWeakGraphics(gl)
+  const layers = createLayers(gl, tone === 'dark' ? [FLOOR, REFLECTION, SHADOW, DICE] : [FLOOR, SHADOW, DICE], [
+    ...(stoneTexture ? ['STONE_ATLAS'] : []),
+    ...(isWeak || isPhoneScreen() ? ['SHADE_ONCE'] : []),
+  ])
+  if (!layers) {
     gl.deleteTexture(stoneTexture)
     return null
   }
-  const program = result
-  const uniform = (name: string) => gl.getUniformLocation(program, name)
-  const resolution = uniform('resolution')
-  const pixelsPerUnit = uniform('pixelsPerUnit')
-  const pass = uniform('pass')
-  const die = uniform('die')
-  const central = uniform('central')
-  const rotation = uniform('rotation')
-  const flipping = uniform('flipping')
-  const lean = uniform('lean')
-  const zoom = uniform('zoom')
-  const lift = uniform('lift')
-  const anchor = uniform('anchor')
+  const maxPixelRatio = isWeak ? WEAK_PIXEL_RATIO : MAX_PIXEL_RATIO
+  let scale = 1
+  let slowFrames = 0
   let logicalWidth = REFERENCE_WIDTH
   let centreX = logicalWidth/2
   let dice = makeDice(logicalWidth)
   let lastTime = -1
   let disposed = false
 
-  gl.useProgram(program)
-  gl.uniform1i(uniform('dark'), tone === 'dark' ? 1 : 0)
+  eachLayer(({ at }) => {
+    gl.uniform1i(at('dark'), tone === 'dark' ? 1 : 0)
+    if (stoneTexture) gl.uniform1i(at('stoneAtlas'), 0)
+  })
   gl.enable(gl.BLEND)
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
   const stoneLoad = stoneTexture ? new AbortController() : null
@@ -231,14 +244,12 @@ export function createProbabilityRenderer(canvas: HTMLCanvasElement, tone: Intro
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
     gl.generateMipmap(gl.TEXTURE_2D)
-    gl.uniform1i(uniform('stoneAtlas'), 0)
-    const stoneReady = uniform('stoneReady')
     ready = withTimeout(loadImage(stoneAtlasUrl, stoneLoad.signal)).then((image) => {
       if (disposed || gl.isContextLost()) return
       gl.bindTexture(gl.TEXTURE_2D, stoneTexture)
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, image)
       gl.generateMipmap(gl.TEXTURE_2D)
-      gl.uniform1i(stoneReady, 1)
+      eachLayer(({ at }) => gl.uniform1i(at('stoneReady'), 1))
       const seconds = Math.max(0,lastTime)
       lastTime = -1
       draw(seconds)
@@ -246,6 +257,13 @@ export function createProbabilityRenderer(canvas: HTMLCanvasElement, tone: Intro
       // The procedural material remains visible if the network or texture decode fails.
       stoneLoad.abort()
     })
+  }
+
+  function eachLayer(set: (layer: Layer) => void) {
+    for (const layer of layers!) {
+      gl.useProgram(layer.program)
+      set(layer)
+    }
   }
 
   function rotationMatrix([x,y,z]: Axis, angle: number): Matrix {
@@ -376,56 +394,81 @@ export function createProbabilityRenderer(canvas: HTMLCanvasElement, tone: Intro
     if (disposed || gl.isContextLost()) return
     const time = visualTime(seconds)
     if (lastTime === time) return
+    watchSpeed(time)
+    // Последний кадр остаётся фоном задания: он неподвижен, поэтому рисуется в полной чёткости
+    if (time === PROBABILITY_INTRO_SECONDS && scale < 1) {
+      scale = 1
+      fit()
+    }
     lastTime = time
     const pullback = clampUnit((time-timing.pullback)/(timing.hold-timing.pullback))
-    gl.uniform1f(zoom, 1+(initialZoom-1)*(1-smooth(pullback)))
-    gl.uniform1i(pass, 0)
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
     const visible = dice.map(item => pose(item,time)).filter((candidate): candidate is Pose => candidate !== null)
     if (time >= timing.scatter) visible.sort((a,b) => a.item.y-b.item.y)
     // Reflections sit under the contact shadows and the solid dice.
-    for (const layer of tone === 'dark' ? [3,1,2] : [1,2]) {
-      gl.uniform1i(pass, layer)
+    eachLayer(({ pass, at }) => {
+      gl.uniform1f(at('zoom'), 1+(initialZoom-1)*(1-smooth(pullback)))
+      if (pass === FLOOR) {
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+        return
+      }
       for (const {item,height,matrix,tilt,x,y,size} of visible) {
-        if (layer === 2 && isOutsideView(x, y, size, 1.2, .56, 1.74)) continue
-        if (layer === 1) {
+        if (pass === DICE && isOutsideView(x, y, size, 1.2, .56, 1.74)) continue
+        if (pass === SHADOW) {
           if (height >= 2.15) continue
           // Bounds must match the shadow quad in shaders.ts, including the expanded airborne shadow.
           const padding = Math.min(2.2*height,1.8)/2
           const wide = tone === 'light'
           if (isOutsideView(item.x, item.y, item.scale, (wide ? 2.15 : 1.2)+padding, (wide ? 1.10 : .56)+padding, (wide ? 2.45 : 1.74)+padding)) continue
         }
-        if (layer === 3 && (height >= .48 || isOutsideView(x, y, size, 1.24, .12, 2.28))) continue
-        if (layer === 1) gl.uniform3f(die,item.x,item.y,item.scale)
-        else gl.uniform3f(die,x,y,size)
-        gl.uniform1f(lift,height)
-        gl.uniform1f(lean,tilt)
-        gl.uniform2f(anchor,item.x,item.y)
-        gl.uniformMatrix3fv(rotation,false,matrix)
-        gl.uniform1i(central,item.white ? 1 : 0)
-        gl.uniform1i(flipping,time > timing.flipStart + item.beat*timing.beat ? 1 : 0)
+        if (pass === REFLECTION && (height >= .48 || isOutsideView(x, y, size, 1.24, .12, 2.28))) continue
+        if (pass === SHADOW) gl.uniform3f(at('die'),item.x,item.y,item.scale)
+        else gl.uniform3f(at('die'),x,y,size)
+        gl.uniform1f(at('lift'),height)
+        gl.uniform1f(at('lean'),tilt)
+        gl.uniform2f(at('anchor'),item.x,item.y)
+        gl.uniformMatrix3fv(at('rotation'),false,matrix)
+        gl.uniform1i(at('central'),item.white ? 1 : 0)
+        gl.uniform1i(at('flipping'),time > timing.flipStart + item.beat*timing.beat ? 1 : 0)
         gl.drawArrays(gl.TRIANGLE_STRIP,0,4)
       }
-    }
+    })
   }
 
-  function resize() {
-    if (disposed || gl.isContextLost()) return
+  function watchSpeed(time: number) {
+    if (lastTime < 0 || time < lastTime) return
+    slowFrames = time-lastTime > SLOW_FRAME_SECONDS ? slowFrames+1 : 0
+    if (slowFrames < SLOW_FRAMES || scale <= LOWEST_SCALE) return
+    slowFrames = 0
+    scale = Math.max(LOWEST_SCALE, scale*SCALE_STEP)
+    fit()
+  }
+
+  // true — размер холста изменился, и кадр нужно нарисовать заново
+  function fit(): boolean {
     const { width, height } = canvas.getBoundingClientRect()
-    if (!width || !height) return
-    const dpr = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO, Math.sqrt(MAX_DRAW_PIXELS/(width*height)))
+    if (!width || !height) return false
+    const dpr = Math.min(window.devicePixelRatio || 1, maxPixelRatio, Math.sqrt(MAX_DRAW_PIXELS/(width*height)))*scale
     const pixelWidth = Math.max(1, Math.round(width*dpr))
     const pixelHeight = Math.max(1, Math.round(height*dpr))
     const nextLogicalWidth = REFERENCE_HEIGHT*width/height
-    if (logicalWidth === nextLogicalWidth && pixelWidth === canvas.width && pixelHeight === canvas.height && lastTime >= 0) return
+    if (logicalWidth === nextLogicalWidth && pixelWidth === canvas.width && pixelHeight === canvas.height && lastTime >= 0) return false
     if (canvas.width !== pixelWidth) canvas.width = pixelWidth
     if (canvas.height !== pixelHeight) canvas.height = pixelHeight
-    logicalWidth = nextLogicalWidth
-    centreX = logicalWidth/2
-    dice = makeDice(logicalWidth)
+    if (logicalWidth !== nextLogicalWidth) {
+      logicalWidth = nextLogicalWidth
+      centreX = logicalWidth/2
+      dice = makeDice(logicalWidth)
+    }
     gl.viewport(0, 0, pixelWidth, pixelHeight)
-    gl.uniform2f(resolution, logicalWidth, REFERENCE_HEIGHT)
-    gl.uniform2f(pixelsPerUnit, pixelWidth/logicalWidth, pixelHeight/REFERENCE_HEIGHT)
+    eachLayer(({ at }) => {
+      gl.uniform2f(at('resolution'), logicalWidth, REFERENCE_HEIGHT)
+      gl.uniform2f(at('pixelsPerUnit'), pixelWidth/logicalWidth, pixelHeight/REFERENCE_HEIGHT)
+    })
+    return true
+  }
+
+  function resize() {
+    if (disposed || gl.isContextLost() || !fit()) return
     const seconds = Math.max(0, lastTime)
     lastTime = -1
     draw(seconds)
@@ -437,7 +480,7 @@ export function createProbabilityRenderer(canvas: HTMLCanvasElement, tone: Intro
     stoneLoad?.abort()
     gl.deleteTexture(stoneTexture)
     gl.useProgram(null)
-    gl.deleteProgram(program)
+    layers!.forEach(({ program }) => gl.deleteProgram(program))
   }
 
   resize()
