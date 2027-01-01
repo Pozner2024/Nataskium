@@ -31,6 +31,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useTemplateRef } from 'vue'
 import { isLightDevice } from '../stage/device'
+import { isPhoneScreen } from '../stage/phone'
 import { loadImage } from '../stage/loadImage'
 import { useIntroStage } from '../stage/useIntroStage'
 import type { IntroSound } from '../types'
@@ -55,12 +56,16 @@ const viewBox = computed(() => {
 const lit = ref<number[]>([])
 let observer: ResizeObserver | undefined
 let lastDraw = 0
+const LIGHT_STAR_STEP = 0.03
+let isPhone = false
 let firstUnfinished = 0
 const progress = new Float32Array(STAR_COUNT)
 
 // Никакой второй отрисовки рисунка после интро: те же SVG-линии остаются на доске.
 function drawStars(seconds: number) {
   const rewind = seconds < lastDraw
+  // Линии на весь экран рисует процессор: телефону хватает 30 раз в секунду, мел при этом движется на полной скорости
+  if (isPhone && !rewind && seconds < DURATION && seconds - lastDraw < LIGHT_STAR_STEP) return
   if (rewind) firstUnfinished = 0
   lastDraw = seconds
   const groups = starsLayer.value?.children
@@ -87,6 +92,7 @@ function resizeStars() {
 }
 
 onMounted(() => {
+  isPhone = isPhoneScreen()
   resizeStars()
   drawStars(lastDraw)
   if (typeof ResizeObserver === 'undefined' || !viewport.value) return
