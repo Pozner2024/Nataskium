@@ -476,6 +476,7 @@ defineExpose({ focus })
 }
 
 .text-play-stage__nav {
+  position: relative;
   display: inline-grid;
   place-items: center;
   width: 36px;
@@ -494,6 +495,13 @@ defineExpose({ focus })
     width: 42px;
     height: 42px;
     font-size: var(--text-2xl);
+  }
+
+  // Зона нажатия 44px: 36px с рамкой 1px
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -5px;
   }
 
   &:focus-visible {

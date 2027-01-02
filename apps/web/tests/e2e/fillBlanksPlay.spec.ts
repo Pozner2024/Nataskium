@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import {
   ACTIVITY_ID,
   CHORES_STORY,
@@ -33,7 +33,16 @@ const INTRO_ANIMATION_TIMEOUT_MS = 15_000
 const LIMIT_SECONDS = 60
 const MIN_SECONDS_AFTER_LANDING = 58
 const LONG_PRESS_DELAY_MS = 350
+// Полоса со словами на телефоне ниже на 58px (без «Проверить»): на столько же короче прокрутка, иначе первый пропуск уходит под неё
+const STICKY_TRAY_SCROLL_PX = 242
+const STICKY_TRAY_LONG_STORY_SCROLL_PX = 192
 const ALL_PLACED_RE = /^(Все пропуски заполнены|All blanks are filled|Alle Lücken sind ausgefüllt|Tous les trous sont remplis)/i
+
+// Пока расставлено не всё: на телефоне «Проверить» не показана, на широком экране видна и неактивна
+async function expectCheckUnavailable(page: Page, isMobile: boolean) {
+  if (isMobile) await expect(visibleCheckButton(page)).toHaveCount(0)
+  else await expect(visibleCheckButton(page)).toBeDisabled()
+}
 
 test.describe('F2–F6 функциональные тесты игры: Tier 1', () => {
   test.use({ contextOptions: { reducedMotion: 'reduce' } })
@@ -159,16 +168,16 @@ test.describe('F2–F6 функциональные тесты игры: Tier 1'
     await expect(progressCounter(page)).toHaveText('1 / 3')
   })
 
-  test('T1-F3-02: заполнение всех пропусков тапом активирует «Проверить» и отправляет результат', async ({ page }) => {
+  test('T1-F3-02: заполнение всех пропусков тапом активирует «Проверить» и отправляет результат', async ({ page, isMobile }) => {
     const calls = await mockPlayApi(page)
 
     await page.goto(`/play/${SHARE_TOKEN}`)
     await startIntro(page)
 
-    await expect(visibleCheckButton(page)).toBeDisabled()
+    await expectCheckUnavailable(page, isMobile)
     await tapPlaceWord(page, 'wake up', 0)
     await tapPlaceWord(page, 'drink', 1)
-    await expect(visibleCheckButton(page)).toBeDisabled()
+    await expectCheckUnavailable(page, isMobile)
     await tapPlaceWord(page, 'walk', 2)
 
     await expect(progressCounter(page)).toHaveText('3 / 3')
@@ -327,7 +336,7 @@ test.describe('F2–F6 функциональные тесты игры: Tier 1'
     await expect(page.getByText(/^Время: 0:1[5-9]$/)).toBeVisible()
   })
 
-  test('T1-F4-06: кнопка «Пройти ещё раз» сбрасывает доску и перезагружает задание с API', async ({ page }) => {
+  test('T1-F4-06: кнопка «Пройти ещё раз» сбрасывает доску и перезагружает задание с API', async ({ page, isMobile }) => {
     const calls = await mockPlayApi(page, {
       secondGetWords: ['drink', 'walk', 'wake up'],
     })
@@ -344,7 +353,7 @@ test.describe('F2–F6 функциональные тесты игры: Tier 1'
 
     await expect.poll(() => calls.get).toBe(2)
     await expect(progressCounter(page)).toHaveText('0 / 3')
-    await expect(visibleCheckButton(page)).toBeDisabled()
+    await expectCheckUnavailable(page, isMobile)
     await expect(wordChip(page, 'drink')).toBeVisible()
   })
 
@@ -408,6 +417,10 @@ test.describe('F2–F6 функциональные тесты игры: Tier 1'
     const firstSlotBox = await blankSlot(page, 0).boundingBox()
     if (bankBox === null || firstSlotBox === null) throw new Error('Missing geometry on 375px')
     expect(bankBox.y + bankBox.height).toBeLessThanOrEqual(firstSlotBox.y + 1)
+    await expect(visibleCheckButton(page)).toHaveCount(0)
+    await assertZeroHorizontalOverflow(page)
+
+    for (const [index, word] of CHORES_STORY.blanks.entries()) await tapPlaceWord(page, word, index)
     await expect(visibleCheckButton(page)).toHaveCount(1)
     await assertZeroHorizontalOverflow(page)
   })
@@ -461,11 +474,11 @@ test.describe('F2–F6 функциональные тесты игры: Tier 1'
         await page.goto(item.path)
         await expect(page.locator('.intro-player__type')).toHaveText(item.typeName)
         await startIntro(page)
-        await expect(visibleCheckButton(page)).toHaveText(item.check)
 
         await tapPlaceWord(page, 'wake up', 0)
         await tapPlaceWord(page, 'drink', 1)
         await tapPlaceWord(page, 'walk', 2)
+        await expect(visibleCheckButton(page)).toHaveText(item.check)
         await visibleCheckButton(page).click()
 
         const player = page.locator('.intro-player')
@@ -685,7 +698,7 @@ test.describe('F2–F6 граничные и ошибочные сценарии
     await expect(progressCounter(page)).toHaveText('1 / 3')
   })
 
-  test('T2-F3-05: перетаскивание поставленного слова из пропуска обратно в лоток банка слов', async ({ page }) => {
+  test('T2-F3-05: перетаскивание поставленного слова из пропуска обратно в лоток банка слов', async ({ page, isMobile }) => {
     await mockPlayApi(page)
 
     await page.goto(`/play/${SHARE_TOKEN}`)
@@ -701,7 +714,7 @@ test.describe('F2–F6 граничные и ошибочные сценарии
 
     await expect(wordChip(page, 'wake up')).toBeVisible()
     await expect(progressCounter(page)).toHaveText('2 / 3')
-    await expect(visibleCheckButton(page)).toBeDisabled()
+    await expectCheckUnavailable(page, isMobile)
   })
 
   test('T2-F3-06: отмена выбора и перетаскивания по Escape или отпусканию вне цели', async ({ page }) => {
@@ -1146,10 +1159,10 @@ test.describe('Tier 3: кросс-функциональные парные ко
     if (contentBox === null || trayBefore === null || slotBefore === null) throw new Error('Missing mobile bounds')
     expect(trayBefore.y + trayBefore.height).toBeLessThanOrEqual(slotBefore.y + 1)
 
-    const scrollTop = await content.evaluate((el) => {
-      el.scrollBy(0, 300)
+    const scrollTop = await content.evaluate((el, distance) => {
+      el.scrollBy(0, distance)
       return el.scrollTop
-    })
+    }, STICKY_TRAY_SCROLL_PX)
     expect(scrollTop).toBeGreaterThan(0)
 
     const trayContainerAfter = await wordBankList(page).locator('..').boundingBox()
@@ -1405,10 +1418,10 @@ test.describe('Tier 4: сквозные пользовательские сце�
     const slotBefore = await blankSlot(page, 0).boundingBox()
     if (contentBox === null || trayBefore === null || slotBefore === null) throw new Error('Missing mobile bounds')
 
-    const scrollTop = await content.evaluate((el) => {
-      el.scrollBy(0, 250)
+    const scrollTop = await content.evaluate((el, distance) => {
+      el.scrollBy(0, distance)
       return el.scrollTop
-    })
+    }, STICKY_TRAY_LONG_STORY_SCROLL_PX)
     expect(scrollTop).toBeGreaterThan(0)
 
     const trayContainerAfter = await wordBankList(page).locator('..').boundingBox()

@@ -544,10 +544,10 @@ function cellAriaLabel(cell: GridCell): string {
 
 .crossword-board__num {
   position: absolute;
-  top: 2px;
-  left: 3px;
+  top: 1px;
+  left: 2px;
   color: var(--color-blue-dark);
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 700;
   line-height: 1;
 
@@ -558,12 +558,16 @@ function cellAriaLabel(cell: GridCell): string {
   }
 }
 
+// На телефоне буква ниже середины: двузначный номер не задевает Ё, Й, Ä
 .crossword-board__letter {
+  position: relative;
+  top: 4px;
   font-size: var(--text-m);
   font-weight: 800;
   line-height: 1;
 
   @include tablet {
+    top: 0;
     font-size: max(18px, calc(var(--cw-cell) * 0.44));
   }
 }

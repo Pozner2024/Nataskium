@@ -10,6 +10,10 @@ $phone-landscape-max-height: 500px;
 @mixin phone-landscape {
   @media (min-width: $phone-landscape-min-width) and (max-width: #{$desktop - 1px}) and (max-height: $phone-landscape-max-height) { @content; }
 }
+// Вертикальный телефон: всё, что не tablet и не phone-landscape
+@mixin phone-portrait {
+  @media (max-width: #{$phone-landscape-min-width - 1px}), (max-width: #{$tablet - 1px}) and (min-height: #{$phone-landscape-max-height + 1px}) { @content; }
+}
 // Раскладка игры в две колонки: на планшете и на телефоне на боку, где лоток сверху закрыл бы всё поле
 @mixin tablet-or-phone-landscape {
   @media (min-width: $tablet), (min-width: $phone-landscape-min-width) and (max-height: $phone-landscape-max-height) { @content; }

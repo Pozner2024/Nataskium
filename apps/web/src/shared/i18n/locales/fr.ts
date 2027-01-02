@@ -821,6 +821,8 @@ const messages: Messages = {
     progress: 'Mots trouvés\u00a0: {found} sur {total}',
     hint: 'Glissez sur un mot ou touchez sa première et sa dernière lettre',
     hintAnchor: 'Touchez maintenant la dernière lettre du mot',
+    hintZoomed: 'Faites défiler la grille, touchez la première et la dernière lettre',
+    zoom: 'Grandes cases',
     gridLabel: 'Grille de mots mêlés',
     cellLabel: 'Lettre {letter}, ligne {row}, colonne {col}',
     finish: 'Terminer',

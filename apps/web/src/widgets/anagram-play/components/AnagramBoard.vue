@@ -4,7 +4,9 @@
       <p ref="progress" class="anagram-board__progress" tabindex="-1">
         {{ t('anagramPlay.wordProgress', { current: store.currentIndex + 1, total: store.totalCount }) }}
       </p>
-      <PlayTimer :mode="store.timer.mode" />
+      <PlayTimerPortal>
+        <PlayTimer :mode="store.timer.mode" />
+      </PlayTimerPortal>
     </div>
 
     <div class="anagram-board__center">
@@ -137,7 +139,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch, type ComponentPublicInstance } from 'vue'
 import { useI18n } from '#imports'
-import { EntranceCard, PlayTimer, usePlayerSound } from '@/features/play-session'
+import { EntranceCard, PlayTimer, PlayTimerPortal, usePlayerSound } from '@/features/play-session'
 import { focusInPlace, isDialogOpen } from '@/shared'
 import { useAnagramPlayStore } from '../store'
 import { useAnagramDrag, type LetterDragSource, type LetterDropTarget } from '../useAnagramDrag'

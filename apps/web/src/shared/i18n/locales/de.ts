@@ -820,6 +820,8 @@ const messages: Messages = {
     progress: 'Gefundene Wörter: {found} von {total}',
     hint: 'Über ein Wort ziehen oder ersten und letzten Buchstaben antippen',
     hintAnchor: 'Tippen Sie jetzt auf den letzten Buchstaben des Wortes',
+    hintZoomed: 'Zum Blättern wischen, ersten und letzten Buchstaben antippen',
+    zoom: 'Große Felder',
     gridLabel: 'Wortsuche-Gitter',
     cellLabel: 'Buchstabe {letter}, Zeile {row}, Spalte {col}',
     finish: 'Abschließen',

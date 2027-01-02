@@ -195,6 +195,10 @@ export function useWordSearchSelection(options: {
     }
   }
 
+  function onCellTap(cell: GridPoint): void {
+    if (!options.disabled.value) handleTap(cell)
+  }
+
   function clearSelection(): void {
     dragStart.value = null
     dragEnd.value = null
@@ -210,6 +214,8 @@ export function useWordSearchSelection(options: {
     onPointerUp,
     onPointerCancel,
     onCellKeydown,
+    onCellTap,
+    pointFromClient,
     clearSelection,
   }
 }

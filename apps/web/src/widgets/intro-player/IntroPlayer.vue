@@ -75,7 +75,7 @@
     </div>
 
     <!-- Иконки: Lucide, лицензия ISC, https://lucide.dev -->
-    <div v-if="phase !== 'done'" class="intro-player__top" :class="{ 'intro-player__top--revealing': phase === 'revealing' }">
+    <div v-if="phase !== 'done'" class="intro-player__top" :class="{ 'intro-player__top--revealing': phase === 'revealing', 'intro-player__top--cover': phase === 'start' && canFullscreen, 'intro-player__top--no-controls': phase === 'start' && !canFullscreen }">
       <button
         v-if="phase !== 'start' || skippable"
         type="button"
@@ -134,7 +134,7 @@
     <!-- Поверх задания: порыв уносит последний вопрос и открывает результат -->
     <BlossomGust v-if="introTheme === 'blossom' && finished" />
 
-    <div class="intro-player__controls" :class="{ 'intro-player__controls--bar': phase === 'done' }">
+    <div class="intro-player__controls" :class="{ 'intro-player__controls--bar': phase === 'done', 'intro-player__controls--cover': phase === 'start' }">
       <button
         v-if="phase === 'done' && rules.length > 0"
         type="button"
@@ -468,7 +468,7 @@ function onAnswerClick(event: MouseEvent) {
   if (!(event.target instanceof Element)) return
   answerReaction.onClick(event.target)
   if (!sandGust.value) return
-  if (event.target.closest('button[aria-pressed]:enabled') && !isReducedMotion()) sandGust.value.play()
+  if (event.target.closest('button[aria-pressed]:not(:disabled):not([data-view-control])') && !isReducedMotion()) sandGust.value.play()
 }
 
 function isReducedMotion(): boolean {
@@ -695,6 +695,8 @@ $controls-width-wide: $controls-count * $control-size-wide + ($controls-count - 
 $controls-bottom-wide: 18px;
 // Телефон на боку: кнопки столбиком справа, под них оставлена колонка
 $controls-column: $control-size-wide + $game-corner-gap * 2;
+// Обложка на вертикальном телефоне: «На весь экран» в верхнем ряду, слева от «Пропустить»
+$cover-top: 16px;
 
 @mixin pressable($shadow-size, $pressed-size) {
   transition:
@@ -1437,6 +1439,10 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
   .intro-player__top {
     min-height: $bar-height;
     padding: $bar-pad $game-corner-gap 0 calc(2 * #{$control-size-bar} + #{$control-gap-bar} + 2 * #{$game-corner-gap});
+
+    &--no-controls {
+      padding-left: $game-corner-gap;
+    }
   }
 
   .intro-player__skip {
@@ -2098,6 +2104,17 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
     z-index: var(--z-player-controls);
     padding: $game-corner-gap $game-corner-gap 0 0;
   }
+
+  &--cover {
+    @include phone-portrait {
+      padding-left: $controls-edge + $control-size-wide + $game-corner-gap;
+
+      .intro-player__skip {
+        flex: 0 1 auto;
+        white-space: normal;
+      }
+    }
+  }
 }
 
 // Второстепенная кнопка: контур без заливки, чтобы не спорить с «Начать». Подсветка наведения — слой поверх заливки
@@ -2147,7 +2164,7 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
   flex: 1;
   align-items: center;
   min-height: 0;
-  padding: 16px 16px 96px;
+  padding: 16px 16px 24px;
   overflow-y: auto;
 
   @include tablet {
@@ -2198,6 +2215,20 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
 
   @include tablet {
     bottom: $controls-bottom-wide;
+  }
+
+  &--cover {
+    @include phone-portrait {
+      top: $cover-top;
+      right: auto;
+      bottom: auto;
+      left: $controls-edge;
+
+      .intro-player__control {
+        width: $control-size-wide;
+        height: $control-size-wide;
+      }
+    }
   }
 
   &--bar {

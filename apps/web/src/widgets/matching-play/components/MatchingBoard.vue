@@ -19,6 +19,7 @@
           ref="tray"
           class="matching-board__tray"
           :class="{ 'matching-board__tray--over': isReturning, 'matching-board__tray--empty': store.pool.length === 0 }"
+          :style="{ '--tray-hold': trayHold }"
         >
           <div class="matching-board__tray-head">
             <p v-if="isReturning" class="matching-board__tray-title matching-board__tray-title--return">{{ t('matchingPlay.returnHere') }}</p>
@@ -52,6 +53,7 @@
           </ul>
 
           <button
+            v-show="store.isComplete"
             ref="trayCheck"
             class="matching-board__check matching-board__check--tray"
             type="button"
@@ -288,18 +290,30 @@ function pressPlaced(event: PointerEvent, definition: number): void {
   if (term !== null) drag.startPress(event, { term, from: definition })
 }
 
+// Кнопка или плитка с фокусом после броска исчезнет: фокус, как и с клавиатуры, переходит в пустое место
+function willLoseFocus(from: number | null): boolean {
+  const active = document.activeElement
+  if (active === null || active === document.body) return false
+  const isCheck = active === trayCheck.value || active === footerCheck.value
+  return isCheck || (from !== null && Boolean(cards.value[from]?.root?.contains(active)))
+}
+
 async function dropTerm(source: DragSource, target: DropTarget | null): Promise<void> {
+  const losesFocus = willLoseFocus(source.from)
   if (target?.kind === 'definition') {
     const outcome = store.place(source.term, target.index)
     if (outcome === null) return
     announcePlaced(source.term, target.index, outcome)
-    if (!store.isComplete) return
+    const focusNext = store.isComplete ? focusCheck : losesFocus ? nextFocusTarget(target.index) : null
     await nextTick()
-    focusCheck()
+    focusNext?.()
     return
   }
   if (target?.kind === 'tray' && source.from !== null && store.unplace(source.from) !== null) {
     void announce(t('matchingPlay.announce.returned', { term: termText(source.term) ?? '' }))
+    if (!losesFocus) return
+    await nextTick()
+    cards.value[source.from]?.focus()
   }
 }
 
@@ -308,6 +322,18 @@ function onKeydown(event: KeyboardEvent): void {
   store.cancelPick()
   void announce(t('matchingPlay.announce.cancelled'))
 }
+
+// Телефон: «Проверить» встаёт на место ряда слов. Лоток не становится ниже, и задание под пальцем не сдвигается.
+// Наблюдатель срабатывает до обновления DOM, поэтому высота ещё прежняя
+const trayHold = ref<string>()
+watch(
+  () => store.isComplete,
+  (isComplete) => {
+    // На широком экране и на боку слова стоят колонкой: её высота после поворота полосе не подходит
+    const isPinnedOnTop = (footer.value?.getClientRects().length ?? 0) === 0
+    trayHold.value = isComplete && isPinnedOnTop && tray.value ? `${tray.value.getBoundingClientRect().height}px` : undefined
+  },
+)
 
 function measurePool(): void {
   const element = pool.value
@@ -509,6 +535,7 @@ $board-max-width: 1600px;
   position: sticky;
   top: var(--play-sticky-top, var(--header-height));
   z-index: var(--z-matching-tray);
+  min-height: var(--tray-hold, auto);
   // На всю ширину экрана, а в рамке темы интро (--entrance-bleed: 0) — в пределах карточки
   margin: 16px var(--entrance-bleed, calc(-1 * var(--gutter))) 8px;
   padding: 10px 0 12px;
@@ -522,6 +549,7 @@ $board-max-width: 1600px;
     max-height: calc(var(--player-slot-height, 100vh) - #{$words-top * 2} - #{$footer-height});
     max-height: calc(var(--player-slot-height, 100dvh) - #{$words-top * 2} - #{$footer-height});
     align-self: stretch;
+    min-height: auto;
     margin: 0;
     // Отступы и шаг слов как у рядов с клетками (6px сверху и снизу ряда): колонки одной высоты
     padding: 6px 8px;
@@ -557,9 +585,11 @@ $board-max-width: 1600px;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 10px;
+  min-height: 24px;
   padding: 0 var(--gutter);
 
   @include tablet-or-phone-landscape {
+    min-height: 0;
     padding: 0 4px;
 
     &:has(.matching-board__tray-title--return, .matching-board__done) {
@@ -635,9 +665,28 @@ $board-max-width: 1600px;
     font-size: var(--text-m);
   }
 
+  // В рамке темы строка бывает в две: вместе с «Проверить» она не выше счётчика с рядом слов
   .matching-board__tray & {
+    gap: 8px;
+    font-size: var(--text-s);
+    line-height: 1.15;
+
+    &::before {
+      width: 24px;
+      height: 24px;
+      font-size: var(--text-s);
+    }
+
     @include tablet-or-phone-landscape {
+      gap: 10px;
       font-size: var(--text-m);
+      line-height: inherit;
+
+      &::before {
+        width: 28px;
+        height: 28px;
+        font-size: var(--text-m);
+      }
     }
   }
 }
@@ -714,7 +763,8 @@ $board-max-width: 1600px;
 .matching-board__check--tray {
   width: calc(100% - 2 * var(--gutter));
   min-height: 48px;
-  margin: 10px var(--gutter) 0;
+  // Вместе со строкой «…на местах» не выше ряда слов, который кнопка сменяет
+  margin: 8px var(--gutter) 0;
 
   @include tablet-or-phone-landscape {
     display: none;

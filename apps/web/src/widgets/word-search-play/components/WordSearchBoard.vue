@@ -11,23 +11,40 @@
       @entering="store.holdClock()"
       @landed="onLanded"
     >
-      <div class="ws-board__header">
+      <div class="ws-board__header" :class="{ 'ws-board__header--zoomable': canZoom }">
       <p ref="progress" class="ws-board__progress" role="status" tabindex="-1">
         {{ t('wordSearchPlay.progress', { found: store.foundCount, total: store.wordCount }) }}
       </p>
-      <p class="ws-board__hint">
-        {{ selection.anchorCell.value ? t('wordSearchPlay.hintAnchor') : t('wordSearchPlay.hint') }}
-      </p>
+      <p class="ws-board__hint">{{ hintText }}</p>
+      <button
+        v-if="canZoom"
+        ref="zoomButton"
+        class="ws-board__zoom"
+        type="button"
+        data-view-control
+        :aria-label="t('wordSearchPlay.zoom')"
+        :aria-pressed="isZoomed"
+        @click="toggleZoom"
+      >
+        <!-- Иконка: Lucide, лицензия ISC, https://lucide.dev -->
+        <svg class="ws-board__zoom-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <circle cx="11" cy="11" r="8" />
+          <path d="m21 21-4.3-4.3" />
+          <path d="M8 11h6" />
+          <path v-if="!isZoomed" d="M11 8v6" />
+        </svg>
+      </button>
     </div>
 
+    <div ref="frameEl" class="ws-board__frame" :class="{ 'ws-board__frame--zoomed': isZoomed }">
     <div
       ref="gridEl"
       class="ws-board__grid"
-      :class="{ 'ws-board__grid--dense': store.width >= 10 }"
+      :class="{ 'ws-board__grid--dense': store.width >= 10, 'ws-board__grid--zoomed': isZoomed }"
       :style="{ '--ws-cols': store.width }"
       role="group"
       :aria-label="t('wordSearchPlay.gridLabel')"
-      @pointerdown="selection.onPointerDown"
+      @pointerdown="onGridPointerDown"
       @pointermove="selection.onPointerMove"
       @pointerup="selection.onPointerUp"
       @pointercancel="selection.onPointerCancel"
@@ -43,11 +60,13 @@
           :aria-label="cellLabel(letter, rowIndex, colIndex)"
           :aria-pressed="isCellSelected(rowIndex, colIndex)"
           @focus="focusedCell = { row: rowIndex, col: colIndex }"
+          @click="onCellClick(rowIndex, colIndex)"
           @keydown="onCellKeydown(rowIndex, colIndex, $event)"
         >
           {{ letter }}
         </button>
       </template>
+    </div>
     </div>
     </EntranceCard>
 
@@ -80,17 +99,20 @@
 <script setup lang="ts">
 import type { PlayWordSearchSegment } from '@nataskium/shared/schemas'
 import { storeToRefs } from 'pinia'
-import { computed, ref, useTemplateRef } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from '#imports'
 import { EntranceCard, PlayTimer, PlayTimerPortal, usePlayerSound } from '@/features/play-session'
 import { focusInPlace } from '@/shared'
 import { useWordSearchPlayStore, wsCellKey } from '../store'
-import { useWordSearchSelection } from '../useWordSearchSelection'
+import { useWordSearchSelection, type GridPoint } from '../useWordSearchSelection'
+import { useWordSearchZoom } from '../useWordSearchZoom'
 
 const { t } = useI18n()
 const store = useWordSearchPlayStore()
 const playSound = usePlayerSound()
 const gridEl = useTemplateRef<HTMLElement>('gridEl')
+const frameEl = useTemplateRef<HTMLElement>('frameEl')
+const zoomButton = useTemplateRef<HTMLButtonElement>('zoomButton')
 const landed = ref(false)
 
 const progress = useTemplateRef<HTMLElement>('progress')
@@ -137,6 +159,46 @@ const selection = useWordSearchSelection({
 // В сетке одна остановка Tab, между клетками — стрелки: иначе до «Завершить» пришлось бы пройти все клетки
 const focusedCell = ref({ row: 0, col: 0 })
 
+const { canZoom, isZoomed, toggleZoom } = useWordSearchZoom({
+  frameEl,
+  gridEl,
+  columns: width,
+  cellToKeep: (zoomed) => selection.anchorCell.value ?? (zoomed ? visibleCenterCell() : focusedCell.value),
+})
+
+function cellButton({ row, col }: GridPoint): HTMLButtonElement | undefined {
+  return gridEl.value?.querySelectorAll<HTMLButtonElement>('button')[row * store.width + col]
+}
+
+// После поворота лупа не нужна и исчезает: фокус с неё переходит на текущую клетку
+watch(canZoom, async (isShown) => {
+  if (isShown || !zoomButton.value || document.activeElement !== zoomButton.value) return
+  await nextTick()
+  focusInPlace(cellButton(selection.anchorCell.value ?? focusedCell.value))
+})
+
+const hintText = computed(() => {
+  if (selection.anchorCell.value) return t('wordSearchPlay.hintAnchor')
+  return isZoomed.value ? t('wordSearchPlay.hintZoomed') : t('wordSearchPlay.hint')
+})
+
+function visibleCenterCell(): GridPoint | null {
+  const frame = frameEl.value?.getBoundingClientRect()
+  if (!frame) return null
+  const top = Math.max(frame.top, 0)
+  const bottom = Math.min(frame.bottom, window.innerHeight)
+  return selection.pointFromClient(frame.left + frame.width / 2, (top + bottom) / 2)
+}
+
+// В крупном виде палец листает сетку, поэтому буквы выбираются нажатием: браузер не шлёт click после прокрутки
+function onGridPointerDown(event: PointerEvent): void {
+  if (!isZoomed.value) selection.onPointerDown(event)
+}
+
+function onCellClick(row: number, col: number): void {
+  if (isZoomed.value) selection.onCellTap({ row, col })
+}
+
 const ARROW_STEPS: Record<string, { row: number; col: number }> = {
   ArrowUp: { row: -1, col: 0 },
   ArrowDown: { row: 1, col: 0 },
@@ -153,8 +215,7 @@ function onCellKeydown(row: number, col: number, event: KeyboardEvent): void {
   event.preventDefault()
   const next = { row: row + step.row, col: col + step.col }
   if (next.row < 0 || next.row >= store.height || next.col < 0 || next.col >= store.width) return
-  const cells = gridEl.value?.querySelectorAll<HTMLButtonElement>('button')
-  focusInPlace(cells?.[next.row * store.width + next.col])
+  focusInPlace(cellButton(next))
 }
 
 function cellLabel(letter: string, row: number, col: number): string {
@@ -264,6 +325,63 @@ function cellClasses(row: number, col: number): Record<string, boolean> {
   }
 }
 
+// Три строки подсказки: при смене её текста сетка под пальцем не сдвигается
+.ws-board__header--zoomable {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  column-gap: 8px;
+
+  .ws-board__hint {
+    min-height: 4.05em;
+  }
+}
+
+.ws-board__zoom {
+  display: grid;
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 2px solid var(--g-line);
+  border-radius: 50%;
+  background: var(--g-surface);
+  color: var(--g-text);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.15s ease;
+
+  @media (hover: hover) {
+    &:hover {
+      background: var(--g-surface-hover);
+    }
+  }
+
+  &:active {
+    background: var(--g-surface-hover);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--g-focus);
+    outline-offset: 2px;
+  }
+
+  &[aria-pressed='true'] {
+    border-color: var(--g-accent);
+  }
+}
+
+.ws-board__zoom-icon {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .ws-board__progress {
   margin: 0;
   color: var(--g-text);
@@ -289,13 +407,37 @@ function cellClasses(row: number, col: number): Record<string, boolean> {
   }
 }
 
+.ws-board__frame {
+  width: 100%;
+  max-width: 355px;
+  margin-inline: auto;
+
+  @include tablet {
+    max-width: 520px;
+  }
+
+  @include desktop {
+    max-width: 680px;
+  }
+
+  :fullscreen & {
+    @include desktop {
+      max-width: 780px;
+    }
+  }
+
+  &--zoomed {
+    overflow: auto hidden;
+    overscroll-behavior-x: contain;
+    border-radius: var(--radius-m);
+  }
+}
+
 .ws-board__grid {
   display: grid;
   grid-template-columns: repeat(var(--ws-cols), minmax(0, 1fr));
   gap: 4px;
   width: 100%;
-  max-width: 355px;
-  margin-inline: auto;
   padding: 8px;
   border: 2px solid var(--g-line);
   border-radius: var(--radius-m);
@@ -310,7 +452,6 @@ function cellClasses(row: number, col: number): Record<string, boolean> {
 
   @include tablet {
     gap: 6px;
-    max-width: 520px;
     padding: 12px;
 
     &--dense {
@@ -321,7 +462,6 @@ function cellClasses(row: number, col: number): Record<string, boolean> {
 
   @include desktop {
     gap: 7px;
-    max-width: 680px;
     padding: 14px;
 
     &--dense {
@@ -330,10 +470,10 @@ function cellClasses(row: number, col: number): Record<string, boolean> {
     }
   }
 
-  :fullscreen & {
-    @include desktop {
-      max-width: 780px;
-    }
+  &--zoomed {
+    grid-template-columns: repeat(var(--ws-cols), 38px);
+    width: max-content;
+    touch-action: pan-x pan-y;
   }
 }
 
@@ -356,6 +496,10 @@ function cellClasses(row: number, col: number): Record<string, boolean> {
   .ws-board__grid--dense & {
     border-radius: 5px;
     font-size: var(--text-xs);
+  }
+
+  .ws-board__grid--zoomed & {
+    font-size: var(--text-l);
   }
 
   @include tablet {
@@ -505,6 +649,7 @@ function cellClasses(row: number, col: number): Record<string, boolean> {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .ws-board__zoom,
   .ws-board__cell,
   .ws-board__cell--just-found,
   .ws-board__cell--wrong {

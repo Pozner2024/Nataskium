@@ -820,6 +820,8 @@ const messages: Messages = {
     progress: 'Words found: {found} of {total}',
     hint: 'Drag across a word or tap its first and last letters',
     hintAnchor: 'Now tap the last letter of the word',
+    hintZoomed: 'Swipe to scroll, tap the first and last letters of a word',
+    zoom: 'Large cells',
     gridLabel: 'Word search grid',
     cellLabel: 'Letter {letter}, row {row}, column {col}',
     finish: 'Finish',
