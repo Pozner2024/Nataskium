@@ -3,7 +3,7 @@ import { apiErrorResponseSchema } from '@nataskium/shared/schemas'
 // Запросы к API — относительные: same-origin в production (Caddy) и в dev (nitro.devProxy)
 const API_BASE = '/api'
 const NO_CONTENT_STATUS = 204
-const PRECONDITION_FAILED_STATUS = 412
+export const PRECONDITION_FAILED_STATUS = 412
 const PRECONDITION_REQUIRED_STATUS = 428
 // Сетевая ошибка или ответ не в ожидаемом формате — статуса HTTP нет или ему нельзя верить
 export const NETWORK_ERROR_STATUS = 0

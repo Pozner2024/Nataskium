@@ -3,7 +3,7 @@ import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { matchingApi, newMatching, newPair, type MatchingInput, type MatchingResponse } from '@/entities/matching'
 import { authorizedRequest, useAuthStore } from '@/features/auth'
-import { ApiError, editorSnapshot, isActivityRevisionConflict } from '@/shared'
+import { ApiError, createActivityUpdater, editorSnapshot, isActivityRevisionConflict } from '@/shared'
 
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'notFound' | 'error'
 export type SaveStatus = 'idle' | 'saving' | 'saved' | 'invalid' | 'limitReached' | 'conflict' | 'failed'
@@ -87,6 +87,11 @@ export const useMatchingEditorStore = defineStore('matching-editor', () => {
   // Растёт при reset: ответ load, начатого до сброса, уже не нужен
   let epoch = 0
   let revision: string | undefined
+  const updater = createActivityUpdater({
+    api: matchingApi,
+    request: authorizedRequest,
+    readSaved: (response) => ({ revision: response.matching.updatedAt, snapshot: snapshotOf(toMatchingInput(response.matching)) }),
+  })
   const savedSnapshot = ref(editorSnapshot(matching.value))
 
   const isDirty = computed(() => snapshotOf(matching.value) !== savedSnapshot.value)
@@ -165,10 +170,9 @@ export const useMatchingEditorStore = defineStore('matching-editor', () => {
     const input = cloneMatching(parsed.data)
     try {
       const currentId = id.value
-      const expectedRevision = revision
-      const response = await authorizedRequest((accessToken) =>
-        currentId === null ? matchingApi.create(input, accessToken) : matchingApi.update(currentId, input, accessToken, expectedRevision),
-      )
+      const response = currentId === null
+        ? await authorizedRequest((accessToken) => matchingApi.create(input, accessToken))
+        : await updater.update(currentId, input, revision)
       if (startedEpoch !== epoch) return false
       revision = response.matching.updatedAt
       id.value = response.matching.id
@@ -248,6 +252,7 @@ export const useMatchingEditorStore = defineStore('matching-editor', () => {
     matching.value = newMatching()
     id.value = null
     revision = undefined
+    updater.forget()
     shareToken.value = null
     loadStatus.value = 'idle'
     saveStatus.value = 'idle'

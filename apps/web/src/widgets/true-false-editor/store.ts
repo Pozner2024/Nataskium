@@ -3,7 +3,7 @@ import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { newItem, newTrueFalse, trueFalseApi, type TrueFalseDraft, type TrueFalseInput, type TrueFalseResponse } from '@/entities/true-false'
 import { authorizedRequest, useAuthStore } from '@/features/auth'
-import { ApiError, editorSnapshot, isActivityRevisionConflict } from '@/shared'
+import { ApiError, createActivityUpdater, editorSnapshot, isActivityRevisionConflict } from '@/shared'
 
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'notFound' | 'error'
 export type SaveStatus = 'idle' | 'saving' | 'saved' | 'invalid' | 'limitReached' | 'conflict' | 'failed'
@@ -96,6 +96,11 @@ export const useTrueFalseEditorStore = defineStore('true-false-editor', () => {
   // Растёт при reset: ответ load, начатого до сброса, уже не нужен
   let epoch = 0
   let revision: string | undefined
+  const updater = createActivityUpdater({
+    api: trueFalseApi,
+    request: authorizedRequest,
+    readSaved: (response) => ({ revision: response.trueFalse.updatedAt, snapshot: snapshotOf(toTrueFalseDraft(response.trueFalse)) }),
+  })
   const savedSnapshot = ref(editorSnapshot(trueFalse.value))
 
   const items = computed(() => trueFalse.value.items)
@@ -190,10 +195,9 @@ export const useTrueFalseEditorStore = defineStore('true-false-editor', () => {
     const input = cloneTrueFalse(parsed.data)
     try {
       const currentId = id.value
-      const expectedRevision = revision
-      const response = await authorizedRequest((accessToken) =>
-        currentId === null ? trueFalseApi.create(input, accessToken) : trueFalseApi.update(currentId, input, accessToken, expectedRevision),
-      )
+      const response = currentId === null
+        ? await authorizedRequest((accessToken) => trueFalseApi.create(input, accessToken))
+        : await updater.update(currentId, input, revision)
       if (startedEpoch !== epoch) return false
       revision = response.trueFalse.updatedAt
       id.value = response.trueFalse.id
@@ -270,6 +274,7 @@ export const useTrueFalseEditorStore = defineStore('true-false-editor', () => {
     trueFalse.value = newTrueFalse()
     id.value = null
     revision = undefined
+    updater.forget()
     shareToken.value = null
     loadStatus.value = 'idle'
     saveStatus.value = 'idle'

@@ -31,7 +31,7 @@ import {
 } from '@/entities/missing-letters'
 import type { UploadedImage } from '@/entities/quiz'
 import { authorizedRequest, useAuthStore } from '@/features/auth'
-import { ApiError, editorSnapshot, isActivityRevisionConflict } from '@/shared'
+import { ApiError, createActivityUpdater, editorSnapshot, isActivityRevisionConflict } from '@/shared'
 
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'notFound' | 'error'
 export type SaveStatus = 'idle' | 'saving' | 'saved' | 'invalid' | 'limitReached' | 'conflict' | 'imageUnavailable' | 'failed'
@@ -133,6 +133,11 @@ export const useMissingLettersEditorStore = defineStore('missing-letters-editor'
   let savedDistractors = new Map<string, string[]>()
   let epoch = 0
   let revision: string | undefined
+  const updater = createActivityUpdater({
+    api: missingLettersApi,
+    request: authorizedRequest,
+    readSaved: (response) => ({ revision: response.updatedAt, snapshot: snapshotOf(toInput(response)) }),
+  })
   const savedSnapshot = ref(editorSnapshot(activity.value))
 
   const isDirty = computed(() => snapshotOf(activity.value) !== savedSnapshot.value)
@@ -463,12 +468,9 @@ export const useMissingLettersEditorStore = defineStore('missing-letters-editor'
     const input = cloneInput(parsed.data)
     try {
       const currentId = id.value
-      const expectedRevision = revision
-      const response = await authorizedRequest((accessToken) =>
-        currentId === null
-          ? missingLettersApi.create(input, accessToken)
-          : missingLettersApi.update(currentId, input, accessToken, expectedRevision),
-      )
+      const response = currentId === null
+        ? await authorizedRequest((accessToken) => missingLettersApi.create(input, accessToken))
+        : await updater.update(currentId, input, revision)
       if (startedEpoch !== epoch) return false
       revision = response.updatedAt
       id.value = response.id
@@ -566,6 +568,7 @@ export const useMissingLettersEditorStore = defineStore('missing-letters-editor'
     activity.value = newMissingLetters()
     id.value = null
     revision = undefined
+    updater.forget()
     shareToken.value = null
     loadStatus.value = 'idle'
     saveStatus.value = 'idle'

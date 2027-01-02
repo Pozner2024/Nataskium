@@ -9,7 +9,7 @@ import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { anagramApi, newAnagram, type AnagramInput, type AnagramResponse } from '@/entities/anagram'
 import { authorizedRequest, useAuthStore } from '@/features/auth'
-import { ApiError, editorSnapshot, isActivityRevisionConflict } from '@/shared'
+import { ApiError, createActivityUpdater, editorSnapshot, isActivityRevisionConflict } from '@/shared'
 
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'notFound' | 'error'
 export type SaveStatus = 'idle' | 'saving' | 'saved' | 'invalid' | 'limitReached' | 'conflict' | 'failed'
@@ -81,6 +81,11 @@ export const useAnagramEditorStore = defineStore('anagram-editor', () => {
   const handoverId = ref<string | null>(null)
   let epoch = 0
   let revision: string | undefined
+  const updater = createActivityUpdater({
+    api: anagramApi,
+    request: authorizedRequest,
+    readSaved: (response) => ({ revision: response.updatedAt, snapshot: snapshotOf(toAnagramInput(response)) }),
+  })
   const savedSnapshot = ref(editorSnapshot(activity.value))
 
   const isDirty = computed(() => snapshotOf(activity.value) !== savedSnapshot.value)
@@ -162,10 +167,9 @@ export const useAnagramEditorStore = defineStore('anagram-editor', () => {
     const input = cloneAnagram(parsed.data)
     try {
       const currentId = id.value
-      const expectedRevision = revision
-      const response = await authorizedRequest((accessToken) =>
-        currentId === null ? anagramApi.create(input, accessToken) : anagramApi.update(currentId, input, accessToken, expectedRevision),
-      )
+      const response = currentId === null
+        ? await authorizedRequest((accessToken) => anagramApi.create(input, accessToken))
+        : await updater.update(currentId, input, revision)
       if (startedEpoch !== epoch) return false
       revision = response.updatedAt
       id.value = response.id
@@ -230,6 +234,7 @@ export const useAnagramEditorStore = defineStore('anagram-editor', () => {
     activity.value = newAnagram()
     id.value = null
     revision = undefined
+    updater.forget()
     shareToken.value = null
     loadStatus.value = 'idle'
     saveStatus.value = 'idle'

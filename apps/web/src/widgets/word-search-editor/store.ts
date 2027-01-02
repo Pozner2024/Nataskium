@@ -12,7 +12,7 @@ import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { newWordSearchDraft, wordSearchApi, type WordSearchEditorDraft } from '@/entities/word-search'
 import { authorizedRequest, useAuthStore } from '@/features/auth'
-import { ApiError, editorSnapshot, isActivityRevisionConflict } from '@/shared'
+import { ApiError, createActivityUpdater, editorSnapshot, isActivityRevisionConflict } from '@/shared'
 
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'notFound' | 'error'
 export type SaveStatus = 'idle' | 'saving' | 'saved' | 'invalid' | 'limitReached' | 'conflict' | 'failed'
@@ -70,6 +70,14 @@ function markDuplicateWords(words: readonly string[], errors: Record<string, Fie
   return result
 }
 
+// Всё содержимое вместе с сеткой: currentSnapshot хранит только её подпись
+function contentSnapshot(response: WordSearchResponse): string {
+  const { title, showAnswers, gradingScale, customGradingScale, group, timer, hiddenFromLibrary, introTheme, content } = response
+  const input = { title, showAnswers, gradingScale, customGradingScale, group, timer, hiddenFromLibrary, introTheme, content }
+  const parsed = wordSearchInputSchema.safeParse(input)
+  return editorSnapshot(parsed.success ? parsed.data : input)
+}
+
 export const useWordSearchEditorStore = defineStore('word-search-editor', () => {
   const activity = ref<WordSearchEditorDraft>(newWordSearchDraft())
   const layout = ref<WordSearchContent | null>(null)
@@ -84,6 +92,11 @@ export const useWordSearchEditorStore = defineStore('word-search-editor', () => 
 
   let epoch = 0
   let revision: string | undefined
+  const updater = createActivityUpdater({
+    api: wordSearchApi,
+    request: authorizedRequest,
+    readSaved: (response) => ({ revision: response.updatedAt, snapshot: contentSnapshot(response) }),
+  })
   let layoutWordsSig = ''
 
   function currentSnapshot(): string {
@@ -295,10 +308,9 @@ export const useWordSearchEditorStore = defineStore('word-search-editor', () => 
     const sentSnapshot = currentSnapshot()
     try {
       const currentId = id.value
-      const expectedRevision = revision
-      const response = await authorizedRequest((accessToken) =>
-        currentId === null ? wordSearchApi.create(input, accessToken) : wordSearchApi.update(currentId, input, accessToken, expectedRevision),
-      )
+      const response = currentId === null
+        ? await authorizedRequest((accessToken) => wordSearchApi.create(input, accessToken))
+        : await updater.update(currentId, input, revision)
       if (startedEpoch !== epoch) return false
       revision = response.updatedAt
       id.value = response.id
@@ -376,6 +388,7 @@ export const useWordSearchEditorStore = defineStore('word-search-editor', () => 
     layoutWordsSig = ''
     id.value = null
     revision = undefined
+    updater.forget()
     shareToken.value = null
     loadStatus.value = 'idle'
     saveStatus.value = 'idle'
