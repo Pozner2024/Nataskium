@@ -3,7 +3,7 @@ import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { newQuestion, newQuiz, quizApi, type QuizInput, type QuizResponse, type UploadedImage } from '@/entities/quiz'
 import { authorizedRequest, useAuthStore } from '@/features/auth'
-import { ApiError, editorSnapshot, isActivityRevisionConflict } from '@/shared'
+import { ApiError, createActivityUpdater, editorSnapshot, isActivityRevisionConflict } from '@/shared'
 
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'notFound' | 'error'
 export type SaveStatus = 'idle' | 'saving' | 'saved' | 'invalid' | 'tooLarge' | 'limitReached' | 'conflict' | 'imageUnavailable' | 'failed'
@@ -93,6 +93,11 @@ export const useQuizEditorStore = defineStore('quiz-editor', () => {
   // Растёт при reset: ответ load, начатого до сброса, уже не нужен
   let epoch = 0
   let revision: string | undefined
+  const updater = createActivityUpdater({
+    api: quizApi,
+    request: authorizedRequest,
+    readSaved: (response) => ({ revision: response.quiz.updatedAt, snapshot: snapshotOf(toQuizInput(response.quiz)) }),
+  })
   const savedSnapshot = ref(editorSnapshot(quiz.value))
 
   // Snapshot хранит форму после схемы (trim), поэтому сравниваем тоже нормализованную: пробелы по краям не «грязь»
@@ -253,10 +258,9 @@ export const useQuizEditorStore = defineStore('quiz-editor', () => {
     const input = cloneQuiz(parsed.data)
     try {
       const currentId = id.value
-      const expectedRevision = revision
-      const response = await authorizedRequest((accessToken) =>
-        currentId === null ? quizApi.create(input, accessToken) : quizApi.update(currentId, input, accessToken, expectedRevision),
-      )
+      const response = currentId === null
+        ? await authorizedRequest((accessToken) => quizApi.create(input, accessToken))
+        : await updater.update(currentId, input, revision)
       if (startedEpoch !== epoch) return false
       revision = response.quiz.updatedAt
       const { id: quizId, shareToken: token } = response.quiz
@@ -336,6 +340,7 @@ export const useQuizEditorStore = defineStore('quiz-editor', () => {
     quiz.value = newQuiz()
     id.value = null
     revision = undefined
+    updater.forget()
     shareToken.value = null
     expandedIndex.value = 0
     loadStatus.value = 'idle'

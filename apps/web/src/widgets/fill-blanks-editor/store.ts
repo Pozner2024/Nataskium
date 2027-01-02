@@ -10,7 +10,7 @@ import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { fillBlanksApi, newFillBlanks } from '@/entities/fill-blanks'
 import { authorizedRequest, useAuthStore } from '@/features/auth'
-import { ApiError, editorSnapshot, isActivityRevisionConflict } from '@/shared'
+import { ApiError, createActivityUpdater, editorSnapshot, isActivityRevisionConflict } from '@/shared'
 import { SYNTAX_ERROR_MESSAGES, type FieldError } from './fillBlanksErrors'
 import {
   normalizeSegmentText,
@@ -92,6 +92,20 @@ function toInputCandidate(draft: FillBlanksDraft, segments: string[], blanks: st
   }
 }
 
+function toDraft(response: FillBlanksResponse): FillBlanksDraft {
+  return {
+    title: response.title,
+    showAnswers: response.showAnswers,
+    gradingScale: response.gradingScale,
+    customGradingScale: response.customGradingScale ? response.customGradingScale.map((step) => ({ ...step })) : null,
+    group: response.group,
+    timer: response.timer,
+    hiddenFromLibrary: response.hiddenFromLibrary,
+    introTheme: response.introTheme,
+    text: serializeFillBlanksText(response.segments, response.blanks),
+  }
+}
+
 function snapshotOf(draft: FillBlanksDraft): string {
   const parsedText = parseFillBlanksText(draft.text)
   if (parsedText.syntaxErrors.length === 0) {
@@ -111,6 +125,11 @@ export const useFillBlanksEditorStore = defineStore('fill-blanks-editor', () => 
   const handoverId = ref<string | null>(null)
   let epoch = 0
   let revision: string | undefined
+  const updater = createActivityUpdater({
+    api: fillBlanksApi,
+    request: authorizedRequest,
+    readSaved: (response) => ({ revision: response.updatedAt, snapshot: snapshotOf(toDraft(response)) }),
+  })
   const savedSnapshot = ref(snapshotOf(fillBlanks.value))
 
   const parsed = computed(() => parseFillBlanksText(fillBlanks.value.text))
@@ -183,17 +202,7 @@ export const useFillBlanksEditorStore = defineStore('fill-blanks-editor', () => 
 
   function apply(response: FillBlanksResponse): void {
     revision = response.updatedAt
-    const draft: FillBlanksDraft = {
-      title: response.title,
-      showAnswers: response.showAnswers,
-      gradingScale: response.gradingScale,
-      customGradingScale: response.customGradingScale ? response.customGradingScale.map((step) => ({ ...step })) : null,
-      group: response.group,
-      timer: response.timer,
-      hiddenFromLibrary: response.hiddenFromLibrary,
-      introTheme: response.introTheme,
-      text: serializeFillBlanksText(response.segments, response.blanks),
-    }
+    const draft = toDraft(response)
     fillBlanks.value = draft
     id.value = response.id
     shareToken.value = response.shareToken
@@ -258,10 +267,9 @@ export const useFillBlanksEditorStore = defineStore('fill-blanks-editor', () => 
     const { title: sentTitle, text: sentText } = fillBlanks.value
     try {
       const currentId = id.value
-      const expectedRevision = revision
-      const response = await authorizedRequest((accessToken) =>
-        currentId === null ? fillBlanksApi.create(input, accessToken) : fillBlanksApi.update(currentId, input, accessToken, expectedRevision),
-      )
+      const response = currentId === null
+        ? await authorizedRequest((accessToken) => fillBlanksApi.create(input, accessToken))
+        : await updater.update(currentId, input, revision)
       if (startedEpoch !== epoch) return false
       revision = response.updatedAt
       id.value = response.id
@@ -320,6 +328,7 @@ export const useFillBlanksEditorStore = defineStore('fill-blanks-editor', () => 
     fillBlanks.value = createDraft()
     id.value = null
     revision = undefined
+    updater.forget()
     shareToken.value = null
     loadStatus.value = 'idle'
     saveStatus.value = 'idle'

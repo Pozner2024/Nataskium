@@ -17,7 +17,7 @@ import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { crosswordApi, newCrosswordDraft, type CrosswordEditorDraft } from '@/entities/crossword'
 import { authorizedRequest, useAuthStore } from '@/features/auth'
-import { ApiError, editorSnapshot, isActivityRevisionConflict } from '@/shared'
+import { ApiError, createActivityUpdater, editorSnapshot, isActivityRevisionConflict } from '@/shared'
 
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'notFound' | 'error'
 export type SaveStatus = 'idle' | 'saving' | 'saved' | 'invalid' | 'limitReached' | 'conflict' | 'failed'
@@ -88,6 +88,14 @@ function syncCluesIntoLayout(layout: CrosswordContent, items: readonly Crossword
   }
 }
 
+// Всё содержимое вместе с сеткой: currentSnapshot хранит только её подпись
+function contentSnapshot(response: CrosswordResponse): string {
+  const { title, showAnswers, gradingScale, customGradingScale, group, timer, hiddenFromLibrary, introTheme, content } = response
+  const input = { title, showAnswers, gradingScale, customGradingScale, group, timer, hiddenFromLibrary, introTheme, content }
+  const parsed = crosswordInputSchema.safeParse(input)
+  return editorSnapshot(parsed.success ? parsed.data : input)
+}
+
 export const useCrosswordEditorStore = defineStore('crossword-editor', () => {
   const activity = ref<CrosswordEditorDraft>(newCrosswordDraft())
   const layout = ref<CrosswordContent | null>(null)
@@ -102,6 +110,11 @@ export const useCrosswordEditorStore = defineStore('crossword-editor', () => {
 
   let epoch = 0
   let revision: string | undefined
+  const updater = createActivityUpdater({
+    api: crosswordApi,
+    request: authorizedRequest,
+    readSaved: (response) => ({ revision: response.updatedAt, snapshot: contentSnapshot(response) }),
+  })
   let layoutWordsSig = ''
 
   function currentSnapshot(): string {
@@ -311,10 +324,9 @@ export const useCrosswordEditorStore = defineStore('crossword-editor', () => {
     const sentSnapshot = currentSnapshot()
     try {
       const currentId = id.value
-      const expectedRevision = revision
-      const response = await authorizedRequest((accessToken) =>
-        currentId === null ? crosswordApi.create(input, accessToken) : crosswordApi.update(currentId, input, accessToken, expectedRevision),
-      )
+      const response = currentId === null
+        ? await authorizedRequest((accessToken) => crosswordApi.create(input, accessToken))
+        : await updater.update(currentId, input, revision)
       if (startedEpoch !== epoch) return false
       revision = response.updatedAt
       id.value = response.id
@@ -392,6 +404,7 @@ export const useCrosswordEditorStore = defineStore('crossword-editor', () => {
     layoutWordsSig = ''
     id.value = null
     revision = undefined
+    updater.forget()
     shareToken.value = null
     loadStatus.value = 'idle'
     saveStatus.value = 'idle'
