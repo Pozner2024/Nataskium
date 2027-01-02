@@ -10,7 +10,11 @@ import { computed, defineAsyncComponent } from 'vue'
 import { useRoute } from '#imports'
 import { isHiddenAssistantRoute, useHtmlLang, useSiteTitle } from '@/shared'
 
-const NatAssistant = defineAsyncComponent(async () => (await import('@/widgets/nat-assistant')).NatAssistant)
+// suspensible: false — страница не ждёт кнопку помощника, если её файл задержался
+const NatAssistant = defineAsyncComponent({
+  loader: async () => (await import('@/widgets/nat-assistant')).NatAssistant,
+  suspensible: false,
+})
 
 const route = useRoute()
 const isAssistantHidden = computed(() => isHiddenAssistantRoute(route.path))

@@ -11,7 +11,7 @@ const WHITE = 'rgb(255, 255, 255)'
 const BLUE_LIGHT = 'rgb(147, 176, 249)'
 const CITY_IMAGE = /\/(city|sky|water|clouds-left|trees-left)\.[^/]*webp/
 // Наблюдатель за подвалом срабатывает через кадр-другой после вёрстки
-const OBSERVER_SETTLE_MS = 700
+const OBSERVER_SETTLE_MS = 2000
 // Обложка на WebGL без видеокарты открывается дольше обычных 5 секунд
 const COVER_TIMEOUT_MS = 45_000
 const PLAY_QUIZ = {

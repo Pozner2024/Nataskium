@@ -11,11 +11,11 @@ let notifyObserver: (entries: Partial<IntersectionObserverEntry>[]) => void
 let observedElements: Element[]
 let isObserverDisconnected: boolean
 
-async function mountScene({ hasTarget = true } = {}) {
+async function mountScene({ hasTarget = true, settleMs = 0 } = {}) {
   const Scene = defineComponent({
     setup() {
       const target = ref<HTMLElement | null>(null)
-      ;({ isPaused, wasNear } = useOffscreenPause(target))
+      ;({ isPaused, wasNear } = useOffscreenPause(target, { settleMs }))
       return () => h('div', hasTarget ? { ref: target } : {})
     },
   })
@@ -80,6 +80,31 @@ describe('useOffscreenPause', () => {
 
     notifyObserver([{ isIntersecting: true }])
     notifyObserver([{ isIntersecting: false }])
+    expect(wasNear.value).toBe(true)
+  })
+
+  it('settleMs: низ, мелькнувший у экрана при сборке страницы, близким не считается', async () => {
+    await mountScene({ settleMs: 1500 })
+    vi.useFakeTimers()
+
+    notifyObserver([{ isIntersecting: true }])
+    vi.advanceTimersByTime(900)
+    notifyObserver([{ isIntersecting: false }])
+    vi.advanceTimersByTime(5000)
+    expect(wasNear.value).toBe(false)
+
+    notifyObserver([{ isIntersecting: true }])
+    vi.advanceTimersByTime(1500)
+    expect(wasNear.value).toBe(true)
+    vi.useRealTimers()
+  })
+
+  it('settleMs: докрутившему ждать не нужно', async () => {
+    await mountScene({ settleMs: 1500 })
+    vi.stubGlobal('scrollY', 300)
+
+    notifyObserver([{ isIntersecting: true }])
+
     expect(wasNear.value).toBe(true)
   })
 

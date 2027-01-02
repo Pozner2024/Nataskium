@@ -23,9 +23,11 @@ import { AppLogo, useOffscreenPause } from '@/shared'
 import FooterCity from './components/FooterCity.vue'
 import FooterNav from './components/FooterNav.vue'
 
+const PAGE_SETTLE_MS = 1500
+
 const localePath = useLocalePath()
 const root = useTemplateRef<HTMLElement>('root')
-const { isPaused, wasNear } = useOffscreenPause(root)
+const { isPaused, wasNear } = useOffscreenPause(root, { settleMs: PAGE_SETTLE_MS })
 // Через useState клиент берёт год сервера: на границе года и в разных поясах они расходятся, и гидратация сломалась бы
 const currentYear = useState('footer-year', () => new Date().getFullYear())
 </script>
