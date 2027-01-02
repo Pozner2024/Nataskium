@@ -239,7 +239,6 @@ const messages: Messages = {
         friendly: { title: 'Eine freundliche Oberfläche und farbenfrohe visuelle Stile,', text: 'die die Aufmerksamkeit der Lernenden halten.' },
         quick: { title: 'Aufgaben sind schnell und einfach erstellt:', text: 'Sie kommen ohne Anleitung zurecht – oder mit Tipps von Nat, Ihrem virtuellen Assistenten.' },
         grading: { title: 'Bewertung nach Ihren Regeln:', text: 'fertige Bewertungskriterien oder ganz eigene.' },
-        audio: { title: 'Aufgaben zum Anhören:', text: 'Fragen und Antwortmöglichkeiten werden vorgelesen. Praktisch für Kinder, die noch nicht gut lesen, und für den Fremdsprachenunterricht.' },
         library: { title: 'Eine Bibliothek fertiger Aufgaben:', text: 'einfach eine auswählen und sofort an die Klasse schicken.' },
       },
     },

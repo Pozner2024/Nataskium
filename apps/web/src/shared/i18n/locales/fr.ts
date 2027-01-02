@@ -240,7 +240,6 @@ const messages: Messages = {
         friendly: { title: 'Une interface conviviale et des styles visuels colorés', text: 'qui retiennent l’attention des élèves.' },
         quick: { title: "Une activité se crée vite et facilement\u00a0:", text: 'pas besoin de mode d’emploi, et Nat, votre assistant virtuel, est là pour vous guider.' },
         grading: { title: 'Une évaluation selon vos règles\u00a0:', text: 'des critères prêts à l’emploi ou les vôtres.' },
-        audio: { title: 'Des activités à écouter\u00a0:', text: 'les questions et les réponses sont lues à voix haute. Pratique pour les jeunes enfants qui lisent encore mal et pour les cours de langue étrangère.' },
         library: { title: 'Une bibliothèque d’activités prêtes à l’emploi\u00a0:', text: 'choisissez-en une et envoyez-la tout de suite à vos élèves.' },
       },
     },

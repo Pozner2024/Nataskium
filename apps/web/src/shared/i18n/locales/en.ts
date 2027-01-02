@@ -239,7 +239,6 @@ const messages: Messages = {
         friendly: { title: 'A friendly interface and bright visual styles', text: 'that keep students engaged.' },
         quick: { title: 'Creating an activity is quick and easy:', text: 'you can figure it out without instructions, or with hints from Nat, your virtual assistant.' },
         grading: { title: 'Grading on your terms:', text: 'ready-made grading criteria or your own.' },
-        audio: { title: 'Activities can be listened to:', text: 'questions and answer options are read aloud. Handy for young children who cannot read well yet, and for foreign language lessons.' },
         library: { title: 'A library of ready-made activities:', text: 'take one and send it to your students right away.' },
       },
     },

@@ -28,7 +28,7 @@ import { NAT_SCENE_LOADERS } from '@/shared/nat'
 
 const NatMusic = defineAsyncComponent(NAT_SCENE_LOADERS.music)
 
-const REASON_KEYS = ['friendly', 'quick', 'grading', 'audio', 'library'] as const
+const REASON_KEYS = ['friendly', 'quick', 'grading', 'library'] as const
 
 const { t } = useI18n()
 const reasons = computed(() =>
