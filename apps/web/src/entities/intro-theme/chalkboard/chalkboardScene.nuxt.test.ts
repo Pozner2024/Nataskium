@@ -85,4 +85,19 @@ describe('Меловая доска', () => {
     expect(sound.playIntro).not.toHaveBeenCalled()
     expect(wrapper.emitted('clean')).toHaveLength(1)
   })
+  it.each([
+    ['вертикальный экран: за текстом все звёзды', 360, 640, true],
+    ['широкий экран: звёзды по краям остаются яркими', 1280, 720, false],
+  ])('%s', async (_name, width, height, isEveryStarBehind) => {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(width)
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(height)
+    try {
+      const { wrapper } = await mountScene()
+      const behind = wrapper.findAll('.chalkboard-star--behind').length
+      expect(behind).toBeGreaterThan(0)
+      expect(behind === STAR_COUNT).toBe(isEveryStarBehind)
+    } finally {
+      vi.restoreAllMocks()
+    }
+  })
 })

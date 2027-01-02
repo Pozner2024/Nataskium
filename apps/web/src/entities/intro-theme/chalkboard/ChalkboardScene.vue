@@ -55,11 +55,11 @@ const viewBox = computed(() => {
   return `${-width / 2} ${-height / 2} ${width} ${height}`
 })
 const lit = ref<number[]>([])
-// Задание стоит посередине: на широкой доске звёзды там бледнее, чтобы не спорить с текстом
+// Звёзды за заданием бледнее, чтобы не спорить с текстом: на широкой доске оно стоит посередине, на вертикальной занимает всю ширину
 const TEXT_HALF_WIDTH = 0.36
 
 function isBehindText(x: number) {
-  return aspect.value > 1 && Math.abs(x) < camera(0, aspect.value).width * TEXT_HALF_WIDTH
+  return aspect.value <= 1 || Math.abs(x) < camera(0, aspect.value).width * TEXT_HALF_WIDTH
 }
 
 let observer: ResizeObserver | undefined
