@@ -100,4 +100,63 @@ describe('useMissingLettersEditorStore', () => {
       expect(store.activity.content.items[0]?.gaps[0]?.distractors).toEqual([])
     }
   })
+
+  function aiText(): MissingLettersInput['content'] {
+    return { format: 'text', answerMode: 'keyboard', text: 'На опушке росла берёза.', gaps: [{ start: 3, end: 4, distractors: [] }] }
+  }
+
+  function aiWords(): MissingLettersInput['content'] {
+    return {
+      format: 'words',
+      answerMode: 'keyboard',
+      items: [{ word: 'корова', hint: '', imageId: null, gaps: [{ start: 1, end: 2, distractors: [] }] }],
+    }
+  }
+
+  it('текст от ИИ не стирает слова, введённые после смены формата', () => {
+    const store = useMissingLettersEditorStore()
+    store.setWordText(0, 'молоко')
+
+    store.applyInlineGenerated({ title: '', content: aiText() })
+    expect(store.activity.content).toMatchObject({ format: 'text', text: 'На опушке росла берёза.' })
+
+    store.setFormat('words')
+    expect(store.activity.content).toMatchObject({ items: [{ word: 'молоко' }, { word: '' }] })
+  })
+
+  it('слова от ИИ не стирают текст и дополняют слова, введённые раньше', () => {
+    const store = useMissingLettersEditorStore()
+    store.setWordText(0, 'молоко')
+    store.setFormat('text')
+    store.setTextBody('Мой текст')
+
+    store.applyInlineGenerated({ title: '', content: aiWords() })
+    expect(store.activity.content).toMatchObject({ format: 'words', items: [{ word: 'молоко' }, { word: 'корова' }] })
+
+    store.setFormat('text')
+    expect(store.activity.content).toMatchObject({ text: 'Мой текст' })
+  })
+
+  it('слова от ИИ, пришедшие во время сохранения, не теряются и считаются несохранёнными', async () => {
+    const store = useMissingLettersEditorStore()
+    store.setAnswerMode('keyboard')
+    store.activity.title = 'Слова'
+    store.activity.group = 'other'
+    for (const [index, word] of ['молоко', 'ворона'].entries()) {
+      store.setWordText(index, word)
+      store.setWordGaps(index, [{ start: 1, end: 2, distractors: [] }])
+    }
+    let respond = (): void => undefined
+    vi.spyOn(missingLettersApi, 'create').mockImplementation(
+      (input) => new Promise((resolve) => (respond = () => resolve(savedResponse(input)))),
+    )
+
+    const pending = store.save()
+    store.applyInlineGenerated({ title: '', content: aiWords() })
+    respond()
+    expect(await pending).toBe(true)
+
+    expect(store.activity.content).toMatchObject({ items: [{ word: 'молоко' }, { word: 'ворона' }, { word: 'корова' }] })
+    expect(store.isDirty).toBe(true)
+  })
 })
