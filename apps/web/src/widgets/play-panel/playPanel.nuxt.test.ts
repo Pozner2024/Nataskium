@@ -580,6 +580,30 @@ describe('PlayPanel: смена шаблона', () => {
     await flushPromises()
     expect(navigateToMock).toHaveBeenCalledWith('/teacher/short-answer/88888888-8888-4888-8888-888888888888')
   })
+
+  it('копия из библиотеки: 429 — просьба подождать, а не общая ошибка', async () => {
+    useAuthStore().setSession({ accessToken: 'access-1', teacher: TEACHER })
+    vi.spyOn(quizApi, 'list').mockResolvedValueOnce({ quizzes: [] })
+    vi.spyOn(libraryApi, 'take').mockRejectedValueOnce(new ApiError(429))
+    const wrapper = await mountSuspended(PlayPanel, {
+      props: {
+        title: 'Столицы',
+        source: { kind: 'library', number: 12 },
+        introTheme: 'nataskium-night',
+        originalType: 'quiz',
+        activeTemplate: 'shortanswer',
+        compatibleTemplates: ['shortanswer'],
+      },
+      route: '/library/quiz/12-столицы',
+    })
+    mounted.push(wrapper)
+    await flushPromises()
+
+    await wrapper.get('.play-panel__button--create').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.get('.play-panel__status').text()).toContain('Слишком много попыток')
+  })
 })
 
 describe('PlayPanel: образцы стилей', () => {

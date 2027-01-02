@@ -178,6 +178,7 @@ import { ApiError, AppButton, AppDialog, AUTH_PATHS, focusInPlace, type PlaySour
 const UNAUTHORIZED_STATUS = 401
 const CONFLICT_STATUS = 409
 const INVALID_COPY_STATUS = 422
+const TOO_MANY_REQUESTS_STATUS = 429
 const SERVICE_UNAVAILABLE_STATUS = 503
 // Та же шестерёнка, что у вкладки «Настройки» в кабинете учителя
 const GEAR_ICON =
@@ -221,7 +222,7 @@ const switcher = useTemplateRef<HTMLElement>('switcher')
 const isSettingsOpen = ref(false)
 // loading="lazy" качает образцы сразу, вместе с обложкой задания, и на медленной сети она приходит позже.
 // Запаса нет: на телефоне список начинается сразу под экраном
-const { wasNear } = useOffscreenPause(useTemplateRef<HTMLElement>('styleList'), '0px')
+const { wasNear } = useOffscreenPause(useTemplateRef<HTMLElement>('styleList'), { margin: '0px' })
 const isShareOpen = ref(false)
 const currentShareUrl = ref('')
 const isLoginOpen = ref(false)
@@ -288,6 +289,7 @@ onMounted(() => {
 
 function formatCopyError(error: unknown): string {
   if (error instanceof ApiError && error.status === INVALID_COPY_STATUS) return t('library.take.errors.invalidCopy')
+  if (error instanceof ApiError && error.status === TOO_MANY_REQUESTS_STATUS) return t('library.take.errors.busy')
   if (error instanceof ApiError && error.status === CONFLICT_STATUS) {
     return t('playPanel.copyLimitReached', { max: MAX_ACTIVITIES_PER_TEACHER })
   }

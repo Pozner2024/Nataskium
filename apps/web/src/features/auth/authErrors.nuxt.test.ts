@@ -54,6 +54,14 @@ describe('authErrorMessages: один текст на «отказ» без по
     expect(authErrorMessages(t, 'login', new ApiError(429, [], seconds)).formError).toBe(`Слишком много попыток. Попробуйте через ${minutes} мин.`)
   })
 
+  it.each([
+    [3600, 'через 60 мин.'],
+    [3601, 'через 2 ч.'],
+    [86_400, 'через 24 ч.'],
+  ])('429 с Retry-After %i с — «%s»: долгое ожидание в часах', (seconds, text) => {
+    expect(authErrorMessages(t, 'forgotPassword', new ApiError(429, [], seconds)).formError).toBe(`Слишком много попыток. Попробуйте ${text}`)
+  })
+
   it('429 без Retry-After — «попробуйте позже»', () => {
     expect(authErrorMessages(t, 'login', new ApiError(429)).formError).toBe('Слишком много попыток. Попробуйте позже')
   })

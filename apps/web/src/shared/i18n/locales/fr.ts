@@ -141,6 +141,7 @@ const messages: Messages = {
       unknown: 'Une erreur s’est produite. Réessayez',
       retryLater: 'Trop de tentatives. Réessayez plus tard',
       retry: 'Trop de tentatives. Réessayez dans {minutes}\u00a0min.',
+      retryHours: 'Trop de tentatives. Réessayez dans {hours}\u00a0h.',
       issue: {
         emailLatin: "Avant le {'@'}, utilisez uniquement des lettres latines, des chiffres et des symboles",
         emailTooLong: 'L’adresse e-mail est trop longue',

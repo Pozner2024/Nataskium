@@ -27,6 +27,7 @@ const CONFLICT_STATUS = 409
 const TOO_MANY_REQUESTS_STATUS = 429
 const SERVICE_UNAVAILABLE_STATUS = 503
 const SECONDS_PER_MINUTE = 60
+const MINUTES_PER_HOUR = 60
 
 // API отвечает одинаково на разные причины отказа (нет учителя, неверный пароль, неверная ссылка):
 // здесь тоже один текст на такой ответ, без подсказки, что именно не так
@@ -116,6 +117,7 @@ export function emptyFieldErrors(t: Translate, values: Partial<Record<AuthFieldN
 function retryText(t: Translate, retryAfterSeconds: number | null): string {
   if (retryAfterSeconds === null) return t('auth.errors.retryLater')
   const minutes = Math.max(1, Math.ceil(retryAfterSeconds / SECONDS_PER_MINUTE))
+  if (minutes > MINUTES_PER_HOUR) return t('auth.errors.retryHours', { hours: Math.ceil(minutes / MINUTES_PER_HOUR) })
   return t('auth.errors.retry', { minutes })
 }
 

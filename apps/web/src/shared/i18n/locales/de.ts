@@ -140,6 +140,7 @@ const messages: Messages = {
       unknown: 'Etwas ist schiefgelaufen. Versuchen Sie es erneut',
       retryLater: 'Zu viele Versuche. Versuchen Sie es später erneut',
       retry: 'Zu viele Versuche. Versuchen Sie es in {minutes} Min. erneut',
+      retryHours: 'Zu viele Versuche. Versuchen Sie es in {hours} Std. erneut',
       issue: {
         emailLatin: "Vor dem {'@'} sind nur lateinische Buchstaben, Ziffern und Zeichen erlaubt",
         emailTooLong: 'Die E-Mail-Adresse ist zu lang',
