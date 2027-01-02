@@ -49,6 +49,7 @@
           <span
             class="rank-order-result__row-badge"
             :class="store.review.correctPositions[index] ? 'rank-order-result__row-badge--correct' : 'rank-order-result__row-badge--wrong'"
+            role="img"
             :aria-label="store.review.correctPositions[index] ? t('rankOrderPlay.correctPosition') : t('rankOrderPlay.wrongPosition')"
           >
             {{ store.review.correctPositions[index] ? '✓' : '✕' }}
@@ -132,10 +133,7 @@ onMounted(() => focusInPlace(heading.value))
   font-weight: 700;
   line-height: 1.3;
   overflow-wrap: anywhere;
-
-  &:focus {
-    outline: none;
-  }
+  @include hyphenate-long-words;
 }
 
 .rank-order-result__note {
@@ -263,6 +261,7 @@ onMounted(() => focusInPlace(heading.value))
   font-weight: 600;
   line-height: 1.35;
   overflow-wrap: anywhere;
+  @include hyphenate-long-words;
 }
 
 .rank-order-result__row-yours {
@@ -271,6 +270,7 @@ onMounted(() => focusInPlace(heading.value))
   font-size: var(--text-s);
   line-height: 1.35;
   overflow-wrap: anywhere;
+  @include hyphenate-long-words;
 }
 
 .rank-order-result__row-badge {

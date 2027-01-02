@@ -10,7 +10,7 @@
       @entering="store.holdClock()"
       @landed="onLanded"
     >
-      <p v-if="store.prompt" class="rank-order-board__prompt">{{ store.prompt }}</p>
+      <p v-if="store.prompt" ref="promptRef" class="rank-order-board__prompt" tabindex="-1">{{ store.prompt }}</p>
 
     <div class="rank-order-board__scale">
       <p v-if="store.startLabel" class="rank-order-board__endpoint rank-order-board__endpoint--start">
@@ -57,6 +57,7 @@
             v-if="positionState(index) !== null"
             class="rank-order-board__badge"
             :class="`rank-order-board__badge--${positionState(index)}`"
+            role="img"
             :aria-label="positionState(index) === 'correct' ? t('rankOrderPlay.correctPosition') : t('rankOrderPlay.wrongPosition')"
           >
             {{ positionState(index) === 'correct' ? '✓' : '✕' }}
@@ -128,13 +129,14 @@ const { t } = useI18n()
 const store = useRankOrderPlayStore()
 const onMoved = usePlayerMove()
 const listRef = useTemplateRef<HTMLOListElement>('listRef')
+const promptRef = useTemplateRef<HTMLElement>('promptRef')
 const brokenImages = ref<Record<string, boolean>>({})
 const landed = ref(false)
 
 function onLanded(played: boolean): void {
   landed.value = true
   if (played) store.restartClock()
-  focusInPlace(listRef.value)
+  focusInPlace(promptRef.value ?? listRef.value)
 }
 
 const moveMessage = ref('')
@@ -185,7 +187,11 @@ const summaryMessage = computed(() => {
 
 function startDrag(event: PointerEvent, index: number): void {
   if (isLocked.value || activePointerId !== null || event.button !== 0) return
-  if ((event.target as HTMLElement | null)?.closest('.rank-order-board__arrow') !== null) return
+  const target = event.target as HTMLElement | null
+  if (target?.closest('.rank-order-board__arrow') !== null) return
+  // Пальцем карточку берут только за точки: свайп по остальной карточке листает задание
+  const isFinger = event.pointerType === 'touch' || event.pointerType === 'pen'
+  if (isFinger && target.closest('.rank-order-board__handle') === null) return
   event.preventDefault()
   dragStartIndex = index
   dragIndex.value = index
@@ -296,6 +302,7 @@ onBeforeUnmount(cleanupDragListeners)
   line-height: 1.4;
   text-align: center;
   overflow-wrap: anywhere;
+  @include hyphenate-long-words;
 }
 
 .rank-order-board__scale {
@@ -320,6 +327,7 @@ onBeforeUnmount(cleanupDragListeners)
   line-height: 1.3;
   max-width: 100%;
   overflow-wrap: anywhere;
+  @include hyphenate-long-words;
 }
 
 .rank-order-board__endpoint-dot {
@@ -356,7 +364,6 @@ onBeforeUnmount(cleanupDragListeners)
   border-radius: var(--radius-m);
   background: var(--g-surface);
   cursor: grab;
-  touch-action: none;
   user-select: none;
   transition:
     border-color 0.15s ease,
@@ -392,9 +399,13 @@ onBeforeUnmount(cleanupDragListeners)
   display: grid;
   flex: none;
   place-items: center;
-  width: 24px;
-  height: 44px;
+  align-self: stretch;
+  // Отступы карточки тоже берут её: палец попадает по точкам с первого раза
+  width: 44px;
+  min-height: 44px;
+  margin: -8px;
   color: var(--g-muted);
+  touch-action: none;
 
   svg {
     width: 18px;
@@ -419,6 +430,7 @@ onBeforeUnmount(cleanupDragListeners)
   font-weight: 600;
   line-height: 1.3;
   overflow-wrap: anywhere;
+  @include hyphenate-long-words(12, 3);
 }
 
 .rank-order-board__badge {

@@ -90,4 +90,26 @@ describe('RankOrderPlay сообщает проигрывателю о пере�
     expect(order()).toEqual(['Земля', 'Меркурий', 'Венера'])
     expect(onMove).not.toHaveBeenCalled()
   })
+  it.each(['touch', 'pen'])('%s: карточку берут только за точки, свайп по ней самой порядок не меняет', async (pointerType) => {
+    placeCards()
+    const { cards, order } = await mountBoard()
+    await cards()[0]!.get('.rank-order-board__text').trigger('pointerdown', { pointerId: 1, pointerType, button: 0, clientY: 50 })
+    await moveTo(160)
+    await pointer('pointerup', 160)
+    expect(order()).toEqual(['Земля', 'Меркурий', 'Венера'])
+
+    await cards()[0]!.get('.rank-order-board__handle').trigger('pointerdown', { pointerId: 1, pointerType, button: 0, clientY: 50 })
+    await moveTo(160)
+    await pointer('pointerup', 160)
+    expect(order()).toEqual(['Меркурий', 'Земля', 'Венера'])
+  })
+
+  it('мышь берёт карточку за любое место', async () => {
+    placeCards()
+    const { cards, order } = await mountBoard()
+    await cards()[0]!.get('.rank-order-board__text').trigger('pointerdown', { pointerId: 1, pointerType: 'mouse', button: 0, clientY: 50 })
+    await moveTo(160)
+    await pointer('pointerup', 160)
+    expect(order()).toEqual(['Меркурий', 'Земля', 'Венера'])
+  })
 })
