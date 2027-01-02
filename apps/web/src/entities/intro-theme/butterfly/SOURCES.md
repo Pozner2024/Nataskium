@@ -30,7 +30,7 @@
 **`intro.mp3`** — `sound-preview.mp3` прототипа, ослабленный в 0,78 раза: с такой громкостью он играет в прототипе, а на сайте — с полной. Длина 16,02 с, сцена — 15,95 с. Карандаш и шорох бумаги синтезированы (`sound.js`). В полёте звучат обработанные фразы Pizzicato 08, 09, 10 и 11 из набора [Kenney Music Jingles](https://kenney.nl/assets/music-jingles), CC0; текст лицензии — `studio/audio-source/Kenney-License.txt`.
 
 - **`launch.mp3`** — взлёт бабочек перед результатом, 3,05 с. Шелест крыльев синтезирован по задержкам и темпу взмахов из `reactions.ts`. Фраза ре — фа-диез — ля — ре собрана из нот Pizzicato 10 того же набора Kenney, CC0.
-- Выбор ответа — `../beyond-the-page/sounds/select.mp3`, громкость 0,3; происхождение — в `SOURCES.md` той темы.
+- **`select.mp3`** — выбор ответа: тихий щипок струны на ноте мелодии, играет с полной громкостью. Синтез, `npx tsx scripts/theme-click-sounds.ts <папка>`, затем `butterfly.wav` переводится в MP3 через ffmpeg (`-codec:a libmp3lame -b:a 64k`).
 - «Верно» и «неверно» — общие `../nataskium/sounds/dot.mp3` и `wrong.mp3`.
 
 ## Пересборка

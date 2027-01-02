@@ -7,6 +7,7 @@ import { MECHANICS_SOUNDS } from '../mechanics/sounds/synthesis'
 import { NATURE_OF_LIGHT_SOUNDS } from '../nature-of-light/sounds/synthesis'
 import { motion as sunnyDesk } from '../sunny-desk/motion'
 import { SUNNY_DESK_SOUNDS } from '../sunny-desk/sounds'
+import { beyondThePageClick, butterflyClick, cubeClick } from './softClicks'
 
 const HEADER_BYTES = 44
 const MAX_SAMPLE = 32_767
@@ -51,6 +52,9 @@ describe('синтезированные звуки повторяют утве�
     ['«Цветение», интро', BLOSSOM_SOUNDS.intro, blossom.duration, 0.145],
     ['«Цветение», выбор ответа', BLOSSOM_SOUNDS.select, 0.26, 0.24],
     ['«Солнечный стол», интро', SUNNY_DESK_SOUNDS.intro, sunnyDesk.duration, 0.2],
+    ['«Числовой код», выбор ответа', cubeClick, 0.3, 0.07],
+    ['«За пределами страницы», выбор ответа', beyondThePageClick, 0.32, 0.12],
+    ['«Бабочка», выбор ответа', butterflyClick, 0.4, 0.09],
   ])('%s', (_name, make, seconds, peak) => {
     const sound = read(make())
     expect(sound.seconds).toBeCloseTo(seconds, 2)

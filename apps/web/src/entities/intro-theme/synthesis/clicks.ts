@@ -1,4 +1,4 @@
-// Звуки выбора ответа для шести тем: синтез без чужих записей
+// Звуки выбора ответа для четырёх тем: синтез без чужих записей. Тихие нажатия в тон мелодии — в softClicks.ts
 import { createNoise, peakOf, toWav } from './wav'
 
 const TAU = 2 * Math.PI
@@ -18,7 +18,6 @@ type Draw = (out: Float64Array, random: () => number) => void
 
 const strike = (time: number, attack: number, decay: number) =>
   time < attack ? time / attack : Math.exp(-(time - attack) / decay)
-const bump = (time: number, center: number, width: number) => Math.exp(-(((time - center) / width) ** 2))
 
 function addTone(out: Float64Array, { from, to = from, gain, attack, decay, at = 0 }: Tone): void {
   let phase = 0
@@ -70,12 +69,6 @@ export const natureOfLightClick = () => click(0.5, (out) => {
   addTone(out, { from: 4699, gain: 0.18, attack: 0.002, decay: 0.06, at: 0.045 })
 })
 
-// Глухой щелчок грани
-export const cubeClick = () => click(0.2, (out, random) => {
-  addNoise(out, { random, cutoff: () => 1500, q: 3, envelope: time => strike(time, 0.0005, 0.009) })
-  addTone(out, { from: 300, to: 180, gain: 0.55, attack: 0.001, decay: 0.03 })
-}, 3202799972)
-
 // Шорох песка
 export const sandsOfTimeClick = () => click(0.35, (out, random) => {
   addNoise(out, { random, cutoff: time => 5200 - 6000 * time, q: 1.1, envelope: time => strike(time, 0.03, 0.07) * (0.75 + 0.25 * Math.abs(random())) })
@@ -95,9 +88,3 @@ export const universeClick = () => click(0.8, (out) => {
     addTone(out, { from: 785, gain: gain * 0.15, attack: 0.03, decay: 0.1, at })
   }
 })
-
-// Короткий шелест страницы и касание
-export const beyondThePageClick = () => click(0.3, (out, random) => {
-  addNoise(out, { random, cutoff: time => 3200 - 5000 * time, q: 0.8, envelope: time => bump(time, 0.045, 0.028) })
-  addNoise(out, { random, cutoff: () => 900, q: 1.5, gain: 0.8, at: 0.09, envelope: time => strike(time, 0.002, 0.018) })
-}, 3058308806)

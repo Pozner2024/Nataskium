@@ -13,6 +13,6 @@
 Файлы в `art/` (кроме первых и последних кадров) и `layout.json` собирает `npx tsx scripts/beyond-the-page-art.ts <папка прототипа> <папка темы>`.
 
 - **`sounds/intro.mp3`** — синтез, `npx tsx scripts/beyond-the-page-sounds.ts <папка>`. После правки `motion.ts` собрать заново.
-- **`sounds/select.mp3`** — выбор ответа, короткий шелест страницы. Синтез, `npx tsx scripts/theme-click-sounds.ts <папка>`, затем `beyond-the-page.wav` переводится в MP3 через ffmpeg (`-codec:a libmp3lame -b:a 96k`). Этот же звук у темы «Бабочка».
+- **`sounds/select.mp3`** — выбор ответа: страница мягко ложится, играет с полной громкостью. Синтез, `npx tsx scripts/theme-click-sounds.ts <папка>`, затем `beyond-the-page.wav` переводится в MP3 через ffmpeg (`-codec:a libmp3lame -b:a 64k`).
 
 Предпросмотр доступен на `/intro-preview?theme=beyond-the-page` в локальной среде.

@@ -51,7 +51,7 @@ describe('createIntroEntrance: выбор вылета по теме', () => {
     ['crystallization', 'crystallization/select'],
     ['universe', 'universe/select'],
     ['beyond-the-page', 'beyond-the-page/sounds/select'],
-    ['butterfly', 'beyond-the-page/sounds/select'],
+    ['butterfly', 'butterfly/select'],
     ['sunny-desk', 'sunny-desk/select'],
     ['blossom', 'blossom/select'],
     ['knowledge-engine', 'knowledge-engine/select'],

@@ -1,8 +1,9 @@
-// Звуки выбора ответа для шести тем: синтез без чужих записей.
+// Звуки выбора ответа для семи тем: синтез без чужих записей.
 // Запуск: npx tsx scripts/theme-click-sounds.ts <папка>, затем каждый WAV — в MP3 (команда в SOURCES.md темы)
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { beyondThePageClick, crystallizationClick, cubeClick, natureOfLightClick, sandsOfTimeClick, universeClick } from '../apps/web/src/entities/intro-theme/synthesis/clicks'
+import { crystallizationClick, natureOfLightClick, sandsOfTimeClick, universeClick } from '../apps/web/src/entities/intro-theme/synthesis/clicks'
+import { beyondThePageClick, butterflyClick, cubeClick } from '../apps/web/src/entities/intro-theme/synthesis/softClicks'
 
 const OUTPUT = process.argv[2]
 if (!OUTPUT) throw new Error('Укажите папку для WAV')
@@ -13,6 +14,7 @@ const CLICKS = {
   crystallization: crystallizationClick,
   universe: universeClick,
   'beyond-the-page': beyondThePageClick,
+  butterfly: butterflyClick,
 }
 
 mkdirSync(OUTPUT, { recursive: true })

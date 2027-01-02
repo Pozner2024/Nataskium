@@ -32,6 +32,7 @@ import beyondThePageIntroUrl from './beyond-the-page/sounds/intro.mp3?no-inline'
 import beyondThePageSelectUrl from './beyond-the-page/sounds/select.mp3?no-inline'
 import butterflyIntroUrl from './butterfly/intro.mp3?no-inline'
 import butterflyLaunchUrl from './butterfly/launch.mp3?no-inline'
+import butterflySelectUrl from './butterfly/select.mp3?no-inline'
 import cubeIntroUrl from './cube/intro.mp3?no-inline'
 import cubeSelectUrl from './cube/select.mp3?no-inline'
 import { createCubeEntrance } from './cube/entrance'
@@ -213,13 +214,12 @@ export function createIntroSound(themeKey: string | null | undefined): IntroSoun
   if (themeKey === 'sands-of-time') return createThemeSound(SANDS_OF_TIME_CUES, sandsIntroUrl)
   if (themeKey === 'crystallization') return createThemeSound(CRYSTALLIZATION_CUES, crystalIntroUrl, CRYSTALLIZATION_SYNTHESIS)
   if (themeKey === 'beyond-the-page') return createThemeSound({
-    select: { url: beyondThePageSelectUrl, volume: 0.4 },
+    select: { url: beyondThePageSelectUrl, volume: 1 },
     correct: { url: answerDotUrl, volume: 0.6 },
     wrong: { url: answerWrongUrl, volume: 0.5 },
   }, beyondThePageIntroUrl)
-  // Выбор ответа — тот же шелест страницы: обе темы о бумажной книге
   if (themeKey === 'butterfly') return createThemeSound({
-    select: { url: beyondThePageSelectUrl, volume: 0.3 },
+    select: { url: butterflySelectUrl, volume: 1 },
     correct: { url: answerDotUrl, volume: 0.6 },
     wrong: { url: answerWrongUrl, volume: 0.5 },
     butterflyLaunch: { url: butterflyLaunchUrl, volume: 1 },
@@ -245,7 +245,7 @@ export function createIntroSound(themeKey: string | null | undefined): IntroSoun
     wrong: { url: answerWrongUrl, volume: 0.5 },
   }, blossomIntroUrl, BLOSSOM_SYNTHESIS)
   if (themeKey === 'cube') return createThemeSound({
-    select: { url: cubeSelectUrl, volume: 0.4 },
+    select: { url: cubeSelectUrl, volume: 1 },
     correct: { url: answerDotUrl, volume: 0.6 },
     wrong: { url: answerWrongUrl, volume: 0.5 },
   }, cubeIntroUrl)
