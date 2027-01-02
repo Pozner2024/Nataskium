@@ -289,6 +289,30 @@ describe('Сортировка по группам: фокус и объявле
   })
 })
 
+describe('Пропущенные буквы: фокус не теряется после выбора буквы', () => {
+  const twoGaps = { segments: ['к', 'р', 'ва'], choices: [['о', 'а'], ['о', 'у']] }
+
+  it('слова: фокус на следующем пропуске, после касания игра не прокручивается', async () => {
+    const words = { format: 'words', items: [{ ...twoGaps, hint: '', imageUrl: null }] }
+    const page = await mountGame(MissingLettersPlay, { ...INITIAL.missingLetters, content: words })
+    const slot = () => page.findAll('.words-play-stage__slot')[1]!.element
+    const scroll = vi.fn()
+    slot().scrollIntoView = scroll
+    await page.get('.words-play-stage__choice').trigger('click', { detail: 1 })
+    await flushPromises()
+    expect(document.activeElement).toBe(slot())
+    expect(scroll).not.toHaveBeenCalled()
+  })
+
+  it('текст: фокус на вариантах следующего пропуска', async () => {
+    const page = await mountGame(MissingLettersPlay, { ...INITIAL.missingLetters, content: { format: 'text', ...twoGaps } })
+    await page.get('.text-play-stage__choice').trigger('click')
+    await flushPromises()
+    expect(document.activeElement).toBe(page.get('.text-play-stage__choice').element)
+    expect(page.get('.text-play-stage__dock').attributes('aria-label')).toBe('Варианты для пропуска 2')
+  })
+})
+
 describe('После заставки фокус на задании, а не в начале страницы', () => {
   it.each([
     ['анаграмма', AnagramPlay, INITIAL.anagram, '.anagram-board__progress'],
@@ -308,5 +332,9 @@ describe('После заставки фокус на задании, а не в
     await page.get('img[hidden]').trigger('load')
     await flushPromises()
     expect(document.activeElement).toBe(page.get('.puzzle-board__progress').element)
+  })
+  it('расставь по порядку: фокус на тексте задания, а не на списке под ним', async () => {
+    const page = await mountGame(RankOrderPlay, { ...INITIAL.rankOrder, prompt: 'От меньшей к большей' })
+    expect(document.activeElement).toBe(page.get('.rank-order-board__prompt').element)
   })
 })

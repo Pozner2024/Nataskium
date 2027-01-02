@@ -135,7 +135,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, type ComponentPublicInstance } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch, type ComponentPublicInstance } from 'vue'
 import { useI18n } from '#imports'
 import { EntranceCard, PlayTimer, usePlayerSound } from '@/features/play-session'
 import { focusInPlace, isDialogOpen } from '@/shared'
@@ -236,6 +236,13 @@ async function submit(): Promise<void> {
   if (res) playSound(res.correct ? 'correct' : 'wrong')
 }
 
+// Кнопка «Проверить» сменяется на «Дальше», буквы — новым словом: без переноса фокус терялся бы
+watch(() => store.isStepChecked && !store.isLocked, (canAdvance) => {
+  if (canAdvance) focusInPlace(footer.value?.querySelector('button'))
+}, { flush: 'post' })
+
+watch(() => store.currentIndex, () => focusInPlace(progress.value), { flush: 'post' })
+
 function onKeydown(event: KeyboardEvent): void {
   if (store.isLocked || event.ctrlKey || event.metaKey || event.altKey) return
   if (isDialogOpen()) return
@@ -327,6 +334,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   line-height: 1.4;
   text-align: center;
   overflow-wrap: anywhere;
+  @include hyphenate-long-words;
 
   @include tablet {
     font-size: var(--text-xl);

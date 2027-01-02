@@ -91,7 +91,7 @@
           class="words-play-stage__choice"
           :class="{ 'words-play-stage__choice--selected': answers[activeGap] === option }"
           :aria-pressed="answers[activeGap] === option"
-          @click="chooseOption(option)"
+          @click="chooseOption(option, $event)"
         >
           {{ option }}
         </button>
@@ -247,7 +247,7 @@ function onKeyboardEnter(gapIndex: number): void {
   emit('submit')
 }
 
-function chooseOption(option: string): void {
+function chooseOption(option: string, event: MouseEvent): void {
   const currentGap = activeGap.value
   emit('selectOption')
   emit('updateAnswer', currentGap, option)
@@ -255,17 +255,27 @@ function chooseOption(option: string): void {
     (val, idx) => idx > currentGap && val.trim().length === 0,
   )
   if (nextEmpty !== -1) {
-    activeGap.value = nextEmpty
+    void moveToGap(nextEmpty, event)
     return
   }
   const firstEmpty = props.answers.findIndex(
     (val, idx) => idx !== currentGap && val.trim().length === 0,
   )
   if (firstEmpty !== -1) {
-    activeGap.value = firstEmpty
+    void moveToGap(firstEmpty, event)
     return
   }
   emit('submit')
+}
+
+// Нажатая буква исчезает вместе с фокусом: он переходит на следующий пропуск. После касания экран остаётся на месте
+async function moveToGap(index: number, event: MouseEvent): Promise<void> {
+  activeGap.value = index
+  await nextTick()
+  const slot = slotButtons.value?.[index]
+  const isKeyboard = event.detail === 0
+  if (isKeyboard) focusInPlace(slot)
+  else slot?.focus({ preventScroll: true })
 }
 
 function onFormSubmit(): void {
@@ -356,6 +366,7 @@ defineExpose({ focus })
   font-weight: 500;
   line-height: 1.4;
   overflow-wrap: anywhere;
+  @include hyphenate-long-words;
 
   @include tablet {
     font-size: var(--text-xl);

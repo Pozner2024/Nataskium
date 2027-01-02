@@ -338,4 +338,34 @@ describe('AnagramPlay (тап, клавиатура и результат)', () 
     expect(wrapper.find('.anagram-result__percent').text()).toContain('50')
     expect(wrapper.findAll('.anagram-result__item')).toHaveLength(2)
   })
+  it('фокус после проверки на «Дальше», после смены слова — на его номере', async () => {
+    vi.mocked(anagramPlayApi.check).mockResolvedValueOnce({ correct: true, rightWord: 'КОТ' })
+    const wrapper = await mountSuspended(AnagramPlay, { props: { source: SOURCE, initial: makeAnagram() }, attachTo: document.body })
+    mounted.push(wrapper)
+    await flushPromises()
+    for (let left = 3; left > 0; left -= 1) await wrapper.get('.anagram-board__tile').trigger('click')
+    await wrapper.get('.anagram-board__action').trigger('click')
+    await flushPromises()
+    const next = wrapper.get<HTMLButtonElement>('.anagram-board__action')
+    expect(next.element.disabled).toBe(false)
+    expect(document.activeElement).toBe(next.element)
+
+    await next.trigger('click')
+    await flushPromises()
+    expect(document.activeElement).toBe(wrapper.get('.anagram-board__progress').element)
+    expect(document.activeElement?.textContent).toContain('Слово 2 из 2')
+  })
+
+  it('без показа ответов фокус переходит на номер следующего слова сразу', async () => {
+    const wrapper = await mountSuspended(AnagramPlay, {
+      props: { source: SOURCE, initial: makeAnagram({ showAnswers: false }) },
+      attachTo: document.body,
+    })
+    mounted.push(wrapper)
+    await flushPromises()
+    for (let left = 3; left > 0; left -= 1) await wrapper.get('.anagram-board__tile').trigger('click')
+    await wrapper.get('.anagram-board__action').trigger('click')
+    await flushPromises()
+    expect(document.activeElement).toBe(wrapper.get('.anagram-board__progress').element)
+  })
 })

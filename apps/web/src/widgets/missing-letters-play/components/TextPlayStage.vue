@@ -35,7 +35,7 @@
         </button>
       </div>
 
-      <div class="text-play-stage__choices">
+      <div ref="choiceList" class="text-play-stage__choices">
         <button
           v-for="option in activeChoices"
           :key="option"
@@ -116,7 +116,7 @@ import {
   MISSING_LETTERS_STUDENT_INPUT_MAX_LENGTH,
   type MissingLettersAnswerMode,
 } from '@nataskium/shared/schemas'
-import { computed, inject, ref, useTemplateRef, watch, type ComponentPublicInstance } from 'vue'
+import { computed, inject, nextTick, ref, useTemplateRef, watch, type ComponentPublicInstance } from 'vue'
 import { useI18n } from '#imports'
 import { PLAYER_SCROLL_KEY } from '@/features/play-session'
 import { focusInPlace } from '@/shared'
@@ -146,6 +146,7 @@ const DOCK_GAP_PX = 8
 const { t } = useI18n()
 const scrollContainer = inject(PLAYER_SCROLL_KEY, null)
 const dock = useTemplateRef<HTMLElement>('dock')
+const choiceList = useTemplateRef<HTMLElement>('choiceList')
 const activeGap = ref(0)
 const slotButtons = useTemplateRef<HTMLButtonElement[]>('slots')
 const inputRefs = ref<(HTMLInputElement | null)[]>([])
@@ -223,15 +224,20 @@ function chooseOption(option: string): void {
     (val, idx) => idx > currentGap && val.trim().length === 0,
   )
   if (nextEmpty !== -1) {
-    activeGap.value = nextEmpty
+    void moveToGap(nextEmpty)
     return
   }
   const firstEmpty = props.answers.findIndex(
     (val, idx) => idx !== currentGap && val.trim().length === 0,
   )
-  if (firstEmpty !== -1) {
-    activeGap.value = firstEmpty
-  }
+  if (firstEmpty !== -1) void moveToGap(firstEmpty)
+}
+
+// Нажатая буква исчезает вместе с фокусом: он переходит на варианты следующего пропуска, они стоят в разметке перед текстом
+async function moveToGap(index: number): Promise<void> {
+  activeGap.value = index
+  await nextTick()
+  choiceList.value?.querySelector('button')?.focus({ preventScroll: true })
 }
 
 // Активный пропуск не прячется за краем экрана и под закреплёнными вариантами: их высота зависит от числа рядов.
@@ -240,7 +246,9 @@ watch(activeGap, (index) => {
   const slot = slotButtons.value?.[index]
   if (!slot || !dock.value) return
   const scroller = scrollContainer?.value
-  const stickyTop = scroller ? parseFloat(getComputedStyle(scroller).paddingTop) || 0 : 0
+  const styles = scroller ? getComputedStyle(scroller) : null
+  // scroll-padding-top браузер добавит сам
+  const stickyTop = (parseFloat(styles?.paddingTop ?? '') || 0) - (parseFloat(styles?.scrollPaddingTop ?? '') || 0)
   slot.style.scrollMarginTop = `${stickyTop + dock.value.offsetHeight + DOCK_GAP_PX}px`
   slot.scrollIntoView?.({ block: 'nearest' })
 }, { flush: 'post' })
