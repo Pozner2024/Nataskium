@@ -68,10 +68,7 @@ onMounted(() => focusInPlace(heading.value))
   font-weight: 700;
   line-height: 1.3;
   overflow-wrap: anywhere;
-
-  &:focus {
-    outline: none;
-  }
+  @include hyphenate-long-words;
 }
 
 .flip-pairs-result__note {

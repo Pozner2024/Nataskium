@@ -32,6 +32,7 @@
       role="group"
       tabindex="-1"
       :aria-label="t('flipPairsPlay.boardLabel')"
+      @vue:mounted="startCardFit"
     >
       <button
         v-for="(card, index) in store.cards"
@@ -101,6 +102,7 @@ import { useI18n } from '#imports'
 import { EntranceCard, PLAYER_SCROLL_KEY, PlayTimer, PlayTimerPortal } from '@/features/play-session'
 import { focusInPlace, NatBadgeIcon } from '@/shared'
 import { useFlipPairsPlayStore } from '../store'
+import { useCardFit } from '../useCardFit'
 
 const FLY_TARGET_SCALE = 1.4
 const FLY_MIN_SCALE = 1.08
@@ -124,6 +126,7 @@ const gridRef = ref<HTMLElement | null>(null)
 const cardRefs: (HTMLButtonElement | null)[] = []
 const brokenImages = ref<Record<number, boolean>>({})
 const flyTargets = ref<Record<number, FlyTarget>>({})
+const { startCardFit } = useCardFit(boardRef, gridRef, scrollContainer, () => store.cards)
 
 function onLanded(played: boolean): void {
   if (played) store.restartClock()
@@ -269,6 +272,7 @@ function cardAriaLabel(index: number, text: string, hasImage: boolean): string {
 
 <style scoped lang="scss">
 @use '@/assets/styles/breakpoints.module' as *;
+@use '@/assets/styles/mixins' as *;
 
 .flip-pairs-board {
   display: flex;
@@ -511,6 +515,8 @@ function cardAriaLabel(index: number, text: string, hasImage: boolean): string {
   box-shadow: 0 4px 14px rgb(var(--rgb-night) / 0.12);
   transform: rotateY(180deg);
   text-align: center;
+  // Галочка стоит на краю карточки
+  overflow: visible;
   transition:
     border-color 0.2s ease,
     box-shadow 0.2s ease,
@@ -560,10 +566,11 @@ function cardAriaLabel(index: number, text: string, hasImage: boolean): string {
   }
 }
 
+// Выступает за верхний край карточки, чтобы не закрывать буквы
 .flip-pairs-board__badge {
   position: absolute;
-  top: 6px;
-  right: 6px;
+  top: -12px;
+  right: -6px;
   display: grid;
   place-items: center;
   width: 22px;
@@ -574,15 +581,11 @@ function cardAriaLabel(index: number, text: string, hasImage: boolean): string {
   box-shadow: 0 2px 6px rgb(var(--rgb-green) / 0.35);
 
   @include tablet {
-    top: 8px;
-    right: 8px;
     width: 26px;
     height: 26px;
   }
 
   @include phone-landscape {
-    top: 6px;
-    right: 6px;
     width: 22px;
     height: 22px;
   }
@@ -649,6 +652,7 @@ function cardAriaLabel(index: number, text: string, hasImage: boolean): string {
   font-weight: 700;
   line-height: 1.22;
   overflow-wrap: break-word;
+  @include hyphenate-long-words(10, 3);
   text-wrap: balance;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
@@ -706,6 +710,71 @@ function cardAriaLabel(index: number, text: string, hasImage: boolean): string {
 
     @include phone-landscape {
       font-size: var(--text-xs);
+    }
+  }
+}
+
+// Ступени для длинного текста, их выбирает useCardFit: сначала мельче шрифт, потом выше карточки, в конце — крупнее карточки
+.flip-pairs-board__grid[data-fit] {
+  .flip-pairs-board__text {
+    display: block;
+    flex: none;
+    font-size: var(--text-xs);
+  }
+}
+
+.flip-pairs-board__grid[data-fit='small'] {
+  .flip-pairs-board__face:not(.flip-pairs-board__face--both) .flip-pairs-board__text {
+    font-size: var(--text-s);
+  }
+}
+
+.flip-pairs-board__grid[data-fit='smallest'] {
+  .flip-pairs-board__text {
+    line-height: 1.1;
+  }
+}
+
+.flip-pairs-board__grid[data-fit='tall'] {
+  .flip-pairs-board__card {
+    aspect-ratio: 2 / 3;
+
+    @include tablet-or-phone-landscape {
+      aspect-ratio: 1;
+    }
+  }
+}
+
+.flip-pairs-board__grid[data-fit='large'] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+
+  @include tablet-or-phone-landscape {
+    grid-template-rows: none;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    max-width: 100%;
+
+    .flip-pairs-board__card:nth-child(n) {
+      grid-area: auto;
+    }
+  }
+
+  @include desktop {
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  }
+
+  .flip-pairs-board__text {
+    font-size: var(--text-s);
+
+    @include desktop {
+      font-size: var(--text-m);
+    }
+  }
+
+  .flip-pairs-board__face--both .flip-pairs-board__text {
+    font-size: var(--text-xs);
+
+    @include desktop {
+      font-size: var(--text-s);
     }
   }
 }
