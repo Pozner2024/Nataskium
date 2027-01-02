@@ -129,7 +129,13 @@ async function moveFocus(): Promise<void> {
   focusInPlace(heading.value)
 }
 
-watch(() => [store.current, store.phase, store.busy], moveFocus)
+watch(() => store.current, moveFocus)
+
+// Кнопки вариантов после ответа отключаются и теряют фокус: он уходит на текст вопроса, но экран остаётся у выбранного варианта
+watch(() => [store.phase, store.busy], async () => {
+  await nextTick()
+  if (landed.value) heading.value?.focus({ preventScroll: true })
+})
 
 // После нажатия стрелки фокус остаётся на ней; если она стала неактивной — переходит на другую или на текст вопроса
 // Нажатая кнопка берётся из события: в Safari и Firefox на macOS клик не ставит на неё фокус
@@ -291,6 +297,7 @@ $backdrop-blur: 18px;
   font-weight: 700;
   line-height: 1.3;
   overflow-wrap: anywhere;
+  @include hyphenate-long-words;
 
   @include tablet {
     font-size: var(--text-3xl);
@@ -530,6 +537,7 @@ $backdrop-blur: 18px;
 .play-question__option-text {
   min-width: 0;
   overflow-wrap: anywhere;
+  @include hyphenate-long-words(10, 3);
 }
 
 .play-question__option--image {

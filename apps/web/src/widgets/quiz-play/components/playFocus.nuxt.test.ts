@@ -75,4 +75,24 @@ describe('фокус в игре', () => {
     await flushPromises()
     expect(document.activeElement).toBe(result.get('h1').element)
   })
+  it('после ответа экран остаётся у выбранного варианта и прокручивается только к новому вопросу', async () => {
+    const store = await startQuiz()
+    const question = await mountSuspended(PlayQuestion, { attachTo: document.body })
+    mounted.push(question)
+    await flushPromises()
+    const scroll = vi.fn()
+    question.get('.play-question__text').element.scrollIntoView = scroll
+
+    store.toggle(0)
+    await vi.advanceTimersByTimeAsync(0)
+    await flushPromises()
+    expect(store.phase).toBe('feedback')
+    expect(document.activeElement).toBe(question.get('.play-question__text').element)
+    expect(scroll).not.toHaveBeenCalled()
+
+    await vi.advanceTimersByTimeAsync(ANSWER_FEEDBACK_MS)
+    await flushPromises()
+    expect(document.activeElement?.textContent).toBe('Q2')
+    expect(scroll).toHaveBeenCalled()
+  })
 })
