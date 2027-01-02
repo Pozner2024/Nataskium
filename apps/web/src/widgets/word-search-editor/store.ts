@@ -292,6 +292,7 @@ export const useWordSearchEditorStore = defineStore('word-search-editor', () => 
 
     saveStatus.value = 'saving'
     const startedEpoch = epoch
+    const sentSnapshot = currentSnapshot()
     try {
       const currentId = id.value
       const expectedRevision = revision
@@ -302,9 +303,9 @@ export const useWordSearchEditorStore = defineStore('word-search-editor', () => 
       revision = response.updatedAt
       id.value = response.id
       shareToken.value = response.shareToken
-      layout.value = response.content
-      layoutWordsSig = wordsSignature(activity.value.words, activity.value.allowDiagonals)
-      savedSnapshot.value = currentSnapshot()
+      // Пока шёл запрос, ИИ мог добавить слова: сетка уже построена под них, на сервере их ещё нет
+      if (currentSnapshot() === sentSnapshot) layout.value = response.content
+      savedSnapshot.value = sentSnapshot
       loadStatus.value = 'ready'
       saveStatus.value = 'saved'
       return true
