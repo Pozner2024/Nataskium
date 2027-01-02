@@ -8,7 +8,7 @@ const CHECK_PER_MINUTE = 600
 const FINISH_PER_MINUTE = 120
 const RESOLVE_PER_MINUTE = 120
 // Строгий лимит только на 404 при вводе кода: класс за школьным NAT вводит верный код свободно, перебор блокируется
-const RESOLVE_FAILURES_PER_WINDOW = 15
+const RESOLVE_FAILURES_PER_WINDOW = 20
 
 export const PLAY_LIMITS = {
   maxTrackedKeys: MAX_TRACKED_KEYS,
