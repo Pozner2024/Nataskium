@@ -71,7 +71,7 @@ afterAll(async () => {
 })
 
 describe('GET /api/play/:token — сопоставление', () => {
-  it('type matching: определения по порядку, слова — мультимножество слов, version = updatedAt из findOwned', async () => {
+  it('type matching: определения по порядку, слова — мультимножество слов, version — подпись, а не updatedAt', async () => {
     const row = await seedMatching()
 
     const response = await request('GET', `/api/play/${row.shareToken}`)
@@ -83,9 +83,13 @@ describe('GET /api/play/:token — сопоставление', () => {
       title: 'Животные',
       showAnswers: false,
       timer: { mode: 'limit', seconds: 600 },
-      version: stored?.updatedAt.toISOString(),
+      version: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/),
       definitions: PAIRS.map((pair) => pair.definition),
     })
+    expect(stored).not.toBeNull()
+    expect(matching.version).not.toBe(stored?.updatedAt.toISOString())
+    const repeated = playMatchingResponseSchema.parse(await (await request('GET', `/api/play/${row.shareToken}`)).json())
+    expect(repeated.matching.version).toBe(matching.version)
     expect([...matching.terms].sort()).toEqual(PAIRS.map((pair) => pair.term).sort())
   })
 

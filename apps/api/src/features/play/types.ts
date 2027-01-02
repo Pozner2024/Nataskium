@@ -34,6 +34,7 @@ export type PlayableQuiz = Pick<QuizInput, 'title' | 'showAnswers' | 'timer' | '
   gradingScale: GradingScaleValue | null
   customGradingScale?: readonly GradeThreshold[] | null
   updatedAt: Date
+  version?: string
   isSwitched?: boolean
 }
 
@@ -47,6 +48,7 @@ export type PlayableMatching = Pick<MatchingInput, 'title' | 'showAnswers' | 'ti
   gradingScale: GradingScaleValue | null
   customGradingScale?: readonly GradeThreshold[] | null
   updatedAt: Date
+  version?: string
   isSwitched?: boolean
 }
 
@@ -61,6 +63,7 @@ export type PlayableTrueFalse = Pick<TrueFalseInput, 'title' | 'showAnswers' | '
   gradingScale: GradingScaleValue | null
   customGradingScale?: readonly GradeThreshold[] | null
   updatedAt: Date
+  version?: string
   isSwitched?: boolean
 }
 
@@ -74,6 +77,7 @@ export type PlayableFillBlanks = Pick<FillBlanksInput, 'title' | 'showAnswers' |
   gradingScale: GradingScaleValue | null
   customGradingScale?: readonly GradeThreshold[] | null
   updatedAt: Date
+  version?: string
   isSwitched?: boolean
 }
 
@@ -87,6 +91,7 @@ export type PlayableGroupSort = Pick<GroupSortInput, 'title' | 'showAnswers' | '
   gradingScale: GradingScaleValue | null
   customGradingScale?: readonly GradeThreshold[] | null
   updatedAt: Date
+  version?: string
   isSwitched?: boolean
 }
 
@@ -101,6 +106,7 @@ export type PlayableAnagram = Pick<AnagramInput, 'title' | 'showAnswers' | 'time
   gradingScale: GradingScaleValue | null
   customGradingScale?: readonly GradeThreshold[] | null
   updatedAt: Date
+  version?: string
   isSwitched?: boolean
 }
 
@@ -111,6 +117,7 @@ export type PlayAnagramSource = {
 
 export type PlayableFlipPairs = Pick<FlipPairsInput, 'title' | 'timer' | 'introTheme' | 'cards'> & {
   updatedAt: Date
+  version?: string
   isSwitched?: boolean
 }
 
@@ -121,6 +128,7 @@ export type PlayFlipPairsSource = {
 
 export type PlayablePuzzle = Pick<PuzzleInput, 'title' | 'timer' | 'introTheme' | 'content'> & {
   updatedAt: Date
+  version?: string
 }
 
 export type PlayPuzzleSource = {
@@ -132,6 +140,7 @@ export type PlayableCrossword = Pick<CrosswordInput, 'title' | 'showAnswers' | '
   gradingScale: GradingScaleValue | null
   customGradingScale?: readonly GradeThreshold[] | null
   updatedAt: Date
+  version?: string
   isSwitched?: boolean
 }
 
@@ -145,6 +154,7 @@ export type PlayableWordSearch = Pick<WordSearchInput, 'title' | 'showAnswers' |
   gradingScale: GradingScaleValue | null
   customGradingScale?: readonly GradeThreshold[] | null
   updatedAt: Date
+  version?: string
   isSwitched?: boolean
 }
 
@@ -161,6 +171,7 @@ export type PlayableRankOrder = Pick<
   gradingScale: GradingScaleValue | null
   customGradingScale?: readonly GradeThreshold[] | null
   updatedAt: Date
+  version?: string
   isSwitched?: boolean
 }
 
@@ -178,6 +189,7 @@ export type PlayableShortAnswer = Pick<
   gradingScale: GradingScaleValue | null
   customGradingScale?: readonly GradeThreshold[] | null
   updatedAt: Date
+  version?: string
   isSwitched?: boolean
 }
 
@@ -195,6 +207,7 @@ export type PlayableMissingLetters = Pick<
   gradingScale: GradingScaleValue | null
   customGradingScale?: readonly GradeThreshold[] | null
   updatedAt: Date
+  version?: string
   isSwitched?: boolean
 }
 
@@ -212,6 +225,7 @@ export type PlayableCombo = Pick<
   gradingScale: GradingScaleValue | null
   customGradingScale?: readonly GradeThreshold[] | null
   updatedAt: Date
+  version?: string
   isSwitched?: boolean
 }
 

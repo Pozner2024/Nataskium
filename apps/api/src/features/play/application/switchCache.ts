@@ -32,30 +32,31 @@ class BoundedCache<V> {
   }
 }
 
+// seedKey обязателен: без него порядок менялся бы при каждом сохранении, и начатая игра проверилась бы неверно
 export type SwitchCache = {
-  getCompatible(seedKey: string, source: ParsedActivity): CompatibleTemplatesResult
-  convert(seedKey: string, source: ParsedActivity, targetType: ActivityKind): ConvertedActivity | null
+  getCompatible(cacheKey: string, source: ParsedActivity, seedKey: string): CompatibleTemplatesResult
+  convert(cacheKey: string, source: ParsedActivity, targetType: ActivityKind, seedKey: string): ConvertedActivity | null
 }
 
-export function createSwitchCache(): SwitchCache {
+export function createSwitchCache() {
   const compatibleCache = new BoundedCache<CompatibleTemplatesResult>()
   const convertedCache = new BoundedCache<ConvertedActivity | null>()
 
   return {
-    getCompatible(seedKey, source) {
-      const cached = compatibleCache.get(seedKey)
+    getCompatible(cacheKey: string, source: ParsedActivity, seedKey = cacheKey): CompatibleTemplatesResult {
+      const cached = compatibleCache.get(cacheKey)
       if (cached !== undefined) return cached
       const computed = getCompatibleTemplates(source, seedKey)
-      compatibleCache.set(seedKey, computed)
+      compatibleCache.set(cacheKey, computed)
       return computed
     },
 
-    convert(seedKey, source, targetType) {
-      const cacheKey = `${seedKey}:${targetType}`
-      const cached = convertedCache.get(cacheKey)
+    convert(cacheKey: string, source: ParsedActivity, targetType: ActivityKind, seedKey = cacheKey): ConvertedActivity | null {
+      const convertedKey = `${cacheKey}:${targetType}`
+      const cached = convertedCache.get(convertedKey)
       if (cached !== undefined) return cached
       const computed = convertActivity(source, targetType, seedKey)
-      convertedCache.set(cacheKey, computed)
+      convertedCache.set(convertedKey, computed)
       return computed
     },
   }

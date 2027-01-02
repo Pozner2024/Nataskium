@@ -6,7 +6,7 @@ import {
   type ConvertedActivity,
   type ParsedActivity,
 } from '@nataskium/shared/template-switch'
-import { parseStoredActivityRow, type RawActivityRow } from '../../../shared/application'
+import { parseStoredActivityRow, switchCacheKey, templateSeedKey } from '../../../shared/application'
 import { assertNever } from '../../../shared/utils'
 import type {
   PlayActivityRepository,
@@ -42,6 +42,7 @@ import type {
 } from '../types'
 import { revealsHiddenAnswers } from './hiddenAnswers'
 import { isShareTokenFormat } from './loadPlayableQuiz'
+import type { GameVersion } from './quizVersion'
 import { createSwitchCache, type SwitchCache } from './switchCache'
 
 export type PlayableActivityEntry =
@@ -83,16 +84,18 @@ export type PlayActivitySources = {
   combo: PlayComboSource
 }
 
-function seedKeyOf(row: RawActivityRow): string {
-  return `${row.id}:${row.updatedAt.toISOString()}`
-}
-
-type PlayableMeta = { id: string; updatedAt: Date }
+type PlayableMeta = { id: string; updatedAt: Date; version?: string }
 type PlayableSettings = Pick<PlayableQuiz, 'title' | 'showAnswers' | 'timer' | 'introTheme' | 'shuffleQuestions' | 'gradingScale' | 'customGradingScale'>
 
 // Общие поля заданий: timed — у всех типов, graded — у оцениваемых, shuffled — ещё и со случайным порядком вопросов
 function playableFields(settings: PlayableSettings, meta: PlayableMeta) {
-  const timed = { title: settings.title, timer: settings.timer, introTheme: settings.introTheme, updatedAt: meta.updatedAt }
+  const timed = {
+    title: settings.title,
+    timer: settings.timer,
+    introTheme: settings.introTheme,
+    updatedAt: meta.updatedAt,
+    version: meta.version,
+  }
   const graded = {
     ...timed,
     id: meta.id,
@@ -218,8 +221,9 @@ export function makePlayActivityResolver(deps: {
   repository: PlayActivityRepository
   allowSwitch: boolean
   cache?: SwitchCache
+  gameVersion?: GameVersion
 }): PlayActivityResolver {
-  const cache = deps.cache ?? createSwitchCache()
+  const cache: SwitchCache = deps.cache ?? createSwitchCache()
 
   async function resolveCore(
     shareToken: string,
@@ -245,14 +249,15 @@ export function makePlayActivityResolver(deps: {
     const isGuest = context?.requesterTeacherId === undefined
     if (isGuest && revealsHiddenAnswers(parsed, effectiveType)) return null
 
-    const seedKey = seedKeyOf(row)
-    const meta = { id: row.id, updatedAt: row.updatedAt }
+    const seedKey = templateSeedKey(row)
+    const cacheKey = switchCacheKey(row)
+    const meta = { id: row.id, updatedAt: row.updatedAt, version: deps.gameVersion?.(row.id, parsed) }
 
     let entry: PlayableActivityEntry
     if (effectiveType === parsed.type) {
       entry = parsedToPlayable(parsed, meta)
     } else {
-      const converted = cache.convert(seedKey, parsed, effectiveType)
+      const converted = cache.convert(cacheKey, parsed, effectiveType, seedKey)
       if (converted === null) return null
       entry = convertedToPlayable(converted, meta, parsed.type, seedKey)
     }
@@ -260,7 +265,7 @@ export function makePlayActivityResolver(deps: {
     const compatibleTemplates =
       canSwitch && expectedType === undefined
         ? cache
-            .getCompatible(seedKey, parsed)
+            .getCompatible(cacheKey, parsed, seedKey)
             .compatibleTemplates.filter((template) => !isGuest || !revealsHiddenAnswers(parsed, template))
         : undefined
     return { entry, originalType: parsed.type, compatibleTemplates }

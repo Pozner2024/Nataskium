@@ -35,6 +35,7 @@ export {
   toPlayWordSearchResponse,
 } from './application/getPlayActivity'
 export { makePlayActivityResolver, type PlayActivityResolver } from './application/resolvePlayableActivity'
+export { makeGameVersion } from './application/quizVersion'
 export { createSwitchCache, type SwitchCache } from './application/switchCache'
 export { makePlayActivityRepository } from './infrastructure/playActivityRepository'
 export { makeResolveJoinCode } from './application/resolveJoinCode'

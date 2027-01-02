@@ -102,12 +102,14 @@ import {
   makeFinishTrueFalse,
   makeFinishQuiz,
   makeFinishWordSearch,
+  makeGameVersion,
   makeGetPlayActivity,
   makePlayActivityRepository,
   makePlayActivityResolver,
   makePlayRouter,
   makeResolveJoinCode,
   type PlayActivityResolver,
+  type SwitchCache,
 } from './features/play'
 import {
   IMAGE_UPLOAD_LIMITS,
@@ -823,7 +825,8 @@ export function createApp({
   }
   const resolveFailureLimiter = playLimiter(PLAY_LIMITS.resolveFailure)
   const playActivityRepo = makePlayActivityRepository(prisma)
-  const switchCache = createSwitchCache()
+  const switchCache: SwitchCache = createSwitchCache()
+  const gameVersion = makeGameVersion(env.HMAC_SECRET)
   const makePlayHandlers = (resolver: PlayActivityResolver, recordStats?: typeof recordCompletionStats) => ({
     getPlayActivity: makeGetPlayActivity({ resolver, imageUrl, shuffle: secureShuffle }),
     checkAnswer: makeCheckAnswer({ quizzes: resolver.sources.quizzes }),
@@ -852,11 +855,13 @@ export function createApp({
     repository: playActivityRepo,
     allowSwitch: false,
     cache: switchCache,
+    gameVersion,
   })
   const libraryPlayResolver = makePlayActivityResolver({
     repository: makePlayActivityRepository(prisma, 'library'),
     allowSwitch: true,
     cache: switchCache,
+    gameVersion,
   })
   app.route(
     PLAY_ROUTES_BASE_PATH,
@@ -941,7 +946,7 @@ export function createApp({
       resetQuizStats: makeResetActivityStats({ stats }),
       getCompatibleTemplates: makeGetCompatibleTemplates({
         activities: quizAnyActivities,
-        getCompatible: (source, key) => switchCache.getCompatible(key, source),
+        getCompatible: (source, cacheKey, seedKey) => switchCache.getCompatible(cacheKey, source, seedKey),
       }),
       convertQuiz: makeConvertQuiz({
         activities: quizAnyActivities,

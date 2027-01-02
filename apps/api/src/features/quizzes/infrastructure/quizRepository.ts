@@ -233,7 +233,7 @@ export function makeQuizRepository(prisma: Prisma.TransactionClient): QuizReposi
     },
 
     async setFolderOwned(id, teacherId, folderId) {
-      // Перенос не меняет содержимое, игровую версию и seed переключения шаблонов.
+      // Перенос не меняет содержимое: updatedAt остаётся прежним, ревизия в открытом редакторе не устаревает.
       const count = await prisma.$executeRaw`
         UPDATE quizzes SET folder_id = ${folderId}::uuid
         WHERE id = ${id}::uuid AND teacher_id = ${teacherId}::uuid AND deleted_at IS NULL

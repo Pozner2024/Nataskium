@@ -72,7 +72,7 @@ afterAll(async () => {
 })
 
 describe('GET /api/play/:token — заполнение пропусков', () => {
-  it('type fillblanks: сегменты по порядку, слова — мультимножество, version = updatedAt', async () => {
+  it('type fillblanks: сегменты по порядку, слова — мультимножество, version — подпись, а не updatedAt', async () => {
     const row = await seedFillBlanks()
 
     const response = await request('GET', `/api/play/${row.shareToken}`)
@@ -86,9 +86,13 @@ describe('GET /api/play/:token — заполнение пропусков', () 
       showAnswers: false,
       timer: { mode: 'limit', seconds: 600 },
       introTheme: 'nataskium-day',
-      version: stored?.updatedAt.toISOString(),
+      version: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/),
       segments: SEGMENTS,
     })
+    expect(stored).not.toBeNull()
+    expect(body.version).not.toBe(stored?.updatedAt.toISOString())
+    const repeated = playFillBlanksResponseSchema.parse(await (await request('GET', `/api/play/${row.shareToken}`)).json())
+    expect(repeated.version).toBe(body.version)
     expect([...body.words].sort()).toEqual([...BLANKS].sort())
   })
 
@@ -197,10 +201,17 @@ describe('POST /api/play/:token/fill-blanks/finish', () => {
     })
   })
 
-  it('устаревшая версия (после PATCH) — 409 раньше проверки длины answers', async () => {
+  it('правка названия версию не меняет, finish — 200; после правки ответа — 409 раньше проверки длины answers', async () => {
     const row = await seedFillBlanks()
     const version = await versionOf(row.shareToken)
     await prisma.quiz.update({ where: { id: row.id }, data: { title: 'Обновлено', updatedAt: new Date(Date.now() + 5000) } })
+    expect(await versionOf(row.shareToken)).toBe(version)
+    const finished = await finish(row.shareToken, { version, answers: BLANKS })
+    expect(finished.status).toBe(200)
+    expect(playFillBlanksFinishResponseSchema.parse(await finished.json()).result.percent).toBe(100)
+
+    const questions = { segments: SEGMENTS, blanks: ['Париж', 'Луара', 'французский'] }
+    await prisma.quiz.update({ where: { id: row.id }, data: { questions, updatedAt: new Date(Date.now() + 10_000) } })
 
     expect((await finish(row.shareToken, { version, answers: [null] })).status).toBe(409)
   })
@@ -252,7 +263,9 @@ describe('POST /api/play/:token/fill-blanks/finish', () => {
     const row = await seedFillBlanks()
     const before = await prisma.quiz.findUniqueOrThrow({ where: { id: row.id } })
 
-    await finish(row.shareToken, { version: before.updatedAt.toISOString(), answers: BLANKS })
+    const response = await finish(row.shareToken, { version: await versionOf(row.shareToken), answers: BLANKS })
+    expect(response.status).toBe(200)
+    expect(playFillBlanksFinishResponseSchema.parse(await response.json()).result.percent).toBe(100)
 
     const after = await prisma.quiz.findUniqueOrThrow({ where: { id: row.id } })
     expect(after).toEqual(before)

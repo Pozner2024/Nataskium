@@ -1,4 +1,5 @@
 export { assertNever } from './assertNever'
+export { canonicalStringify } from './canonicalStringify'
 export { type ConcurrencySlots, makeConcurrencySlots } from './concurrencySlots'
 export { JOIN_CODE_LENGTH_SCHEDULE, randomJoinCode } from './joinCode'
 export { readJsonBody } from './readJsonBody'

@@ -123,20 +123,32 @@ describe('да/нет: границы числа утверждений чере
 })
 
 describe('да/нет: изменение и удаление во время игры', () => {
-  it('PATCH меняет version: finish и check со старой версией — 409, с новой — 200', async () => {
+  it('PATCH названия version не меняет; PATCH ответа меняет: finish и check со старой версией — 409, с новой — 200', async () => {
     const teacher = await createTeacher(prisma)
     const created = await createOk(teacher.id, inputOf(itemsOf(3)))
     const oldVersion = await playVersion(created.shareToken)
 
     await new Promise((resolve) => setTimeout(resolve, VERSION_TICK_MS))
-    const patched = await patchTrueFalse(created.id, teacher.id, inputOf(itemsOf(3), { title: 'Новое' }))
+    const renamed = await patchTrueFalse(created.id, teacher.id, inputOf(itemsOf(3), { title: 'Новое' }))
+    expect(renamed.status).toBe(200)
+    expect(await playVersion(created.shareToken)).toBe(oldVersion)
+    const continued = await finish(created.shareToken, { version: oldVersion, answers: [true, false, true] })
+    expect(continued.status).toBe(200)
+    expect(playTrueFalseFinishResponseSchema.parse(await continued.json()).result.percent).toBe(100)
+    expect((await check(created.shareToken, { version: oldVersion, index: 0, answer: true })).status).toBe(200)
+
+    await new Promise((resolve) => setTimeout(resolve, VERSION_TICK_MS))
+    const items = itemsOf(3).map((item, i) => (i === 0 ? { ...item, answer: !item.answer } : item))
+    const patched = await patchTrueFalse(created.id, teacher.id, inputOf(items, { title: 'Новое' }))
     expect(patched.status).toBe(200)
 
     const newVersion = await playVersion(created.shareToken)
     expect(newVersion).not.toBe(oldVersion)
     expect((await finish(created.shareToken, { version: oldVersion, answers: [true, false, true] })).status).toBe(409)
     expect((await check(created.shareToken, { version: oldVersion, index: 0, answer: true })).status).toBe(409)
-    expect((await finish(created.shareToken, { version: newVersion, answers: [true, false, true] })).status).toBe(200)
+    const finished = await finish(created.shareToken, { version: newVersion, answers: [false, false, true] })
+    expect(finished.status).toBe(200)
+    expect(playTrueFalseFinishResponseSchema.parse(await finished.json()).result.percent).toBe(100)
     expect((await check(created.shareToken, { version: newVersion, index: 0, answer: true })).status).toBe(200)
   })
 

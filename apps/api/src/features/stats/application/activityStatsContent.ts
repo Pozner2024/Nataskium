@@ -26,7 +26,7 @@ import {
   type ActivityKind,
 } from '@nataskium/shared/schemas'
 import { z } from 'zod'
-import { assertNever } from '../../../shared/utils'
+import { assertNever, canonicalStringify } from '../../../shared/utils'
 import type { StatItemDescriptor } from '../types'
 
 const MAX_CONTEXT_SIDE = 24
@@ -48,16 +48,6 @@ const storedQuizQuestionsSchema = z.array(
 const storedMatchingPairsSchema = z.array(matchingPairSchema)
 const storedTrueFalseItemsSchema = z.array(trueFalseItemSchema)
 const storedShortAnswerQuestionsSchema = z.array(shortAnswerQuestionSchema)
-
-// Рекурсивно сортируем ключи объектов, чтобы JSONB из PostgreSQL и JS-объекты в памяти давали одинаковый SHA-256
-function canonicalStringify(value: unknown): string {
-  if (value === null || typeof value !== 'object') return JSON.stringify(value)
-  if (Array.isArray(value)) return `[${value.map(canonicalStringify).join(',')}]`
-  const entries = Object.entries(value as Record<string, unknown>)
-    .filter(([, entryVal]) => entryVal !== undefined)
-    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-  return `{${entries.map(([key, entryVal]) => `${JSON.stringify(key)}:${canonicalStringify(entryVal)}`).join(',')}}`
-}
 
 function trimEdge(text: string, fromStart: boolean): string {
   const chars = toCodePoints(text.replace(/\s+/g, ' '))

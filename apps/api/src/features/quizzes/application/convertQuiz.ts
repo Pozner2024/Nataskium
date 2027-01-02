@@ -7,6 +7,7 @@ import { convertActivity } from '@nataskium/shared/template-switch'
 import {
   createConvertedActivityCopy,
   parseStoredActivityRow,
+  templateSeedKey,
   type CreateConvertedCopyDeps,
   type RawActivityRow,
 } from '../../../shared/application'
@@ -37,8 +38,7 @@ export function makeConvertQuiz(deps: ConvertQuizDeps) {
       throw new AppError(BAD_REQUEST_STATUS, 'Target template must differ from source template')
     }
 
-    const seedKey = `${row.id}:${row.updatedAt.toISOString()}`
-    const converted = convertActivity(parsed, input.targetType, seedKey)
+    const converted = convertActivity(parsed, input.targetType, templateSeedKey(row))
     if (converted === null) {
       throw new AppError(BAD_REQUEST_STATUS, 'Cannot convert activity to this template')
     }

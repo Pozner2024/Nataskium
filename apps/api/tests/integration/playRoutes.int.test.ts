@@ -209,19 +209,34 @@ describe('/api/play: ошибки', () => {
     expect(finish.status).toBe(CONFLICT)
   })
 
-  it('версия меняется после правки викторины', async () => {
+  it('версия не меняется после правки названия и меняется после правки ответа', async () => {
     const created = await createQuiz()
     const before = await loadPlay(created.shareToken)
     const path = `/api/quizzes/${created.id}`
-    const etag = activityEtag(await app.request(path, { headers: { origin: TEST_WEB_ORIGIN, ...authHeader } }, fromIp()))
-    const saved = await app.request(
-      path,
-      { method: 'PATCH', headers: { origin: TEST_WEB_ORIGIN, 'content-type': 'application/json', 'if-match': etag, ...authHeader }, body: JSON.stringify({ ...INPUT, title: 'Новое' }) },
-      fromIp(),
-    )
-    expect(saved.status).toBe(200)
-    const check = await request('POST', `/api/play/${created.shareToken}/check`, { version: before.version, questionIndex: 0, selected: [0] })
-    expect(check.status).toBe(CONFLICT)
+    const save = async (input: QuizInput) => {
+      const etag = activityEtag(await app.request(path, { headers: { origin: TEST_WEB_ORIGIN, ...authHeader } }, fromIp()))
+      const saved = await app.request(
+        path,
+        { method: 'PATCH', headers: { origin: TEST_WEB_ORIGIN, 'content-type': 'application/json', 'if-match': etag, ...authHeader }, body: JSON.stringify(input) },
+        fromIp(),
+      )
+      expect(saved.status).toBe(200)
+    }
+    const check = () => request('POST', `/api/play/${created.shareToken}/check`, { version: before.version, questionIndex: 0, selected: [0] })
+
+    const renamed = { ...INPUT, title: 'Новое' }
+    await save(renamed)
+    expect((await loadPlay(created.shareToken)).version).toBe(before.version)
+    expect((await check()).status).toBe(200)
+    const finished = await request('POST', `/api/play/${created.shareToken}/finish`, { version: before.version, answers: [[1], [0, 2]] })
+    expect(finished.status).toBe(200)
+    expect(playFinishResponseSchema.parse(await finished.json()).result.percent).toBe(100)
+
+    const [first, ...rest] = INPUT.questions
+    const options = first!.options.map((option) => ({ ...option, isCorrect: !option.isCorrect }))
+    await save({ ...renamed, questions: [{ ...first!, options }, ...rest] })
+    expect((await loadPlay(created.shareToken)).version).not.toBe(before.version)
+    expect((await check()).status).toBe(CONFLICT)
   })
 
   it('лишние, повторные и выходящие за диапазон индексы — 400', async () => {

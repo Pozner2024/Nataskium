@@ -40,7 +40,7 @@ import {
 } from '@nataskium/shared/schemas'
 import type { z } from 'zod'
 import { convertActivity } from '@nataskium/shared/template-switch'
-import { createCopyWithImages, createConvertedActivityCopy, parseStoredActivityRow, type ActivityImageCopyDeps, type RawActivityRow } from '../../../shared/application'
+import { createCopyWithImages, createConvertedActivityCopy, parseStoredActivityRow, templateSeedKey, type ActivityImageCopyDeps, type RawActivityRow } from '../../../shared/application'
 import { AppError } from '../../../shared/errors'
 import { assertNever } from '../../../shared/utils'
 import type {
@@ -225,8 +225,7 @@ export function makeTakeLibraryQuiz(deps: TakeLibraryQuizDeps) {
       updatedAt: row.updatedAt ?? new Date(0),
     }
     const parsed = parseStoredActivityRow(raw)
-    const seedKey = `${raw.id}:${raw.updatedAt.toISOString()}`
-    const converted = convertActivity(parsed, targetType, seedKey)
+    const converted = convertActivity(parsed, targetType, templateSeedKey(raw))
     if (converted === null) {
       throw new AppError(BAD_REQUEST_STATUS, 'Cannot convert activity to this template')
     }

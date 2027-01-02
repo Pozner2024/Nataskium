@@ -1,13 +1,15 @@
 import type { CompatibleTemplatesResponse } from '@nataskium/shared/schemas'
-import { getCompatibleTemplates } from '@nataskium/shared/template-switch'
-import { parseStoredActivityRow, type RawActivityRow } from '../../../shared/application'
+import { getCompatibleTemplates, type CompatibleTemplatesResult, type ParsedActivity } from '@nataskium/shared/template-switch'
+import { parseStoredActivityRow, switchCacheKey, templateSeedKey, type RawActivityRow } from '../../../shared/application'
 import { quizNotFound } from './quizErrors'
 
 export type OwnedActivityReader = {
   findOwnedAny(id: string, teacherId: string): Promise<RawActivityRow | null>
 }
 
-export function makeGetCompatibleTemplates(deps: { activities: OwnedActivityReader; getCompatible?: typeof getCompatibleTemplates }) {
+type CachedCompatibleTemplates = (source: ParsedActivity, cacheKey: string, seedKey: string) => CompatibleTemplatesResult
+
+export function makeGetCompatibleTemplates(deps: { activities: OwnedActivityReader; getCompatible?: CachedCompatibleTemplates }) {
   return async function getActivityCompatibleTemplates(
     teacherId: string,
     id: string,
@@ -16,7 +18,7 @@ export function makeGetCompatibleTemplates(deps: { activities: OwnedActivityRead
     if (row === null) throw quizNotFound()
 
     const parsed = parseStoredActivityRow(row)
-    const seedKey = `${row.id}:${row.updatedAt.toISOString()}`
-    return deps.getCompatible ? deps.getCompatible(parsed, seedKey) : getCompatibleTemplates(parsed, seedKey)
+    const seedKey = templateSeedKey(row)
+    return deps.getCompatible ? deps.getCompatible(parsed, switchCacheKey(row), seedKey) : getCompatibleTemplates(parsed, seedKey)
   }
 }
