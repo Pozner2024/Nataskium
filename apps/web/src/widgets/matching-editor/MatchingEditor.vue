@@ -328,8 +328,9 @@ watch(isLeaveOpen, (isOpen) => {
   if (!isOpen) answerLeave(false)
 })
 
-onBeforeEditorLeave(() => {
+onBeforeEditorLeave((to) => {
   if (!store.isDirty) return true
+  if (store.handoverId !== null && to.path.endsWith(`/${store.handoverId}`)) return true
   isLeaveOpen.value = true
   return new Promise<boolean>((resolve) => {
     resolveLeave = resolve

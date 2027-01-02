@@ -1,5 +1,6 @@
 import {
   extractGapAnswers,
+  normalizeMissingLettersAnswer,
   remapGapsOnTextEdit,
   suggestDistractors,
 } from '@nataskium/shared/missing-letters'
@@ -19,7 +20,7 @@ import {
   type MissingLettersGap,
 } from '@nataskium/shared/schemas'
 import { defineStore } from 'pinia'
-import { computed, ref, watch } from 'vue'
+import { computed, ref, toRaw, watch } from 'vue'
 import {
   comboApi,
   createEmptyComboBlock,
@@ -158,6 +159,8 @@ export const useComboEditorStore = defineStore('combo-editor', () => {
   const handoverId = ref<string | null>(null)
   const imageUrls = ref<Record<string, string>>({})
   const sourceFiles = ref<Record<string, File>>({})
+  // Неверные варианты на время ответа с клавиатуры. Блоки переставляют, поэтому ключ — сам блок, а не его номер
+  const savedDistractors = new WeakMap<object, Map<string, string[]>>()
   let epoch = 0
   let revision: string | undefined
   const savedSnapshot = ref(editorSnapshot(activity.value))
@@ -251,9 +254,24 @@ export const useComboEditorStore = defineStore('combo-editor', () => {
     }))
   }
 
+  function gapKeys(word: string, gaps: MissingLettersGap[]): string[] {
+    const answers = extractGapAnswers(word, gaps)
+    return gaps.map((gap, index) => `${gap.start}:${gap.end}:${normalizeMissingLettersAnswer(answers[index] ?? '')}`)
+  }
+
   function setMissingLettersAnswerMode(blockIndex: number, mode: MissingLettersAnswerMode): void {
     const block = activity.value.blocks[blockIndex]
     if (!block || block.kind !== 'missingletters' || block.answerMode === mode) return
+    const { word, gaps } = block.item
+    const keys = gapKeys(word, gaps)
+    if (mode === 'keyboard') {
+      savedDistractors.set(toRaw(block), new Map(gaps.map((gap, index) => [keys[index]!, [...gap.distractors]])))
+    } else {
+      const saved = savedDistractors.get(toRaw(block))
+      gaps.forEach((gap, index) => {
+        gap.distractors = [...(saved?.get(keys[index]!) ?? gap.distractors)]
+      })
+    }
     block.answerMode = mode
     block.item.gaps = syncMissingLettersDistractors(block.item.word, block.item.gaps, mode)
     fieldErrors.value = {}

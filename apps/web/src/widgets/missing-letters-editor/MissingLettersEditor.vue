@@ -565,8 +565,9 @@ watch(isLeaveOpen, (isOpen) => {
   if (!isOpen) answerLeave(false)
 })
 
-onBeforeEditorLeave(() => {
+onBeforeEditorLeave((to) => {
   if (!hasPendingChanges.value) return true
+  if (!isUploading.value && store.handoverId !== null && to.path.endsWith(`/${store.handoverId}`)) return true
   isLeaveOpen.value = true
   return new Promise<boolean>((resolve) => {
     resolveLeave = resolve

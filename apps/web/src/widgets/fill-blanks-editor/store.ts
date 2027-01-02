@@ -255,6 +255,7 @@ export const useFillBlanksEditorStore = defineStore('fill-blanks-editor', () => 
     saveStatus.value = 'saving'
     const startedEpoch = epoch
     const input = cloneInput(schemaResult.data)
+    const { title: sentTitle, text: sentText } = fillBlanks.value
     try {
       const currentId = id.value
       const expectedRevision = revision
@@ -265,9 +266,12 @@ export const useFillBlanksEditorStore = defineStore('fill-blanks-editor', () => 
       revision = response.updatedAt
       id.value = response.id
       shareToken.value = response.shareToken
-      fillBlanks.value.title = response.title
-      fillBlanks.value.text = serializeFillBlanksText(response.segments, response.blanks)
-      savedSnapshot.value = snapshotOf(fillBlanks.value)
+      // Пока шёл запрос, поле мог изменить ответ ИИ: такую правку не затираем, она остаётся несохранённой
+      if (fillBlanks.value.title === sentTitle) fillBlanks.value.title = response.title
+      if (fillBlanks.value.text === sentText) {
+        fillBlanks.value.text = serializeFillBlanksText(response.segments, response.blanks)
+      }
+      savedSnapshot.value = editorSnapshot(input)
       loadStatus.value = 'ready'
       saveStatus.value = 'saved'
       return true

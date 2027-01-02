@@ -51,6 +51,7 @@
               type="text"
               :maxlength="QUIZ_TITLE_MAX_LENGTH"
               :placeholder="t('teacher.fillBlanksEditor.titlePlaceholder')"
+              :disabled="isSaving"
               :aria-invalid="titleError !== undefined"
               :aria-describedby="titleError ? 'fill-blanks-title-error' : undefined"
             >
@@ -109,6 +110,7 @@
               class="fill-blanks-editor__textarea"
               :rows="textRows"
               :placeholder="t('teacher.fillBlanksEditor.textPlaceholder')"
+              :disabled="isSaving"
               :aria-invalid="textError !== undefined"
               :aria-describedby="textDescribedBy"
               @select="syncSelection"
@@ -138,6 +140,7 @@
                   class="fill-blanks-editor__blank-chip"
                   :class="{ 'fill-blanks-editor__blank-chip--invalid': isBlankInvalid(index) }"
                   type="button"
+                  :disabled="isSaving"
                   :aria-label="t('teacher.fillBlanksEditor.previewBlankRemove', { word: store.spans[index]!.word })"
                   @click="store.unmarkBlank(index)"
                 >
@@ -446,8 +449,9 @@ watch(isLeaveOpen, (isOpen) => {
   if (!isOpen) answerLeave(false)
 })
 
-onBeforeEditorLeave(() => {
+onBeforeEditorLeave((to) => {
   if (!store.isDirty) return true
+  if (store.handoverId !== null && to.path.endsWith(`/${store.handoverId}`)) return true
   isLeaveOpen.value = true
   return new Promise<boolean>((resolve) => {
     resolveLeave = resolve

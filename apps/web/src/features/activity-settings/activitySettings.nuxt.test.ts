@@ -223,3 +223,41 @@ describe('ActivitySettings: визуальный стиль', () => {
     for (const radio of wrapper.findAll('input[name="quiz-style"]')) expect(radio.attributes('disabled')).toBeDefined()
   })
 })
+
+describe('ActivitySettings: своя шкала', () => {
+  const OWN_SCALE = [
+    { minPercent: 80, label: 'Супер' },
+    { minPercent: 0, label: 'Ещё раз' },
+  ]
+
+  async function applyLastUpdate(wrapper: Awaited<ReturnType<typeof mountSettings>>): Promise<void> {
+    await wrapper.setProps({ settings: { ...wrapper.props('settings'), ...lastUpdate(wrapper) } })
+  }
+
+  async function chooseScale(wrapper: Awaited<ReturnType<typeof mountSettings>>, scale: string): Promise<void> {
+    await wrapper.find(`input[name="quiz-scale"][value="${scale}"]`).setValue(true)
+    await applyLastUpdate(wrapper)
+  }
+
+  it('строки возвращаются после выбора другой шкалы', async () => {
+    const wrapper = await mountSettings({ ...BASE, gradingScale: 'custom', customGradingScale: OWN_SCALE })
+
+    await chooseScale(wrapper, 'five')
+    expect(lastUpdate(wrapper)).toEqual({ gradingScale: 'five', customGradingScale: null })
+    await chooseScale(wrapper, 'ten')
+    await chooseScale(wrapper, 'custom')
+
+    expect(lastUpdate(wrapper)).toEqual({ gradingScale: 'custom', customGradingScale: OWN_SCALE })
+  })
+
+  it('строки возвращаются после выключения и включения оценки', async () => {
+    const wrapper = await mountSettings({ ...BASE, gradingScale: 'custom', customGradingScale: OWN_SCALE })
+
+    await switchOf(wrapper, 'quiz-grading').setValue(false)
+    await applyLastUpdate(wrapper)
+    await switchOf(wrapper, 'quiz-grading').setValue(true)
+    await chooseScale(wrapper, 'custom')
+
+    expect(lastUpdate(wrapper)).toEqual({ gradingScale: 'custom', customGradingScale: OWN_SCALE })
+  })
+})

@@ -68,7 +68,15 @@ import {
   type ShortAnswerQuestion,
   type TrueFalseItem,
 } from '../schemas'
-import { clipText, hasAlternativeInBank, meetsRetention, normalizeInlineText } from './extractors'
+import {
+  clipText,
+  collectAcceptedAnswers,
+  hasAlternativeInBank,
+  meetsRetention,
+  normalizeInlineText,
+  toQuestionAnswers,
+  type QuestionAnswers,
+} from './extractors'
 import { seededShuffle } from './seed'
 import type { ActivityBaseSettings, ConvertedActivity, TermEntry } from './types'
 
@@ -137,15 +145,18 @@ export function buildQuizFromEntries(
   }
   if (uniqueTerms.size < 2) return null
 
+  const answeredQuestions = entries.map(toQuestionAnswers)
   const seenImages = new Set<string>()
   const questions: QuizQuestion[] = []
   for (const entry of validEntries) {
     if (questions.length >= MAX_QUESTIONS) break
-    const ownKey = matchingKey(entry.term)
+    const imageId = entry.imageId !== null && !seenImages.has(entry.imageId) ? entry.imageId : null
+    const accepted = collectAcceptedAnswers(answeredQuestions, entry.clue, imageId)
+    const acceptedKeys = new Set(accepted.map(matchingKey))
     const distractorPool = [...uniqueTerms.entries()]
-      .filter(([key]) => key !== ownKey)
+      .filter(([key]) => !acceptedKeys.has(key))
       .map(([, term]) => term)
-      .filter((term) => !sourceIsShortAnswer || !isShortAnswerMatch(term, [entry.term, ...entry.altTerms]))
+      .filter((term) => !sourceIsShortAnswer || !isShortAnswerMatch(term, accepted))
     if (distractorPool.length === 0) continue
 
     const distractors = seededShuffle(distractorPool, random).slice(0, MAX_QUIZ_DISTRACTORS)
@@ -157,12 +168,7 @@ export function buildQuizFromEntries(
       random,
     )
 
-    let imageId: string | null = null
-    if (entry.imageId !== null && !seenImages.has(entry.imageId)) {
-      seenImages.add(entry.imageId)
-      imageId = entry.imageId
-    }
-
+    if (imageId !== null) seenImages.add(imageId)
     questions.push({
       text: entry.clue,
       imageId,
@@ -270,11 +276,25 @@ export function buildShortAnswerFromQuestions(
   return { type: 'shortanswer', input: parsed.data, keptCount: sliced.length, totalCount: sourceCount }
 }
 
+// null — ответов нет или все верные не помещаются в вопрос: часть верных засчиталась бы как ошибка
+function collectShortAnswers(candidates: readonly string[]): string[] | null {
+  const answers = new Map<string, string>()
+  for (const candidate of candidates) {
+    const parsed = shortAnswerVariantSchema.safeParse(candidate)
+    const key = parsed.success ? shortAnswerKey(parsed.data) : ''
+    if (!parsed.success || key === '') return null
+    if (!answers.has(key)) answers.set(key, parsed.data)
+  }
+  return answers.size === 0 || answers.size > MAX_SHORT_ANSWER_VARIANTS ? null : [...answers.values()]
+}
+
 export function buildShortAnswerFromEntries(
   settings: ActivityBaseSettings,
   entries: readonly TermEntry[],
+  answeredQuestions: readonly QuestionAnswers[],
   sourceCount: number,
 ): ConvertedActivity | null {
+  const seenQuestions = new Set<string>()
   const seenImages = new Set<string>()
   const questions: ShortAnswerQuestion[] = []
 
@@ -282,25 +302,14 @@ export function buildShortAnswerFromEntries(
     if (questions.length >= MAX_SHORT_ANSWER_QUESTIONS) break
     if (entry.clue === '' || entry.clue.length > SHORT_ANSWER_QUESTION_MAX_LENGTH) continue
 
-    const rawCandidates = [entry.term, ...entry.altTerms]
-    const answers: string[] = []
-    const seenKeys = new Set<string>()
-    for (const candidate of rawCandidates) {
-      if (answers.length >= MAX_SHORT_ANSWER_VARIANTS) break
-      const parsedAnswer = shortAnswerVariantSchema.safeParse(candidate)
-      if (!parsedAnswer.success) continue
-      const key = shortAnswerKey(parsedAnswer.data)
-      if (key === '' || seenKeys.has(key)) continue
-      seenKeys.add(key)
-      answers.push(parsedAnswer.data)
-    }
-    if (answers.length === 0) continue
+    const questionKey = `${matchingKey(entry.clue)}|${entry.imageId ?? ''}`
+    if (seenQuestions.has(questionKey)) continue
+    seenQuestions.add(questionKey)
 
-    let imageId: string | null = null
-    if (entry.imageId !== null && !seenImages.has(entry.imageId)) {
-      seenImages.add(entry.imageId)
-      imageId = entry.imageId
-    }
+    const imageId = entry.imageId !== null && !seenImages.has(entry.imageId) ? entry.imageId : null
+    const answers = collectShortAnswers(collectAcceptedAnswers(answeredQuestions, entry.clue, imageId))
+    if (answers === null) continue
+    if (imageId !== null) seenImages.add(imageId)
 
     questions.push({
       text: entry.clue,

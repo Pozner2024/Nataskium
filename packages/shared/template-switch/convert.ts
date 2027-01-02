@@ -18,6 +18,7 @@ import {
   countSourceItems,
   extractFillBlanksFromEntries,
   extractGroupSortFromQuiz,
+  extractQuestionAnswers,
   extractQuizFromCombo,
   extractQuizFromGroupSort,
   extractShortAnswerFromGroupSort,
@@ -108,7 +109,7 @@ export function convertActivity(
       return buildFillBlanksFromContent(source.settings, extracted.content, sourceCount, extracted.keptCount)
     }
     case 'shortanswer':
-      return buildShortAnswerFromEntries(source.settings, entries, sourceCount)
+      return buildShortAnswerFromEntries(source.settings, entries, extractQuestionAnswers(source), sourceCount)
     case 'anagram':
       return buildAnagramFromEntries(source.settings, entries, sourceCount)
     case 'flippairs':

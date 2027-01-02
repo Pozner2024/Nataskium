@@ -473,7 +473,8 @@ export const useMissingLettersEditorStore = defineStore('missing-letters-editor'
       revision = response.updatedAt
       id.value = response.id
       shareToken.value = response.shareToken
-      activity.value = cloneInput(input)
+      // Пока шёл запрос, ИИ мог добавить слова или текст: их не затираем, они остаются несохранёнными
+      if (snapshotOf(activity.value) === editorSnapshot(input)) activity.value = cloneInput(input)
       if (response.content.format === 'words') {
         for (const item of response.content.items) {
           if (item.imageId !== null && item.imageUrl !== null) {
@@ -521,8 +522,11 @@ export const useMissingLettersEditorStore = defineStore('missing-letters-editor'
   }
 
   function applyInlineGenerated(payload: { title: string; content: MissingLettersContent }): void {
+    // Учитель мог сменить формат, пока ИИ отвечал: переключение сохранит черновик другого формата
+    setFormat(payload.content.format)
     const mode = activity.value.content.answerMode
     if (payload.content.format === 'words') {
+      if (activity.value.content.format !== 'words') return
       const incoming = payload.content.items.map((item) => ({
         word: item.word,
         hint: item.hint,
@@ -532,24 +536,16 @@ export const useMissingLettersEditorStore = defineStore('missing-letters-editor'
             ? ensureChoicesDistractors(item.word, item.gaps)
             : stripDistractors(item.gaps),
       }))
-      if (activity.value.content.format !== 'words') {
-        activity.value.content = {
-          format: 'words',
-          answerMode: mode,
-          items: incoming.slice(0, MAX_MISSING_LETTERS_WORDS),
-        }
-      } else {
-        const existing = activity.value.content.items.filter((item) => !isBlankWord(item))
-        const merged: MissingLettersWordItem[] = [...existing]
-        let gapTotal = merged.reduce((sum, item) => sum + item.gaps.length, 0)
-        for (const item of incoming) {
-          if (merged.length >= MAX_MISSING_LETTERS_WORDS) break
-          if (gapTotal + item.gaps.length > MAX_MISSING_LETTERS_TOTAL_GAPS) break
-          merged.push(item)
-          gapTotal += item.gaps.length
-        }
-        activity.value.content.items = merged
+      const existing = activity.value.content.items.filter((item) => !isBlankWord(item))
+      const merged: MissingLettersWordItem[] = [...existing]
+      let gapTotal = merged.reduce((sum, item) => sum + item.gaps.length, 0)
+      for (const item of incoming) {
+        if (merged.length >= MAX_MISSING_LETTERS_WORDS) break
+        if (gapTotal + item.gaps.length > MAX_MISSING_LETTERS_TOTAL_GAPS) break
+        merged.push(item)
+        gapTotal += item.gaps.length
       }
+      activity.value.content.items = merged
     } else {
       const gaps = payload.content.gaps.slice(0, MAX_MISSING_LETTERS_TEXT_GAPS)
       activity.value.content = {

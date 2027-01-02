@@ -328,8 +328,10 @@ watch(isLeaveOpen, (isOpen) => {
   if (!isOpen) answerLeave(false)
 })
 
-onBeforeEditorLeave(() => {
+onBeforeEditorLeave((to) => {
   if (!hasPendingChanges.value) return true
+  // После создания правки переходят на новую страницу вместе со store, а недогруженная картинка — нет
+  if (imageUploads.value.size === 0 && store.handoverId !== null && to.path.endsWith(`/${store.handoverId}`)) return true
   isLeaveOpen.value = true
   return new Promise<boolean>((resolve) => {
     resolveLeave = resolve
