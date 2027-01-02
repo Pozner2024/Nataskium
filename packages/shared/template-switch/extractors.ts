@@ -256,6 +256,54 @@ export function extractTermEntries(source: ParsedActivity): TermEntry[] {
   }
 }
 
+export type QuestionAnswers = { clue: string; imageId: string | null; answers: readonly string[] }
+
+export function toQuestionAnswers(entry: TermEntry): QuestionAnswers {
+  return { clue: entry.clue, imageId: entry.imageId, answers: [entry.term, ...entry.altTerms] }
+}
+
+// Тот же текст с другой картинкой — другой вопрос. Без картинки их не различить: подходят ответы всех
+export function collectAcceptedAnswers(
+  questions: readonly QuestionAnswers[],
+  clue: string,
+  imageId: string | null,
+): string[] {
+  const clueKey = matchingKey(clue)
+  return questions
+    .filter((question) => matchingKey(question.clue) === clueKey && (imageId === null || question.imageId === imageId))
+    .flatMap((question) => question.answers)
+}
+
+function quizQuestionAnswers({ text, imageId, options }: QuizQuestion): QuestionAnswers {
+  return {
+    clue: text,
+    imageId,
+    answers: options.filter((option) => option.isCorrect).map((option) => normalizeInlineText(option.text)),
+  }
+}
+
+// Вопросы с несколькими верными вариантами сами не переносятся, но их ответы верны и для вопроса с тем же текстом
+export function extractQuestionAnswers(source: ParsedActivity): QuestionAnswers[] {
+  if (source.type === 'quiz') return source.questions.map(quizQuestionAnswers)
+  if (source.type === 'combo') return source.blocks.flatMap(comboQuestionAnswers)
+  return extractTermEntries(source).map(toQuestionAnswers)
+}
+
+function comboQuestionAnswers(block: ComboBlock): QuestionAnswers[] {
+  switch (block.kind) {
+    case 'quiz':
+      return [quizQuestionAnswers(block.question)]
+    case 'shortanswer':
+      return [{ clue: block.question.text, imageId: block.question.imageId, answers: block.question.answers.map(normalizeInlineText) }]
+    case 'anagram':
+      return [{ clue: block.item.hint, imageId: null, answers: [normalizeInlineText(block.item.word)] }]
+    case 'missingletters':
+      return [{ clue: block.item.hint, imageId: block.item.imageId, answers: [normalizeInlineText(block.item.word)] }]
+    default:
+      return []
+  }
+}
+
 // В банке каждый ответ можно использовать только один раз.
 export function hasAlternativeInBank(entries: readonly TermEntry[]): boolean {
   const keys = new Set(entries.map(({ term }) => shortAnswerKey(term)))
@@ -426,6 +474,7 @@ export function extractQuizFromCombo(
     }
   }
 
+  const answeredQuestions = blocks.flatMap(comboQuestionAnswers)
   const questions: QuizQuestion[] = []
   const seenImages = new Set<string>()
   const takeImage = (imageId: string | null): string | null => {
@@ -438,15 +487,17 @@ export function extractQuizFromCombo(
     clue: string,
     term: string,
     imageId: string | null,
-    shortAnswerVariants?: readonly string[],
+    isShortAnswer = false,
   ): QuizQuestion | null => {
     if (clue === '' || clue.length > QUESTION_TEXT_MAX_LENGTH) return null
     if (term === '' || term.length > OPTION_TEXT_MAX_LENGTH) return null
-    const ownKey = matchingKey(term)
+    const shownImageId = imageId !== null && !seenImages.has(imageId) ? imageId : null
+    const accepted = collectAcceptedAnswers(answeredQuestions, clue, shownImageId)
+    const acceptedKeys = new Set([term, ...accepted].map(matchingKey))
     const distractorCandidates = [...termPool.entries()]
-      .filter(([key]) => key !== ownKey)
+      .filter(([key]) => !acceptedKeys.has(key))
       .map(([, value]) => value)
-      .filter((text) => !shortAnswerVariants || !isShortAnswerMatch(text, shortAnswerVariants))
+      .filter((text) => !isShortAnswer || !isShortAnswerMatch(text, accepted))
     if (distractorCandidates.length < MIN_QUIZ_DISTRACTORS) return null
     const distractors = seededShuffle(distractorCandidates, random).slice(0, MAX_QUIZ_DISTRACTORS)
     const options = seededShuffle(
@@ -475,7 +526,7 @@ export function extractQuizFromCombo(
         normalizeInlineText(block.question.text),
         normalizeInlineText(block.question.answers[0] ?? ''),
         block.question.imageId,
-        block.question.answers,
+        true,
       )
       if (built) questions.push(built)
     } else if (block.kind === 'anagram') {
