@@ -304,6 +304,8 @@ const customSteps = computed<readonly GradeThreshold[]>(() =>
 const customScaleRef = useTemplateRef<{ validate: () => boolean }>('customScale')
 // Включить оценку без шкалы нельзя: переключатель только открывает выбор, в задании шкала появляется с выбором
 const isGradingOpen = ref(props.settings.gradingScale !== null)
+// С другой шкалой сервер строки своей не принимает: помним их здесь, чтобы вернуть при повторном выборе
+let lastCustomSteps: GradeThreshold[] = DEFAULT_CUSTOM_SCALE.map((step) => ({ ...step }))
 const styles = INTRO_THEME_KEYS.map((key) => findTheme(key))
 const minutesText = ref('')
 const minutesError = ref('')
@@ -335,7 +337,13 @@ function setShuffleQuestions(event: Event): void {
 function toggleGrading(event: Event): void {
   isGradingOpen.value = (event.target as HTMLInputElement).checked
   if (isGradingOpen.value || props.settings.gradingScale === null) return
+  rememberCustomSteps()
   emit('update', { gradingScale: null, customGradingScale: null })
+}
+
+function rememberCustomSteps(): void {
+  if (props.settings.gradingScale !== CUSTOM_GRADING_SCALE) return
+  lastCustomSteps = customSteps.value.map((step) => ({ ...step }))
 }
 
 function chooseScale(scale: GradingScaleValue): void {
@@ -343,10 +351,11 @@ function chooseScale(scale: GradingScaleValue): void {
     const initial =
       props.settings.customGradingScale && props.settings.customGradingScale.length > 0
         ? props.settings.customGradingScale
-        : DEFAULT_CUSTOM_SCALE.map((step) => ({ ...step }))
+        : lastCustomSteps.map((step) => ({ ...step }))
     emit('update', { gradingScale: CUSTOM_GRADING_SCALE, customGradingScale: initial })
     return
   }
+  rememberCustomSteps()
   emit('update', { gradingScale: scale, customGradingScale: null })
 }
 
