@@ -727,6 +727,7 @@ $board-max-width: 1600px;
   margin: 0;
   padding: 0;
   list-style: none;
+  container-type: inline-size;
 }
 
 // Нижняя полоса растягивается на всю ширину окна (под колонку таймера тоже) и липнет к низу слота

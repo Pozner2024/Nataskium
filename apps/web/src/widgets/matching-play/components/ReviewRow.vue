@@ -40,6 +40,7 @@ const state = computed(() => {
 
 <style scoped lang="scss">
 @use '@/assets/styles/breakpoints.module' as *;
+@use '@/assets/styles/mixins' as *;
 
 // Тот же ряд, что в игре: клетка со словом ученика и пометкой, справа определение
 .review-row {
@@ -69,6 +70,7 @@ const state = computed(() => {
   font-weight: 500;
   line-height: 1.4;
   overflow-wrap: anywhere;
+  @include hyphenate-long-words(12, 3);
 }
 
 .review-row__sr-only {
@@ -85,6 +87,7 @@ const state = computed(() => {
   margin-top: 6px;
   font-weight: 500;
   overflow-wrap: anywhere;
+  @include hyphenate-long-words(12, 3);
 
   b {
     padding: 1px 6px;
@@ -155,6 +158,7 @@ const state = computed(() => {
   font-weight: 700;
   line-height: 1.3;
   overflow-wrap: anywhere;
+  @include hyphenate-long-words(10, 3);
 
   &--none {
     color: var(--g-muted);

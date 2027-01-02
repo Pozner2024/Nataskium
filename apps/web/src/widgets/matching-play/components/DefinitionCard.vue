@@ -106,6 +106,7 @@ defineExpose({ root, focus })
 
 <style scoped lang="scss">
 @use '@/assets/styles/breakpoints.module' as *;
+@use '@/assets/styles/mixins' as *;
 
 // Запас под липкий лоток: фокус с клавиатуры не прячет клетку под словами
 $tray-clearance: 200px;
@@ -127,6 +128,13 @@ $tray-clearance: 200px;
     grid-template-columns: 150px minmax(0, 1fr);
     gap: 0 16px;
     padding: 6px 0;
+
+    // Колонке определений тесно (640×360, масштаб 200%): определение встаёт над клеткой
+    @container (max-width: 300px) {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: 'text' 'cell';
+      gap: 6px;
+    }
   }
 
   @include desktop {
@@ -152,6 +160,7 @@ $tray-clearance: 200px;
   font-weight: 500;
   line-height: 1.4;
   overflow-wrap: break-word;
+  @include hyphenate-long-words;
 
   @include tablet-or-phone-landscape {
     font-size: var(--text-m);
@@ -198,6 +207,8 @@ $tray-clearance: 200px;
   font-weight: 600;
   line-height: 1.25;
   text-align: center;
+  overflow-wrap: anywhere;
+  @include hyphenate-long-words(10, 3);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition:
@@ -229,6 +240,11 @@ $tray-clearance: 200px;
 .definition-card--target .definition-card__drop {
   background: var(--g-accent-soft);
   color: var(--g-text);
+}
+
+// Подсказка с выбранным словом длинная: без значка ей хватает меньшего числа строк
+.definition-card--target .definition-card__drop svg {
+  display: none;
 }
 
 // Под пальцем подсвечивается весь ряд: видно, к какому определению встанет слово
