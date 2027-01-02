@@ -89,10 +89,7 @@ const formattedTime = computed(() =>
   font-weight: 600;
   line-height: 1.4;
   overflow-wrap: anywhere;
-
-  &:focus {
-    outline: none;
-  }
+  @include hyphenate-long-words;
 }
 
 .ws-result__note {

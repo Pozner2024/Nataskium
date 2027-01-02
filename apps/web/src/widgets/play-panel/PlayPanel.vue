@@ -455,6 +455,7 @@ onBeforeUnmount(() => {
 
 <style scoped lang="scss">
 @use '@/assets/styles/breakpoints.module' as *;
+@use '@/assets/styles/mixins' as *;
 
 // Телефон: название и шестерёнка в одной строке, кнопки под ними.
 // Планшет и шире: название слева, кнопки и шестерёнка справа в одной строке
@@ -496,6 +497,7 @@ onBeforeUnmount(() => {
   font-weight: 700;
   line-height: 1.25;
   overflow-wrap: break-word;
+  @include hyphenate-long-words;
 
   @include tablet {
     padding-inline-end: 14px;

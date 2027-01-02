@@ -126,6 +126,7 @@ onMounted(() => focusInPlace(heading.value))
   font-weight: 600;
   line-height: 1.4;
   overflow-wrap: anywhere;
+  @include hyphenate-long-words;
 }
 
 .group-sort-result__note {
@@ -224,6 +225,7 @@ onMounted(() => focusInPlace(heading.value))
   border-radius: var(--radius-m);
   background: var(--g-surface);
   overflow-wrap: anywhere;
+  @include hyphenate-long-words;
 }
 
 .group-sort-result__item--ok {
@@ -267,6 +269,7 @@ onMounted(() => focusInPlace(heading.value))
   font-weight: 700;
   line-height: 1.3;
   overflow-wrap: anywhere;
+  @include hyphenate-long-words;
 }
 
 .group-sort-result__detail {

@@ -133,6 +133,7 @@ onMounted(() => focusInPlace(heading.value))
   font-weight: 600;
   line-height: 1.4;
   overflow-wrap: anywhere;
+  @include hyphenate-long-words;
 }
 
 .missing-letters-result__note {
@@ -256,6 +257,7 @@ onMounted(() => focusInPlace(heading.value))
   color: var(--g-muted);
   font-size: var(--text-s);
   overflow-wrap: anywhere;
+  @include hyphenate-long-words;
 }
 
 .missing-letters-result__passage {

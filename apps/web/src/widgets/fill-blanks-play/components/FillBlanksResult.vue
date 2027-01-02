@@ -118,6 +118,7 @@ onMounted(() => focusInPlace(heading.value))
   font-weight: 600;
   line-height: 1.4;
   overflow-wrap: anywhere;
+  @include hyphenate-long-words;
 }
 
 .fill-blanks-result__note {
@@ -218,5 +219,6 @@ onMounted(() => focusInPlace(heading.value))
   line-height: 2.5;
   white-space: pre-wrap;
   overflow-wrap: break-word;
+  @include hyphenate-long-words;
 }
 </style>

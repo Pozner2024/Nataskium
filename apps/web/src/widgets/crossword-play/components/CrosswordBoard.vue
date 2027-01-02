@@ -387,6 +387,7 @@ function cellAriaLabel(cell: GridCell): string {
   font-weight: 600;
   line-height: 1.35;
   overflow-wrap: break-word;
+  @include hyphenate-long-words;
 
   @include tablet {
     font-size: var(--text-m);

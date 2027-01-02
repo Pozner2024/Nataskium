@@ -12,6 +12,13 @@ $board-white: '@/assets/images/pcb-white.webp';
   line-height: 1.5;
 }
 
+// Перенос с дефисом — только у слов от $min-length букв: короткие целиком уходят на новую строку, так детям легче читать.
+// Если в колонку не входит и 13 букв, порог ниже, иначе слово рвётся без дефиса
+@mixin hyphenate-long-words($min-length: 14, $min-part: 5) {
+  hyphens: auto;
+  hyphenate-limit-chars: $min-length $min-part $min-part;
+}
+
 @mixin container {
   width: 100%;
   max-width: var(--container-max);

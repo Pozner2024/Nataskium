@@ -111,6 +111,7 @@ defineExpose({ focus })
 
 <style scoped lang="scss">
 @use '@/assets/styles/breakpoints.module' as *;
+@use '@/assets/styles/mixins' as *;
 
 .short-answer-question {
   display: flex;
@@ -183,6 +184,7 @@ defineExpose({ focus })
   font-weight: 600;
   line-height: 1.4;
   overflow-wrap: anywhere;
+  @include hyphenate-long-words;
   white-space: pre-line;
 
   @include tablet {

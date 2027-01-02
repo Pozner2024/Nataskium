@@ -43,6 +43,8 @@ const label = (value: boolean): string => t(value ? 'play.trueFalse.yes' : 'play
 </script>
 
 <style scoped lang="scss">
+@use '@/assets/styles/mixins' as *;
+
 .review-row {
   display: grid;
   grid-template-columns: clamp(112px, 34%, 150px) minmax(0, 1fr);
@@ -65,6 +67,7 @@ const label = (value: boolean): string => t(value ? 'play.trueFalse.yes' : 'play
   font-weight: 500;
   line-height: 1.4;
   overflow-wrap: anywhere;
+  @include hyphenate-long-words;
 }
 
 .review-row__sr-only {

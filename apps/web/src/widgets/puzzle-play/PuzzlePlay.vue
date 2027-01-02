@@ -158,6 +158,7 @@ function restart() {
   font-size: var(--text-2xl);
   font-weight: 500;
   overflow-wrap: anywhere;
+  @include hyphenate-long-words;
 }
 
 .puzzle-play__picture {

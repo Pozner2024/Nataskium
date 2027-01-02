@@ -690,6 +690,7 @@ $board-max-width: 1600px;
   line-height: 2.5;
   white-space: pre-wrap;
   overflow-wrap: break-word;
+  @include hyphenate-long-words;
 
   @include tablet-or-phone-landscape {
     font-size: var(--text-l);

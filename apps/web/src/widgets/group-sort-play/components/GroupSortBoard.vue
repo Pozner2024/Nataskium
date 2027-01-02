@@ -466,6 +466,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   line-height: 1.25;
   text-align: left;
   overflow-wrap: anywhere;
+  @include hyphenate-long-words;
   cursor: grab;
   touch-action: none;
   user-select: none;
@@ -585,6 +586,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   font-weight: 700;
   line-height: 1.25;
   overflow-wrap: anywhere;
+  @include hyphenate-long-words(10, 3);
 
   @include tablet {
     font-size: var(--text-l);
@@ -694,6 +696,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   line-height: 1.25;
   box-shadow: 0 12px 28px rgb(0 0 0 / 0.25);
   overflow-wrap: anywhere;
+  @include hyphenate-long-words;
 
   @include desktop {
     padding: 12px 22px;

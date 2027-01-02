@@ -64,6 +64,7 @@ onMounted(() => focusInPlace(heading.value))
   font-weight: 600;
   line-height: 1.4;
   overflow-wrap: anywhere;
+  @include hyphenate-long-words;
 }
 
 .play-result__note {

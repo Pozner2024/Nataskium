@@ -42,6 +42,8 @@ const state = computed(() => {
 </script>
 
 <style scoped lang="scss">
+@use '@/assets/styles/mixins' as *;
+
 $review-margin-inline: 3px;
 
 .review-blank {
@@ -123,6 +125,7 @@ $review-margin-inline: 3px;
   font-size: var(--text-m);
   font-weight: 700;
   overflow-wrap: anywhere;
+  @include hyphenate-long-words;
 
   &--none {
     color: var(--g-muted);
@@ -138,6 +141,7 @@ $review-margin-inline: 3px;
   font-weight: 500;
   line-height: 1.35;
   overflow-wrap: anywhere;
+  @include hyphenate-long-words;
 }
 
 .review-blank__right-word {

@@ -15,6 +15,7 @@ defineExpose({ focus: () => focusInPlace(heading.value) })
 
 <style scoped lang="scss">
 @use '@/assets/styles/breakpoints.module' as *;
+@use '@/assets/styles/mixins' as *;
 
 .statement-card {
   display: grid;
@@ -31,6 +32,7 @@ defineExpose({ focus: () => focusInPlace(heading.value) })
   line-height: 1.3;
   text-align: center;
   overflow-wrap: anywhere;
+  @include hyphenate-long-words;
 
   @include tablet {
     min-height: 180px;
