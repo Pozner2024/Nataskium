@@ -2357,6 +2357,8 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
   min-height: 0;
   padding: $bar-height var(--player-pad-end) var(--player-controls-clearance) var(--player-pad-start);
   overflow-y: auto;
+  // Полоса с таймером лежит поверх слота: фокус и прокрутка не прячут под неё начало задания
+  scroll-padding-top: $bar-height;
   // Во время игры свайп по слоту не уводит страницу; после итога прокрутка доходит до подвала
   overscroll-behavior-y: contain;
   color: var(--g-text);
@@ -2377,6 +2379,7 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
     --player-controls-room: #{$controls-edge + $controls-width-wide + $controls-gap};
 
     padding-top: $game-corner-gap;
+    scroll-padding-top: 0;
 
     // Снизу оставлено место под кнопки в углу: такое же сверху, чтобы задание стояло по центру окна.
     // Высокому заданию отступ уступает место
@@ -2398,6 +2401,7 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
     --player-controls-room: var(--player-pad-end);
 
     padding-top: $game-corner-gap;
+    scroll-padding-top: 0;
 
     &::before {
       content: none;
@@ -2429,17 +2433,23 @@ $controls-column: $control-size-wide + $game-corner-gap * 2;
 .intro-player__more-button {
   position: absolute;
   bottom: 0;
-  left: calc(50% - 22px);
-  width: 44px;
+  // Посередине стрелка легла бы на кнопки и текст. У края она узкая: в темах без рамки точки, за которые берут
+  // карточки «Порядка», начинаются в 31px от края; зона касания вокруг точек частично остаётся под стрелкой
+  left: 0;
+  width: 28px;
   height: 44px;
   padding: 0;
   border: 0;
-  border-radius: 50%;
+  border-radius: var(--radius-pill);
   background: none;
   cursor: pointer;
   pointer-events: auto;
 
-  // Посередине стрелка легла бы на кнопки и текст: на боку высоты мало. Слева внизу свободно
+  @include tablet-or-phone-landscape {
+    left: calc(50% - 22px);
+    width: 44px;
+  }
+
   @include phone-landscape {
     left: $game-corner-gap;
   }
