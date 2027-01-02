@@ -45,7 +45,7 @@ usePlayerPause(store.pauseClock, store.resumeClock)
 usePlayerScrollRelease(() => store.status !== 'ready' || store.phase === 'result')
 
 useSeoMeta({
-  title: () => (store.title ? `${store.title} — Nataskium` : 'Nataskium'),
+  title: () => store.title,
 })
 
 onMounted(() => {

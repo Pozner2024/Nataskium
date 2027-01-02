@@ -48,6 +48,14 @@ describe('файлы переводов', () => {
     expect(Object.keys(english).sort()).toEqual(Object.keys(russian).sort())
   })
 
+  it('название сайта к заголовку страницы добавляет useSiteTitle, в переводах его нет', () => {
+    for (const locale of [russian, english, german, french]) {
+      for (const [key, text] of Object.entries(locale)) {
+        if (key.endsWith('metaTitle')) expect(text, key).not.toContain('Nataskium')
+      }
+    }
+  })
+
   it('нет пустых переводов', () => {
     for (const [key, text] of [...Object.entries(russian), ...Object.entries(english)]) {
       expect(text.trim(), key).not.toBe('')
