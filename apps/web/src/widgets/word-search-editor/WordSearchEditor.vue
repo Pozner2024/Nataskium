@@ -331,6 +331,11 @@ async function submit(): Promise<void> {
     layoutTimer = null
   }
   const isSettingsValid = settings.value?.validate() ?? true
+  if (!isSettingsValid) {
+    // Слова здесь не проверялись: прошлые ошибки увели бы сообщение от настроек
+    store.fieldErrors = {}
+    store.saveStatus = 'invalid'
+  }
   const saved = isSettingsValid ? await store.save() : false
   if (!saved) {
     await nextTick()

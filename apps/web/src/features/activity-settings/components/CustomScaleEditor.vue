@@ -12,6 +12,8 @@
             :maxlength="CUSTOM_SCALE_LABEL_MAX_LENGTH"
             :placeholder="t('teacher.customScale.gradePlaceholder')"
             :disabled="disabled"
+            :aria-invalid="isLabelInvalid(index)"
+            :aria-describedby="isLabelInvalid(index) ? ERROR_ID : undefined"
             @input="updateLabel(index, ($event.target as HTMLInputElement).value)"
           >
         </label>
@@ -26,6 +28,8 @@
             max="100"
             step="1"
             :disabled="disabled || isBottomRow(index)"
+            :aria-invalid="isPercentInvalid(index)"
+            :aria-describedby="isPercentInvalid(index) ? ERROR_ID : undefined"
             @input="updatePercent(index, ($event.target as HTMLInputElement).value)"
           >
         </label>
@@ -50,7 +54,7 @@
       {{ t('teacher.customScale.addStep') }}
     </button>
 
-    <p v-if="errorMessage" class="custom-scale-editor__error" role="alert">{{ errorMessage }}</p>
+    <p v-if="errorMessage" :id="ERROR_ID" class="custom-scale-editor__error" role="alert">{{ errorMessage }}</p>
   </div>
 </template>
 
@@ -62,8 +66,10 @@ import {
   type GradeThreshold,
 } from '@nataskium/shared/grading'
 import { customGradingScaleSchema } from '@nataskium/shared/schemas'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from '#imports'
+
+const ERROR_ID = 'custom-scale-error'
 
 const props = defineProps<{
   steps: readonly GradeThreshold[]
@@ -76,9 +82,25 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const errorMessage = ref('')
+const invalidPaths = computed(() => {
+  if (errorMessage.value === '') return new Set<string>()
+  const parsed = customGradingScaleSchema.safeParse(props.steps)
+  return new Set(parsed.error?.issues.map((issue) => issue.path.join('.')))
+})
 
 function isBottomRow(index: number): boolean {
   return index === props.steps.length - 1
+}
+
+function isLabelInvalid(index: number): boolean {
+  return invalidPaths.value.has(`${index}.label`)
+}
+
+// Схема указывает только на второй из одинаковых процентов, а он бывает в заблокированной нижней строке
+function isPercentInvalid(index: number): boolean {
+  if (isBottomRow(index)) return false
+  const percent = props.steps[index]?.minPercent
+  return props.steps.some((step, i) => step.minPercent === percent && invalidPaths.value.has(`${i}.minPercent`))
 }
 
 function updateLabel(index: number, label: string): void {
@@ -187,6 +209,10 @@ defineExpose({ validate })
   font: inherit;
   font-size: var(--text-m);
   font-weight: 600;
+
+  &[aria-invalid='true'] {
+    border-color: var(--color-orange-dark);
+  }
 
   &:disabled {
     background: rgb(var(--rgb-blue) / 0.06);
