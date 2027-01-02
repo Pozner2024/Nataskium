@@ -1,13 +1,13 @@
 import { type AuthSessionResponse, authSessionResponseSchema } from '@nataskium/shared/schemas'
 import { ApiError } from '@/shared'
 import { authApi } from './authApi'
-import type { SessionStatus } from './store'
+import type { SessionEnd, SessionStatus } from './store'
 
 const CHANNEL_NAME = 'nataskium-auth'
 const REFRESH_LOCK_NAME = 'nataskium-refresh'
 const UNAUTHORIZED_STATUS = 401
 
-type SyncMessage = { type: 'session' | 'refresh'; session: AuthSessionResponse } | { type: 'logout' }
+type SyncMessage = { type: 'session' | 'refresh'; session: AuthSessionResponse } | { type: SessionEnd }
 
 // Часть store, нужная синхронизации: так модуль проверяется с фейковым store
 export type SessionStore = {
@@ -15,8 +15,10 @@ export type SessionStore = {
   readonly sessionVersion: number
   readonly status: SessionStatus
   readonly teacher: { id: string } | null
+  // Открыт черновик, который ждёт входа своего учителя
+  readonly isSessionEnded?: boolean
   setSession(session: AuthSessionResponse, source?: 'login' | 'refresh'): void
-  clearSession(): void
+  clearSession(reason?: SessionEnd): void
 }
 
 // Без Web Locks (Safari < 15.4) операции с refresh-cookie идут по очереди внутри вкладки
@@ -28,7 +30,7 @@ export type SessionSyncEnvironment = {
 
 function parseMessage(data: unknown): SyncMessage | null {
   if (typeof data !== 'object' || data === null || !('type' in data)) return null
-  if (data.type === 'logout') return { type: 'logout' }
+  if (data.type === 'logout' || data.type === 'expired') return { type: data.type }
   if ((data.type !== 'session' && data.type !== 'refresh') || !('session' in data)) return null
   // Сообщения same-origin, но формат всё равно проверяем: в store попадает только корректная сессия
   const session = authSessionResponseSchema.safeParse(data.session)
@@ -57,11 +59,11 @@ export function createSessionSync(store: SessionStore, environment: SessionSyncE
   channel?.addEventListener('message', (event: MessageEvent<unknown>) => {
     const message = parseMessage(event.data)
     if (message?.type === 'session') store.setSession(message.session)
-    if (message?.type === 'refresh' && store.status !== 'anonymous') {
+    if (message?.type === 'refresh' && (store.status !== 'anonymous' || store.isSessionEnded)) {
       if (store.teacher && store.teacher.id !== message.session.teacher.id) return
       store.setSession(message.session, 'refresh')
     }
-    if (message?.type === 'logout') store.clearSession()
+    if (message?.type === 'logout' || message?.type === 'expired') store.clearSession(message.type)
   })
 
   async function refreshOnce(versionBefore: number, type: 'session' | 'refresh'): Promise<boolean> {
@@ -77,7 +79,7 @@ export function createSessionSync(store: SessionStore, environment: SessionSyncE
       if (store.sessionVersion !== versionBefore) return store.accessToken !== null
       // Повторять со старым токеном нельзя (решение пользователя): 401 — сессии нет, нужен вход
       if (error instanceof ApiError && error.status === UNAUTHORIZED_STATUS) {
-        store.clearSession()
+        store.clearSession('expired')
         return false
       }
       throw error
@@ -125,7 +127,13 @@ export function createSessionSync(store: SessionStore, environment: SessionSyncE
     channel?.postMessage({ type: 'logout' } satisfies SyncMessage)
   }
 
-  return { refreshSession, publishSession, publishLogout, withSessionLock, close: () => channel?.close() }
+  // Сервер завершил все сессии учителя без явного выхода: черновики в других вкладках ждут его входа
+  function publishSessionEnd(): void {
+    store.clearSession('expired')
+    channel?.postMessage({ type: 'expired' } satisfies SyncMessage)
+  }
+
+  return { refreshSession, publishSession, publishLogout, publishSessionEnd, withSessionLock, close: () => channel?.close() }
 }
 
 export type SessionSync = ReturnType<typeof createSessionSync>

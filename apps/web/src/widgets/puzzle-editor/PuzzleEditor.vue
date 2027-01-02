@@ -159,7 +159,7 @@ import { NuxtLink } from '#components'
 import { navigateTo, useI18n, useLocalePath } from '#imports'
 import { imageApi, playUrl, type UploadedImage } from '@/entities/quiz'
 import { ActivitySettings, GroupSelect, type ActivitySettingsValue } from '@/features/activity-settings'
-import { authorizedRequest } from '@/features/auth'
+import { authorizedRequest, useSessionDraft } from '@/features/auth'
 import { ImageField } from '@/features/image-field'
 import { AppConfirmDialog, PUZZLE_CELL, TEACHER_PATHS, puzzlePiecePath } from '@/shared'
 import { EditorCheatSheet, EditorSkeleton, EditorWorkspace, onBeforeEditorLeave } from '@/shared/editor'
@@ -293,6 +293,8 @@ function answerLeave(canLeave: boolean): void {
 watch(isLeaveOpen, (isOpen) => {
   if (!isOpen) answerLeave(false)
 })
+
+useSessionDraft(() => store.isDirty || isUploading.value)
 
 onBeforeEditorLeave(() => {
   if (!store.isDirty && !isUploading.value) return true

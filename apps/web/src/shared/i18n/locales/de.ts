@@ -884,6 +884,11 @@ const messages: Messages = {
     },
   },
   teacher: {
+    sessionEnded: {
+      title: 'Ihre Sitzung ist abgelaufen',
+      text: 'Ihr Entwurf ist noch hier. Melden Sie sich in einem neuen Tab wieder an und kehren Sie hierher zurück.',
+      signIn: 'In neuem Tab anmelden',
+    },
     editorCheatSheet: {
       defaults: {
         quiz: 'Wenn Sie das Quiz speichern, ohne die Einstellungen zu ändern, erscheinen die Fragen in der Reihenfolge der Eingabe. Die richtigen Antworten werden angezeigt; es wird keine Note vergeben.',

@@ -210,3 +210,16 @@ describe('удаление аккаунта без пароля через Googl
     expect(settings.deleteError.value).toBeTruthy()
   })
 })
+
+it('аккаунт удалён — другие вкладки получают явный выход: он стирает и черновики', async () => {
+  const otherTab = new BroadcastChannel('nataskium-auth')
+  const received: unknown[] = []
+  otherTab.addEventListener('message', (event) => received.push(event.data))
+  vi.spyOn(authApi, 'deleteAccount').mockResolvedValue()
+  const settings = await useSettings()
+
+  await settings.deleteAccount('qa-correct-horse')
+
+  await vi.waitFor(() => expect(received).toEqual([{ type: 'logout' }]))
+  otherTab.close()
+})

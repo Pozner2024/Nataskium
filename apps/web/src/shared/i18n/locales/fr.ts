@@ -885,6 +885,11 @@ const messages: Messages = {
     },
   },
   teacher: {
+    sessionEnded: {
+      title: 'Votre session est terminée',
+      text: 'Votre brouillon est toujours ici. Reconnectez-vous dans un nouvel onglet, puis revenez.',
+      signIn: 'Se connecter dans un nouvel onglet',
+    },
     editorCheatSheet: {
       defaults: {
         quiz: 'Si vous enregistrez le quiz sans modifier les réglages, les élèves verront les questions dans l’ordre où vous les avez ajoutées. Les bonnes réponses seront affichées et aucune note ne sera attribuée.',

@@ -256,7 +256,7 @@ import { navigateTo, useI18n, useLocalePath } from '#imports'
 import { playUrl } from '@/entities/quiz'
 import { ActivitySettings, GroupSelect, type ActivitySettingsValue } from '@/features/activity-settings'
 import { AiInlineGenerator } from '@/features/ai-activity-form'
-import { authorizedRequest } from '@/features/auth'
+import { authorizedRequest, useSessionDraft } from '@/features/auth'
 import { AppConfirmDialog, TEACHER_PATHS } from '@/shared'
 import { EditorCheatSheet, EditorSkeleton, EditorWorkspace, onBeforeEditorLeave } from '@/shared/editor'
 import { issueText } from './groupSortErrors'
@@ -421,6 +421,8 @@ function answerLeave(canLeave: boolean): void {
 watch(isLeaveOpen, (isOpen) => {
   if (!isOpen) answerLeave(false)
 })
+
+useSessionDraft(() => store.isDirty)
 
 onBeforeEditorLeave(() => {
   if (!store.isDirty) return true

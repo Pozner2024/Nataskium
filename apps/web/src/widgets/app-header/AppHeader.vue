@@ -158,7 +158,7 @@ const localePath = useLocalePath()
 const resolveLink = useSiteLink()
 
 // Учителю в кабинете строка с кодом нужна редко: на телефоне она уходит в меню и не занимает экран
-const isTeacherCabinet = computed(() => auth.isAuthenticated && /^\/teacher(\/|$)/.test(stripLocalePrefix(route.path)))
+const isTeacherCabinet = computed(() => (auth.isAuthenticated || auth.isSessionEnded) && /^\/teacher(\/|$)/.test(stripLocalePrefix(route.path)))
 useHead({ htmlAttrs: { class: { 'teacher-cabinet': isTeacherCabinet } } })
 
 const menuGroups = computed(() =>

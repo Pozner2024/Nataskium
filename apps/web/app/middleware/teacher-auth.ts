@@ -10,6 +10,12 @@ export default defineNuxtRouteMiddleware(async (to) => {
   const loginPath = useLocalePath()(AUTH_PATHS.login)
   await restoreSession()
   if (auth.isAuthenticated) return
+  // Уход из редактора с черновиком уже подтверждён. Переход на вход спросил бы о нём второй раз,
+  // поэтому закрываем прошлый вход: черновик стирается, а layout уводит на главную
+  if (auth.isSessionEnded) {
+    auth.clearSession()
+    return abortNavigation()
+  }
   // next проверит safeNextPath на странице входа: только путь этого сайта
   return navigateTo({ path: loginPath, query: { next: to.fullPath } })
 })

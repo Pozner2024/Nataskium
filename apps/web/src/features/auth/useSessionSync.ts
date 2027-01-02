@@ -55,3 +55,15 @@ export async function restoreSession(): Promise<void> {
     // Сеть или сервер недоступны: сессия остаётся неизвестной, следующая загрузка страницы попробует снова
   }
 }
+
+// Вход в соседней вкладке обычно приходит сообщением. Если оно не дошло (вкладка спала, нет BroadcastChannel),
+// сессию возвращает refresh. Без признака входа запрос не нужен: войти ещё не успели
+export async function resumeEndedSession(): Promise<void> {
+  const store = useAuthStore()
+  if (!store.isSessionEnded || !hasSignedInHint()) return
+  try {
+    await useSessionSync().refreshSession()
+  } catch {
+    // Сеть или сервер недоступны: сообщение остаётся, следующий возврат на вкладку попробует снова
+  }
+}

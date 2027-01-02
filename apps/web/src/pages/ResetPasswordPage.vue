@@ -43,8 +43,8 @@ async function onSubmit(payload: AuthCardSubmitPayload) {
   // Новый пароль — по правилам регистрации (passwordSchema): подсказки до запроса, сервер проверяет снова
   await form.submit(resetPasswordSchema, values, { token: token.value, ...values, locale: locale.value }, async (input) => {
     await authApi.resetPassword(input)
-    // Сервер уже завершил все сессии учителя: эта и другие вкладки перестают использовать старый access-токен
-    sessionSync.publishLogout()
+    // Сервер уже завершил все сессии учителя: вкладки перестают использовать старый access-токен, черновики ждут входа
+    sessionSync.publishSessionEnd()
     token.value = null
     isDone.value = true
   })

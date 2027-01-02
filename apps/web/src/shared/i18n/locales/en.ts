@@ -884,6 +884,11 @@ const messages: Messages = {
     },
   },
   teacher: {
+    sessionEnded: {
+      title: 'Your session has ended',
+      text: 'Your draft is still here. Sign in again in a new tab, then come back.',
+      signIn: 'Open sign-in in a new tab',
+    },
     editorCheatSheet: {
       defaults: {
         quiz: 'If you save the quiz without changing the settings, students will see the questions in the order you added them. Correct answers will be shown, and no grade will be given.',

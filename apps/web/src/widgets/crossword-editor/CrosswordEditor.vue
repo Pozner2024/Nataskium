@@ -236,7 +236,7 @@ import { navigateTo, useI18n, useLocalePath } from '#imports'
 import { playUrl } from '@/entities/quiz'
 import { ActivitySettings, GroupSelect, type ActivitySettingsValue } from '@/features/activity-settings'
 import { AiInlineGenerator } from '@/features/ai-activity-form'
-import { authorizedRequest } from '@/features/auth'
+import { authorizedRequest, useSessionDraft } from '@/features/auth'
 import { AppConfirmDialog, TEACHER_PATHS } from '@/shared'
 import { EditorCheatSheet, EditorSkeleton, EditorWorkspace, onBeforeEditorLeave } from '@/shared/editor'
 import CrosswordPreviewGrid from './components/CrosswordPreviewGrid.vue'
@@ -401,6 +401,8 @@ function answerLeave(allow: boolean): void {
 watch(isLeaveOpen, (open) => {
   if (!open && resolveLeave !== null) answerLeave(false)
 })
+
+useSessionDraft(() => store.isDirty)
 
 onBeforeEditorLeave((to) => {
   if (!store.isDirty) return true

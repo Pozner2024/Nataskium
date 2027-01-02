@@ -1,9 +1,10 @@
 <template>
-  <div v-if="auth.isAuthenticated && auth.loginVersion === loginVersion" class="teacher-layout">
+  <div v-if="(auth.isAuthenticated || auth.isSessionEnded) && auth.loginVersion === loginVersion" class="teacher-layout">
     <!-- Шапка и вкладки прилипают вместе: вкладки всегда под шапкой, без расчёта её высоты -->
-    <div class="teacher-layout__top">
+    <div class="teacher-layout__top" :class="{ 'teacher-layout__top--notice': auth.isSessionEnded }">
       <AppHeader />
       <TeacherTabs :drawer-open="isDrawerOpen" @open-drawer="isDrawerOpen = true" />
+      <SessionEndedNotice v-if="auth.isSessionEnded" />
     </div>
 
     <dialog
@@ -50,6 +51,7 @@ import { restoreSession, useAuthStore } from '@/features/auth'
 import { initPcbGlow, PcbGlow } from '@/shared'
 import { AppFooter } from '@/widgets/app-footer'
 import { AppHeader } from '@/widgets/app-header'
+import { SessionEndedNotice } from '@/widgets/session-ended-notice'
 import { TeacherSidebar } from '@/widgets/teacher-sidebar'
 import { TeacherTabs } from '@/widgets/teacher-tabs'
 
@@ -70,6 +72,8 @@ const isEditor = computed(() => route.meta.editor === true)
 // Сначала размонтируем редактор вместе с его защитой от случайного ухода.
 watch(() => auth.loginVersion, () => {
   folders.clear()
+  // Учитель сам уходит из редактора после конца сессии: не перебиваем его переход
+  if (router.currentRoute.value.meta.layout !== 'teacher') return
   void router.replace(localePath('/'))
 }, { flush: 'post' })
 
@@ -123,6 +127,13 @@ onBeforeUnmount(() => {
   position: sticky;
   top: 0;
   z-index: var(--z-header);
+}
+
+// На низком экране шапка вместе с сообщением закрыла бы поля
+.teacher-layout__top--notice {
+  @include phone-landscape {
+    position: relative;
+  }
 }
 
 .teacher-layout__drawer {

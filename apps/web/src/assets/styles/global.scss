@@ -55,6 +55,7 @@
   --join-bar-height: 44px;
   --header-height: calc(var(--header-bar-height) + var(--join-bar-height));
   --tabs-height: 56px;
+  --session-notice-height: 160px;
 
   @include tablet {
     --gutter: 32px;
@@ -134,8 +135,17 @@ body {
   scroll-padding-top: calc(var(--header-height) + var(--tabs-height) + var(--gutter));
 }
 
+// Сообщение о конце сессии под вкладками: высота с запасом на самый длинный перевод
+.has-session-notice {
+  scroll-padding-top: calc(var(--header-height) + var(--tabs-height) + var(--session-notice-height) + var(--gutter));
+
+  @include phone-landscape {
+    scroll-padding-top: var(--gutter);
+  }
+}
+
 // Пункты самой шапки лежат в зоне отступа: без сброса фокус на них прокручивал бы страницу
-html:has(.app-header:focus-within, .teacher-tabs:focus-within) {
+html:has(.app-header:focus-within, .teacher-tabs:focus-within, .session-ended-notice:focus-within) {
   scroll-padding-top: 0;
 
   // Ссылка из шапки оставляет фокус в ней: отступ для якоря задаёт сам заголовок

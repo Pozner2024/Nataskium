@@ -167,13 +167,13 @@ describe('ResetPasswordPage: выход на всех вкладках посл�
     otherTab.close()
   })
 
-  it('204 — сессия этой вкладки сброшена, другие вкладки получают logout', async () => {
+  it('204 — сессия этой вкладки сброшена, другие вкладки узнают о конце сессии', async () => {
     const page = await openPage(`#token=${TOKEN}`)
     const store = useAuthStore()
     store.setSession(SESSION)
 
     await submitPassword(page, NEW_PASSWORD)
-    await vi.waitFor(() => expect(received).toContainEqual({ type: 'logout' }))
+    await vi.waitFor(() => expect(received).toContainEqual({ type: 'expired' }))
 
     expect(store.accessToken).toBeNull()
     expect(store.status).toBe('anonymous')

@@ -411,3 +411,19 @@ describe('sessionSync: сообщения между вкладками', () => 
     expect(() => sync.close()).not.toThrow()
   })
 })
+
+it('sessionSync: смена забытого пароля сообщает вкладкам о конце сессии, а не о выходе', () => {
+  const hub = makeChannelHub()
+  const store = makeStore()
+  const other = makeStore()
+  const reasons: unknown[] = []
+  other.clearSession = (reason) => void reasons.push(reason)
+  createSessionSync(other, { createChannel: hub.createChannel })
+  const sync = createSessionSync(store, { createChannel: hub.createChannel })
+  sync.publishSession(session('qa-old'))
+
+  sync.publishSessionEnd()
+
+  expect(store.status).toBe('anonymous')
+  expect(reasons).toEqual(['expired'])
+})
