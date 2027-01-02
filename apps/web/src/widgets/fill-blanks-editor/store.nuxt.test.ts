@@ -222,3 +222,44 @@ describe('useFillBlanksEditorStore: сохранение и загрузка', (
     expect(store.fillBlanks.text).toBe('')
   })
 })
+
+describe('useFillBlanksEditorStore: правки во время сохранения', () => {
+  function pendingCreate(): { respondNow: () => void } {
+    let respondNow = (): void => undefined
+    vi.spyOn(fillBlanksApi, 'create').mockImplementation(
+      (input) => new Promise((resolve) => (respondNow = () => resolve(respond(input)))),
+    )
+    return { respondNow: () => respondNow() }
+  }
+
+  it('текст и название, изменённые во время save, остаются после ответа, isDirty = true', async () => {
+    const request = pendingCreate()
+    fillValid()
+    const pending = store.save()
+
+    store.fillBlanks.title = 'Новое название'
+    store.fillBlanks.text += ' А город — [Лион].'
+    request.respondNow()
+    expect(await pending).toBe(true)
+
+    expect(store.id).toBe(ID)
+    expect(store.fillBlanks.title).toBe('Новое название')
+    expect(store.fillBlanks.text).toBe('Столица Франции — [Париж], а река — [Сена]. А город — [Лион].')
+    expect(store.isDirty).toBe(true)
+  })
+
+  it('ответ ИИ, пришедший во время save, не теряется, а нетронутое название приводится к серверному', async () => {
+    const request = pendingCreate()
+    fillValid()
+    store.fillBlanks.title = ' Столицы и реки '
+    const pending = store.save()
+
+    store.applyInlineGenerated({ title: 'От ИИ', segments: ['Море — ', ', гора — ', '.'], blanks: ['Чёрное', 'Эльбрус'] })
+    request.respondNow()
+    await pending
+
+    expect(store.fillBlanks.title).toBe('Столицы и реки')
+    expect(store.fillBlanks.text).toBe('Море — [Чёрное], гора — [Эльбрус].')
+    expect(store.isDirty).toBe(true)
+  })
+})
