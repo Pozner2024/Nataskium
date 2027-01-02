@@ -477,4 +477,57 @@ describe('ComboPlay (компонентный проход всех 4 блоко
     expect(wrapper.find('.combo-result__percent').text()).toContain('100')
     expect(wrapper.findAll('.combo-result__row')).toHaveLength(2)
   })
+  it('номер задания назван словами, на первом задании фокус переходит со стрелки «назад» на «вперёд»', async () => {
+    vi.mocked(comboPlayApi.check).mockResolvedValueOnce({ kind: 'truefalse', correct: true })
+    const blocks: PlayComboResponse['blocks'] = [
+      { kind: 'truefalse', statement: 'Земля круглая' },
+      { kind: 'truefalse', statement: 'Луна квадратная' },
+    ]
+    const wrapper = await mountSuspended(ComboPlay, { props: { source: SOURCE, initial: makeCombo({ blocks }) }, attachTo: document.body })
+    mounted.push(wrapper)
+    await flushPromises()
+    await wrapper.get('.combo-block-view__tf-button').trigger('click')
+    await flushPromises()
+    await vi.advanceTimersByTimeAsync(COMBO_FEEDBACK_CORRECT_MS)
+    await flushPromises()
+    expect(wrapper.get('.combo-play__counter').text()).toContain('Вопрос 2 из 2')
+
+    const [prev, next] = wrapper.findAll<HTMLButtonElement>('.combo-play__arrow')
+    prev!.element.focus()
+    await prev!.trigger('click')
+    await flushPromises()
+    expect(wrapper.get('.combo-play__counter').text()).toContain('Вопрос 1 из 2')
+    expect(document.activeElement).toBe(next!.element)
+  })
+
+  it('пропущенные буквы: у вариантов есть подпись и отметка выбора', async () => {
+    const blocks: PlayComboResponse['blocks'] = [
+      { kind: 'missingletters', answerMode: 'choices', segments: ['м', 'локо'], hint: '', imageUrl: null, choices: [['о', 'а']] },
+    ]
+    const wrapper = await mountSuspended(ComboPlay, { props: { source: SOURCE, initial: makeCombo({ blocks }) } })
+    mounted.push(wrapper)
+    await flushPromises()
+    const group = wrapper.get('.combo-ml-play__choices')
+    expect(group.attributes()).toMatchObject({ role: 'group', 'aria-label': 'Варианты для пропуска 1' })
+    await group.findAll('button')[0]!.trigger('click')
+    expect(group.findAll('button').map((button) => button.attributes('aria-pressed'))).toEqual(['true', 'false'])
+  })
+
+  it('анаграмма: после проверки собранное слово окрашено по итогу, подсветка мест убрана', async () => {
+    vi.mocked(comboPlayApi.check).mockResolvedValueOnce({ kind: 'anagram', correct: false, rightWord: 'КОТ' })
+    const blocks: PlayComboResponse['blocks'] = [{ kind: 'anagram', letters: ['К', 'Т', 'О'], hint: 'Животное', targetLetters: ['К', 'О', 'Т'] }]
+    const wrapper = await mountSuspended(ComboPlay, { props: { source: SOURCE, initial: makeCombo({ blocks }) } })
+    mounted.push(wrapper)
+    await flushPromises()
+    for (const letter of wrapper.findAll('.combo-block-view__anagram-bank button')) await letter.trigger('click')
+    const slots = () => wrapper.findAll('.combo-block-view__anagram-slots button')
+    expect(slots()[0]!.classes()).toContain('combo-block-view__tile--in-place')
+
+    await wrapper.get('.combo-block-view__submit').trigger('click')
+    await flushPromises()
+    for (const slot of slots()) {
+      expect(slot.classes()).toContain('combo-block-view__tile--wrong')
+      expect(slot.classes()).not.toContain('combo-block-view__tile--in-place')
+    }
+  })
 })

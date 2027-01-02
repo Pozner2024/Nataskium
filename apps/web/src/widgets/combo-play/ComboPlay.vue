@@ -50,19 +50,22 @@
           type="button"
           :aria-label="t('play.shortAnswer.prevQuestion')"
           :disabled="!store.canPrev"
-          @click="store.prev()"
+          @click="onArrow(store.prev, $event)"
         >
           ‹
         </button>
         <span class="combo-play__progress" aria-hidden="true">
           {{ store.viewing + 1 }} / {{ store.blocks.length }}
         </span>
+        <span class="combo-play__sr-only">
+          {{ t('play.shortAnswer.progress', { current: store.viewing + 1, total: store.blocks.length }) }}
+        </span>
         <button
           class="combo-play__arrow"
           type="button"
           :aria-label="t('play.shortAnswer.nextQuestion')"
           :disabled="!store.canForward"
-          @click="store.forward()"
+          @click="onArrow(store.forward, $event)"
         >
           ›
         </button>
@@ -77,6 +80,7 @@ import { useI18n, useSeoMeta } from '#imports'
 import type { PlayComboAnswer, PlayComboCheckResponse, PlayComboResponse } from '@/entities/combo'
 import {
   EntranceCard,
+  keepArrowFocus,
   PLAY_TIMER_KEY,
   PlayTimer,
   PlayTimerPortal,
@@ -141,6 +145,11 @@ async function moveFocus(): Promise<void> {
   await nextTick()
   if (!landed.value || store.busy || store.status !== 'ready' || store.phase === 'result') return
   card.value?.focus()
+}
+
+function onArrow(move: () => void, event: Event): void {
+  move()
+  void keepArrowFocus(event)
 }
 
 function onLanded(played: boolean): void {

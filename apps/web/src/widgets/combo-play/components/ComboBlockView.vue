@@ -122,7 +122,9 @@
             'combo-block-view__tile--empty': letterIndex === null,
             'combo-block-view__tile--over': draggedLetter !== null && overSlotIndex === slotIndex,
             'combo-block-view__tile--ghost': draggedLetter?.fromSlot === slotIndex,
-            'combo-block-view__tile--in-place': isAnagramSlotInPlace(slotIndex, letterIndex),
+            'combo-block-view__tile--in-place': !checkState && isAnagramSlotInPlace(slotIndex, letterIndex),
+            'combo-block-view__tile--ok': checkState?.kind === 'anagram' && checkState.correct,
+            'combo-block-view__tile--wrong': checkState?.kind === 'anagram' && !checkState.correct,
           }"
           type="button"
           :aria-label="t('anagramPlay.slotLabel', { n: slotIndex + 1, letter: letterIndex === null ? t('anagramPlay.slotEmpty') : block.letters[letterIndex] })"
@@ -505,6 +507,7 @@ defineExpose({
 
 <style scoped lang="scss">
 @use '@/assets/styles/breakpoints.module' as *;
+@use '@/assets/styles/mixins' as *;
 
 .combo-block-view {
   display: flex;
@@ -564,6 +567,7 @@ defineExpose({
   font-weight: 600;
   line-height: 1.4;
   overflow-wrap: anywhere;
+  @include hyphenate-long-words;
   white-space: pre-line;
 
   @include tablet {
@@ -610,6 +614,8 @@ defineExpose({
   font: inherit;
   font-size: var(--text-m);
   font-weight: 600;
+  overflow-wrap: anywhere;
+  @include hyphenate-long-words(10, 3);
   cursor: pointer;
   transition:
     background-color 0.2s ease,
@@ -870,6 +876,16 @@ defineExpose({
     box-shadow: 0 0 0 2px var(--g-ok);
   }
 
+  &--ok {
+    border-color: var(--g-ok);
+    background: var(--g-ok-soft);
+  }
+
+  &--wrong {
+    border-color: var(--g-bad);
+    background: var(--g-bad-soft);
+  }
+
   &--empty {
     border-style: dashed;
     background: transparent;
@@ -893,7 +909,7 @@ defineExpose({
     cursor: default;
   }
 
-  &:disabled:not(&--used):not(&--empty) {
+  &:disabled:not(&--used):not(&--empty):not(&--placed) {
     opacity: 0.35;
     cursor: not-allowed;
   }

@@ -25,6 +25,7 @@
             v-if="checkState"
             class="combo-ro-play__badge"
             :class="checkState.correctPositions[index] ? 'combo-ro-play__badge--correct' : 'combo-ro-play__badge--wrong'"
+            role="img"
             :aria-label="checkState.correctPositions[index] ? t('rankOrderPlay.correctPosition') : t('rankOrderPlay.wrongPosition')"
           >
             {{ checkState.correctPositions[index] ? '✓' : '✕' }}
@@ -174,6 +175,7 @@ defineExpose({ focus: () => focusInPlace(heading.value) })
   line-height: 1.4;
   text-align: center;
   overflow-wrap: anywhere;
+  @include hyphenate-long-words;
 }
 
 .combo-ro-play__scale {
@@ -197,6 +199,7 @@ defineExpose({ focus: () => focusInPlace(heading.value) })
   font-weight: 700;
   max-width: 100%;
   overflow-wrap: anywhere;
+  @include hyphenate-long-words;
 }
 
 .combo-ro-play__dot {
@@ -258,6 +261,7 @@ defineExpose({ focus: () => focusInPlace(heading.value) })
   font-weight: 600;
   line-height: 1.3;
   overflow-wrap: anywhere;
+  @include hyphenate-long-words(8, 3);
 }
 
 .combo-ro-play__badge {

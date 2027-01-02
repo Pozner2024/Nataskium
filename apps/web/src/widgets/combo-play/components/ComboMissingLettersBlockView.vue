@@ -45,6 +45,8 @@
     <div
       v-if="block.answerMode === 'choices' && activeOptions.length > 0 && !checkState"
       class="combo-ml-play__choices"
+      role="group"
+      :aria-label="t('missingLettersPlay.choicesAria', { n: activeGap + 1 })"
     >
       <button
         v-for="(option, optIdx) in activeOptions"
@@ -52,6 +54,7 @@
         class="combo-ml-play__choice"
         :class="{ 'combo-ml-play__choice--selected': drafts[activeGap] === option }"
         type="button"
+        :aria-pressed="drafts[activeGap] === option"
         :disabled="disabled"
         @click="pickChoice(option)"
       >
@@ -214,6 +217,7 @@ defineExpose({ focus: () => focusInPlace(heading.value) })
   font-weight: 600;
   line-height: 1.4;
   overflow-wrap: anywhere;
+  @include hyphenate-long-words;
 }
 
 .combo-ml-play__word {
